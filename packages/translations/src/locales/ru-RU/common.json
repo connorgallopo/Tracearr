@@ -17,7 +17,7 @@
     "signOut": "Выйти",
     "continue": "Продолжить",
     "back": "Назад",
-    "skip": "",
+    "skip": "Пропустить",
     "next": "Следующий",
     "acknowledge": "Подтвердить",
     "dismiss": "Отклонить",
@@ -163,9 +163,9 @@
     "watchHours": "Часы просмотра",
     "completion": "Досмотрено",
     "serverLegend": "Легенда серверов",
-    "profile": "",
-    "profiles": "",
-    "profileRemoved": ""
+    "profile": "Профиль",
+    "profiles": "Профили",
+    "profileRemoved": "{{name}} (удалён)"
   },
   "search": {
     "searchUsers": "Поиск пользователей...",
