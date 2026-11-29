@@ -163,9 +163,9 @@
     "watchHours": "观看小时数",
     "completion": "完成度",
     "serverLegend": "服务器图例",
-    "profile": "",
-    "profiles": "",
-    "profileRemoved": ""
+    "profile": "个人资料",
+    "profiles": "个人资料",
+    "profileRemoved": "{{name}}（已移除）"
   },
   "search": {
     "searchUsers": "搜索用户……",
