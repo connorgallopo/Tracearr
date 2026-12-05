@@ -153,7 +153,7 @@ jobs:
           --health-retries 10
 
       redis:
-        image: redis:8-alpine@sha256:7958cfbb9d152f87dadfbc89f1b0b15938f0b81ff8982feb327476f4911935c3
+        image: redis:8-alpine@sha256:87c61606a75b9881ae72965b6c1e3a6d676294877cad108035812c34b06b7434
         ports:
           - 6380:6379
         options: >-
