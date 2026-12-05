@@ -2162,24 +2162,26 @@ export class LibrarySyncService {
         const dedupeKey = `${row.id}:${version.serverVersionKey}`;
         if (seen.has(dedupeKey)) continue;
         seen.add(dedupeKey);
-        versionRows.push({
-          libraryItemId: row.id,
-          serverVersionKey: version.serverVersionKey,
-          videoResolution: version.videoResolution ?? null,
-          videoCodec: version.videoCodec ?? null,
-          videoDynamicRange: version.videoDynamicRange ?? null,
-          audioCodec: version.audioCodec ?? null,
-          audioChannels: version.audioChannels ?? null,
-          audioAtmos: version.audioAtmos ?? false,
-          editionTitle: version.editionTitle ?? null,
-          container: version.container ?? null,
-          bitrate: version.bitrate ?? null,
-          fileSize: version.fileSize ?? null,
-          partCount: version.partCount,
-          filePath: version.filePath ?? null,
-          removedAt: null,
-          updatedAt: now,
-        });
+        versionRows.push(
+          scrubStringFields({
+            libraryItemId: row.id,
+            serverVersionKey: version.serverVersionKey,
+            videoResolution: version.videoResolution ?? null,
+            videoCodec: version.videoCodec ?? null,
+            videoDynamicRange: version.videoDynamicRange ?? null,
+            audioCodec: version.audioCodec ?? null,
+            audioChannels: version.audioChannels ?? null,
+            audioAtmos: version.audioAtmos ?? false,
+            editionTitle: version.editionTitle ?? null,
+            container: version.container ?? null,
+            bitrate: version.bitrate ?? null,
+            fileSize: version.fileSize ?? null,
+            partCount: version.partCount,
+            filePath: version.filePath ?? null,
+            removedAt: null,
+            updatedAt: now,
+          })
+        );
       }
     }
 

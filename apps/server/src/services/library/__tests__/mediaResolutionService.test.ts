@@ -181,6 +181,24 @@ describe('resolveMediaBatch', () => {
     expect(values[0]!.sortTitle).toBe('matrix');
   });
 
+  it('strips NUL bytes from titles before they reach the media insert', async () => {
+    mockStoredIdentitiesQuery([]);
+    const insertChain = mockBatchInsert(randomUUID());
+
+    await resolveMediaBatch([
+      {
+        mediaType: 'artist',
+        musicBrainzId: 'dd3b6e5b-de67-4d4d-aef2-3ad425444c80',
+        title: '24kGoldn\u0000',
+        serverId: 'server-1',
+        ratingKey: 'rk-artist',
+      },
+    ]);
+
+    const values = insertChain.values.mock.calls[0]![0] as Array<{ title: string }>;
+    expect(values[0]!.title).toBe('24kGoldn');
+  });
+
   it('does not reuse a stored row that has no media_id yet', async () => {
     // Simulates loadStoredIdentities filtering out rows with a null media_id -
     // nothing to reuse, so the row simply never appears in the map.

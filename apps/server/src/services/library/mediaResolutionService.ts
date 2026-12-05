@@ -1,6 +1,7 @@
 import { and, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import { db } from '../../db/client.js';
 import { media, libraryItems } from '../../db/schema.js';
+import { scrubStringFields } from '../../utils/sanitizeText.js';
 import {
   buildMediaMatchKey,
   buildSortTitle,
@@ -303,7 +304,8 @@ async function adoptNumberKeyedEpisode(
   return row;
 }
 
-export async function resolveMediaForItem(input: MatchKeyInput): Promise<string> {
+export async function resolveMediaForItem(rawInput: MatchKeyInput): Promise<string> {
+  const input = scrubStringFields(rawInput);
   return db.transaction(async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${lockKeyFor(input)}))`);
 
@@ -738,7 +740,8 @@ async function resolveMediaMisses(inputs: MatchKeyInput[]): Promise<Map<string, 
   return out;
 }
 
-export async function resolveMediaBatch(inputs: MatchKeyInput[]): Promise<Map<string, string>> {
+export async function resolveMediaBatch(rawInputs: MatchKeyInput[]): Promise<Map<string, string>> {
+  const inputs = rawInputs.map(scrubStringFields);
   const result = new Map<string, string>();
   const byType = (t: string) => inputs.filter((i) => i.mediaType === t);
   const rest = inputs.filter((i) => !['show', 'season'].includes(i.mediaType));

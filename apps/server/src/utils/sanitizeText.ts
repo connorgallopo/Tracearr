@@ -21,11 +21,10 @@ export function sanitizeTextArray<T extends readonly unknown[]>(values: T): T {
   return changed ? (out as unknown as T) : values;
 }
 
-export function scrubStringFields<T extends Record<string, unknown>>(record: T): T {
+export function scrubStringFields<T extends object>(record: T): T {
   let changed = false;
   const out: Record<string, unknown> = {};
-  for (const key of Object.keys(record)) {
-    const val = record[key];
+  for (const [key, val] of Object.entries(record)) {
     if (typeof val === 'string') {
       const scrubbed = sanitizeText(val);
       if (scrubbed !== val) changed = true;
