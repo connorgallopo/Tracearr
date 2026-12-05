@@ -45,7 +45,7 @@
     "@fastify/multipart": "^10.1.8",
     "@fastify/rate-limit": "^11.2.2",
     "@fastify/sensible": "^6.0.8",
-    "@fastify/static": "^10.1.11",
+    "@fastify/static": "^11.0.0",
     "@fastify/websocket": "^11.3.7",
     "@tracearr/emails": "workspace:*",
     "@tracearr/shared": "workspace:*",
