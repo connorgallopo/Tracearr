@@ -439,9 +439,18 @@ export const HistoryTableRow = memo(
           {/* IP Address */}
           {columnVisibility.ip && (
             <TableCell style={{ width: COLUMN_WIDTHS.ip }}>
-              <span className="text-muted-foreground font-mono text-xs">
-                {session.ipAddress || '—'}
-              </span>
+              {session.ipAddress ? (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="text-muted-foreground block truncate font-mono text-xs">
+                      {session.ipAddress}
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent className="font-mono text-xs">{session.ipAddress}</TooltipContent>
+                </Tooltip>
+              ) : (
+                <span className="text-muted-foreground font-mono text-xs">—</span>
+              )}
             </TableCell>
           )}
 
