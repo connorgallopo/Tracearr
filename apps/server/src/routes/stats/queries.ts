@@ -100,18 +100,41 @@ export async function queryPlaysOverTime(params: {
     ? sql`WHERE started_at >= ${rangeStart} AND ${countedSessionSql()}`
     : sql`WHERE ${countedSessionSql()}`;
 
+  const interval = sql`${bucketInterval}::interval`;
+  const firstBucket = rangeStart
+    ? sql`time_bucket(${interval}, ${rangeStart}::timestamptz AT TIME ZONE ${timezone})`
+    : sql`(SELECT MIN(bucket) FROM counted)`;
+  const lastInstant = endDate
+    ? sql`(${endDate}::timestamptz - interval '1 microsecond')`
+    : sql`now()`;
+
+  // Every bucket in the range gets a row for each server and media group that has plays, so a
+  // chart draws a day without plays as zero instead of joining its neighbors across it.
   const result = await db.execute(sql`
+    WITH counted AS (
+      SELECT
+        time_bucket(${interval}, started_at AT TIME ZONE ${timezone}) AS bucket,
+        server_id,
+        COUNT(DISTINCT COALESCE(reference_id, id))::int AS count${group.column}
+      FROM sessions
+      ${baseWhere}
+      ${group.filter}
+      ${mediaTypeFilter ?? sql``}
+      ${endDate ? sql`AND started_at < ${endDate}` : sql``}
+      ${serverFilter}
+      GROUP BY 1, 2${group.key}
+    )
     SELECT
-      time_bucket(${bucketInterval}::interval, started_at AT TIME ZONE ${timezone})::text AS date,
+      bucket::text AS date,
       server_id::text AS "serverId",
-      COUNT(DISTINCT COALESCE(reference_id, id))::int AS count${group.column}
-    FROM sessions
-    ${baseWhere}
-    ${group.filter}
-    ${mediaTypeFilter ?? sql``}
-    ${endDate ? sql`AND started_at < ${endDate}` : sql``}
-    ${serverFilter}
-    GROUP BY 1, 2${group.key}
+      COALESCE(count, 0)::int AS count${group.key}
+    FROM generate_series(
+      ${firstBucket},
+      time_bucket(${interval}, ${lastInstant} AT TIME ZONE ${timezone}),
+      ${interval}
+    ) AS bucket
+    CROSS JOIN (SELECT DISTINCT server_id${group.key} FROM counted) AS series
+    LEFT JOIN counted USING (bucket, server_id${group.key})
     ORDER BY 1, 2${group.key}
   `);
 

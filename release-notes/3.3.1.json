@@ -6,6 +6,10 @@
       "type": "fix",
       "text": "music library sync no longer fails when an artist or album tag contains a null byte",
       "refs": ["#1520"]
+    },
+    {
+      "type": "fix",
+      "text": "plays over time charts drop to zero on days without plays instead of drawing across them"
     }
   ]
 }
