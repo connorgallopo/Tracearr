@@ -23,7 +23,7 @@
     "connectedTo": "{{name}}에 연결됨",
     "plexAuthFailed": "Plex 인증에 실패했습니다",
     "plexStartFailed": "Plex 로그인을 시작하지 못했습니다",
-    "plexExpired": "",
+    "plexExpired": "Plex 로그인 요청이 만료되었습니다. 다시 시작하세요.",
     "serverConnectFailed": "서버에 연결하지 못했습니다",
     "createAccountFailed": "계정을 만들지 못했습니다",
     "invalidCredentials": "사용자 이름, 이메일 또는 비밀번호가 올바르지 않습니다",
@@ -35,76 +35,76 @@
     "validateClaimCode": "클레임 코드 확인",
     "claimCodeSecurityNote": "이 보안 절차는 승인된 사용자만 초기 설정을 완료할 수 있도록 합니다",
     "member": {
-      "tabLocal": "",
-      "tabMember": "",
-      "server": "",
-      "signingInTo": "",
-      "passwordHint": "",
-      "quickConnectHint": "",
-      "waiting": "",
-      "copyCode": "",
-      "usePassword": "",
-      "useQuickConnect": "",
-      "codeExpired": "",
-      "newCode": "",
-      "refused": "",
-      "signInUnavailable": "",
-      "notPermitted": ""
+      "tabLocal": "Tracearr 계정",
+      "tabMember": "미디어 서버",
+      "server": "서버",
+      "signingInTo": "{{name}}에 로그인 중",
+      "passwordHint": "{{name}}의 사용자 이름과 비밀번호를 사용하세요.",
+      "quickConnectHint": "Jellyfin을 열고 빠른 연결로 이동해 이 코드를 입력하세요.",
+      "waiting": "승인 대기 중",
+      "copyCode": "코드 복사",
+      "usePassword": "비밀번호로 로그인",
+      "useQuickConnect": "빠른 연결로 로그인",
+      "codeExpired": "코드가 만료되었습니다.",
+      "newCode": "새 코드",
+      "refused": "이 계정으로 로그인할 수 없습니다.",
+      "signInUnavailable": "현재 이 서버에 로그인할 수 없습니다.",
+      "notPermitted": "로그인 권한이 없습니다. 서버 소유자에게 문의하세요."
     }
   },
   "setup": {
-    "serverTitle": "",
-    "connectTitle": "",
-    "connectDescription": "",
-    "linkPlexTitle": "",
-    "linkPlexDescription": "",
-    "stepsLabel": "",
-    "stepOfNamed": "",
+    "serverTitle": "어떤 미디어 서버를 사용하시나요?",
+    "connectTitle": "{{server}} 서버 연결",
+    "connectDescription": "Tracearr가 이 서버의 활동을 모니터링합니다. 나중에 설정에서 다른 서버를 추가할 수 있습니다.",
+    "linkPlexTitle": "Plex 계정 연결",
+    "linkPlexDescription": "Tracearr가 Plex 계정을 통해 Plex 서버를 찾습니다.",
+    "stepsLabel": "설정 단계",
+    "stepOfNamed": "{{total}}단계 중 {{step}}단계: {{name}}",
     "steps": {
-      "server": "",
-      "account": "",
-      "connect": "",
-      "import": ""
+      "server": "미디어 서버",
+      "account": "소유자 계정",
+      "connect": "서버 연결",
+      "import": "기록 가져오기"
     },
     "stepStatus": {
-      "done": "",
-      "current": "",
-      "upcoming": ""
+      "done": "완료됨",
+      "current": "현재 단계",
+      "upcoming": "시작 전"
     },
-    "signedInAs": "",
-    "serverHint": "",
-    "ownerTitle": "",
-    "ownerDescription": "",
-    "ownerDescriptionSignIn": "",
-    "plexWaitingDescription": "",
-    "pickerTitle": "",
-    "pickerDescription": "",
-    "connectHint": "",
-    "connectedTitle": "",
-    "connectedDescription": "",
-    "importTitle": "",
-    "importDescription": "",
-    "goToDashboard": "",
-    "codeExpired": "",
-    "signInAgain": "",
-    "timedOut": "",
-    "checkAgain": ""
+    "signedInAs": "{{username}} 계정으로 로그인됨",
+    "serverHint": "처음 연결하는 서버입니다. 설정에서 더 추가할 수 있습니다.",
+    "ownerTitle": "소유자 계정 만들기",
+    "ownerDescription": "소유자 계정은 Tracearr와 연결된 모든 서버를 관리합니다.",
+    "ownerDescriptionSignIn": "{{server}} 계정으로 계속해 소유자 계정을 만들고 서버를 연결하거나, 사용자 이름과 비밀번호를 사용하세요.",
+    "plexWaitingDescription": "열린 창에서 Plex 로그인을 완료하세요.",
+    "pickerTitle": "{{server}} 서버 선택",
+    "pickerDescription": "{{username}} 계정으로 로그인했습니다.",
+    "connectHint": "Tracearr가 이 서버의 활동을 읽어 옵니다.",
+    "connectedTitle": "{{name}} 연결됨",
+    "connectedDescription": "Tracearr가 이 서버의 활동을 읽어 오고 있습니다.",
+    "importTitle": "시청 기록 가져오기",
+    "importDescription": "Tracearr 모니터링 시작 전의 재생 기록을 가져옵니다. 가져오기는 백그라운드에서 실행되므로 시작한 후 이 화면을 나가도 됩니다.",
+    "goToDashboard": "대시보드로 이동",
+    "codeExpired": "로그인 코드가 만료되었습니다.",
+    "signInAgain": "다시 로그인",
+    "timedOut": "{{server}} 로그인 시간이 초과되었습니다.",
+    "checkAgain": "다시 확인"
   },
   "tofa": {
-    "signIn": "",
-    "waiting": "",
-    "waitingHint": "",
-    "waitingDescription": "",
-    "openAgain": "",
-    "expiresIn": "",
-    "codeFallback": "",
-    "pickerNote": "",
-    "unreachable": "",
-    "noAddress": "",
-    "noServersTitle": "",
-    "noServers": "",
-    "noServersPassword": "",
-    "manual": ""
+    "signIn": "tofa로 로그인",
+    "waiting": "tofa에서 Tracearr 승인을 기다리는 중",
+    "waitingHint": "열린 창에서 tofa에 로그인하고 승인을 선택하세요.",
+    "waitingDescription": "승인 후 서버를 선택하면 Tracearr가 소유자 계정을 만듭니다.",
+    "openAgain": "tofa 다시 열기",
+    "expiresIn": "{{time}} 후 만료",
+    "codeFallback": "tofa에서 코드를 요청하면 <code>{{code}}</code>를 입력하세요.",
+    "pickerNote": "소유한 서버만 표시됩니다. Tracearr는 활동을 읽고 스트림을 중지할 수 있는 자체 API 키를 만듭니다.",
+    "unreachable": "Tracearr가 {{address}} 주소의 {{name}}에 연결할 수 없습니다.",
+    "noAddress": "tofa에 {{name}}의 로컬 주소가 등록되어 있지 않습니다.",
+    "noServersTitle": "연결할 tofa 서버가 없습니다.",
+    "noServers": "{{username}} 계정이 소유한 tofa 서버가 없습니다. 서버 소유자만 연결할 수 있습니다.",
+    "noServersPassword": "{{username}} 계정이 소유한 tofa 서버가 없어 아직 연결할 서버가 없습니다. 사용자 이름과 비밀번호로 소유자 계정을 만드세요.",
+    "manual": "URL과 API 키 직접 입력"
   },
   "dashboard": {
     "alerts": "알림",
@@ -117,89 +117,89 @@
     "bandwidth": "대역폭",
     "noActiveStreams": "활성 스트림이 없습니다",
     "streamsAppearHere": "사용자가 시청을 시작하면 활성 스트림이 여기에 표시됩니다",
-    "dayStreak": "",
-    "noServers": "",
+    "dayStreak": "연속 재생일",
+    "noServers": "Plex, Jellyfin, Emby, tofa 또는 Silo 서버를 연결하면 스트림, 기록, 라이브러리를 여기서 볼 수 있습니다.",
     "view": {
-      "label": "",
-      "admin": "",
-      "me": ""
+      "label": "대시보드 보기",
+      "admin": "서버",
+      "me": "개인"
     },
     "me": {
-      "last30": "",
-      "streakDetail": "",
-      "topTitles": "",
+      "last30": "최근 30일",
+      "streakDetail": "일 연속 재생",
+      "topTitles": "자주 시청한 제목",
       "welcome": {
-        "title": "",
-        "description": "",
-        "browse": ""
+        "title": "시청할수록 대시보드가 채워집니다.",
+        "description": "콘텐츠를 시청하고 몇 분 후 재생 기록, 연속 재생일, 자주 시청한 제목이 여기에 표시됩니다.",
+        "browse": "라이브러리 둘러보기"
       },
       "requests": {
-        "title": "",
-        "requestedAgo": "",
-        "seeAll": "",
-        "availableThisWeek_other": ""
+        "title": "내 요청",
+        "requestedAgo": "{{age}} 전 요청",
+        "seeAll": "모두 보기",
+        "availableThisWeek_other": "이번 주 {{count}}개 이용 가능"
       },
       "link": {
-        "title": "",
-        "description": "",
-        "action": ""
+        "title": "아직 내 계정이 연결되지 않았습니다.",
+        "description": "설정에서 해당 서버의 행을 통해 계정을 연결할 때까지 Jellyfin 또는 Emby 계정의 재생 기록은 별도 사용자로 기록됩니다.",
+        "action": "서버 설정 열기"
       },
-      "episodes_other": ""
+      "episodes_other": "에피소드 {{count}}개"
     },
     "resources": {
-      "system": "",
-      "perServer": "",
-      "average": ""
+      "system": "시스템",
+      "perServer": "서버별",
+      "average": "평균:"
     },
-    "unknownLocation": "",
-    "unknownQuality": "",
-    "othersStreaming_other": ""
+    "unknownLocation": "알 수 없는 위치",
+    "unknownQuality": "알 수 없는 화질",
+    "othersStreaming_other": "다른 스트림 {{count}}개 재생 중"
   },
   "yourStats": {
-    "titles": "",
-    "howYouWatch": "",
+    "titles": "제목",
+    "howYouWatch": "시청 패턴",
     "viewerType": {
       "completionist": {
-        "label": "",
-        "desc": ""
+        "label": "완주형",
+        "desc": "시작한 콘텐츠의 {{rate}}%를 끝까지 시청합니다."
       },
       "rewatcher": {
-        "label": "",
-        "desc": ""
+        "label": "재시청형",
+        "desc": "좋아하는 콘텐츠를 다시 찾아봅니다."
       },
       "sampler": {
-        "label": "",
-        "desc": ""
+        "label": "탐색형",
+        "desc": "하나를 고르기 전에 다양한 콘텐츠를 살펴봅니다."
       },
       "casual": {
-        "label": "",
-        "desc": ""
+        "label": "가벼운 시청형",
+        "desc": "보고 싶을 때 편하게 시청합니다."
       }
     },
-    "habits": "",
-    "seeActivity": "",
-    "allTime": "",
-    "watchTime": "",
+    "habits": "가장 많이 시청하는 요일은 {{day}}, 시간대는 {{hour}}입니다.",
+    "seeActivity": "활동 보기",
+    "allTime": "전체 기간",
+    "watchTime": "시청 시간",
     "span": {
-      "minutes_other": "",
-      "hours_other": "",
-      "days_other": "",
-      "weeks_other": ""
+      "minutes_other": "{{count}}분",
+      "hours_other": "{{count}}시간",
+      "days_other": "{{count}}일",
+      "weeks_other": "{{count}}주"
     },
-    "longestStreak": "",
-    "firstPlay": "",
-    "biggestBinge": "",
-    "topGenres": "",
-    "allTimeCaption": "",
+    "longestStreak": "최장 연속 재생일",
+    "firstPlay": "첫 재생",
+    "biggestBinge": "최다 몰아보기",
+    "topGenres": "선호 장르",
+    "allTimeCaption": "전체 기간",
     "tier": {
-      "watched": "",
-      "engaged": "",
-      "sampled": "",
-      "abandoned": "",
-      "rewatched": ""
+      "watched": "시청 완료",
+      "engaged": "상당 부분 시청",
+      "sampled": "맛보기",
+      "abandoned": "중도 포기",
+      "rewatched": "재시청"
     },
-    "days_other": "",
-    "bingeValue_other": ""
+    "days_other": "{{count}}일",
+    "bingeValue_other": "{{show}} 에피소드 {{count}}개"
   },
   "users": {
     "title": "사용자",
@@ -212,7 +212,7 @@
     "mergeTitleBulk": "이 사용자들을 병합할까요?",
     "mergeReasonEmail": "두 사용자 모두 서버 계정에 {{value}} 이메일을 사용합니다.",
     "mergeReasonEmailUsername": "두 사용자 모두 {{value}}을(를) 사용자 이름 또는 계정 이메일로 사용합니다.",
-    "mergeReasonLinked": "",
+    "mergeReasonLinked": "한 서버에서 다른 서버의 {{value}} 계정을 이 사용자의 계정으로 등록했습니다.",
     "mergeReasonUsername": "두 사용자 모두 {{value}} 사용자 이름을 사용합니다.",
     "mergeKeep": "유지",
     "mergeFoldIn": "병합 후 삭제됨",
@@ -239,14 +239,14 @@
     "suggestionsTitle": "중복 가능성이 있는 사용자",
     "suggestionsPairEmail": "{{first}}와(과) {{second}}의 이메일이 같습니다.",
     "suggestionsPairEmailUsername": "{{first}}와(과) {{second}}가 같은 주소를 사용자 이름 또는 계정 이메일로 사용합니다.",
-    "suggestionsPairLinked": "",
+    "suggestionsPairLinked": "{{first}}와(과) {{second}}가 서버에서 연결되어 있습니다.",
     "suggestionsPairUsername": "{{first}}와(과) {{second}}의 사용자 이름이 같습니다.",
     "suggestionsSheetDescription": "병합하면 한 사용자는 유지되고 다른 사용자는 삭제됩니다. 동일인이 아니라고 표시한 사용자 쌍은 복원할 때까지 더 이상 표시되지 않습니다.",
     "suggestionsReview": "확인",
     "suggestionsNotSame": "동일인이 아님",
     "suggestionsMatchEmail": "이메일이 같음",
     "suggestionsMatchEmailUsername": "두 사용자 모두 {{value}}을(를) 사용자 이름 또는 계정 이메일로 사용합니다.",
-    "suggestionsMatchLinked": "",
+    "suggestionsMatchLinked": "연결된 계정",
     "suggestionsMatchUsername": "사용자 이름이 같음",
     "suggestionsEmpty": "검토할 항목이 없습니다.",
     "suggestionsDismissed": "숨김 ({{count}})",
@@ -257,25 +257,25 @@
     "filterHasAccessTo": "액세스 가능",
     "filterHasAccessToPlaceholder": "모든 서버",
     "filterHasAccessToHint": "선택한 모든 서버에서 활성 계정을 가진 사람을 표시합니다.",
-    "merged": "",
-    "filterRoleAll": "",
-    "filterSignInAll": "",
-    "filterPendingOnly": "",
-    "rowActions": "",
-    "menuOpenViolations": "",
-    "signInOn": "",
-    "signInOff": "",
-    "signedInAgo": "",
-    "neverSignedIn": "",
+    "merged": "병합됨",
+    "filterRoleAll": "모든 역할",
+    "filterSignInAll": "모든 로그인 상태",
+    "filterPendingOnly": "미처리 위반 사항 있음",
+    "rowActions": "{{name}} 작업",
+    "menuOpenViolations": "위반 사항에서 열기",
+    "signInOn": "켜짐",
+    "signInOff": "꺼짐",
+    "signedInAgo": "{{relative}}에 로그인",
+    "neverSignedIn": "로그인 기록 없음",
     "selectAllUsers_other": "사용자 {{count}}명 모두 선택",
     "resetTrustScoreTitle_other": "사용자 {{count}}명의 신뢰 점수 초기화",
     "mergeMoves_other": "{{foldName}}의 서버 계정과 세션 {{count}}개가 {{keepName}}에게 이전됩니다.",
     "suggestionsCount_other": "중복 가능 사용자 {{count}}명",
     "suggestionsPairEmailMore_other": "{{first}}와(과) {{second}}의 이메일이 같으며, 외 {{count}}명이 더 있습니다.",
     "suggestionsPairEmailUsernameMore_other": "{{first}}와(과) {{second}}가 같은 주소를 사용자 이름 또는 계정 이메일로 사용하며, 외 {{count}}명이 더 있습니다.",
-    "suggestionsPairLinkedMore_other": "",
+    "suggestionsPairLinkedMore_other": "{{first}}와(과) {{second}}가 서버에서 연결되어 있으며, 외 {{count}}명이 더 있습니다.",
     "suggestionsPairUsernameMore_other": "{{first}}와(과) {{second}}의 사용자 이름이 같으며, 외 {{count}}명이 더 있습니다.",
-    "pendingLink_other": ""
+    "pendingLink_other": "대기 중 {{count}}건"
   },
   "userDetail": {
     "backToUsers": "사용자로 돌아가기",
@@ -298,7 +298,7 @@
     "overallTrust": "전반적인 신뢰",
     "serverScope": "서버",
     "allServers": "모든 서버",
-    "allProfiles": "",
+    "allProfiles": "모든 프로필",
     "title": "사용자 세부정보",
     "editIdentity": "이름 및 연락처 이메일 편집",
     "editIdentityDescription": "두 정보는 모든 위치에서 이 사용자에게 적용됩니다. @{{username}}을 표시하려면 이름을 비워 두세요.",
@@ -310,138 +310,138 @@
     "contactEmailNoLogin": "로그인 권한 없음",
     "locations": "위치",
     "access": {
-      "title": "",
-      "signIn": "",
-      "signInAllow": "",
-      "signInDefault": "",
-      "signInBlock": "",
-      "signInDefaultOn": "",
-      "signInDefaultOff": "",
-      "signInDefaultUnknown": "",
-      "role": "",
-      "roleAdmin": "",
-      "roleMember": "",
-      "roleHint": "",
-      "disabled": "",
-      "pending": "",
-      "signIns": "",
-      "lastSignIn": "",
-      "never": "",
-      "viewAs": "",
-      "viewAsLabel": "",
-      "viewAsHint": ""
+      "title": "로그인 권한",
+      "signIn": "로그인",
+      "signInAllow": "허용",
+      "signInDefault": "기본값",
+      "signInBlock": "차단",
+      "signInDefaultOn": "기본값은 현재 켜져 있는 전역 설정을 따릅니다.",
+      "signInDefaultOff": "기본값은 현재 꺼져 있는 전역 설정을 따릅니다.",
+      "signInDefaultUnknown": "기본값은 전역 설정을 따릅니다.",
+      "role": "역할",
+      "roleAdmin": "관리자",
+      "roleMember": "구성원",
+      "roleHint": "구성원은 자신의 활동만 볼 수 있습니다. 관리자는 모든 사용자의 활동을 볼 수 있습니다.",
+      "disabled": "이 계정은 비활성화된 동안 로그인할 수 없습니다.",
+      "pending": "이 계정은 대기 중인 동안 로그인할 수 없습니다.",
+      "signIns": "로그인 횟수",
+      "lastSignIn": "마지막 로그인",
+      "never": "기록 없음",
+      "viewAs": "사용자 화면 보기",
+      "viewAsLabel": "{{name}}의 화면으로 Tracearr 보기",
+      "viewAsHint": "해당 사용자에게 보이는 Tracearr 화면을 읽기 전용으로 확인합니다."
     },
     "tabs": {
-      "access": "",
-      "downloads": ""
+      "access": "액세스",
+      "downloads": "다운로드"
     },
     "cards": {
-      "vsPrior": "",
-      "perActiveDay": "",
-      "finished": "",
-      "abandoned": "",
-      "avgBitrate": "",
-      "daysActive": "",
-      "ofDays": "",
-      "streak": "",
-      "transcodes_other": ""
+      "vsPrior": "이전 대비",
+      "perActiveDay": "활동일당 {{value}}",
+      "finished": "완료됨",
+      "abandoned": "{{value}}% 중도 포기",
+      "avgBitrate": "평균 {{value}}",
+      "daysActive": "활동일",
+      "ofDays": "전체 {{count}}일 중",
+      "streak": "{{count}}일 연속",
+      "transcodes_other": "트랜스코딩 {{count}}건"
     },
     "overview": {
-      "playsOverTime": "",
-      "priorRange": "",
-      "serverAverage": "",
-      "byHour": "",
-      "peak": "",
-      "serverPeak": "",
-      "what": "",
-      "otherMedia": "",
-      "mostFinished": "",
-      "where": "",
-      "directPlayShare": "",
-      "localShare": "",
-      "viewAllDevices": "",
-      "allSessions": "",
-      "finishedCount_other": ""
+      "playsOverTime": "기간별 재생 수",
+      "priorRange": "이전 기간",
+      "serverAverage": "서버의 사용자당 평균",
+      "byHour": "시간대별 재생 수",
+      "peak": "최다 재생 {{hour}}",
+      "serverPeak": "서버 최다 재생 {{hour}}",
+      "what": "시청 콘텐츠",
+      "otherMedia": "기타",
+      "mostFinished": "가장 많이 완주한 콘텐츠",
+      "where": "시청 위치 및 기기",
+      "directPlayShare": "직접 재생 {{value}}%",
+      "localShare": "로컬 네트워크 세션 {{value}}%",
+      "viewAllDevices": "모든 기기 및 위치 보기",
+      "allSessions": "모든 세션",
+      "finishedCount_other": "{{count}}개 완료"
     },
-    "uniqueCount": "",
-    "unknownCity": "",
-    "unknownDevice": "",
-    "viewAllMore": "",
-    "adjustTrustScoreDesc": "",
-    "ipCount_other": ""
+    "uniqueCount": "고유 항목 {{count}}개",
+    "unknownCity": "알 수 없는 도시",
+    "unknownDevice": "알 수 없는 기기",
+    "viewAllMore": "모두 보기(추가 {{count}}개)",
+    "adjustTrustScoreDesc": "@{{username}}의 신뢰 점수를 설정하세요. 범위: 0~100.",
+    "ipCount_other": "IP {{count}}개"
   },
   "history": {
     "title": "기록",
     "totalPlays": "총 재생 수",
     "uniqueTitles": "고유 제목 수",
     "uniqueUsers": "고유 사용자 수",
-    "searchPlaceholder": "",
+    "searchPlaceholder": "제목, 사용자, 위치, IP 검색...",
     "columns": {
-      "duration": "",
-      "progress": ""
+      "duration": "재생 시간",
+      "progress": "진행률"
     },
     "location": {
-      "city": "",
-      "region": "",
-      "country": "",
-      "continent": "",
-      "postalCode": "",
-      "coordinates": "",
-      "asn": "",
-      "asnOrg": ""
+      "city": "도시",
+      "region": "지역",
+      "country": "국가",
+      "continent": "대륙",
+      "postalCode": "우편번호",
+      "coordinates": "좌표",
+      "asn": "ASN",
+      "asnOrg": "ASN 조직"
     },
-    "trailer": "",
+    "trailer": "예고편",
     "filters": {
-      "columns": "",
+      "columns": "열",
       "countries": "국가",
       "mediaType": "미디어 유형",
-      "types": "",
-      "network": "",
-      "remote": "",
-      "trailers": "",
-      "clearUsers": "",
-      "clearPlatforms": "",
-      "clearCountries": "",
-      "clearProfiles": "",
-      "clearFilters": "",
-      "selected_other": ""
+      "types": "유형",
+      "network": "네트워크",
+      "remote": "원격",
+      "trailers": "예고편",
+      "clearUsers": "사용자 선택 모두 해제",
+      "clearPlatforms": "플랫폼 선택 모두 해제",
+      "clearCountries": "국가 선택 모두 해제",
+      "clearProfiles": "프로필 선택 모두 해제",
+      "clearFilters": "모든 필터 지우기",
+      "selected_other": "{{count}}개 선택됨"
     },
     "detail": {
-      "watch": "",
-      "summary": "",
-      "segmentsShown_other": ""
+      "watch": "시청",
+      "summary": "요약",
+      "segmentsShown_other": "구간 {{count}}개 중 {{shown}}개 표시"
     },
     "stream": {
-      "notAvailable": "",
-      "bitrateUnavailable": "",
-      "rebuffers": "",
-      "droppedFrames": "",
-      "stereo": "",
-      "mono": "",
-      "noDetails": "",
-      "source": "",
-      "stream": "",
-      "container": "",
-      "bitrate": "",
-      "video": "",
-      "audio": "",
-      "subtitles": "",
-      "codec": "",
-      "framerate": "",
-      "hdr": "",
-      "profile": "",
-      "color": "",
-      "channels": "",
-      "language": "",
-      "sampleRate": "",
-      "format": "",
-      "forced": "",
-      "transcodeDetails": "",
-      "hwDecode": "",
-      "hwEncode": "",
-      "speed": "",
-      "throttled": "",
-      "channelCount_other": ""
+      "notAvailable": "해당 없음",
+      "bitrateUnavailable": "Jellyfin, Emby, tofa, Silo는 트랜스코딩 중 개별 비디오 및 오디오 비트레이트를 제공하지 않습니다. 전체 스트림 비트레이트만 확인할 수 있습니다.",
+      "rebuffers": "재버퍼링 횟수",
+      "droppedFrames": "누락된 프레임",
+      "stereo": "스테레오",
+      "mono": "모노",
+      "noDetails": "상세 스트림 정보가 없습니다.",
+      "source": "소스",
+      "stream": "스트림",
+      "container": "컨테이너",
+      "bitrate": "비트레이트",
+      "video": "비디오",
+      "audio": "오디오",
+      "subtitles": "자막",
+      "codec": "코덱",
+      "framerate": "프레임 속도",
+      "hdr": "HDR",
+      "profile": "프로필",
+      "color": "색상",
+      "channels": "채널",
+      "language": "언어",
+      "sampleRate": "샘플링 레이트",
+      "format": "형식",
+      "forced": "강제",
+      "transcodeDetails": "트랜스코딩 세부 정보",
+      "hwDecode": "하드웨어 디코딩",
+      "hwEncode": "하드웨어 인코딩",
+      "speed": "속도",
+      "throttled": "(제한됨)",
+      "channelCount_other": "{{count}}채널"
     }
   },
   "library": {
@@ -459,13 +459,13 @@
       "thisMonth": "이번 달",
       "thisYear": "올해",
       "serversNeedSync": "다음 서버를 동기화해야 합니다.",
-      "notWatchedByYou": "",
+      "notWatchedByYou": "내가 시청하지 않은 항목",
       "memberEmpty": {
-        "title": "",
-        "description": ""
+        "title": "아직 항목이 없습니다.",
+        "description": "서버 라이브러리가 동기화되면 영화와 TV 프로그램이 여기에 표시됩니다."
       },
-      "movieCount_other": "",
-      "showCount_other": ""
+      "movieCount_other": "영화 {{count}}편",
+      "showCount_other": "TV 프로그램 {{count}}개"
     },
     "quality": {
       "qualityEvolution": "품질 변화",
@@ -473,30 +473,30 @@
       "failedToLoad": "품질 데이터를 불러오지 못했습니다",
       "failedToLoadDesc": "품질 데이터를 가져오지 못했습니다. 다시 시도해 주세요.",
       "codecBrowse": {
-        "movies": "",
-        "shows": "",
-        "movieCount_other": "",
-        "episodeCount_other": ""
+        "movies": "영화 둘러보기",
+        "shows": "TV 프로그램 둘러보기",
+        "movieCount_other": "영화 {{count}}편",
+        "episodeCount_other": "에피소드 {{count}}개"
       },
       "codec": {
-        "title": "",
-        "moviesAndTv": "",
-        "videoCodecs": "",
-        "audioCodecs": "",
-        "audioChannels": "",
+        "title": "코덱 분포",
+        "moviesAndTv": "영화 / TV",
+        "videoCodecs": "비디오 코덱",
+        "audioCodecs": "오디오 코덱",
+        "audioChannels": "오디오 채널",
         "noVideo": {
-          "title": "",
-          "description": ""
+          "title": "동영상 콘텐츠 없음",
+          "description": "라이브러리에 영화나 TV 프로그램이 추가되면 비디오 코덱 데이터가 표시됩니다."
         },
         "noMusic": {
-          "title": "",
-          "description": ""
+          "title": "음악 콘텐츠 없음",
+          "description": "라이브러리에 음악 트랙이 추가되면 음악 코덱 데이터가 표시됩니다."
         }
       },
       "resolution": {
-        "tooltip": "",
-        "empty": "",
-        "itemCount_other": ""
+        "tooltip": "<b>{{name}}</b>: 전체 {{total, number}}개 제목 중 {{value, number}}개 ({{percent}}%)",
+        "empty": "{{type}} 품질 데이터가 없습니다.",
+        "itemCount_other": "항목 {{count, number}}개"
       }
     },
     "storage": {
@@ -535,63 +535,63 @@
       "missingOnServerHint": "서버에는 이 파일이 등록되어 있지만 디스크에서 찾을 수 없습니다. Plex에서는 라이브러리 휴지통을 비워 제거하세요.",
       "copyPath": "파일 경로 복사",
       "libraries": {
-        "title": "",
+        "title": "라이브러리",
         "columns": {
-          "library": "",
-          "share": ""
+          "library": "라이브러리",
+          "share": "비중"
         },
-        "serverFailed": ""
+        "serverFailed": "{{servers}}에서 라이브러리를 불러오지 못했습니다."
       },
       "stale": {
         "tabs": {
-          "neverWatched": "",
-          "stale": ""
+          "neverWatched": "시청 기록 없음 ({{count}})",
+          "stale": "장기 미시청 콘텐츠 ({{count}})"
         },
         "empty": {
-          "title": "",
-          "description": ""
+          "title": "장기 미시청 콘텐츠 없음",
+          "description": "라이브러리의 모든 콘텐츠를 최근에 시청했습니다."
         },
         "columns": {
-          "staleFor": ""
+          "staleFor": "미시청 기간"
         },
-        "allTypes": "",
+        "allTypes": "모든 유형",
         "threshold": {
-          "months3": "",
-          "months6": "",
-          "year1": "",
-          "years2": ""
+          "months3": "3개월 이상 미시청",
+          "months6": "6개월 이상 미시청",
+          "year1": "1년 이상 미시청",
+          "years2": "2년 이상 미시청"
         },
         "age": {
-          "yearsMonths": "",
-          "days_other": "",
-          "months_other": "",
-          "years_other": ""
+          "yearsMonths": "{{years}}년 {{months}}개월",
+          "days_other": "{{count}}일",
+          "months_other": "{{count}}개월",
+          "years_other": "{{count}}년"
         }
       },
-      "growthPerMonth": "",
-      "dataDaysProgress": "",
-      "recoverableSize": "",
-      "unusedSize": "",
+      "growthPerMonth": "월 +{{size}}",
+      "dataDaysProgress": "{{min}}일 중 {{days}}일",
+      "recoverableSize": "{{size}} 확보 가능",
+      "unusedSize": "{{size}} 미사용",
       "roi": {
         "empty": {
-          "title": "",
-          "description": ""
+          "title": "저장 공간 효율 데이터가 없습니다.",
+          "description": "콘텐츠 가치를 계산하려면 시청 기록 데이터가 필요합니다."
         },
         "columns": {
-          "hoursPerGb": "",
-          "lastWatched": ""
+          "hoursPerGb": "시간/GB",
+          "lastWatched": "마지막 시청"
         }
       },
       "matchBadge": {
-        "exact": "",
-        "likely": "",
-        "possible": "",
-        "fuzzy": "",
-        "versions": "",
-        "label": ""
+        "exact": "정확히 일치",
+        "likely": "일치 가능성 높음",
+        "possible": "일치 가능성 있음",
+        "fuzzy": "유사 일치",
+        "versions": "버전",
+        "label": "{{confidence}} ({{match}})"
       },
-      "groupCount_other": "",
-      "itemCount_other": ""
+      "groupCount_other": "그룹 {{count}}개",
+      "itemCount_other": "항목 {{count}}개"
     },
     "watch": {
       "watched": "시청됨",
@@ -600,44 +600,44 @@
       "peakHour": "피크 시간",
       "viewingHours": "시청 시간대",
       "peak": "피크:",
-      "viewingTrend": "",
+      "viewingTrend": "시청 추이",
       "busiest": "가장 바쁨:",
       "quietest": "가장 한산함:",
       "bingeHighlights": "몰아보기 하이라이트",
       "bingeHighlightsDesc": "시청 집중도가 가장 높은 프로그램",
-      "consecutivePlays": "",
+      "consecutivePlays": "연속 재생",
       "noData": "아직 시청 데이터가 없습니다",
       "noDataDesc": "콘텐츠가 재생되면 시청 분석이 여기에 표시됩니다. 시청 활동이 생긴 뒤 다시 확인하세요.",
       "failedToLoad": "시청 분석을 불러오지 못했습니다",
       "failedToLoadDesc": "시청 데이터를 가져오지 못했습니다.",
-      "mostWatched": "",
+      "mostWatched": "가장 많이 시청함",
       "binge": {
         "columns": {
-          "show": "",
-          "servers": "",
-          "consecutive": "",
-          "people": "",
-          "episodesPerViewer": "",
-          "maxPerDay": ""
+          "show": "TV 프로그램",
+          "servers": "서버",
+          "consecutive": "연속",
+          "people": "사용자",
+          "episodesPerViewer": "시청자당 에피소드 수",
+          "maxPerDay": "일일 최다"
         },
         "empty": {
-          "title": "",
-          "description": ""
+          "title": "몰아보기 패턴이 없습니다.",
+          "description": "여러 에피소드를 연속으로 시청하면 몰아보기 패턴이 표시됩니다."
         }
       },
-      "percentWatchedValue": "",
-      "avgPerItemValue": "",
+      "percentWatchedValue": "{{pct}}% 시청",
+      "avgPerItemValue": "항목당 평균 {{value}}",
       "top": {
         "movies": {
           "empty": {
-            "title": "",
-            "description": ""
+            "title": "영화 시청 데이터 없음",
+            "description": "콘텐츠를 재생하면 영화 시청 통계가 여기에 표시됩니다."
           }
         },
         "shows": {
           "empty": {
-            "title": "",
-            "description": ""
+            "title": "TV 프로그램 시청 데이터 없음",
+            "description": "에피소드를 재생하면 TV 프로그램 시청 통계가 여기에 표시됩니다."
           }
         }
       }
@@ -662,8 +662,8 @@
         "body": "라이브러리가 동기화되면 여기에 라이브러리 통계가 표시됩니다. 이는 일반적으로 매 시간마다 자동으로 발생합니다."
       },
       "syncQueued": {
-        "title": "",
-        "body": ""
+        "title": "라이브러리 동기화 대기 중",
+        "body": "라이브러리 동기화가 시작되기를 기다리고 있습니다. 완료되면 라이브러리 통계가 여기에 표시됩니다."
       },
       "noMedia": {
         "title": "아직 영화나 프로그램이 없습니다.",
@@ -704,53 +704,53 @@
     },
     "charts": {
       "storage": {
-        "historical": "",
-        "prediction": "",
-        "now": "",
-        "axis": "",
-        "range": "",
+        "historical": "과거 기록",
+        "prediction": "예측",
+        "now": "현재",
+        "axis": "저장 공간 ({{unit}})",
+        "range": "범위: {{low}}~{{high}} {{unit}}",
         "empty": {
-          "title": "",
-          "description": ""
+          "title": "저장 공간 데이터 없음",
+          "description": "저장 공간 기록이 수집되면 여기에 표시됩니다."
         }
       },
       "qualityTimeline": {
         "empty": {
-          "title": "",
-          "description": ""
+          "title": "품질 데이터 없음",
+          "description": "품질 변화 데이터가 수집되면 여기에 표시됩니다."
         },
-        "titles_other": ""
+        "titles_other": "제목 {{count, number}}개"
       },
       "monthly": {
-        "watchCount": "",
+        "watchCount": "시청 횟수",
         "empty": {
-          "title": "",
-          "description": ""
+          "title": "시청 데이터 없음",
+          "description": "데이터가 수집되면 시청 추이가 여기에 표시됩니다."
         }
       },
       "growth": {
         "empty": {
-          "title": "",
-          "description": ""
+          "title": "증가 추이 데이터 없음",
+          "description": "라이브러리 증가 추이 데이터가 수집되면 여기에 표시됩니다."
         }
       },
       "hourly": {
-        "watches": "",
+        "watches": "시청 횟수",
         "empty": {
-          "title": "",
-          "description": ""
+          "title": "시간대별 데이터 없음",
+          "description": "데이터가 수집되면 시간대별 시청 분포가 여기에 표시됩니다."
         }
       },
       "completion": {
-        "inProgress": "",
-        "notStarted": "",
+        "inProgress": "진행 중",
+        "notStarted": "시작 전",
         "empty": {
-          "title": "",
-          "description": ""
+          "title": "완료율 데이터 없음",
+          "description": "시청 데이터가 수집되면 완료율 분포가 여기에 표시됩니다."
         },
-        "tooltip_other": ""
+        "tooltip_other": "항목 <b>{{count}}</b>개 ({{percent}}%)"
       },
-      "watchesValue_other": ""
+      "watchesValue_other": "시청 횟수: {{count}}"
     }
   },
   "activity": {
@@ -758,20 +758,20 @@
     "concurrentStreams": "동시 스트림",
     "engagementBreakdown": "참여도 분석",
     "howUsersEngage": "사용자가 콘텐츠를 이용하는 방식",
-    "howYouEngage": "",
+    "howYouEngage": "콘텐츠를 즐기는 방식",
     "playsVsSessions": "재생 vs 세션",
     "playsVsSessionsDesc": "완전 재생만 집계합니다. 총 시청 시간이 콘텐츠 전체 길이를 채울 때 재생으로 계산합니다",
     "activityByDayOfWeek": "요일별 활동",
     "activityByHourOfDay": "시간대별 활동",
     "platforms": "플랫폼",
     "streamQuality": "스트림 품질",
-    "noEngagementData": "",
-    "noPlatformData": "",
-    "noQualityData": "",
-    "noConcurrentData": "",
-    "peakConcurrent": "",
-    "tierItems_other": "",
-    "playsShare_other": ""
+    "noEngagementData": "시청 참여도 데이터가 없습니다.",
+    "noPlatformData": "플랫폼 데이터가 없습니다.",
+    "noQualityData": "품질 데이터가 없습니다.",
+    "noConcurrentData": "동시 스트림 데이터가 없습니다.",
+    "peakConcurrent": "최대 동시 재생: {{value}}",
+    "tierItems_other": "항목 {{count}}개",
+    "playsShare_other": "재생 <b>{{count}}</b>회 ({{percent}}%)"
   },
   "violations": {
     "title": "위반 내역",
@@ -812,7 +812,7 @@
       "conditionGroup": "조건 그룹 {{index}}",
       "matched": "{{matched}}/{{total}} 일치",
       "actual": "실제 값",
-      "actionResults": "",
+      "actionResults": "작업",
       "relatedSessions_other": "관련 세션 {{count}}개"
     },
     "selectAllViolations_other": "필터와 일치하는 위반 {{count}}건 모두 선택",
@@ -821,130 +821,130 @@
   },
   "automations": {
     "message": {
-      "heading": "",
-      "defaultText": "",
-      "title": "",
-      "body": "",
-      "blankHint": "",
-      "insertVariable": "",
-      "searchVariables": "",
-      "noVariables": "",
-      "preview": "",
-      "previewSamples": "",
-      "previewDefault": "",
-      "previewDefaultHint": "",
-      "previewPickDestination": "",
-      "fieldTitle": "",
-      "fieldMessage": "",
-      "fieldSubject": "",
-      "fieldHeading": "",
-      "fieldEmbedTitle": "",
-      "fieldDescription": "",
-      "addedDiscord": "",
-      "addedEmail": "",
-      "addedPushSubtitle": "",
-      "previewCount": "",
-      "previewCountBytes": "",
-      "previewCut": "",
-      "previewPriority": "",
-      "previewEscapeHint": "",
-      "webhookNotSent": ""
+      "heading": "메시지",
+      "defaultText": "기본 문구",
+      "title": "제목",
+      "body": "메시지",
+      "blankHint": "전송 대상별 기본 문구를 사용하려면 비워 두세요.",
+      "insertVariable": "변수 삽입",
+      "searchVariables": "변수 검색",
+      "noVariables": "일치하는 변수가 없습니다.",
+      "preview": "미리보기",
+      "previewSamples": "사용자 {{user}} 등 예시 값을 사용해 표시합니다.",
+      "previewDefault": "이 이벤트에 대한 Tracearr 기본 문구",
+      "previewDefaultHint": "이벤트와 전송 대상에 따라 문구가 달라집니다.",
+      "previewPickDestination": "각 대상에 어떻게 표시되는지 보려면 전송 대상을 선택하세요.",
+      "fieldTitle": "제목",
+      "fieldMessage": "메시지",
+      "fieldSubject": "이메일 제목",
+      "fieldHeading": "머리글(이메일 제목과 동일)",
+      "fieldEmbedTitle": "임베드 제목",
+      "fieldDescription": "설명",
+      "addedDiscord": "Tracearr가 이벤트에 따라 색상과 사용자, 미디어, 플레이어 등의 필드를 추가합니다. 미디어 이벤트에는 포스터와 바닥글도 추가됩니다. 필드가 길면 설명이 줄어들 수 있습니다.",
+      "addedEmail": "Tracearr가 심각도 레이블, 이벤트 세부 정보, 발송 시간, Tracearr 링크를 추가합니다.",
+      "addedPushSubtitle": "대부분의 이벤트에서 Tracearr가 부제목을 설정합니다.",
+      "previewCount": "{{used, number}} / {{max, number}}",
+      "previewCountBytes": "{{used, number}} / {{max, number}}바이트",
+      "previewCut": "길이에 맞춰 잘림",
+      "previewPriority": "우선순위: {{priority}}",
+      "previewEscapeHint": "Discord 이스케이프 문자 포함",
+      "webhookNotSent": "전송되지 않습니다. 페이로드에는 이벤트 자체 데이터가 포함됩니다."
     },
     "priorities": {
-      "automatic": "",
-      "lowest": "",
-      "low": "",
-      "normal": "",
-      "high": "",
-      "urgent": ""
+      "automatic": "자동",
+      "lowest": "가장 낮음",
+      "low": "낮음",
+      "normal": "보통",
+      "high": "높음",
+      "urgent": "긴급"
     },
     "variableGroups": {
-      "account": "",
-      "stream": "",
-      "server": "",
-      "media": "",
-      "device": "",
-      "trust": "",
-      "newsletter": "",
-      "event": ""
+      "account": "계정",
+      "stream": "스트림",
+      "server": "서버",
+      "media": "미디어",
+      "device": "기기",
+      "trust": "신뢰도",
+      "newsletter": "뉴스레터",
+      "event": "이벤트"
     },
     "variables": {
       "user": {
-        "username": "",
-        "identityName": ""
+        "username": "계정 사용자 이름",
+        "identityName": "사용자 이름"
       },
       "session": {
-        "mediaTitle": "",
-        "mediaType": "",
-        "sourceDynamicRange": "",
-        "sourceVideoCodec": "",
-        "seasonNumber": "",
-        "episodeNumber": "",
-        "name": "",
-        "profile": ""
+        "mediaTitle": "재생 중인 제목",
+        "mediaType": "미디어 유형",
+        "sourceDynamicRange": "원본 다이내믹 레인지",
+        "sourceVideoCodec": "원본 비디오 코덱",
+        "seasonNumber": "시즌 번호",
+        "episodeNumber": "에피소드 번호",
+        "name": "TV 프로그램 및 에피소드 또는 제목",
+        "profile": "기본 프로필이 아닌 경우의 프로필"
       },
       "server": {
-        "name": "",
-        "type": ""
+        "name": "서버 이름",
+        "type": "서버 유형"
       },
       "device": {
-        "name": "",
-        "platform": "",
-        "product": "",
-        "location": ""
+        "name": "기기 이름",
+        "platform": "플랫폼",
+        "product": "앱",
+        "location": "위치"
       },
       "download": {
-        "title": "",
-        "app": "",
-        "device": "",
-        "last24h": ""
+        "title": "다운로드한 제목",
+        "app": "다운로드에 사용하는 앱",
+        "device": "다운로드에 사용하는 기기",
+        "last24h": "최근 24시간 다운로드"
       },
       "trust": {
-        "previous": "",
-        "new": "",
-        "reason": ""
+        "previous": "이전 점수",
+        "new": "새 점수",
+        "reason": "사유"
       },
       "media": {
-        "title": "",
-        "name": "",
-        "show": "",
-        "season": "",
-        "episode": "",
-        "episodeCount": "",
-        "type": "",
-        "year": "",
-        "library": "",
-        "server": "",
+        "title": "항목 제목",
+        "name": "TV 프로그램 및 에피소드 또는 제목",
+        "show": "TV 프로그램",
+        "season": "시즌",
+        "episode": "에피소드",
+        "episodeCount": "추가된 에피소드",
+        "type": "미디어 유형",
+        "year": "연도",
+        "library": "라이브러리",
+        "server": "서버",
         "from": {
-          "resolution": "",
-          "dynamicRange": "",
-          "videoCodec": "",
-          "audioCodec": "",
-          "audioChannels": "",
-          "fileSize": ""
+          "resolution": "이전 해상도",
+          "dynamicRange": "이전 다이내믹 레인지",
+          "videoCodec": "이전 비디오 코덱",
+          "audioCodec": "이전 오디오 코덱",
+          "audioChannels": "이전 오디오 채널",
+          "fileSize": "이전 파일 크기"
         },
         "to": {
-          "resolution": "",
-          "dynamicRange": "",
-          "videoCodec": "",
-          "audioCodec": "",
-          "audioChannels": "",
-          "fileSize": ""
+          "resolution": "새 해상도",
+          "dynamicRange": "새 다이내믹 레인지",
+          "videoCodec": "새 비디오 코덱",
+          "audioCodec": "새 오디오 코덱",
+          "audioChannels": "새 오디오 채널",
+          "fileSize": "새 파일 크기"
         }
       },
       "newsletter": {
-        "name": "",
-        "outcome": "",
-        "recipientCount": "",
-        "error": ""
+        "name": "뉴스레터",
+        "outcome": "결과",
+        "recipientCount": "수신자",
+        "error": "오류"
       },
-      "durationMinutes": "",
-      "minutes": "",
-      "days": "",
-      "installedVersion": "",
-      "latestVersion": "",
-      "downloadUrl": "",
-      "releaseUrl": ""
+      "durationMinutes": "시청 시간(분)",
+      "minutes": "분",
+      "days": "비활동 일수",
+      "installedVersion": "설치된 버전",
+      "latestVersion": "최신 버전",
+      "downloadUrl": "다운로드 링크",
+      "releaseUrl": "릴리스 정보 링크"
     },
     "actions": {
       "send": {
@@ -955,7 +955,7 @@
             "description": "알림 간 최소 시간"
           },
           "priority": {
-            "description": ""
+            "description": "Pushover, Gotify, ntfy, Telegram에서 사용"
           }
         },
         "ran": "알림을 보냈습니다"
@@ -1111,14 +1111,14 @@
         "messageRequired": "표시할 메시지를 입력하세요.",
         "tooLong": "최대 {{max}}자",
         "template": {
-          "unclosed": "",
-          "invalidOutput": "",
-          "invalidTag": "",
-          "unexpectedElse": "",
-          "unexpectedEndif": "",
-          "missingEndif": ""
+          "unclosed": "{{line}}행의 {{open}}가 닫히지 않았습니다.",
+          "invalidOutput": "{{line}}행의 {{braces}} 안에 변수가 아닌 내용이 있습니다.",
+          "invalidTag": "{{line}}행에 if, else, endif 이외의 태그가 있습니다.",
+          "unexpectedElse": "{{line}}행의 else에 대응하는 if가 없습니다.",
+          "unexpectedEndif": "{{line}}행의 endif로 닫을 if가 없습니다.",
+          "missingEndif": "{{line}}행의 if에 endif가 필요합니다."
         },
-        "templateVariable": ""
+        "templateVariable": "{{name}}은(는) 여기에 있는 모든 트리거에서 사용할 수 있는 변수가 아닙니다."
       },
       "recordAs": {
         "label": "위반 목록에 기록되며 확인 처리할 수 있습니다.",
@@ -1148,7 +1148,7 @@
         "personPlaceholder": "사용자 선택",
         "personHelper": "계정이 있는 모든 서버에서 이 사용자와 일치합니다.",
         "noServers": "아직 연결된 서버가 없습니다.",
-        "historicalNote": "",
+        "historicalNote": "이 서버는 기록 보관 상태입니다. 스트림, 서버, 업데이트 이벤트처럼 활성 연결이 필요한 트리거는 서버 연결을 재개할 때까지 작동하지 않습니다.",
         "enforceAcrossServers": "모든 서버의 스트림에 적용",
         "enforceAcrossServersDescription": "이를 트리거한 서버뿐만 아니라 모든 서버의 세션에 대해 조치를 취합니다. 기본적으로 꺼져 있습니다."
       },
@@ -1323,11 +1323,11 @@
         "sessionPaused": "스트림이 일시중지되었습니다.",
         "sessionHeldFor": "스트림이 {{duration}} 동안 일시중지됨",
         "sessionHeldForTotal": "스트림이 총 {{duration}} 동안 일시중지됨",
-        "sessionWatched": "",
+        "sessionWatched": "스트림이 시청 완료로 간주될 때",
         "accountInactiveFor": "계정이 {{duration}} 동안 비활성화되었습니다",
         "accountNewDevice": "계정이 새 기기에서 재생함",
         "accountTrustChanged": "계정의 신뢰 점수가 변경됩니다.",
-        "accountMediaDownloaded": "",
+        "accountMediaDownloaded": "계정이 미디어를 다운로드할 때",
         "mediaAdded": "미디어가 추가되었습니다",
         "mediaUpgraded": "미디어가 업그레이드되었습니다",
         "serverDown": "서버가 오프라인이 됨",
@@ -1356,8 +1356,8 @@
         "travel_speed_kmh": "이동 속도",
         "unique_ips_in_window": "마지막 스트림 이후의 시간",
         "unique_devices_in_window": "장치 수",
-        "downloads_in_window": "",
-        "download_bytes_in_window": "",
+        "downloads_in_window": "다운로드 횟수",
+        "download_bytes_in_window": "다운로드 데이터",
         "inactive_days": "마지막 스트림 이후의 시간",
         "current_pause_minutes": "현재 일시중지",
         "total_pause_minutes": "총 일시 정지 시간",
@@ -1367,7 +1367,7 @@
         "source_video_codec": "원본 비디오 코덱",
         "is_transcoding": "트랜스코딩",
         "is_transcode_downgrade": "다운그레이드",
-        "is_subtitle_burn_in": "",
+        "is_subtitle_burn_in": "자막 번인",
         "source_bitrate_mbps": "소스 비트레이트",
         "user_id": "사용자",
         "trust_score": "신뢰 점수",
@@ -1400,8 +1400,8 @@
           "no": "스트림이 오디오를 트랜스코딩하고 있습니다."
         },
         "is_subtitle_burn_in": {
-          "yes": "",
-          "no": ""
+          "yes": "자막이 영상에 입혀짐",
+          "no": "자막이 영상에 입혀지지 않음"
         },
         "is_transcoding": {
           "video": {
@@ -1538,12 +1538,12 @@
         "description": "해당 기간의 고유 장치 수"
       },
       "downloads_in_window": {
-        "label": "",
-        "description": ""
+        "label": "기간 내 다운로드",
+        "description": "지정 기간에 다운로드한 항목 수"
       },
       "download_bytes_in_window": {
-        "label": "",
-        "description": ""
+        "label": "기간 내 다운로드 데이터",
+        "description": "지정 기간에 다운로드한 용량(GB)"
       },
       "inactive_days": {
         "label": "비활성 일수",
@@ -1582,8 +1582,8 @@
         "description": "출력 해상도가 소스보다 낮습니다."
       },
       "is_subtitle_burn_in": {
-        "label": "",
-        "description": ""
+        "label": "자막 번인",
+        "description": "자막이 영상에 입혀져 비디오 트랜스코딩이 필요함"
       },
       "source_bitrate_mbps": {
         "label": "소스 비트레이트",
@@ -1877,7 +1877,7 @@
         "label": "쿨다운"
       },
       "priority": {
-        "label": ""
+        "label": "우선순위"
       },
       "target": {
         "label": "대상"
@@ -1938,9 +1938,9 @@
         "keywords": "차단된 국가"
       },
       "download-burst": {
-        "name": "",
-        "description": "",
-        "keywords": ""
+        "name": "다운로드 급증",
+        "description": "한 사용자의 하루 다운로드 항목 수가 허용치를 넘으면 알립니다.",
+        "keywords": "다운로드 오프라인 동기화 대량 급증 제한"
       },
       "geo-restriction": {
         "name": "차단된 국가",
@@ -2092,8 +2092,8 @@
           "synonyms": "일시중지, 유휴, 포기, 멈춤, afk"
         },
         "sessionWatched": {
-          "description": "",
-          "synonyms": ""
+          "description": "스트림이 설정에서 지정한 해당 미디어 유형의 시청 완료 기준을 넘습니다.",
+          "synonyms": "시청, 완주, 완료, 비율, 진행률, 기준"
         },
         "accountInactiveFor": {
           "label": "계정이 조용해짐",
@@ -2109,8 +2109,8 @@
           "synonyms": "신뢰, 점수, 평판, 페널티, 조정됨"
         },
         "accountMediaDownloaded": {
-          "description": "",
-          "synonyms": ""
+          "description": "계정이 서버의 다운로드 엔드포인트를 통해 항목을 다운로드하면 항목당 한 번 발생합니다.",
+          "synonyms": "다운로드, 오프라인, 동기화, 저장, 대량 수집"
         },
         "mediaAdded": {
           "description": "라이브러리 항목이 처음으로 서버에 표시됩니다.",
@@ -2187,7 +2187,7 @@
   "terminateStream": {
     "title": "스트림 종료",
     "stopMedia": "@{{username}}님의 \"{{mediaTitle}}\" 재생을 중지할까요?",
-    "stopMediaFor": "",
+    "stopMediaFor": "{{name}}의 \"{{mediaTitle}}\" 재생을 중지할까요?",
     "messageLabel": "사용자에게 보낼 메시지(선택 사항)",
     "messagePlaceholder": "예: 계정을 공유하지 말아 주세요",
     "messageHint": "이 메시지는 재생 중 사용자에게 표시됩니다",
@@ -2213,7 +2213,7 @@
         "reset": "연결이 재설정됨",
         "tls": "TLS 오류",
         "http": "HTTP {{status}}",
-        "relay": "",
+        "relay": "Plex 릴레이",
         "unknown": "연결 실패"
       },
       "connectionsReachable": "전체 {{total}}개 중 {{reachable}}개 연결 가능",
@@ -2253,9 +2253,9 @@
         "authToken": "인증 토큰",
         "userKey": "사용자 키",
         "apiToken": "API 토큰",
-        "botToken": "",
-        "chatId": "",
-        "topicId": "",
+        "botToken": "봇 토큰",
+        "chatId": "채팅 ID",
+        "topicId": "주제 ID",
         "preset": "제공업체",
         "host": "SMTP 호스트",
         "port": "포트",
@@ -2265,7 +2265,7 @@
         "password": "비밀번호",
         "fromName": "발신자 이름",
         "fromAddress": "발신자 주소",
-        "to": "",
+        "to": "알림 수신자",
         "replyTo": "회신 주소",
         "messagesPerSecond": "초당 메시지 수",
         "messageStream": "메시지 스트림"
@@ -2277,8 +2277,8 @@
       },
       "hints": {
         "authTokenOptional": "공개 주제의 경우 선택사항",
-        "telegramTopic": "",
-        "smtpPreset": "",
+        "telegramTopic": "포럼 그룹 전용입니다. 일반 채팅이나 채널에서는 비워 두세요.",
+        "smtpPreset": "주요 제공업체의 호스트, 포트, 보안 설정을 채웁니다. Amazon SES와 Mailgun EU는 호스트에 리전을 반영해야 합니다.",
         "smtpVerifyCertificate": "메일 서버의 TLS 인증서를 신뢰할 수 있는 인증 기관과 대조해 확인합니다. 로컬 브리지처럼 자체 서명 인증서를 사용하는 서버에서만 끄세요. 이 기능을 끄면 Tracearr와 메일 서버 사이의 경로에 있는 누군가가 연결을 가로챌 수 있습니다.",
         "smtpUsernameOptional": "서버에 로그인이 필요하지 않으면 비워 두세요.",
         "smtpTo": "여기에 있는 모든 주소를 받는 사람으로 넣어 하나의 이메일로 알림을 보냅니다. 이 서버에서 뉴스레터만 보낼 경우 비워 두세요.",
@@ -2335,7 +2335,7 @@
         "gotify": "Gotify",
         "apprise": "Apprise",
         "pushover": "Pushover",
-        "telegram": "",
+        "telegram": "Telegram",
         "email": "이메일",
         "push": "모바일 푸시",
         "webToast": "브라우저 알림"
@@ -2349,10 +2349,10 @@
     }
   },
   "impersonation": {
-    "banner": "",
-    "stop": "",
-    "stopLabel": "",
-    "stopViewing": ""
+    "banner": "{{name}}의 화면을 보는 중입니다. 변경 기능은 꺼져 있습니다.",
+    "stop": "중지",
+    "stopLabel": "{{name}}의 화면 보기 중지",
+    "stopViewing": "화면 보기 중지"
   },
   "maintenance": {
     "startingTitle": "Tracearr가 시작 중입니다...",
@@ -2384,7 +2384,7 @@
     "allTypes": "모든 유형",
     "heatmap": "히트맵",
     "circles": "원형 표시",
-    "viewMode": "",
+    "viewMode": "지도 보기",
     "streams": "스트림",
     "locations": "위치",
     "allActivity": "모든 활동",
@@ -2392,26 +2392,26 @@
     "webglUnavailable": "이 브라우저에서는 WebGL이 비활성화되어 있습니다",
     "webglHint": "지도에는 WebGL이 필요합니다. 브라우저 설정에서 이 사이트에 대해 활성화하세요.",
     "badMounts": "잘못된 볼륨 마운트가 감지되었습니다. 기능이 보장되지 않습니다.",
-    "loadingData": "",
-    "noDataForFilters": "",
-    "totalStreams": "",
-    "byStreams": "",
-    "noMapPosition": "",
-    "allLocations": "",
-    "people": "",
-    "devices": "",
-    "latestStreams": "",
-    "firstSeen": "",
-    "lastSeen": "",
-    "areaName": "",
-    "areaPlaces": "",
-    "noneInView": "",
-    "showAll": "",
-    "streamCount_other": "",
-    "peopleCount_other": "",
-    "viewInHistory_other": "",
-    "streamsAcrossPlaces_other": "",
-    "inViewCount_other": ""
+    "loadingData": "지도 데이터 불러오는 중...",
+    "noDataForFilters": "현재 필터에 해당하는 위치 데이터가 없습니다.",
+    "totalStreams": "총 스트림 수",
+    "byStreams": "스트림 수 기준",
+    "noMapPosition": "지도 위치 없음",
+    "allLocations": "모든 위치",
+    "people": "사용자",
+    "devices": "기기",
+    "latestStreams": "최근 스트림",
+    "firstSeen": "최초 확인",
+    "lastSeen": "마지막 확인",
+    "areaName": "{{name}} 지역",
+    "areaPlaces": "위치",
+    "noneInView": "현재 지도 영역에 위치 데이터가 없습니다.",
+    "showAll": "모두 표시",
+    "streamCount_other": "스트림 {{count, number}}개",
+    "peopleCount_other": "사용자 {{count, number}}명",
+    "viewInHistory_other": "기록에서 스트림 {{count, number}}개 보기",
+    "streamsAcrossPlaces_other": "{{places, number}}개 위치의 스트림 {{count, number}}개",
+    "inViewCount_other": "전체 {{total, number}}개 중 {{count, number}}개 표시"
   },
   "devices": {
     "analyzedSessions": "분석된 세션",
@@ -2437,17 +2437,17 @@
     "analyzedSessionsTooltip_other": "최소 {{count}}개의 세션과 알려진 코덱이 포함된 장치 + 코덱 조합의 세션입니다. 코덱 정보가 없는 드문 조합과 세션은 계산되지 않습니다."
   },
   "downloads": {
-    "dataDownloaded": "",
-    "peopleDownloading": "",
-    "mostDownloaded": "",
-    "unknownUser": "",
-    "appOnDevice": "",
-    "deliveredAs": "",
-    "deliveredAsFormat": "",
-    "deliveredAtBitrate": "",
-    "empty": "",
-    "panelTitle": "",
-    "requests_other": ""
+    "dataDownloaded": "다운로드한 데이터",
+    "peopleDownloading": "다운로드한 사용자",
+    "mostDownloaded": "최다 다운로드",
+    "unknownUser": "알 수 없는 사용자",
+    "appOnDevice": "{{device}}의 {{app}}",
+    "deliveredAs": "{{format}} 형식, {{bitrate}}로 전송됨",
+    "deliveredAsFormat": "{{format}} 형식으로 전송됨",
+    "deliveredAtBitrate": "{{bitrate}}로 전송됨",
+    "empty": "이 기간에 다운로드가 없습니다. 다운로드는 서버의 다운로드 버튼이나 엔드포인트를 통해 가져온 항목입니다. Plex는 Tracearr가 연결된 동안에만 이를 보고합니다.",
+    "panelTitle": "다운로드",
+    "requests_other": "(요청 {{count}}건)"
   },
   "statsBandwidth": {
     "dataTransferred": "전송된 데이터",
@@ -2459,43 +2459,43 @@
     "dailyUsage": "일별 대역폭 사용량",
     "dailyUsageDesc": "시간에 따른 평균 비트레이트와 세션 수",
     "noData": "사용 가능한 대역폭 데이터가 없습니다",
-    "topPeopleTitle": "",
-    "topPeopleCaption": ""
+    "topPeopleTitle": "데이터 사용량별 사용자",
+    "topPeopleCaption": "선택 기간의 상위 5명"
   },
   "statsUsers": {
     "noActivity": "아직 활동이 없습니다",
     "noActivityDesc": "스트리밍을 시작하면 상위 사용자가 여기에 표시됩니다",
-    "rankBy": "",
+    "rankBy": "순위 기준",
     "rank": {
-      "hours": "",
-      "transcodes": "",
-      "requests": "",
-      "lastSeen": ""
+      "hours": "시간",
+      "transcodes": "트랜스코딩 비율",
+      "requests": "요청",
+      "lastSeen": "마지막 접속"
     },
     "summary": {
-      "active": "",
-      "activeOf": "",
-      "topThreeShare": "",
-      "transcoderShare": "",
-      "transcodesOf": "",
-      "quiet": "",
-      "quietDays": ""
+      "active": "활동 사용자",
+      "activeOf": "전체 {{total}}명 중",
+      "topThreeShare": "상위 3명의 비중",
+      "transcoderShare": "최다 트랜스코딩 사용자의 비중",
+      "transcodesOf": "전체 트랜스코딩 {{total}}건 중 {{top}}건",
+      "quiet": "장기 비활동 사용자",
+      "quietDays": "{{days}}일 이상"
     },
     "columns": {
-      "person": "",
-      "requests": "",
-      "trend": ""
+      "person": "사용자",
+      "requests": "요청",
+      "trend": "추이"
     },
-    "requestsAllTime": "",
+    "requestsAllTime": "선택한 기간에 한정되지 않는 전체 기간의 요청 및 시청 기록입니다.",
     "linkTitle": {
-      "transcodes": "",
-      "requests": ""
+      "transcodes": "트랜스코딩 비율별 사용자 순위",
+      "requests": "요청 수별 사용자 순위"
     },
     "linkBody": {
-      "transcodes": "",
-      "requests": ""
+      "transcodes": "모든 사용자를 비율이 높은 순서로 표시합니다.",
+      "requests": "모든 사용자와 각 사용자가 요청한 콘텐츠의 시청 수를 표시합니다."
     },
-    "openPeople": ""
+    "openPeople": "사용자 목록 열기"
   },
   "plexCallback": {
     "authComplete": "인증 완료",
@@ -2505,8 +2505,8 @@
     "backToSettings": "설정으로 돌아가기",
     "apiKeyAutoLoaded": "API 키가 자동으로 불러와졌습니다",
     "noApiKey": "생성된 API 키가 없습니다. 엔드포인트를 테스트하려면 설정에서 키를 만드세요",
-    "versionV1": "",
-    "versionV2": "",
+    "versionV1": "v1",
+    "versionV2": "v2 (현재)",
     "specLoadError": "API 사양을 불러오지 못했습니다. API 키를 확인하고 다시 시도하세요."
   },
   "debug": {
@@ -2554,46 +2554,46 @@
     "of": "/",
     "logExplorerUnavailable": "로그 탐색기는 Docker 환경에서만 사용할 수 있습니다.",
     "tasksTab": {
-      "loading": "",
-      "failedToLoad": "",
-      "jobQueues": "",
-      "jobQueuesDesc": "",
-      "description": "",
-      "schedule": "",
-      "completed": "",
-      "scheduled": "",
-      "processing": "",
-      "onDemand": "",
-      "notInitialized": "",
-      "backgroundServices": "",
-      "backgroundServicesDesc": "",
-      "interval": "",
-      "eventConnections": "",
-      "eventConnectionsDesc": "",
-      "every": "",
-      "eventDriven": "",
+      "loading": "작업 불러오는 중...",
+      "failedToLoad": "작업 상태를 불러오지 못했습니다.",
+      "jobQueues": "작업 대기열",
+      "jobQueuesDesc": "BullMQ 백그라운드 작업 처리 대기열",
+      "description": "설명",
+      "schedule": "일정",
+      "completed": "완료됨",
+      "scheduled": "예약됨",
+      "processing": "처리 중",
+      "onDemand": "요청 시 실행",
+      "notInitialized": "초기화되지 않음",
+      "backgroundServices": "백그라운드 서비스",
+      "backgroundServicesDesc": "일정 간격 및 이벤트 기반 백그라운드 서비스",
+      "interval": "간격",
+      "eventConnections": "이벤트 연결",
+      "eventConnectionsDesc": "이 프로세스가 유지 중인 공개 API 이벤트 연결(GET /api/v2/public/events)",
+      "every": "{{interval}}마다",
+      "eventDriven": "이벤트 기반",
       "queues": {
-        "notifications": "",
-        "notificationsDesc": "",
-        "imports": "",
-        "importsDesc": "",
-        "maintenance": "",
-        "maintenanceDesc": "",
-        "librarySync": "",
-        "librarySyncDesc": "",
-        "versionCheck": "",
-        "versionCheckDesc": "",
-        "inactivityCheck": "",
-        "inactivityCheckDesc": "",
-        "backup": "",
-        "backupDesc": ""
+        "notifications": "알림",
+        "notificationsDesc": "Discord, 웹훅, 푸시",
+        "imports": "가져오기",
+        "importsDesc": "Tautulli / Jellystat 기록",
+        "maintenance": "유지 관리",
+        "maintenanceDesc": "데이터 정규화 및 정리",
+        "librarySync": "라이브러리 동기화",
+        "librarySyncDesc": "라이브러리 메타데이터 동기화",
+        "versionCheck": "버전 확인",
+        "versionCheckDesc": "GitHub 릴리스 확인",
+        "inactivityCheck": "비활동 확인",
+        "inactivityCheckDesc": "계정 비활동 모니터링",
+        "backup": "백업",
+        "backupDesc": "예약된 데이터베이스 백업"
       },
-      "dlq_other": ""
+      "dlq_other": "실패 대기열(DLQ): {{count}}"
     },
     "clientErrors": {
-      "title": "",
-      "description": "",
-      "empty": ""
+      "title": "브라우저 오류",
+      "description": "이 탭이 로드된 이후 발생한 처리되지 않은 오류입니다. 영구 저장되지 않습니다.",
+      "empty": "기록된 오류 없음"
     }
   },
   "media": {
@@ -2604,8 +2604,8 @@
         "recentlyUpdated": "최근 업데이트",
         "mostPopularMovies": "가장 인기 있는 영화",
         "mostPopularShows": "가장 인기 있는 프로그램",
-        "recentlyAddedAlbums": "",
-        "mostPlayedArtists": "",
+        "recentlyAddedAlbums": "최근 추가된 앨범",
+        "mostPlayedArtists": "가장 많이 재생한 아티스트",
         "emptyRecentlyAdded": "서버 전체에서 중복 제거",
         "emptyRecentlyUpdated": "이 기간에는 교체된 항목이 없습니다.",
         "emptyMostPopular": "이 기간에 재생이 없습니다",
@@ -2639,21 +2639,21 @@
     },
     "genres": {
       "cards": {
-        "withPlays": "",
-        "ofGenres": "",
-        "topFiveShare": "",
-        "largestRise": "",
-        "largestFall": ""
+        "withPlays": "재생 기록이 있는 장르",
+        "ofGenres": "전체 {{count}}개 중",
+        "topFiveShare": "상위 5개의 비중",
+        "largestRise": "최대 상승",
+        "largestFall": "최대 하락"
       },
       "share": {
-        "title": "",
-        "items": "",
-        "plays": "",
-        "sortGap": "",
-        "showAll": ""
+        "title": "라이브러리 비중과 재생 비중 비교",
+        "items": "항목 비중",
+        "plays": "재생 비중",
+        "sortGap": "차이",
+        "showAll": "{{count}}개 모두 보기"
       },
       "trends": {
-        "title": ""
+        "title": "장르별 추이"
       },
       "chart": {
         "itemCount_other": "콘텐츠 {{count}}개"
@@ -2664,7 +2664,7 @@
           "genre": "장르",
           "plays": "재생 수",
           "watchTime": "시청 시간",
-          "topViewer": ""
+          "topViewer": "최다 시청자"
         }
       },
       "empty": {
@@ -2673,14 +2673,14 @@
       },
       "loadError": "탐색 경로",
       "sheet": {
-        "description": "",
-        "whoPlays": "",
-        "ofCountedPlays": "",
-        "topTitles": "",
-        "topArtists": "",
-        "browse": "",
-        "allGenresPeak": "",
-        "artistCount_other": ""
+        "description": "선택 기간에 이 장르의 재생 수, 시청자, 제목",
+        "whoPlays": "재생한 사용자",
+        "ofCountedPlays": "집계된 재생 중",
+        "topTitles": "인기 제목",
+        "topArtists": "인기 아티스트",
+        "browse": "이 장르 둘러보기",
+        "allGenresPeak": "전체 장르 최다 재생 시간 {{hour}}",
+        "artistCount_other": "아티스트 {{count}}명"
       }
     },
     "detail": {
@@ -2713,13 +2713,13 @@
       },
       "kpis": {
         "ariaLabel": "시청 통계",
-        "yourPlays": "",
-        "yourWatchTime": "",
-        "yourListenTime": "",
-        "yourCompletion": "",
-        "lastWatched": "",
-        "lastPlayed": "",
-        "episodesOf": "",
+        "yourPlays": "내 재생 수",
+        "yourWatchTime": "내 시청 시간",
+        "yourListenTime": "내 청취 시간",
+        "yourCompletion": "내 완료율",
+        "lastWatched": "마지막 시청",
+        "lastPlayed": "마지막 재생",
+        "episodesOf": "에피소드 {{total}}개 중 {{watched}}개",
         "loadError": "시계 통계를 불러올 수 없습니다.",
         "completionLoadError": "시청 시간",
         "plays": {
@@ -2731,24 +2731,24 @@
         },
         "viewers": {
           "label": "시청자",
-          "labelMusic": "",
+          "labelMusic": "청취자",
           "detail": "모든 서버에서"
         },
         "completion": {
           "label": "평균 완료",
           "detail": "{{finished}} 중 {{total}}가 모든 에피소드를 완료했습니다.",
           "detailMovie": "{{finished}} 중 {{total}} 시청 완료",
-          "detailMusic": ""
+          "detailMusic": "{{total}}명 중 {{finished}}명이 끝까지 청취함"
         },
-        "watchedByOthers_other": "",
-        "playedByOthers_other": ""
+        "watchedByOthers_other": "다른 사용자 {{count}}명이 시청함",
+        "playedByOthers_other": "다른 사용자 {{count}}명이 재생함"
       },
       "watchers": {
         "title": "시청자",
-        "titleMusic": "",
+        "titleMusic": "청취자",
         "loadError": "아직 이 동영상을 시청한 사람이 없습니다.",
         "empty": "아직 이 동영상을 시청한 사람이 없습니다.",
-        "emptyMusic": "",
+        "emptyMusic": "아직 재생한 사용자가 없습니다.",
         "lastWatchedAgo": "{{age}} 전",
         "completionLabel": "{{percent}}% 완료",
         "columns": {
@@ -2756,7 +2756,7 @@
           "episodes": "에피소드",
           "completion": "완료",
           "lastWatched": "마지막 시청",
-          "lastPlayed": ""
+          "lastPlayed": "마지막 재생"
         }
       },
       "seasons": {
@@ -2773,19 +2773,19 @@
         "episodeCount_other": "{{count}}개의 에피소드"
       },
       "albums": {
-        "title": "",
-        "loadError": "",
-        "trackCount_other": ""
+        "title": "앨범",
+        "loadError": "앨범을 불러오지 못했습니다.",
+        "trackCount_other": "트랙 {{count}}개"
       },
       "album": {
-        "kind": "",
-        "loadError": "",
-        "finishedCaption": "",
-        "vsPrior30": "",
-        "tracksCaption": "",
+        "kind": "앨범",
+        "loadError": "이 앨범을 불러오지 못했습니다.",
+        "finishedCaption": "끝까지 재생함",
+        "vsPrior30": "이전 30일 대비",
+        "tracksCaption": "전체 기간 재생 수",
         "columns": {
-          "title": "",
-          "length": ""
+          "title": "제목",
+          "length": "길이"
         }
       },
       "platforms": {
@@ -2832,7 +2832,7 @@
       "moreServers": "+{{count}}개 이상",
       "viewers_other": "시청자 {{count}}명",
       "versions_other": "{{count}} 버전",
-      "albumCount_other": ""
+      "albumCount_other": "앨범 {{count}}개"
     },
     "grid": {
       "toolbar": {
@@ -2852,20 +2852,20 @@
         "unwatchedByLens": "{{name}}님이 시청하지 않음",
         "resolutionLabel": "해상도",
         "resolutionAll": "모든 해상도",
-        "videoCodecLabel": "",
-        "videoCodecAll": "",
+        "videoCodecLabel": "비디오 코덱",
+        "videoCodecAll": "모든 비디오 코덱",
         "hdrLabel": "다이내믹 레인지",
         "hdrAll": "모두",
         "hdrOnly": "HDR 전용",
         "hdrChip": "HDR",
-        "audioCodecLabel": "",
-        "audioCodecAll": "",
-        "audioChannelsLabel": "",
-        "audioChannelsAll": "",
-        "atmosLabel": "",
-        "atmosAll": "",
-        "atmosOnly": "",
-        "atmosChip": "",
+        "audioCodecLabel": "오디오 코덱",
+        "audioCodecAll": "모든 오디오 코덱",
+        "audioChannelsLabel": "오디오 채널",
+        "audioChannelsAll": "모든 채널 구성",
+        "atmosLabel": "오디오",
+        "atmosAll": "전체",
+        "atmosOnly": "Dolby Atmos만",
+        "atmosChip": "Atmos",
         "genreLabel": "장르",
         "genreAll": "모든 장르",
         "serverLabel": "서버",
@@ -2874,7 +2874,7 @@
         "libraryAll": "모든 라이브러리",
         "yearFromLabel": "연도부터",
         "yearToLabel": "연도까지",
-        "addedLabel": "",
+        "addedLabel": "추가일",
         "sizeGbMinLabel": "최소 크기(GB)",
         "sizeGbMaxLabel": "최대 크기(GB)",
         "sizeChipAtLeast": "≥ {{min}}GB",
@@ -2933,8 +2933,8 @@
     },
     "hero": {
       "line": "요청자: {{name}} · {{date}} · {{tail}}",
-      "landed": "",
-      "waiting": ""
+      "landed": "{{wait}} 후 추가됨",
+      "waiting": "아직 대기 중"
     },
     "mediaPanel": {
       "title": "요청",

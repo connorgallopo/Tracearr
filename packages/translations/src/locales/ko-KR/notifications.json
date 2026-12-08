@@ -13,12 +13,12 @@
         "title": "서버 동기화됨"
       },
       "serverMarkedHistorical": {
-        "title": "",
-        "message": ""
+        "title": "서버를 기록 보관 상태로 전환했습니다.",
+        "message": "Tracearr가 더 이상 {{name}}에 연결하지 않습니다. 기록은 유지됩니다."
       },
       "serverResumed": {
-        "title": "",
-        "message": ""
+        "title": "서버 연결을 재개했습니다.",
+        "message": "Tracearr가 {{name}}에 다시 연결합니다."
       },
       "settingsUpdated": {
         "title": "설정 저장됨",
@@ -155,18 +155,18 @@
       "brandingSaved": "이메일 브랜딩을 저장했습니다.",
       "suppressionAdded": "주소를 발송 제외 목록에 추가했습니다.",
       "suppressionRemoved": "주소를 발송 제외 목록에서 제거했습니다.",
-      "ownerAccountLinked": "",
-      "ownerAccountUnlinked": "",
+      "ownerAccountLinked": "계정을 연결했습니다.",
+      "ownerAccountUnlinked": "계정 연결을 해제했습니다.",
       "newsletterRetryQueued_other": "수신자 {{count}}명에게 재시도 중입니다."
     },
     "error": {
       "serverAddFailed": "서버를 추가하지 못했습니다",
       "serverRemoveFailed": "서버를 제거하지 못했습니다",
       "serverSyncFailed": "서버를 동기화하지 못했습니다",
-      "firstSyncFailed": "",
-      "serverHistoricalFailed": "",
+      "firstSyncFailed": "{{server}}의 첫 라이브러리 동기화에 실패했습니다.",
+      "serverHistoricalFailed": "서버 상태를 변경하지 못했습니다.",
       "settingsUpdateFailed": "설정을 업데이트하지 못했습니다",
-      "copyManual": "",
+      "copyManual": "Ctrl+C 또는 ⌘C를 눌러 복사하세요.",
       "acknowledgeFailed": "위반을 확인 처리하지 못했습니다",
       "dismissFailed": "위반을 해제하지 못했습니다",
       "authFailed": "인증에 실패했습니다",
@@ -217,8 +217,8 @@
       "brandingSaveFailed": "이메일 브랜딩을 저장하지 못했습니다: {{error}}",
       "suppressionAddFailed": "주소를 추가하지 못했습니다: {{error}}",
       "suppressionRemoveFailed": "주소를 제거하지 못했습니다: {{error}}",
-      "ownerAccountLinkFailed": "",
-      "ownerAccountUnlinkFailed": ""
+      "ownerAccountLinkFailed": "계정을 연결하지 못했습니다.",
+      "ownerAccountUnlinkFailed": "계정 연결을 해제하지 못했습니다."
     },
     "warning": {
       "jobFailed": {

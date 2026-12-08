@@ -17,7 +17,7 @@
     "signOut": "로그아웃",
     "continue": "계속",
     "back": "뒤로",
-    "skip": "",
+    "skip": "건너뛰기",
     "next": "다음",
     "acknowledge": "확인",
     "dismiss": "해제",
@@ -61,17 +61,17 @@
   "playback": {
     "playing": "재생 중",
     "paused": "일시정지됨",
-    "buffering": "",
-    "endsAt": "",
+    "buffering": "버퍼링 중",
+    "endsAt": "{{time}}에 종료",
     "stopped": "중지됨",
     "directPlay": "다이렉트 재생",
     "directStream": "다이렉트 스트림",
-    "audioTranscode": "",
+    "audioTranscode": "오디오 트랜스코딩",
     "transcode": "트랜스코딩",
     "hwTranscode": "하드웨어 트랜스코딩",
     "burnIn": "번인",
     "watched": "시청 완료",
-    "played": ""
+    "played": "재생됨"
   },
   "severity": {
     "low": "낮음",
@@ -136,7 +136,7 @@
     "serverOwner": "서버 소유자",
     "resolution": "해상도",
     "watchTime": "시청 시간",
-    "listenTime": "",
+    "listenTime": "청취 시간",
     "pausedTime": "일시정지 시간",
     "sessionDetails": "세션 상세",
     "recentSessions": "최근 세션",
@@ -157,15 +157,15 @@
     "transcodeReason": "트랜스코딩 사유",
     "loadMore": "더 불러오기",
     "playback": "재생",
-    "plays": "",
-    "weekOf": "",
-    "viewers": "",
-    "watchHours": "",
-    "completion": "",
-    "serverLegend": "",
-    "profile": "",
-    "profiles": "",
-    "profileRemoved": ""
+    "plays": "재생 수",
+    "weekOf": "{{date}} 주간",
+    "viewers": "시청자",
+    "watchHours": "시청 시간",
+    "completion": "완료율",
+    "serverLegend": "서버 범례",
+    "profile": "프로필",
+    "profiles": "프로필",
+    "profileRemoved": "{{name}} (제거됨)"
   },
   "search": {
     "searchUsers": "사용자 검색...",
@@ -198,7 +198,7 @@
     "episode_plural": "에피소드",
     "track": "트랙",
     "track_plural": "트랙",
-    "artist_plural": "",
+    "artist_plural": "아티스트",
     "liveTV": "라이브 TV",
     "photo": "사진",
     "tv": "TV",
@@ -221,7 +221,7 @@
   "count": {
     "user_other": "사용자 {{count}}명",
     "session_other": "세션 {{count}}개",
-    "download_other": "",
+    "download_other": "다운로드 {{count}}건",
     "stream_other": "스트림 {{count}}개",
     "server_other": "서버 {{count}}대",
     "automation_other": "자동화 {{count}}개",
@@ -252,8 +252,8 @@
     "noJobHistory": "아직 작업 기록이 없습니다",
     "noSessionsFound": "세션을 찾을 수 없습니다",
     "noUserData": "사용자 데이터가 없습니다",
-    "noPlayData": "",
-    "noLocationData": ""
+    "noPlayData": "재생 데이터가 없습니다.",
+    "noLocationData": "위치 데이터가 없습니다."
   },
   "confirmations": {
     "unsavedChanges": "저장하지 않은 변경 사항이 있습니다. 정말 나가시겠습니까?"
@@ -265,6 +265,6 @@
     "some": "서버 {{count}}개 중 {{total}}개",
     "search": "서버 검색...",
     "noMatches": "서버를 찾지 못했습니다",
-    "historical": ""
+    "historical": "기록 보관"
   }
 }
