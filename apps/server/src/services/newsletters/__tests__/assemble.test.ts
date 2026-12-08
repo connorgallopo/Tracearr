@@ -395,6 +395,7 @@ describe('assembleDigest poster warming', () => {
       serverId: 'srv-1',
       thumbPath: '/album.jpg',
       version: 'v-/album.jpg',
+      square: true,
     });
     expect(posters['watched-movie-0']).toEqual({
       serverId: 'srv-1',
@@ -404,6 +405,15 @@ describe('assembleDigest poster warming', () => {
     expect(
       mockProxy.mock.calls.map(([arg]) => (arg as { imagePath: string }).imagePath).sort()
     ).toEqual(['/album.jpg', '/movie.jpg', '/show.jpg', '/watched.jpg']);
+    const sizeOf = (path: string) => {
+      const call = mockProxy.mock.calls.find(
+        ([arg]) => (arg as { imagePath: string }).imagePath === path
+      );
+      const arg = call?.[0] as { width: number; height: number } | undefined;
+      return [arg?.width, arg?.height];
+    };
+    expect(sizeOf('/album.jpg')).toEqual([360, 360]);
+    expect(sizeOf('/movie.jpg')).toEqual([360, 540]);
   });
 });
 

@@ -152,14 +152,24 @@ function summaryLine(input: DigestInput, counts: Tally): string {
     .join(' · ');
 }
 
-/** 2:3 at the given width; the raised background is what a blocked-images client shows in its place. */
-function Poster({ src, alt, width }: { src: string; alt: string; width: number }) {
+/** 2:3 at the given width, or 1:1 for album art; the raised background is what a blocked-images client shows in its place. */
+function Poster({
+  src,
+  alt,
+  width,
+  square = false,
+}: {
+  src: string;
+  alt: string;
+  width: number;
+  square?: boolean;
+}) {
   return (
     <Img
       src={src}
       alt={alt}
       width={String(width)}
-      height={String(width * 1.5)}
+      height={String(square ? width : width * 1.5)}
       style={{ display: 'block', borderRadius: '6px', backgroundColor: colors.raised }}
     />
   );
@@ -229,10 +239,12 @@ function SectionHead({ label, count, accent }: { label: string; count: string; a
 function Card({
   posterRef,
   alt,
+  square,
   children,
 }: {
   posterRef: string | null;
   alt: string;
+  square?: boolean;
   children: ReactNode;
 }) {
   if (!posterRef) {
@@ -247,7 +259,7 @@ function Card({
       tableStyle={cardTable}
       leftStyle={posterCell}
       rightStyle={bodyCell}
-      left={<Poster src={posterRef} alt={alt} width={100} />}
+      left={<Poster src={posterRef} alt={alt} width={100} square={square} />}
       right={children}
     />
   );
@@ -332,7 +344,7 @@ function ArtistCard({
   multiServer: boolean;
 }) {
   return (
-    <Card posterRef={item.posterRef} alt={item.name}>
+    <Card posterRef={item.posterRef} alt={item.name} square>
       <Text style={title}>{item.name}</Text>
       <Meta parts={[multiServer ? item.serverName : null]} />
       {item.albums.map((a) => (

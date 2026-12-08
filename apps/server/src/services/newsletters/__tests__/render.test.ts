@@ -29,6 +29,15 @@ describe('substitutePosterRefs', () => {
     );
     expect(out).toContain('src="cid:logo"');
   });
+  it('hosted mode asks for album art at the square size', () => {
+    const out = substitutePosterRefs(
+      '<img src="poster:a1" alt="Dummy">',
+      { a1: { ...posters.m1, square: true } },
+      'hosted',
+      'https://tracearr.example.com'
+    );
+    expect(out).toContain('&width=360&height=360&');
+  });
   it('inline mode rewrites to a cid and leaves unknown refs as no image', () => {
     const out = substitutePosterRefs(
       `${html}<img src="poster:unknown" alt="x">`,

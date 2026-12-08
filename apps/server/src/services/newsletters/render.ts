@@ -1,6 +1,7 @@
 import {
   POSTER_IMAGE_SIZE,
   SERVER_PROFILES,
+  SQUARE_POSTER_SIZE,
   assertNever,
   buildMediaServerItemUrl,
   isServerType,
@@ -64,6 +65,10 @@ export function formatWindowDate(date: Date, timeZone: string): string {
   }).format(date);
 }
 
+export function posterSizeOf(poster: PosterRef): { width: number; height: number } {
+  return poster.square ? SQUARE_POSTER_SIZE : POSTER_IMAGE_SIZE;
+}
+
 const POSTER_IMG = /<img\b[^>]*\bsrc="poster:([A-Za-z0-9_-]+)"[^>]*>/g;
 
 export function substitutePosterRefs(
@@ -79,7 +84,7 @@ export function substitutePosterRefs(
     const src =
       mode === 'inline'
         ? `cid:${cardId}`
-        : `${base}${buildProxyUrl({ serverId: poster.serverId, path: poster.thumbPath, ...POSTER_IMAGE_SIZE, fallback: 'poster', version: poster.version })}`;
+        : `${base}${buildProxyUrl({ serverId: poster.serverId, path: poster.thumbPath, ...posterSizeOf(poster), fallback: 'poster', version: poster.version })}`;
     return tag.replace(`src="poster:${cardId}"`, `src="${src}"`);
   });
 }

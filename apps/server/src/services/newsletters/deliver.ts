@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
 import { UnrecoverableError } from 'bullmq';
-import { POSTER_IMAGE_SIZE } from '@tracearr/shared';
 import type { PosterRef } from '../../db/schema.js';
 import { proxyImage } from '../imageProxy.js';
 import { getDestination, readConfig, rewrapConfig } from '../notifications/destinationStore.js';
@@ -18,6 +17,7 @@ import { signUnsubscribeToken } from './links.js';
 import {
   UNSUBSCRIBE_PLACEHOLDER,
   VIEW_PLACEHOLDER,
+  posterSizeOf,
   resolveImageMode,
   substitutePosterRefs,
 } from './render.js';
@@ -77,7 +77,7 @@ async function posterAttachments(posters: Record<string, PosterRef>): Promise<Em
       const result = await proxyImage({
         serverId: ref.serverId,
         imagePath: ref.thumbPath,
-        ...POSTER_IMAGE_SIZE,
+        ...posterSizeOf(ref),
         fallback: 'poster',
         version: ref.version,
       });

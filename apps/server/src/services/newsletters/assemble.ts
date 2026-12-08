@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   POSTER_IMAGE_SIZE,
+  SQUARE_POSTER_SIZE,
   type NewsletterScope,
   type NewsletterSectionCounts,
   type NewsletterSections,
@@ -547,7 +548,10 @@ export async function loadItemRows(
   return rows;
 }
 
-async function warmPosters(cards: DigestCard[]): Promise<Record<string, PosterRef>> {
+async function warmPosters(
+  cards: DigestCard[],
+  square: boolean
+): Promise<Record<string, PosterRef>> {
   const posters: Record<string, PosterRef> = {};
   const withPoster = cards.filter((c) => c.thumbPath !== null && c.thumbPath !== '');
   const CONCURRENCY = 4;
@@ -560,12 +564,17 @@ async function warmPosters(cards: DigestCard[]): Promise<Record<string, PosterRe
           const result = await proxyImage({
             serverId: card.serverId,
             imagePath: thumbPath,
-            ...POSTER_IMAGE_SIZE,
+            ...(square ? SQUARE_POSTER_SIZE : POSTER_IMAGE_SIZE),
             fallback: 'poster',
             version,
           });
           if (result.contentType.startsWith('image/') && !result.contentType.includes('svg')) {
-            posters[card.cardId] = { serverId: card.serverId, thumbPath, version };
+            posters[card.cardId] = {
+              serverId: card.serverId,
+              thumbPath,
+              version,
+              ...(square && { square }),
+            };
           }
         } catch {
           // A cold or unreachable server means no poster for this card, never a failed run.
@@ -654,6 +663,9 @@ export async function assembleDigest(
   const posters =
     opts.posters === false
       ? {}
-      : await warmPosters([...data.movies, ...data.shows, ...covers, ...data.mostWatched]);
+      : {
+          ...(await warmPosters([...data.movies, ...data.shows, ...data.mostWatched], false)),
+          ...(await warmPosters(covers, true)),
+        };
   return { data, posters };
 }

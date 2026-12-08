@@ -1064,6 +1064,8 @@ export interface PosterRef {
   serverId: string;
   thumbPath: string;
   version: string;
+  /** Album art, cached and drawn 1:1; every other poster is 2:3. */
+  square?: boolean;
 }
 
 export const newsletters = pgTable('newsletters', {

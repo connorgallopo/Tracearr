@@ -702,7 +702,7 @@ describe('renderDigest', () => {
     expect(out.html).toContain('alt="Portishead"');
     expect(out.html).toContain('src="poster:w1"');
     expect(out.html).toContain('alt="Alien"');
-    expect(out.html).toContain('<img alt="Portishead" height="150" src="poster:al1"');
+    expect(out.html).toContain('<img alt="Portishead" height="100" src="poster:al1"');
     expect(out.html).toContain('<img alt="Alien" height="66" src="poster:w1"');
     expect(out.html.match(/width="100"/g)).toHaveLength(1);
     expect(out.html.match(/width="44"/g)).toHaveLength(1);
