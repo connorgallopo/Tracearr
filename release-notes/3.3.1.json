@@ -15,6 +15,11 @@
       "type": "fix",
       "text": "newsletter album art shows square and uncropped instead of cut to a movie poster shape",
       "refs": ["#1531"]
+    },
+    {
+      "type": "fix",
+      "text": "date formats keep weekday and month names in your language, and the list offers every format your language has",
+      "refs": ["#1554"]
     }
   ]
 }

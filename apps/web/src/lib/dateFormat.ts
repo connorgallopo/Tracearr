@@ -23,44 +23,19 @@ export type DateRegion = 'auto' | (string & {});
 export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 export type WeekStartPref = 'auto' | 0 | 1 | 6;
 
-/** Countries behind the translation locales (sr-SP is Serbia, RS), plus common English-speaking ones. */
-export const DATE_REGIONS: readonly string[] = [
-  'AU',
-  'BR',
-  'CA',
-  'CN',
-  'CZ',
-  'DE',
-  'DK',
-  'ES',
-  'FI',
-  'FR',
-  'GB',
-  'GR',
-  'HU',
-  'IE',
-  'IL',
-  'IN',
-  'IT',
-  'JP',
-  'KR',
-  'NL',
-  'NO',
-  'NZ',
-  'PL',
-  'PT',
-  'RO',
-  'RS',
-  'RU',
-  'SA',
-  'SE',
-  'TR',
-  'TW',
-  'UA',
-  'US',
-  'VN',
-  'ZA',
-];
+/** Every current country code. Old codes like UK and SU fail the round trip and drop out. */
+export const DATE_REGIONS: readonly string[] = (() => {
+  const names = new Intl.DisplayNames(['en'], { type: 'region' });
+  const letters = Array.from({ length: 26 }, (_, i) => String.fromCharCode(65 + i));
+  return letters.flatMap((a) =>
+    letters
+      .map((b) => a + b)
+      .filter(
+        (code) =>
+          names.of(code) !== code && new Intl.Locale(`und-${code}`).maximize().region === code
+      )
+  );
+})();
 
 function readStorage(key: string): string | null {
   try {
@@ -137,8 +112,12 @@ export function resolveFormatLocale(
 ): string {
   const language = new Intl.Locale(uiLanguage).language;
   if (region !== 'auto') {
-    const fallback = `${new Intl.Locale(`und-${region}`).maximize().language}-${region}`;
-    return (pairedLocale(language, region) ?? fallback) + LOCALE_EXTENSION;
+    // Without data for the language in that country, the words stay in the UI language and
+    // the country supplies only its regional preferences, such as the first day of the week.
+    const paired = pairedLocale(language, region);
+    return paired
+      ? paired + LOCALE_EXTENSION
+      : `${uiLanguage}${LOCALE_EXTENSION}-rg-${region.toLowerCase()}zzzz`;
   }
   for (const browserLocale of browserLocales) {
     const country = regionOf(browserLocale);

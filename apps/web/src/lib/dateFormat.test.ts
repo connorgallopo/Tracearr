@@ -44,8 +44,14 @@ describe('resolveFormatLocale', () => {
     expect(resolveFormatLocale('en', 'DE', ['en-US'])).toBe('en-DE-u-ca-gregory-nu-latn');
   });
 
-  it('falls back to the country locale when the pair is missing', () => {
-    expect(resolveFormatLocale('en', 'BR', ['en-US'])).toBe('pt-BR-u-ca-gregory-nu-latn');
+  it('keeps the UI language when the pair is missing, taking only the week from the country', () => {
+    const locale = resolveFormatLocale('en', 'TR', ['en-US']);
+    expect(
+      new Intl.DateTimeFormat(locale, { weekday: 'long', timeZone: 'UTC' }).format(
+        Date.UTC(2026, 4, 18)
+      )
+    ).toBe('Monday');
+    expect(localeFirstDay(locale)).toBe(1);
   });
 
   it('automatic pairs the UI language with the browser country', () => {
@@ -105,6 +111,7 @@ describe('date format choices', () => {
     expect(new Set(samples).size).toBe(samples.length);
     expect(samples).not.toContain(sampleDate('en', 'auto'));
     expect(samples).toContain('17/05/2026 · 17 May 2026');
+    expect(samples).toContain('17.05.2026 · 17 May 2026');
   });
 
   it('keeps the saved region as its own row', () => {
