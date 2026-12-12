@@ -1,6 +1,6 @@
 {
   "version": "3.3.1",
-  "date": "2026-12-05",
+  "date": "2026-12-12",
   "changes": [
     {
       "type": "fix",
@@ -15,6 +15,10 @@
       "type": "fix",
       "text": "newsletter album art shows square and uncropped instead of cut to a movie poster shape",
       "refs": ["#1531"]
+    },
+    {
+      "type": "fix",
+      "text": "long IPv6 addresses stay inside the history IP column instead of running over the next columns"
     },
     {
       "type": "fix",
