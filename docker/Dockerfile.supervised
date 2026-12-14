@@ -7,7 +7,7 @@
 # renovate: datasource=npm depName=pnpm versioning=npm
 ARG PNPM_VERSION=12.26.0
 
-FROM node:26-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f AS builder
+FROM node:26-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f AS pnpm
 
 # pnpm's install script is what puts its native binary in place. corepack never runs it,
 # and npm 12 blocks it unless allowed, so both leave pnpm's shebang-less fallback shim instead.
@@ -15,6 +15,8 @@ ARG PNPM_VERSION
 RUN npm install -g --allow-scripts=pnpm pnpm@${PNPM_VERSION}
 
 WORKDIR /app
+
+FROM pnpm AS builder
 
 # Copy ALL workspace package.json files for lockfile resolution
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
@@ -34,6 +36,16 @@ COPY --exclude=data . .
 # Build only production packages
 RUN pnpm turbo run build --filter=@tracearr/shared --filter=@tracearr/server --filter=@tracearr/web
 
+# Server runtime deps only: the web app ships as static files, so its packages never load here (ignore-scripts keeps prepare/husky out).
+# A stage of its own so pnpm, its store and its caches stay out of the final image.
+FROM pnpm AS deps
+
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
+COPY apps/server/package.json ./apps/server/
+COPY packages/shared/package.json ./packages/shared/
+COPY packages/emails/package.json ./packages/emails/
+RUN pnpm install --prod --frozen-lockfile --ignore-scripts --filter @tracearr/server...
+
 # =============================================================================
 # Production All-in-One Image
 # =============================================================================
@@ -52,9 +64,6 @@ RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-reco
     openssl \
     tzdata \
     && rm -rf /var/lib/apt/lists/*
-
-ARG PNPM_VERSION
-RUN npm install -g --allow-scripts=pnpm pnpm@${PNPM_VERSION}
 
 # Install PostgreSQL 15 + TimescaleDB
 # TimescaleDB 2.28.x is the last line PG15 supports (2.29+ requires PG16+), and
@@ -114,14 +123,8 @@ WORKDIR /app
 COPY --chown=tracearr:tracearr data/basemap.pmtiles ./data/basemap.pmtiles
 COPY --chown=tracearr:tracearr data/BASEMAP_NOTICE.txt ./data/BASEMAP_NOTICE.txt
 
-# Server runtime deps only: the web app ships as static files, so its packages never load here (ignore-scripts keeps prepare/husky out).
-# Installed before any build output is copied so a code-only change reuses this layer.
-COPY --chown=tracearr:tracearr package.json pnpm-workspace.yaml pnpm-lock.yaml ./
-COPY --chown=tracearr:tracearr apps/server/package.json ./apps/server/
-COPY --chown=tracearr:tracearr packages/shared/package.json ./packages/shared/
-COPY --chown=tracearr:tracearr packages/emails/package.json ./packages/emails/
-RUN pnpm install --prod --frozen-lockfile --ignore-scripts --filter @tracearr/server... \
-    && chown -R tracearr:tracearr /app
+# Copied before any build output so a code-only change reuses this layer.
+COPY --from=deps --chown=tracearr:tracearr /app ./
 
 # GeoIP databases, refreshed from MaxMind on every build
 COPY --chown=tracearr:tracearr data/GeoLite2-City.mmdb ./data/GeoLite2-City.mmdb
@@ -140,7 +143,8 @@ COPY --from=builder --chown=tracearr:tracearr /app/assets/logo.png ./assets/logo
 RUN mkdir -p /data/postgres /data/redis /data/tracearr /data/backup /var/log/supervisor \
     && chown -R postgres:postgres /data/postgres \
     && chown -R redis:redis /data/redis \
-    && chown -R tracearr:tracearr /data/tracearr /data/backup
+    && chown -R tracearr:tracearr /data/tracearr /data/backup \
+    && chown tracearr:tracearr /app
 
 # Supervisord configuration
 COPY docker/supervisord.conf /etc/supervisor/conf.d/supervisord.conf

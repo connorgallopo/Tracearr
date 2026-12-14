@@ -30,6 +30,9 @@ apps/server/test/
 **/*.spec.ts
 **/*.spec.tsx
 
+# drizzle-kit generate reads these; the migrator only needs meta/_journal.json and the .sql files
+apps/server/src/db/migrations/meta/*_snapshot.json
+
 # Testing artifacts
 **/coverage
 

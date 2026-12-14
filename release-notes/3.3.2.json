@@ -3,6 +3,10 @@
   "date": "2026-12-14",
   "changes": [
     {
+      "type": "improved",
+      "text": "docker images are smaller: pnpm, its package caches and web source maps no longer ship in them"
+    },
+    {
       "type": "fix",
       "text": "fresh supervised installs start again, and one that failed to start on 3.3.1 finishes setup on its next start"
     },
