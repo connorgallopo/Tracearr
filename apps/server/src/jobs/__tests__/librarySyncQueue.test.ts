@@ -52,6 +52,7 @@ vi.mock('../../services/cache.js', () => ({
 }));
 
 vi.mock('../maintenanceQueue.js', () => ({
+  enqueueLibraryHistoryTrimIfNeeded: vi.fn().mockResolvedValue(false),
   enqueueMaintenanceJob: vi.fn().mockResolvedValue(undefined),
   maybeEnqueueMaintenanceJob: vi.fn().mockResolvedValue(null),
 }));
@@ -118,7 +119,11 @@ import {
 import { syncServer } from '../../services/sync.js';
 import { getPubSubService } from '../../services/cache.js';
 import { enqueueImagePrecache } from '../imagePrecacheQueue.js';
-import { enqueueMaintenanceJob, maybeEnqueueMaintenanceJob } from '../maintenanceQueue.js';
+import {
+  enqueueLibraryHistoryTrimIfNeeded,
+  enqueueMaintenanceJob,
+  maybeEnqueueMaintenanceJob,
+} from '../maintenanceQueue.js';
 import { releaseHeldImport } from '../importQueue.js';
 import { resolvePrecachePass } from '../precachePassPolicy.js';
 import {
@@ -949,6 +954,27 @@ function handler(event: 'completed' | 'failed') {
   if (!registered) throw new Error(`no ${event} handler`);
   return registered[1] as (...args: unknown[]) => void;
 }
+
+describe('library sync worker - library history trim', () => {
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await shutdownLibrarySyncQueue();
+    initLibrarySyncQueue('redis://localhost:6379');
+    startLibrarySyncWorker();
+  });
+
+  it('asks for the pre-2015 history trim after a sync that did work', async () => {
+    handler('completed')({
+      id: 'job-1',
+      data: { serverId: 'srv-1', triggeredBy: 'scheduled' },
+      returnvalue: { success: true, results: [] },
+    });
+
+    await vi.waitFor(() => expect(enqueueLibraryHistoryTrimIfNeeded).toHaveBeenCalledOnce());
+  });
+});
 
 describe('library sync worker - failure event', () => {
   const publish = vi.fn().mockResolvedValue(undefined);

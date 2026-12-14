@@ -31,7 +31,11 @@ import {
 import { syncServer } from '../services/sync.js';
 import { getPubSubService } from '../services/cache.js';
 import { isLiveServer, liveServers, type ServerRow } from '../services/liveServers.js';
-import { enqueueMaintenanceJob, maybeEnqueueMaintenanceJob } from './maintenanceQueue.js';
+import {
+  enqueueLibraryHistoryTrimIfNeeded,
+  enqueueMaintenanceJob,
+  maybeEnqueueMaintenanceJob,
+} from './maintenanceQueue.js';
 import {
   WORKER_DEFAULTS,
   addSingleton,
@@ -392,10 +396,15 @@ export function startLibrarySyncWorker(): void {
       );
     });
     const now = Date.now();
-    if (now - lastBackfillCheck > BACKFILL_CHECK_COOLDOWN_MS) {
-      lastBackfillCheck = now;
-      void checkAndTriggerSnapshotBackfill();
-    }
+    const backfillCheckDue = now - lastBackfillCheck > BACKFILL_CHECK_COOLDOWN_MS;
+    if (backfillCheckDue) lastBackfillCheck = now;
+    // The boot attempt loses to any maintenance job already pending, so syncs ask
+    // again; asked first, the trim takes the single maintenance slot over a backfill
+    void enqueueLibraryHistoryTrimIfNeeded()
+      .catch((err: unknown) => {
+        console.warn('[LibrarySync] Library history trim check failed:', err);
+      })
+      .then(() => (backfillCheckDue ? checkAndTriggerSnapshotBackfill() : undefined));
     void stampVersionsBackfillComplete();
     void handOffImportedHistoryLink(job);
   });
