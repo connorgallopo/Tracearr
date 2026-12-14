@@ -2438,14 +2438,16 @@ export async function seedSnapshotsNormalizedAt(): Promise<void> {
 /**
  * One-time drop of library history before the 2015 date floor, which items
  * dated 1970 filled with one snapshot chunk per day. The marker is set only
- * when every drop and refresh succeeded, so a failed run is queued again at
- * the next boot or library sync; re-runs are no-ops.
+ * when every drop and refresh succeeded and nothing before the floor remains,
+ * so a failed run is queued again at the next boot or library sync; re-runs
+ * only resume retention.
  */
 export async function processTrimPreFloorLibraryHistoryJob(
   job: Job<MaintenanceJobData>
 ): Promise<MaintenanceJobResult> {
   const type = 'trim_pre_floor_library_history';
   if ((await getSetting('libraryHistoryFlooredAt')) !== null) {
+    await scheduleLibrarySnapshotRetention(true);
     return completeWithNothingToDo(type, 'Library history already trimmed to 2015');
   }
   const startTime = Date.now();
@@ -2464,11 +2466,11 @@ export async function processTrimPreFloorLibraryHistoryJob(
   await pubSubService?.publish(WS_EVENTS.MAINTENANCE_PROGRESS, activeJobProgress);
 
   const { dropped, errors, refreshFailures } = await trimPreFloorLibraryHistory(
-    async (droppedSoFar, batchEnd) => {
+    async (droppedSoFar) => {
       if (activeJobProgress) {
         activeJobProgress.processedRecords = droppedSoFar;
         activeJobProgress.updatedRecords = droppedSoFar;
-        activeJobProgress.message = `Dropped ${droppedSoFar} chunks up to ${batchEnd.toISOString().split('T')[0]}...`;
+        activeJobProgress.message = `Dropped ${droppedSoFar} old library history chunks...`;
         await pubSubService?.publish(WS_EVENTS.MAINTENANCE_PROGRESS, activeJobProgress);
       }
       await extendJobLock(job);
@@ -2476,14 +2478,19 @@ export async function processTrimPreFloorLibraryHistoryJob(
     }
   );
 
-  const success = errors === 0 && refreshFailures === 0;
+  const stepsSucceeded = errors === 0 && refreshFailures === 0;
+  const remains = stepsSucceeded && (await hasPreFloorLibraryHistory());
+  const success = stepsSucceeded && !remains;
   if (success) {
     await setSetting('libraryHistoryFlooredAt', new Date().toISOString());
     await invalidateLibraryCaches();
   }
+  const retry = 'it runs again at the next start or library sync';
   const message = success
-    ? `Dropped ${dropped} chunks of library history before 2015`
-    : `Dropped ${dropped} chunks of library history before 2015 with ${errors} drop error(s) and ${refreshFailures} failed refresh batch(es); it runs again at the next start or library sync`;
+    ? `Trimmed library history to 2015, dropping ${dropped} old chunks`
+    : remains
+      ? `Dropped ${dropped} old library history chunks, but history before 2015 remains; ${retry}`
+      : `Dropped ${dropped} old library history chunks with ${errors} drop error(s) and ${refreshFailures} failed refresh batch(es); ${retry}`;
   activeJobProgress.status = success ? 'complete' : 'error';
   activeJobProgress.errorRecords = errors + refreshFailures;
   activeJobProgress.message = message;

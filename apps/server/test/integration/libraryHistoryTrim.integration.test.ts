@@ -112,6 +112,17 @@ async function preFloorRows(name: string, serverId: string): Promise<number> {
   return (result.rows[0] as { c: number }).c;
 }
 
+async function clearPreFloorHistory(): Promise<void> {
+  // Earlier files on this worker can leave pre-2015 chunks and aggregate rows behind
+  for (const name of ['library_snapshots', ...AGGREGATES]) {
+    await db.execute(
+      sql`SELECT drop_chunks(${name}::regclass, older_than => '2015-01-01'::timestamptz)`
+    );
+  }
+  await refreshAggregates();
+  await setSetting('libraryHistoryFlooredAt', null);
+}
+
 // The drop loop pauses 100 ms per 30-day window, about 550 windows from 1970,
 // and the refresh pauses 2 s between batches; the pauses are not under test
 function skipBatchPauses(): void {
@@ -187,7 +198,7 @@ describe('processTrimPreFloorLibraryHistoryJob', () => {
 
   it('drops aggregate chunks before 2015 a window at a time', async () => {
     const server = await createTestServer();
-    // One aggregate chunk every 30 days, so a window that splits a chunk leaves one behind
+    // Aggregate chunks spread over several windows
     await db.execute(sql`
       INSERT INTO library_snapshots (server_id, library_id, snapshot_time, item_count, total_size)
       SELECT ${server.id}::uuid, 'lib-trim', day + INTERVAL '12 hours', 1, 40
@@ -215,6 +226,43 @@ describe('processTrimPreFloorLibraryHistoryJob', () => {
       expect(left.rows).toHaveLength(0);
       expect(await preFloorRows(name, server.id)).toBe(0);
     }
+  });
+
+  it('fails without stamping when history before 2015 is still there after its steps', async () => {
+    const server = await createTestServer();
+    await insertSnapshot(server.id, '2014-12-28');
+    await refreshAggregates();
+    await setSetting('libraryHistoryFlooredAt', null);
+    skipBatchPauses();
+    // A refresh that reports success but leaves the pre-floor rows in place
+    const dialect = new PgDialect();
+    const realExecute = db.execute.bind(db);
+    vi.spyOn(db, 'execute').mockImplementation(((query: SQL) =>
+      dialect.sqlToQuery(query).sql.includes('refresh_continuous_aggregate')
+        ? Promise.resolve({ rows: [], rowCount: 0 })
+        : realExecute(query)) as typeof db.execute);
+
+    try {
+      const result = await processTrimPreFloorLibraryHistoryJob(stubJob());
+
+      expect(result.success).toBe(false);
+      expect(result.message).toContain('remains');
+      expect(await getSetting('libraryHistoryFlooredAt')).toBeNull();
+      expect(await retentionScheduled()).toBe(true);
+    } finally {
+      vi.mocked(db.execute).mockRestore();
+      await clearPreFloorHistory();
+    }
+  });
+
+  it('resumes retention when the history is already trimmed', async () => {
+    await setSetting('libraryHistoryFlooredAt', new Date().toISOString());
+    await setRetentionScheduled(false);
+
+    const result = await processTrimPreFloorLibraryHistoryJob(stubJob());
+
+    expect(result.message).toContain('already');
+    expect(await retentionScheduled()).toBe(true);
   });
 });
 
@@ -247,20 +295,44 @@ describe('dropChunksInWindows', () => {
     `);
     expect(left.rows).toHaveLength(0);
   });
+
+  it('drops every chunk before the end bound when chunk intervals differ', async () => {
+    await db.execute(sql`CREATE TABLE trim_probe (t timestamptz NOT NULL, v int)`);
+    try {
+      await db.execute(
+        sql`SELECT create_hypertable('trim_probe', 't', chunk_time_interval => INTERVAL '1 day')`
+      );
+      await db.execute(sql`
+        INSERT INTO trim_probe
+        SELECT day + INTERVAL '12 hours', 1
+        FROM generate_series('2014-01-01'::timestamptz, '2014-03-31'::timestamptz, INTERVAL '1 day') AS day
+      `);
+      await db.execute(sql`SELECT set_chunk_time_interval('trim_probe', INTERVAL '7 days')`);
+      await db.execute(sql`
+        INSERT INTO trim_probe
+        SELECT day + INTERVAL '12 hours', 1
+        FROM generate_series('2014-04-01'::timestamptz, '2014-12-31'::timestamptz, INTERVAL '1 day') AS day
+      `);
+      skipBatchPauses();
+
+      await dropChunksInWindows(
+        'trim_probe',
+        LIBRARY_SNAPSHOT_WINDOW_DAYS,
+        new Date('2014-01-01T00:00:00Z'),
+        LIBRARY_DATE_FLOOR
+      );
+
+      const left = await db.execute(
+        sql`SELECT show_chunks('trim_probe', older_than => '2015-01-01'::timestamptz)`
+      );
+      expect(left.rows).toHaveLength(0);
+    } finally {
+      await db.execute(sql`DROP TABLE trim_probe`);
+    }
+  });
 });
 
 describe('enqueueLibraryHistoryTrimIfNeeded', () => {
-  async function clearPreFloorHistory(): Promise<void> {
-    // Earlier files on this worker can leave pre-2015 chunks and aggregate rows behind
-    for (const name of ['library_snapshots', ...AGGREGATES]) {
-      await db.execute(
-        sql`SELECT drop_chunks(${name}::regclass, older_than => '2015-01-01'::timestamptz)`
-      );
-    }
-    await refreshAggregates();
-    await setSetting('libraryHistoryFlooredAt', null);
-  }
-
   it('stamps a database with no history before 2015 instead of queueing', async () => {
     await clearPreFloorHistory();
     const server = await createTestServer();
