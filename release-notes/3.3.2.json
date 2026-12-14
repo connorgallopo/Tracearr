@@ -13,6 +13,18 @@
     {
       "type": "fix",
       "text": "supervised installs no longer log a failed TimescaleDB extension update on every start"
+    },
+    {
+      "type": "fix",
+      "text": "tofa titles with a missing or pre-2015 added date no longer create decades of empty library history"
+    },
+    {
+      "type": "note",
+      "text": "existing installs remove library history dated before 2015 on their own after upgrading, no action needed"
+    },
+    {
+      "type": "fix",
+      "text": "codec and resolution title totals no longer count a title twice when it has versions in two codecs or resolutions"
     }
   ]
 }

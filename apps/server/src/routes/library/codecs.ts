@@ -9,9 +9,16 @@
  */
 
 import type { FastifyPluginAsync } from 'fastify';
-import { sql } from 'drizzle-orm';
+import { sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
-import { REDIS_KEYS, CACHE_TTL, uuidSchema } from '@tracearr/shared';
+import {
+  REDIS_KEYS,
+  CACHE_TTL,
+  uuidSchema,
+  type CodecBreakdown,
+  type CodecEntry,
+  type LibraryCodecsResponse,
+} from '@tracearr/shared';
 import { db } from '../../db/client.js';
 import {
   validateServerAccess,
@@ -29,50 +36,30 @@ import { serverCacheSegment } from '../../lib/scope.js';
 /** Query schema for codecs endpoint */
 const codecsQuerySchema = z.object({
   serverId: uuidSchema.optional(),
-  libraryId: uuidSchema.optional(),
 });
 
 type CodecsQueryInput = z.infer<typeof codecsQuerySchema>;
 
-/** Single codec entry with count and percentage */
-interface CodecEntry {
-  codec: string;
+interface CodecRow {
+  codec: string | null;
   count: number;
-  percentage: number;
-}
-
-/** Response structure for codecs endpoint */
-interface LibraryCodecsResponse {
-  video: {
-    codecs: CodecEntry[];
-    total: number;
-  };
-  audio: {
-    codecs: CodecEntry[];
-    total: number;
-  };
-  channels: {
-    codecs: CodecEntry[];
-    total: number;
-  };
-  music: {
-    codecs: CodecEntry[];
-    total: number;
-  };
+  media_type?: string;
 }
 
 /**
- * Aggregate and normalize codec counts, returning top entries plus "Other"
+ * Aggregate and normalize codec counts, returning top entries plus "Other".
+ * A title with versions in two codecs counts under both, so `total` is the
+ * section's distinct title count and percentages may sum past 100.
  */
 function aggregateCodecs(
-  rows: Array<{ codec: string | null; count: number; media_type?: string }>,
+  rows: CodecRow[],
   normalizer: (codec: string | null) => string,
+  total: number,
   topN: number = 7
-): { codecs: CodecEntry[]; total: number } {
+): CodecBreakdown {
   // Group by normalized codec name; rows carrying media_type also split movies from episodes
   const codecMap = new Map<string, { count: number; movies: number; episodes: number }>();
   const byType = rows.some((row) => row.media_type !== undefined);
-  let total = 0;
 
   for (const row of rows) {
     const normalized = normalizer(row.codec);
@@ -81,7 +68,6 @@ function aggregateCodecs(
     if (row.media_type === 'movie') entry.movies += row.count;
     if (row.media_type === 'episode') entry.episodes += row.count;
     codecMap.set(normalized, entry);
-    total += row.count;
   }
 
   // Sort by count descending
@@ -102,7 +88,6 @@ function aggregateCodecs(
     });
   }
 
-  // Calculate percentages
   const codecs: CodecEntry[] = topCodecs.map((item) => ({
     codec: item.codec,
     count: item.count,
@@ -129,7 +114,7 @@ export const libraryCodecsRoute: FastifyPluginAsync = async (app) => {
         return reply.badRequest('Invalid query parameters');
       }
 
-      const { serverId, libraryId } = query.data;
+      const { serverId } = query.data;
       const authUser = request.user;
 
       // Validate server access
@@ -145,8 +130,7 @@ export const libraryCodecsRoute: FastifyPluginAsync = async (app) => {
       // Build cache key
       const cacheKey = buildLibraryCacheKey(
         REDIS_KEYS.LIBRARY_CODECS ?? 'library:codecs',
-        serverCacheSegment(resolvedIds),
-        libraryId ?? 'all'
+        serverCacheSegment(resolvedIds)
       );
 
       // Try cache first
@@ -159,104 +143,52 @@ export const libraryCodecsRoute: FastifyPluginAsync = async (app) => {
         }
       }
 
-      // Build server filter
       const serverFilter = buildMultiServerFragment(resolvedIds);
 
-      // Library filter
-      const libraryFilter = libraryId ? sql`AND library_id = ${libraryId}` : sql``;
+      const section = async (
+        column: SQL,
+        mediaTypeFilter: SQL,
+        splitByType: boolean
+      ): Promise<{ rows: CodecRow[]; total: number }> => {
+        const from = sql`
+          FROM library_items
+          JOIN library_item_versions v
+            ON v.library_item_id = library_items.id AND v.removed_at IS NULL
+          WHERE ${mediaTypeFilter}
+            AND ${column} IS NOT NULL
+            AND library_items.removed_at IS NULL
+            ${serverFilter}
+        `;
+        const typeColumn = splitByType ? sql`, media_type` : sql``;
+        const [grouped, distinct] = await Promise.all([
+          db.execute(sql`
+            SELECT ${column} AS codec${typeColumn}, COUNT(DISTINCT library_items.id)::int AS count
+            ${from}
+            GROUP BY ${column}${typeColumn}
+          `),
+          db.execute(sql`SELECT COUNT(DISTINCT library_items.id)::int AS total ${from}`),
+        ]);
+        const totalRow = distinct.rows[0] as { total: number } | undefined;
+        return { rows: grouped.rows as unknown as CodecRow[], total: totalRow?.total ?? 0 };
+      };
 
-      // Query video codecs for movies and episodes
-      const videoCodecsResult = await db.execute(sql`
-        SELECT v.video_codec AS codec, media_type, COUNT(DISTINCT library_items.id)::int AS count
-        FROM library_items
-        JOIN library_item_versions v
-          ON v.library_item_id = library_items.id AND v.removed_at IS NULL
-        WHERE media_type IN ('movie', 'episode')
-          AND v.video_codec IS NOT NULL
-          AND library_items.removed_at IS NULL
-          ${serverFilter}
-          ${libraryFilter}
-        GROUP BY v.video_codec, media_type
-        ORDER BY count DESC
-      `);
-
-      // Query audio codecs for movies and episodes
-      const audioCodecsResult = await db.execute(sql`
-        SELECT v.audio_codec AS codec, media_type, COUNT(DISTINCT library_items.id)::int AS count
-        FROM library_items
-        JOIN library_item_versions v
-          ON v.library_item_id = library_items.id AND v.removed_at IS NULL
-        WHERE media_type IN ('movie', 'episode')
-          AND v.audio_codec IS NOT NULL
-          AND library_items.removed_at IS NULL
-          ${serverFilter}
-          ${libraryFilter}
-        GROUP BY v.audio_codec, media_type
-        ORDER BY count DESC
-      `);
-
-      // Query audio channels for movies and episodes
-      const channelsResult = await db.execute(sql`
-        SELECT v.audio_channels AS channels, media_type, COUNT(DISTINCT library_items.id)::int AS count
-        FROM library_items
-        JOIN library_item_versions v
-          ON v.library_item_id = library_items.id AND v.removed_at IS NULL
-        WHERE media_type IN ('movie', 'episode')
-          AND v.audio_channels IS NOT NULL
-          AND library_items.removed_at IS NULL
-          ${serverFilter}
-          ${libraryFilter}
-        GROUP BY v.audio_channels, media_type
-        ORDER BY count DESC
-      `);
-
-      // Query audio codecs for music tracks
-      const musicCodecsResult = await db.execute(sql`
-        SELECT v.audio_codec AS codec, COUNT(DISTINCT library_items.id)::int AS count
-        FROM library_items
-        JOIN library_item_versions v
-          ON v.library_item_id = library_items.id AND v.removed_at IS NULL
-        WHERE media_type = 'track'
-          AND v.audio_codec IS NOT NULL
-          AND library_items.removed_at IS NULL
-          ${serverFilter}
-          ${libraryFilter}
-        GROUP BY v.audio_codec
-        ORDER BY count DESC
-      `);
-
-      // Process results with normalization
-      const videoRows = videoCodecsResult.rows as Array<{
-        codec: string | null;
-        count: number;
-        media_type: string;
-      }>;
-      const audioRows = audioCodecsResult.rows as Array<{
-        codec: string | null;
-        count: number;
-        media_type: string;
-      }>;
-      const channelRows = channelsResult.rows as Array<{
-        channels: number | null;
-        count: number;
-        media_type: string;
-      }>;
-      const musicRows = musicCodecsResult.rows as Array<{ codec: string | null; count: number }>;
-
-      // Convert channel rows to codec-like format for reusing aggregateCodecs
-      const channelRowsAsCodec = channelRows.map((row) => ({
-        codec: row.channels !== null ? String(row.channels) : null,
-        count: row.count,
-        media_type: row.media_type,
-      }));
+      const moviesAndEpisodes = sql`media_type IN ('movie', 'episode')`;
+      const [videoCodecs, audioCodecs, channels, musicCodecs] = await Promise.all([
+        section(sql`v.video_codec`, moviesAndEpisodes, true),
+        section(sql`v.audio_codec`, moviesAndEpisodes, true),
+        section(sql`v.audio_channels::text`, moviesAndEpisodes, true),
+        section(sql`v.audio_codec`, sql`media_type = 'track'`, false),
+      ]);
 
       const response: LibraryCodecsResponse = {
-        video: aggregateCodecs(videoRows, normalizeVideoCodec),
-        audio: aggregateCodecs(audioRows, normalizeAudioCodec),
-        channels: aggregateCodecs(channelRowsAsCodec, (ch) =>
-          normalizeAudioChannels(ch ? parseInt(ch, 10) : null)
+        video: aggregateCodecs(videoCodecs.rows, normalizeVideoCodec, videoCodecs.total),
+        audio: aggregateCodecs(audioCodecs.rows, normalizeAudioCodec, audioCodecs.total),
+        channels: aggregateCodecs(
+          channels.rows,
+          (ch) => normalizeAudioChannels(ch ? parseInt(ch, 10) : null),
+          channels.total
         ),
-        music: aggregateCodecs(musicRows, normalizeAudioCodec),
+        music: aggregateCodecs(musicCodecs.rows, normalizeAudioCodec, musicCodecs.total),
       };
 
       // Cache for 5 minutes

@@ -32,7 +32,6 @@ import { serverCacheSegment } from '../../lib/scope.js';
 /** Query schema for resolution endpoint */
 const resolutionQuerySchema = z.object({
   serverId: uuidSchema.optional(),
-  libraryId: uuidSchema.optional(),
 });
 
 type ResolutionQueryInput = z.infer<typeof resolutionQuerySchema>;
@@ -49,10 +48,9 @@ function bucketCountsSelect(): SQL {
   );
 }
 
+/** A title with versions in two buckets counts in both, so `total` is distinct titles, not the bucket sum. */
 function buildBreakdown(row: Record<string, unknown> | undefined): ResolutionBreakdown {
-  const counts = readResolutionCounts(row);
-  const total = RESOLUTION_BUCKETS.reduce((sum, bucket) => sum + counts[bucket], 0);
-  return { counts, total };
+  return { counts: readResolutionCounts(row), total: Number(row?.total ?? 0) };
 }
 
 export const libraryResolutionRoute: FastifyPluginAsync = async (app) => {
@@ -70,7 +68,7 @@ export const libraryResolutionRoute: FastifyPluginAsync = async (app) => {
         return reply.badRequest('Invalid query parameters');
       }
 
-      const { serverId, libraryId } = query.data;
+      const { serverId } = query.data;
       const authUser = request.user;
 
       // Validate server access
@@ -86,8 +84,7 @@ export const libraryResolutionRoute: FastifyPluginAsync = async (app) => {
       // Build cache key
       const cacheKey = buildLibraryCacheKey(
         REDIS_KEYS.LIBRARY_RESOLUTION ?? 'library:resolution',
-        serverCacheSegment(resolvedIds),
-        libraryId ?? 'all'
+        serverCacheSegment(resolvedIds)
       );
 
       // Try cache first
@@ -103,18 +100,14 @@ export const libraryResolutionRoute: FastifyPluginAsync = async (app) => {
       // Build server filter
       const serverFilter = buildMultiServerFragment(resolvedIds);
 
-      // Library filter
-      const libraryFilter = libraryId ? sql`AND library_id = ${libraryId}` : sql``;
-
       const countsFor = (mediaType: 'movie' | 'episode') =>
         db.execute(sql`
-          SELECT ${bucketCountsSelect()}
+          SELECT ${bucketCountsSelect()}, COUNT(DISTINCT library_items.id)::int AS total
           FROM library_items
           ${versionBucketFlagsJoin('library_items.id', { includeNullAsSd: true })}
           WHERE media_type = ${mediaType}
             AND removed_at IS NULL
             ${serverFilter}
-            ${libraryFilter}
         `);
 
       const moviesResult = await countsFor('movie');

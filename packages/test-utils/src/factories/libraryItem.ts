@@ -34,6 +34,7 @@ export interface LibraryItemData {
   firstSeenAt?: Date | null;
   fileSize?: number | null;
   videoResolution?: string | null;
+  videoCodec?: string | null;
   videoDynamicRange?: string | null;
   createdAt?: Date | null;
   /** Skip the automatic version row (containers, or tests seeding their own) */
@@ -81,6 +82,7 @@ export function buildLibraryItem(data: LibraryItemData): Required<LibraryItemDat
     firstSeenAt: data.firstSeenAt ?? null,
     fileSize: data.fileSize ?? null,
     videoResolution: data.videoResolution ?? null,
+    videoCodec: data.videoCodec ?? null,
     videoDynamicRange: data.videoDynamicRange ?? null,
     createdAt: data.createdAt ?? null,
     withoutVersion: data.withoutVersion ?? false,
@@ -101,6 +103,7 @@ export async function createTestLibraryItem(
   const firstSeenAt = d.firstSeenAt === null ? 'NULL' : `'${d.firstSeenAt.toISOString()}'`;
   const fileSize = d.fileSize === null ? 'NULL' : String(d.fileSize);
   const videoResolution = str(d.videoResolution);
+  const videoCodec = str(d.videoCodec);
   const videoDynamicRange = str(d.videoDynamicRange);
   const createdAt = d.createdAt === null ? 'DEFAULT' : `'${d.createdAt.toISOString()}'`;
   const result = await executeRawSql(`
@@ -108,12 +111,12 @@ export async function createTestLibraryItem(
       (server_id, library_id, rating_key, title, media_type, year, imdb_id, tmdb_id, tvdb_id,
        grandparent_title, grandparent_rating_key, parent_title, parent_rating_key, parent_index, item_index,
        genres, media_id, removed_at,
-       removed_source, first_seen_at, file_size, video_resolution, video_dynamic_range, created_at)
+       removed_source, first_seen_at, file_size, video_resolution, video_codec, video_dynamic_range, created_at)
     VALUES ('${d.serverId}', '${esc(d.libraryId)}', '${esc(d.ratingKey)}', '${esc(d.title)}',
        '${d.mediaType}', ${num(d.year)}, ${str(d.imdbId)}, ${num(d.tmdbId)}, ${num(d.tvdbId)},
        ${str(d.grandparentTitle)}, ${str(d.grandparentRatingKey)}, ${str(d.parentTitle)}, ${str(d.parentRatingKey)},
        ${num(d.parentIndex)}, ${num(d.itemIndex)}, ${genres}, ${d.mediaId === null ? 'NULL' : `'${d.mediaId}'`}, ${removedAt},
-       ${removedSource}, ${firstSeenAt}, ${fileSize}, ${videoResolution}, ${videoDynamicRange}, ${createdAt})
+       ${removedSource}, ${firstSeenAt}, ${fileSize}, ${videoResolution}, ${videoCodec}, ${videoDynamicRange}, ${createdAt})
     RETURNING id, rating_key, server_id
   `);
   const row = result.rows[0] as { id: string; rating_key: string; server_id: string };
@@ -126,6 +129,7 @@ export async function createTestLibraryItem(
       libraryItemId: row.id,
       serverVersionKey: 'v1',
       videoResolution: d.videoResolution,
+      videoCodec: d.videoCodec,
       videoDynamicRange: d.videoDynamicRange,
       fileSize: d.fileSize,
     });

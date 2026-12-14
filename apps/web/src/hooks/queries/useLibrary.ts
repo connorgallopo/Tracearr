@@ -368,10 +368,10 @@ export function useTopShows(
 /**
  * Fetch codec distribution for library items
  */
-export function useLibraryCodecs(serverId?: string | null, libraryId?: string | null) {
+export function useLibraryCodecs(serverId?: string | null) {
   return useQuery<LibraryCodecsResponse>({
-    queryKey: ['library', 'codecs', serverId, libraryId],
-    queryFn: () => api.library.codecs(serverId ?? undefined, libraryId ?? undefined),
+    queryKey: ['library', 'codecs', serverId],
+    queryFn: () => api.library.codecs(serverId ?? undefined),
     staleTime: LIBRARY_STALE_TIME,
   });
 }
@@ -379,10 +379,10 @@ export function useLibraryCodecs(serverId?: string | null, libraryId?: string | 
 /**
  * Fetch resolution distribution for library items (movies vs TV)
  */
-export function useLibraryResolution(serverId?: string | null, libraryId?: string | null) {
+export function useLibraryResolution(serverId?: string | null) {
   return useQuery<LibraryResolutionResponse>({
-    queryKey: ['library', 'resolution', serverId, libraryId],
-    queryFn: () => api.library.resolution(serverId ?? undefined, libraryId ?? undefined),
+    queryKey: ['library', 'resolution', serverId],
+    queryFn: () => api.library.resolution(serverId ?? undefined),
     staleTime: LIBRARY_STALE_TIME,
   });
 }

@@ -1833,16 +1833,14 @@ class ApiClient {
       params.set('pageSize', String(pageSize));
       return this.request<TopShowsResponse>(`/library/top-shows?${params.toString()}`);
     },
-    codecs: (serverId?: string, libraryId?: string) => {
+    codecs: (serverId?: string) => {
       const params = new URLSearchParams();
       if (serverId) params.set('serverId', serverId);
-      if (libraryId) params.set('libraryId', libraryId);
       return this.request<LibraryCodecsResponse>(`/library/codecs?${params.toString()}`);
     },
-    resolution: (serverId?: string, libraryId?: string) => {
+    resolution: (serverId?: string) => {
       const params = new URLSearchParams();
       if (serverId) params.set('serverId', serverId);
-      if (libraryId) params.set('libraryId', libraryId);
       return this.request<LibraryResolutionResponse>(`/library/resolution?${params.toString()}`);
     },
     status: (serverIds: string[]) => {

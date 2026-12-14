@@ -7,7 +7,7 @@
  * physical file (same media identity + byte size) indexed by two libraries
  * or servers counts once.
  *
- * Run with: pnpm --filter @tracearr/server test:integration -- facetOverlap
+ * Run with: pnpm --filter @tracearr/server test:integration facetOverlap
  */
 
 import { randomUUID } from 'node:crypto';
@@ -19,6 +19,7 @@ import type {
   AuthUser,
   LibraryStatsResponse,
   LibraryResolutionResponse,
+  LibraryCodecsResponse,
   DuplicatesResponse,
 } from '@tracearr/shared';
 import {
@@ -30,6 +31,7 @@ import { createMockRedis } from '@tracearr/test-utils/mocks';
 import { sql } from 'drizzle-orm';
 import { db } from '../../src/db/client.js';
 import { libraryResolutionRoute } from '../../src/routes/library/resolution.js';
+import { libraryCodecsRoute } from '../../src/routes/library/codecs.js';
 import { libraryStatsRoute } from '../../src/routes/library/stats.js';
 import { libraryDuplicatesRoute } from '../../src/routes/library/duplicates.js';
 import { resolveMediaForItem } from '../../src/services/library/mediaResolutionService.js';
@@ -45,6 +47,7 @@ async function buildApp(authUser: AuthUser): Promise<{ app: FastifyInstance; red
   const redis = createMockRedis() as unknown as Redis;
   app.decorate('redis', redis);
   await app.register(libraryResolutionRoute, { prefix: '/library' });
+  await app.register(libraryCodecsRoute, { prefix: '/library' });
   await app.register(libraryStatsRoute, { prefix: '/library' });
   await app.register(libraryDuplicatesRoute, { prefix: '/library' });
   return { app, redis };
@@ -54,42 +57,46 @@ function ownerFor(): AuthUser {
   return { userId: randomUUID(), username: 'owner', role: 'owner', serverIds: [] };
 }
 
+async function seedTwoVersionAndPlainMovies(serverId: string): Promise<void> {
+  const twoVersion = await createTestLibraryItem({
+    serverId,
+    ratingKey: 'covenant',
+    title: 'The Covenant',
+    mediaType: 'movie',
+    videoResolution: '4k',
+    fileSize: 17_430_000_000,
+    withoutVersion: true,
+  });
+  await createTestLibraryItemVersion({
+    libraryItemId: twoVersion.id,
+    serverVersionKey: '3207',
+    videoResolution: '4k',
+    videoCodec: 'HEVC',
+    fileSize: 13_330_000_000,
+  });
+  await createTestLibraryItemVersion({
+    libraryItemId: twoVersion.id,
+    serverVersionKey: '98869',
+    videoResolution: '1080p',
+    videoCodec: 'H264',
+    fileSize: 4_100_000_000,
+  });
+
+  await createTestLibraryItem({
+    serverId,
+    ratingKey: 'plain-720',
+    title: 'Plain 720p Movie',
+    mediaType: 'movie',
+    videoResolution: '720p',
+    videoCodec: 'H264',
+    fileSize: 1_000_000_000,
+  });
+}
+
 describe('overlapping facets and mirror-deduped totals', () => {
   it('counts a 4K+1080p title in both resolution buckets', async () => {
     const server = await createTestServer({ type: 'plex' });
-
-    const twoVersion = await createTestLibraryItem({
-      serverId: server.id,
-      ratingKey: 'covenant',
-      title: 'The Covenant',
-      mediaType: 'movie',
-      videoResolution: '4k',
-      fileSize: 17_430_000_000,
-      withoutVersion: true,
-    });
-    await createTestLibraryItemVersion({
-      libraryItemId: twoVersion.id,
-      serverVersionKey: '3207',
-      videoResolution: '4k',
-      videoCodec: 'HEVC',
-      fileSize: 13_330_000_000,
-    });
-    await createTestLibraryItemVersion({
-      libraryItemId: twoVersion.id,
-      serverVersionKey: '98869',
-      videoResolution: '1080p',
-      videoCodec: 'H264',
-      fileSize: 4_100_000_000,
-    });
-
-    await createTestLibraryItem({
-      serverId: server.id,
-      ratingKey: 'plain-720',
-      title: 'Plain 720p Movie',
-      mediaType: 'movie',
-      videoResolution: '720p',
-      fileSize: 1_000_000_000,
-    });
+    await seedTwoVersionAndPlainMovies(server.id);
 
     const { app } = await buildApp(ownerFor());
     const response = await app.inject({
@@ -106,6 +113,24 @@ describe('overlapping facets and mirror-deduped totals', () => {
     expect(
       body.movies.counts['4k'] + body.movies.counts['1080p'] + body.movies.counts['720p']
     ).toBe(3);
+    expect(body.movies.total).toBe(2);
+  });
+
+  it('counts a title once in the codec total when its versions use two codecs', async () => {
+    const server = await createTestServer({ type: 'plex' });
+    await seedTwoVersionAndPlainMovies(server.id);
+
+    const { app } = await buildApp(ownerFor());
+    const response = await app.inject({
+      method: 'GET',
+      url: `/library/codecs?serverId=${server.id}`,
+    });
+    expect(response.statusCode).toBe(200);
+    const body = response.json<LibraryCodecsResponse>();
+
+    expect(body.video.total).toBe(2);
+    expect(body.video.codecs.find((entry) => entry.codec === 'HEVC')?.count).toBe(1);
+    expect(body.video.codecs.find((entry) => entry.codec === 'H.264')?.count).toBe(2);
   });
 
   it('stats total dedupes the same physical file across servers and counts buckets via versions', async () => {
