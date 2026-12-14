@@ -5,7 +5,7 @@
 ARG PNPM_VERSION=12.26.0
 
 # Build stage
-FROM node:26-alpine3.23@sha256:b8c56f4bf34a261b6f580d6b0bc56cee3bd0271208a8457935d47d5778b411cc AS builder
+FROM node:26-alpine3.24@sha256:5ad993aa6dbdfde1ee44f2e9d3cfba127e9985815965d4269b7ade77b54a8392 AS builder
 
 # pnpm's install script is what puts its native binary in place. corepack never runs it,
 # and npm 12 blocks it unless allowed, so both leave pnpm's shebang-less fallback shim instead.
@@ -33,10 +33,12 @@ COPY --exclude=data . .
 RUN pnpm turbo run build --filter=@tracearr/shared --filter=@tracearr/server --filter=@tracearr/web
 
 # Production stage
-FROM node:26-alpine3.23@sha256:b8c56f4bf34a261b6f580d6b0bc56cee3bd0271208a8457935d47d5778b411cc AS runner
+FROM node:26-alpine3.24@sha256:5ad993aa6dbdfde1ee44f2e9d3cfba127e9985815965d4269b7ade77b54a8392 AS runner
 
 ARG PNPM_VERSION
-RUN npm install -g --allow-scripts=pnpm pnpm@${PNPM_VERSION}
+# npm is only needed to install pnpm; nothing runs it after the build.
+RUN npm install -g --allow-scripts=pnpm pnpm@${PNPM_VERSION} && \
+    rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 RUN apk upgrade --no-cache && apk add --no-cache postgresql-client
 

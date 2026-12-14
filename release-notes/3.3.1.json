@@ -1,7 +1,11 @@
 {
   "version": "3.3.1",
-  "date": "2026-12-12",
+  "date": "2026-12-14",
   "changes": [
+    {
+      "type": "security",
+      "text": "docker images move to Node 26.15.0 for its security fixes, and the main image no longer ships npm"
+    },
     {
       "type": "fix",
       "text": "music library sync no longer fails when an artist or album tag contains a null byte",
