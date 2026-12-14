@@ -102,7 +102,7 @@ export const libraryResolutionRoute: FastifyPluginAsync = async (app) => {
 
       const countsFor = (mediaType: 'movie' | 'episode') =>
         db.execute(sql`
-          SELECT ${bucketCountsSelect()}, COUNT(DISTINCT library_items.id)::int AS total
+          SELECT ${bucketCountsSelect()}, COUNT(*)::int AS total
           FROM library_items
           ${versionBucketFlagsJoin('library_items.id', { includeNullAsSd: true })}
           WHERE media_type = ${mediaType}

@@ -150,7 +150,11 @@ export const libraryCodecsRoute: FastifyPluginAsync = async (app) => {
         mediaTypeFilter: SQL,
         splitByType: boolean
       ): Promise<{ rows: CodecRow[]; total: number }> => {
-        const from = sql`
+        const typeColumn = splitByType ? sql`, media_type` : sql``;
+        const result = await db.execute(sql`
+          SELECT ${column} AS codec${typeColumn},
+            COUNT(DISTINCT library_items.id)::int AS count,
+            GROUPING(${column}) = 1 AS is_total
           FROM library_items
           JOIN library_item_versions v
             ON v.library_item_id = library_items.id AND v.removed_at IS NULL
@@ -158,18 +162,13 @@ export const libraryCodecsRoute: FastifyPluginAsync = async (app) => {
             AND ${column} IS NOT NULL
             AND library_items.removed_at IS NULL
             ${serverFilter}
-        `;
-        const typeColumn = splitByType ? sql`, media_type` : sql``;
-        const [grouped, distinct] = await Promise.all([
-          db.execute(sql`
-            SELECT ${column} AS codec${typeColumn}, COUNT(DISTINCT library_items.id)::int AS count
-            ${from}
-            GROUP BY ${column}${typeColumn}
-          `),
-          db.execute(sql`SELECT COUNT(DISTINCT library_items.id)::int AS total ${from}`),
-        ]);
-        const totalRow = distinct.rows[0] as { total: number } | undefined;
-        return { rows: grouped.rows as unknown as CodecRow[], total: totalRow?.total ?? 0 };
+          GROUP BY GROUPING SETS ((${column}${typeColumn}), ())
+        `);
+        const rows = result.rows as unknown as Array<CodecRow & { is_total: boolean }>;
+        return {
+          rows: rows.filter((row) => !row.is_total),
+          total: rows.find((row) => row.is_total)?.count ?? 0,
+        };
       };
 
       const moviesAndEpisodes = sql`media_type IN ('movie', 'episode')`;
