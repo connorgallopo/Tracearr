@@ -18,6 +18,7 @@ import {
 } from '../../../utils/parsing.js';
 import type { StreamDecisions } from '../../../utils/transcodeNormalizer.js';
 import { isAtmos } from '../../../utils/codecNormalizer.js';
+import { isPlausibleLibraryDate, libraryAddedAt } from '../../../utils/libraryDates.js';
 import type {
   MediaSession,
   MediaUser,
@@ -840,36 +841,17 @@ export function extractQuality(
 }
 
 /**
- * Minimum valid year for library items.
- * Emby/Jellyfin may return ancient dates like "0001-01-01" for items with missing metadata.
- */
-const MIN_VALID_YEAR = 2015;
-
-/**
  * Safely parse a date string or timestamp.
- * Returns undefined for invalid dates or dates before MIN_VALID_YEAR.
+ * Returns undefined for invalid or implausible dates; Emby/Jellyfin send
+ * "0001-01-01" for items with missing metadata.
  */
 export function parseLibraryDate(value: unknown): Date | undefined {
   if (!value) return undefined;
-
-  let date: Date | undefined;
-
-  if (value instanceof Date) {
-    date = isNaN(value.getTime()) ? undefined : value;
-  } else if (typeof value === 'string') {
-    const parsed = new Date(value);
-    date = isNaN(parsed.getTime()) ? undefined : parsed;
-  } else if (typeof value === 'number') {
-    const parsed = new Date(value);
-    date = isNaN(parsed.getTime()) ? undefined : parsed;
-  }
-
-  // Reject dates before MIN_VALID_YEAR - these indicate missing/corrupt metadata
-  if (date && date.getFullYear() < MIN_VALID_YEAR) {
-    return undefined;
-  }
-
-  return date;
+  let date: Date;
+  if (value instanceof Date) date = value;
+  else if (typeof value === 'string' || typeof value === 'number') date = new Date(value);
+  else return undefined;
+  return isPlausibleLibraryDate(date) ? date : undefined;
 }
 
 function primaryImagePath(id: string, tag: string): string {
@@ -928,20 +910,8 @@ export function parseLibraryItem(item: Record<string, unknown>): MediaLibraryIte
     ? item.Genres.filter((g): g is string => typeof g === 'string' && g.length > 0)
     : undefined;
 
-  // Parse year first so we can use it as addedAt fallback
   const year = parseOptionalNumber(item.ProductionYear);
-
-  // Fallback chain for addedAt: DateCreated -> Jan 1 of ProductionYear -> cutoff date
-  // Only use year fallback if it's >= MIN_VALID_YEAR (2015)
-  // Final fallback uses cutoff date instead of "today" to cluster legacy items at the cutoff
-  const dateCreated = parseLibraryDate(item.DateCreated);
-  let yearFallback: Date | undefined;
-  if (year && year >= MIN_VALID_YEAR) {
-    const d = new Date(Date.UTC(year, 0, 1));
-    if (!isNaN(d.getTime())) yearFallback = d;
-  }
-  const FALLBACK_DATE = new Date(Date.UTC(MIN_VALID_YEAR, 0, 1));
-  const addedAt = dateCreated ?? yearFallback ?? FALLBACK_DATE;
+  const addedAt = libraryAddedAt(parseLibraryDate(item.DateCreated), year);
 
   const itemId = parseString(item.Id);
   const imageTags = getNestedObject(item, 'ImageTags');

@@ -10,6 +10,11 @@ import { sql, type SQL } from 'drizzle-orm';
 import type pg from 'pg';
 import { PRIMARY_MEDIA_TYPES_SQL_LITERAL } from '../constants/mediaTypes.js';
 import { countedSession, countedSessionSql } from './sessions/rules.js';
+import {
+  isPlausibleLibraryDate,
+  LIBRARY_DATE_FLOOR,
+  LIBRARY_DATE_FLOOR_YEAR,
+} from '../utils/libraryDates.js';
 
 /**
  * Schema version for continuous aggregate definitions.
@@ -1415,12 +1420,9 @@ export interface AggregateRefreshProgress {
 }
 
 /**
- * Get the date range of actual data in the database
- * Clamps earliest date to MIN_VALID_YEAR to avoid processing bogus historical data
- * (e.g., Emby sometimes returns dates like year 0001 for items with missing metadata)
+ * Earliest is clamped to the library date floor: a stored year 0001 or 1970
+ * date would otherwise turn a refresh into decades of empty batches.
  */
-const MIN_VALID_YEAR = 2015;
-
 async function getDataDateRange(): Promise<{ earliest: Date | null; latest: Date | null }> {
   const result = await db.execute(sql`
     SELECT
@@ -1439,13 +1441,11 @@ async function getDataDateRange(): Promise<{ earliest: Date | null; latest: Date
   let earliest: Date | null = row.earliest ? new Date(row.earliest) : null;
   const latest: Date | null = row.latest ? new Date(row.latest) : null;
 
-  // Clamp earliest date to MIN_VALID_YEAR to avoid processing bogus data
-  // Bad dates (year 0001, 1970, etc.) would cause massive unnecessary batch processing
-  if (earliest && earliest.getFullYear() < MIN_VALID_YEAR) {
+  if (earliest && !isPlausibleLibraryDate(earliest)) {
     console.warn(
-      `[TimescaleDB] Earliest date ${earliest.toISOString()} is before ${MIN_VALID_YEAR}, clamping to Jan 1 ${MIN_VALID_YEAR}`
+      `[TimescaleDB] Earliest date ${row.earliest} is before ${LIBRARY_DATE_FLOOR_YEAR}, clamping to Jan 1 ${LIBRARY_DATE_FLOOR_YEAR}`
     );
-    earliest = new Date(Date.UTC(MIN_VALID_YEAR, 0, 1));
+    earliest = LIBRARY_DATE_FLOOR;
   }
 
   return { earliest, latest };
