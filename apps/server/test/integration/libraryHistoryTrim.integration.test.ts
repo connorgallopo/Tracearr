@@ -9,7 +9,7 @@
  */
 
 import { randomUUID } from 'node:crypto';
-import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import type { Job } from 'bullmq';
 import { sql, type SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
@@ -32,6 +32,12 @@ import {
 // After maintenanceQueue: the two queues import each other, and loading this
 // one first hands maintenanceQueue the unmocked module
 import { invalidateLibraryCaches } from '../../src/jobs/librarySyncQueue.js';
+import {
+  holdTimescaleJobs,
+  retentionScheduled,
+  setRetentionScheduled,
+  skipBatchPauses,
+} from './libraryTrimTestHelpers.js';
 
 vi.mock('../../src/jobs/librarySyncQueue.js', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../src/jobs/librarySyncQueue.js')>()),
@@ -56,30 +62,6 @@ function stubJob(): Job<MaintenanceJobData> {
     updateProgress: async () => {},
     data: { type: 'trim_pre_floor_library_history', userId: 'system' },
   } as unknown as Job<MaintenanceJobData>;
-}
-
-async function pauseAllTimescaleJobs(): Promise<void> {
-  await db.execute(sql`
-    SELECT alter_job(job_id, scheduled => false)
-    FROM timescaledb_information.jobs
-    WHERE hypertable_name IS NOT NULL
-  `);
-}
-
-async function setRetentionScheduled(scheduled: boolean): Promise<void> {
-  await db.execute(sql`
-    SELECT alter_job(job_id, scheduled => ${scheduled})
-    FROM timescaledb_information.jobs
-    WHERE proc_name = 'policy_retention' AND hypertable_name = 'library_snapshots'
-  `);
-}
-
-async function retentionScheduled(): Promise<boolean | undefined> {
-  const result = await db.execute(sql`
-    SELECT scheduled FROM timescaledb_information.jobs
-    WHERE proc_name = 'policy_retention' AND hypertable_name = 'library_snapshots'
-  `);
-  return (result.rows[0] as { scheduled: boolean } | undefined)?.scheduled;
 }
 
 async function insertSnapshot(serverId: string, day: string): Promise<void> {
@@ -123,17 +105,7 @@ async function clearPreFloorHistory(): Promise<void> {
   await setSetting('libraryHistoryFlooredAt', null);
 }
 
-// The drop loop pauses 100 ms per 30-day window, about 550 windows from 1970,
-// and the refresh pauses 2 s between batches; the pauses are not under test
-function skipBatchPauses(): void {
-  const realSetTimeout = globalThis.setTimeout;
-  vi.spyOn(globalThis, 'setTimeout').mockImplementation(((handler: () => void, ms?: number) =>
-    realSetTimeout(handler, ms === 100 || ms === 2000 ? 0 : ms)) as unknown as typeof setTimeout);
-}
-
-beforeAll(pauseAllTimescaleJobs);
-// The trim resumes retention; later files on this worker must not see it fire
-afterAll(pauseAllTimescaleJobs);
+holdTimescaleJobs();
 
 describe('processTrimPreFloorLibraryHistoryJob', () => {
   it('drops history before 2015 and raw snapshots past retention, leaving later aggregate rows untouched', async () => {

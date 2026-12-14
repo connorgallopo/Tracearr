@@ -7,7 +7,7 @@
  */
 
 import { randomUUID } from 'node:crypto';
-import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import type { Job } from 'bullmq';
 import { sql, type SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
@@ -18,6 +18,11 @@ import {
   processTrimPreFloorLibraryHistoryJob,
   type MaintenanceJobData,
 } from '../../src/jobs/maintenanceQueue.js';
+import {
+  holdTimescaleJobs,
+  retentionScheduled,
+  skipBatchPauses,
+} from './libraryTrimTestHelpers.js';
 
 vi.mock('../../src/db/timescale.js', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../src/db/timescale.js')>()),
@@ -41,32 +46,7 @@ function stubJob(): Job<MaintenanceJobData> {
   } as unknown as Job<MaintenanceJobData>;
 }
 
-async function pauseAllTimescaleJobs(): Promise<void> {
-  await db.execute(sql`
-    SELECT alter_job(job_id, scheduled => false)
-    FROM timescaledb_information.jobs
-    WHERE hypertable_name IS NOT NULL
-  `);
-}
-
-// The drop loop pauses 100 ms per 30-day window, about 550 windows from 1970,
-// and the refresh pauses 2 s between batches; the pauses are not under test
-function skipBatchPauses(): void {
-  const realSetTimeout = globalThis.setTimeout;
-  vi.spyOn(globalThis, 'setTimeout').mockImplementation(((handler: () => void, ms?: number) =>
-    realSetTimeout(handler, ms === 100 || ms === 2000 ? 0 : ms)) as unknown as typeof setTimeout);
-}
-
-async function retentionRows(): Promise<unknown[]> {
-  const retention = await db.execute(sql`
-    SELECT scheduled FROM timescaledb_information.jobs
-    WHERE proc_name = 'policy_retention' AND hypertable_name = 'library_snapshots'
-  `);
-  return retention.rows;
-}
-
-beforeAll(pauseAllTimescaleJobs);
-afterAll(pauseAllTimescaleJobs);
+holdTimescaleJobs();
 
 describe('processTrimPreFloorLibraryHistoryJob when a refresh fails', () => {
   it('reports failure, leaves the marker unset and resumes retention', async () => {
@@ -82,7 +62,7 @@ describe('processTrimPreFloorLibraryHistoryJob when a refresh fails', () => {
 
     expect(result.success).toBe(false);
     expect(await getSetting('libraryHistoryFlooredAt')).toBeNull();
-    expect(await retentionRows()).toEqual([{ scheduled: true }]);
+    expect(await retentionScheduled()).toBe(true);
   });
 });
 
@@ -116,6 +96,6 @@ describe('processTrimPreFloorLibraryHistoryJob when an aggregate drop fails', ()
     expect(result.success).toBe(false);
     expect(result.message).toContain('1 drop error(s)');
     expect(await getSetting('libraryHistoryFlooredAt')).toBeNull();
-    expect(await retentionRows()).toEqual([{ scheduled: true }]);
+    expect(await retentionScheduled()).toBe(true);
   });
 });
