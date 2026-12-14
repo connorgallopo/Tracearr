@@ -60,6 +60,7 @@ import { flooredLibraryDay } from '../utils/libraryDates.js';
 import {
   dropLibrarySnapshotChunks,
   hasPreFloorLibraryHistory,
+  resumeLibrarySnapshotRetention,
   trimPreFloorLibraryHistory,
 } from '../db/librarySnapshotChunks.js';
 import { getCacheService, getPubSubService } from '../services/cache.js';
@@ -2134,17 +2135,23 @@ async function processCleanupOldChunksJob(
     await publishProgress();
 
     let batchStart = oldestDate;
+    let errorsSeen = 0;
     const { dropped: totalDropped, errors: totalErrors } = await dropLibrarySnapshotChunks(
       oldestDate,
       cutoffDate,
-      async (droppedSoFar, batchEnd) => {
-        if (activeJobProgress) {
-          activeJobProgress.processedRecords = droppedSoFar;
-          activeJobProgress.updatedRecords = droppedSoFar;
-          activeJobProgress.message = `Dropped ${droppedSoFar} of ~${totalChunks} chunks (processing ${batchStart.toISOString().split('T')[0]} to ${batchEnd.toISOString().split('T')[0]})...`;
+      async (droppedSoFar, batchEnd, errorsSoFar) => {
+        if (errorsSoFar > errorsSeen) {
+          errorsSeen = errorsSoFar;
+          if (activeJobProgress) activeJobProgress.errorRecords = errorsSoFar;
+        } else {
+          if (activeJobProgress) {
+            activeJobProgress.processedRecords = droppedSoFar;
+            activeJobProgress.updatedRecords = droppedSoFar;
+            activeJobProgress.message = `Dropped ${droppedSoFar} of ~${totalChunks} chunks (processing ${batchStart.toISOString().split('T')[0]} to ${batchEnd.toISOString().split('T')[0]})...`;
+          }
+          await job.updateProgress(Math.min(100, Math.round((droppedSoFar / totalChunks) * 100)));
+          await publishProgress();
         }
-        await job.updateProgress(Math.min(100, Math.round((droppedSoFar / totalChunks) * 100)));
-        await publishProgress();
         // Fails fast if the lock is lost
         await extendJobLock(job);
         if (job.id) await extendHeavyOpsLock(job.id);
@@ -2431,7 +2438,7 @@ export async function seedSnapshotsNormalizedAt(): Promise<void> {
  * One-time drop of library history before the 2015 date floor, which items
  * dated 1970 filled with one snapshot chunk per day. The marker is set only
  * when every drop and refresh succeeded, so a failed run is queued again at
- * the next boot; re-runs are no-ops.
+ * the next boot or library sync; re-runs are no-ops.
  */
 export async function processTrimPreFloorLibraryHistoryJob(
   job: Job<MaintenanceJobData>
@@ -2472,7 +2479,7 @@ export async function processTrimPreFloorLibraryHistoryJob(
   if (success) await setSetting('libraryHistoryFlooredAt', new Date().toISOString());
   const message = success
     ? `Dropped ${dropped} chunks of library history before 2015`
-    : `Dropped ${dropped} chunks of library history before 2015 with ${errors} drop error(s) and ${refreshFailures} failed refresh batch(es); it runs again at the next start`;
+    : `Dropped ${dropped} chunks of library history before 2015 with ${errors} drop error(s) and ${refreshFailures} failed refresh batch(es); it runs again at the next start or library sync`;
   activeJobProgress.status = success ? 'complete' : 'error';
   activeJobProgress.errorRecords = errors + refreshFailures;
   activeJobProgress.message = message;
@@ -2496,6 +2503,7 @@ export async function processTrimPreFloorLibraryHistoryJob(
 export async function enqueueLibraryHistoryTrimIfNeeded(): Promise<boolean> {
   if ((await getSetting('libraryHistoryFlooredAt')) !== null) return false;
   if (!(await hasPreFloorLibraryHistory())) {
+    await resumeLibrarySnapshotRetention();
     await setSetting('libraryHistoryFlooredAt', new Date().toISOString());
     return false;
   }

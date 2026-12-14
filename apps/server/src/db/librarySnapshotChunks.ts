@@ -16,7 +16,7 @@ const FLOOR_REFRESH_START = new Date(Date.UTC(LIBRARY_DATE_FLOOR_YEAR - 1, 11, 1
 export async function dropLibrarySnapshotChunks(
   from: Date,
   to: Date,
-  onBatch?: (droppedSoFar: number, batchEnd: Date) => Promise<void>
+  onBatch?: (droppedSoFar: number, batchEnd: Date, errorsSoFar: number) => Promise<void>
 ): Promise<{ dropped: number; errors: number }> {
   let dropped = 0;
   let errors = 0;
@@ -51,7 +51,7 @@ export async function dropLibrarySnapshotChunks(
       }
     }
 
-    await onBatch?.(dropped, batchEnd);
+    await onBatch?.(dropped, batchEnd, errors);
     currentDate = new Date(batchEnd);
     // Small delay between batches to let other operations through
     await new Promise((resolve) => setTimeout(resolve, 100));
@@ -97,7 +97,7 @@ export async function hasPreFloorLibraryHistory(): Promise<boolean> {
  * chunks is the memory spike the batching avoids.
  */
 export async function trimPreFloorLibraryHistory(
-  onBatch?: (droppedSoFar: number, batchEnd: Date) => Promise<void>
+  onBatch?: (droppedSoFar: number, batchEnd: Date, errorsSoFar: number) => Promise<void>
 ): Promise<{ dropped: number; errors: number; refreshFailures: number }> {
   const floor = LIBRARY_DATE_FLOOR.toISOString();
   const { extensionInstalled } = await getTimescaleStatus();
@@ -108,15 +108,7 @@ export async function trimPreFloorLibraryHistory(
     return { dropped: result.rowCount ?? 0, errors: 0, refreshFailures: 0 };
   }
 
-  const retention = await db.execute(sql`
-    SELECT job_id FROM timescaledb_information.jobs
-    WHERE proc_name = 'policy_retention' AND hypertable_name = 'library_snapshots'
-  `);
-  const retentionJobId = (retention.rows[0] as { job_id: number } | undefined)?.job_id;
-  if (retentionJobId !== undefined) {
-    await db.execute(sql`SELECT alter_job(${retentionJobId}, scheduled => false)`);
-  }
-
+  await setLibrarySnapshotRetentionScheduled(false);
   try {
     const oldestResult = await db.execute(sql`
       SELECT MIN(range_start) AS oldest
@@ -140,8 +132,23 @@ export async function trimPreFloorLibraryHistory(
     }
     return { dropped, errors, refreshFailures };
   } finally {
-    if (retentionJobId !== undefined) {
-      await db.execute(sql`SELECT alter_job(${retentionJobId}, scheduled => true)`);
-    }
+    await setLibrarySnapshotRetentionScheduled(true);
   }
+}
+
+async function setLibrarySnapshotRetentionScheduled(scheduled: boolean): Promise<void> {
+  await db.execute(sql`
+    SELECT alter_job(job_id, scheduled => ${scheduled})
+    FROM timescaledb_information.jobs
+    WHERE proc_name = 'policy_retention' AND hypertable_name = 'library_snapshots'
+  `);
+}
+
+/**
+ * Resumes the retention policy a trim paused, for a trim that stopped before
+ * its own resume ran.
+ */
+export async function resumeLibrarySnapshotRetention(): Promise<void> {
+  if (!(await getTimescaleStatus()).extensionInstalled) return;
+  await setLibrarySnapshotRetentionScheduled(true);
 }

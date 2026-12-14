@@ -147,7 +147,7 @@ describe('processTrimPreFloorLibraryHistoryJob', () => {
 });
 
 describe('enqueueLibraryHistoryTrimIfNeeded', () => {
-  it('stamps a database with no history before 2015 instead of queueing', async () => {
+  async function clearPreFloorHistory(): Promise<void> {
     // Earlier files on this worker can leave pre-2015 chunks and aggregate rows behind
     for (const name of ['library_snapshots', ...AGGREGATES]) {
       await db.execute(
@@ -155,12 +155,25 @@ describe('enqueueLibraryHistoryTrimIfNeeded', () => {
       );
     }
     await refreshAggregates();
+    await setSetting('libraryHistoryFlooredAt', null);
+  }
+
+  it('stamps a database with no history before 2015 instead of queueing', async () => {
+    await clearPreFloorHistory();
     const server = await createTestServer();
     await insertSnapshot(server.id, '2020-06-01');
     await refreshAggregates();
-    await setSetting('libraryHistoryFlooredAt', null);
 
     expect(await enqueueLibraryHistoryTrimIfNeeded()).toBe(false);
     expect(await getSetting('libraryHistoryFlooredAt')).not.toBeNull();
+  });
+
+  it('resumes retention left paused by a trim that stopped after its drops', async () => {
+    await clearPreFloorHistory();
+    await setRetentionScheduled(false);
+
+    expect(await enqueueLibraryHistoryTrimIfNeeded()).toBe(false);
+    expect(await getSetting('libraryHistoryFlooredAt')).not.toBeNull();
+    expect(await retentionScheduled()).toBe(true);
   });
 });
