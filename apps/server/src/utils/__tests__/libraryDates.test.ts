@@ -16,6 +16,10 @@ describe('libraryAddedAt', () => {
     expect(libraryAddedAt(undefined, undefined)).toEqual(LIBRARY_DATE_FLOOR);
     expect(libraryAddedAt(new Date('nope'), Number.NaN)).toEqual(LIBRARY_DATE_FLOOR);
   });
+
+  it('returns a copy of the floor, so a caller mutating it cannot move the floor', () => {
+    expect(libraryAddedAt(undefined, undefined)).not.toBe(LIBRARY_DATE_FLOOR);
+  });
 });
 
 describe('isPlausibleLibraryDate', () => {

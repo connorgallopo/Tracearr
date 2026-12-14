@@ -1442,10 +1442,11 @@ async function getDataDateRange(): Promise<{ earliest: Date | null; latest: Date
   const latest: Date | null = row.latest ? new Date(row.latest) : null;
 
   if (earliest && !isPlausibleLibraryDate(earliest)) {
+    const shown = isNaN(earliest.getTime()) ? row.earliest : earliest.toISOString();
     console.warn(
-      `[TimescaleDB] Earliest date ${row.earliest} is before ${LIBRARY_DATE_FLOOR_YEAR}, clamping to Jan 1 ${LIBRARY_DATE_FLOOR_YEAR}`
+      `[TimescaleDB] Earliest date ${shown} is before ${LIBRARY_DATE_FLOOR_YEAR}, clamping to Jan 1 ${LIBRARY_DATE_FLOOR_YEAR}`
     );
-    earliest = LIBRARY_DATE_FLOOR;
+    earliest = new Date(LIBRARY_DATE_FLOOR);
   }
 
   return { earliest, latest };

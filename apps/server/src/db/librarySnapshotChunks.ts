@@ -23,9 +23,11 @@ export async function dropLibrarySnapshotChunks(
   let currentDate = new Date(from);
 
   while (currentDate < to) {
-    const batchEnd = new Date(currentDate);
-    batchEnd.setDate(batchEnd.getDate() + BATCH_INTERVAL_DAYS);
-    if (batchEnd > to) batchEnd.setTime(to.getTime());
+    // UTC milliseconds: local-date steps drift off midnight across DST, and
+    // drop_chunks skips a chunk that straddles two windows
+    const batchEnd = new Date(
+      Math.min(currentDate.getTime() + BATCH_INTERVAL_DAYS * 86_400_000, to.getTime())
+    );
 
     try {
       // Literal bounds: a filter built from now() is not known at plan time

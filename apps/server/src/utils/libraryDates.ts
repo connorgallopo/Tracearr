@@ -22,7 +22,7 @@ export function libraryAddedAt(candidate: Date | undefined, year: number | null 
     const yearStart = new Date(Date.UTC(year, 0, 1));
     if (!isNaN(yearStart.getTime())) return yearStart;
   }
-  return LIBRARY_DATE_FLOOR;
+  return new Date(LIBRARY_DATE_FLOOR);
 }
 
 export function flooredLibraryDay(day: SQL): SQL {

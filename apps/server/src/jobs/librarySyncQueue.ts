@@ -102,14 +102,15 @@ function isSchedulerJob(job: Pick<Job<LibrarySyncJobData>, 'repeatJobKey'>): boo
   return Boolean(job.repeatJobKey);
 }
 
-/**
- * Invalidate library-related caches after sync completes.
- * Uses pattern matching to clear all variants (per-server, per-library, with timezone, etc.)
- */
 // Shared namespace for every cache family below - keep in sync with the prefix list in invalidateLibraryCaches.
 const LIBRARY_CACHE_SCAN_PREFIX = `${getRedisPrefix()}tracearr:library:`;
 
-export async function invalidateLibraryCaches(serverId: string): Promise<void> {
+/**
+ * Invalidate library-related caches for every server; serverId only names the
+ * trigger in the log. Uses pattern matching to clear all variants
+ * (per-server, per-library, with timezone, etc.)
+ */
+export async function invalidateLibraryCaches(serverId?: string): Promise<void> {
   if (!redisClient) return;
 
   // Narrower than LIBRARY_CACHE_SCAN_PREFIX - sync state and precache watermarks also live there and must survive this sweep.
@@ -171,7 +172,9 @@ export async function invalidateLibraryCaches(serverId: string): Promise<void> {
 
   if (keys.length > 0) {
     await redisClient.del(...keys);
-    console.log(`[LibrarySync] Invalidated ${keys.length} cache keys for server ${serverId}`);
+    console.log(
+      `[LibrarySync] Invalidated ${keys.length} cache keys${serverId ? ` for server ${serverId}` : ''}`
+    );
   }
 }
 

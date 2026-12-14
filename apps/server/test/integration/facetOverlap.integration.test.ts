@@ -72,6 +72,8 @@ async function seedTwoVersionAndPlainMovies(serverId: string): Promise<void> {
     serverVersionKey: '3207',
     videoResolution: '4k',
     videoCodec: 'HEVC',
+    audioCodec: 'truehd',
+    audioChannels: 8,
     fileSize: 13_330_000_000,
   });
   await createTestLibraryItemVersion({
@@ -79,6 +81,8 @@ async function seedTwoVersionAndPlainMovies(serverId: string): Promise<void> {
     serverVersionKey: '98869',
     videoResolution: '1080p',
     videoCodec: 'H264',
+    audioCodec: 'ac3',
+    audioChannels: 6,
     fileSize: 4_100_000_000,
   });
 
@@ -119,6 +123,26 @@ describe('overlapping facets and mirror-deduped totals', () => {
   it('counts a title once in the codec total when its versions use two codecs', async () => {
     const server = await createTestServer({ type: 'plex' });
     await seedTwoVersionAndPlainMovies(server.id);
+    const track = await createTestLibraryItem({
+      serverId: server.id,
+      ratingKey: 'two-format-track',
+      title: 'Two Format Track',
+      mediaType: 'track',
+      fileSize: 40_000_000,
+      withoutVersion: true,
+    });
+    for (const [key, audioCodec] of [
+      ['flac', 'flac'],
+      ['mp3', 'mp3'],
+    ] as const) {
+      await createTestLibraryItemVersion({
+        libraryItemId: track.id,
+        serverVersionKey: key,
+        audioCodec,
+        audioChannels: 2,
+        fileSize: 20_000_000,
+      });
+    }
 
     const { app } = await buildApp(ownerFor());
     const response = await app.inject({
@@ -131,6 +155,12 @@ describe('overlapping facets and mirror-deduped totals', () => {
     expect(body.video.total).toBe(2);
     expect(body.video.codecs.find((entry) => entry.codec === 'HEVC')?.count).toBe(1);
     expect(body.video.codecs.find((entry) => entry.codec === 'H.264')?.count).toBe(2);
+    expect(body.audio.total).toBe(1);
+    expect(body.audio.codecs.map((entry) => entry.count)).toEqual([1, 1]);
+    expect(body.channels.total).toBe(1);
+    expect(body.channels.codecs.map((entry) => entry.count)).toEqual([1, 1]);
+    expect(body.music.total).toBe(1);
+    expect(body.music.codecs.map((entry) => entry.count)).toEqual([1, 1]);
   });
 
   it('stats total dedupes the same physical file across servers and counts buckets via versions', async () => {

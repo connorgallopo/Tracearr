@@ -424,6 +424,9 @@ export function SocketProvider({ children }: { children: ReactNode }) {
             void queryClient.invalidateQueries({ queryKey: ['library'] });
             void queryClient.invalidateQueries({ queryKey: ['media'] });
             break;
+          case 'trim_pre_floor_library_history':
+            void queryClient.invalidateQueries({ queryKey: ['library'] });
+            break;
           case 'sync_server_locations':
             void queryClient.invalidateQueries({ queryKey: ['sessions'] });
             void queryClient.invalidateQueries({ queryKey: ['stats'] });

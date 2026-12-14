@@ -14,12 +14,22 @@ import type { Job } from 'bullmq';
 import { sql } from 'drizzle-orm';
 import { createTestServer } from '@tracearr/test-utils/factories';
 import { db } from '../../src/db/client.js';
+import { dropLibrarySnapshotChunks } from '../../src/db/librarySnapshotChunks.js';
 import { getSetting, setSetting } from '../../src/services/settings.js';
+import { LIBRARY_DATE_FLOOR } from '../../src/utils/libraryDates.js';
 import {
   enqueueLibraryHistoryTrimIfNeeded,
   processTrimPreFloorLibraryHistoryJob,
   type MaintenanceJobData,
 } from '../../src/jobs/maintenanceQueue.js';
+// After maintenanceQueue: the two queues import each other, and loading this
+// one first hands maintenanceQueue the unmocked module
+import { invalidateLibraryCaches } from '../../src/jobs/librarySyncQueue.js';
+
+vi.mock('../../src/jobs/librarySyncQueue.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../src/jobs/librarySyncQueue.js')>()),
+  invalidateLibraryCaches: vi.fn(),
+}));
 
 const AGGREGATES = ['library_stats_daily', 'content_quality_daily'] as const;
 
@@ -119,6 +129,11 @@ describe('processTrimPreFloorLibraryHistoryJob', () => {
     await refreshAggregates();
     const before = await Promise.all(AGGREGATES.map((name) => postFloorHash(name, server.id)));
     expect(before.every((hash) => hash !== null)).toBe(true);
+    // Without raw rows behind them, any re-materialization of these days changes the hash
+    await db.execute(sql`
+      SELECT drop_chunks('library_snapshots',
+        older_than => '2015-01-05'::timestamptz, newer_than => '2015-01-01'::timestamptz)
+    `);
     await setRetentionScheduled(false);
     await setSetting('libraryHistoryFlooredAt', null);
     skipBatchPauses();
@@ -136,6 +151,7 @@ describe('processTrimPreFloorLibraryHistoryJob', () => {
     const after = await Promise.all(AGGREGATES.map((name) => postFloorHash(name, server.id)));
     expect(after).toEqual(before);
     expect(await retentionScheduled()).toBe(true);
+    expect(invalidateLibraryCaches).toHaveBeenCalledOnce();
     const stamp = await getSetting('libraryHistoryFlooredAt');
     expect(stamp).not.toBeNull();
 
@@ -143,6 +159,32 @@ describe('processTrimPreFloorLibraryHistoryJob', () => {
     expect(again.success).toBe(true);
     expect(again.message).toContain('already');
     expect(await getSetting('libraryHistoryFlooredAt')).toBe(stamp);
+  });
+});
+
+describe('dropLibrarySnapshotChunks', () => {
+  it('drops every chunk in range when the process timezone has daylight saving', async () => {
+    const server = await createTestServer();
+    await db.execute(sql`
+      INSERT INTO library_snapshots (server_id, library_id, snapshot_time, item_count, total_size)
+      SELECT ${server.id}::uuid, 'lib-dst', day + INTERVAL '12 hours', 1, 40
+      FROM generate_series('2014-01-01'::timestamptz, '2014-12-31'::timestamptz, INTERVAL '1 day') AS day
+    `);
+    skipBatchPauses();
+    const originalTz = process.env.TZ;
+    process.env.TZ = 'America/New_York';
+    try {
+      await dropLibrarySnapshotChunks(new Date('2014-01-01T00:00:00Z'), LIBRARY_DATE_FLOOR);
+    } finally {
+      if (originalTz === undefined) delete process.env.TZ;
+      else process.env.TZ = originalTz;
+    }
+
+    const left = await db.execute(sql`
+      SELECT show_chunks('library_snapshots',
+        older_than => '2015-01-01'::timestamptz, newer_than => '2014-01-01'::timestamptz)
+    `);
+    expect(left.rows).toHaveLength(0);
   });
 });
 

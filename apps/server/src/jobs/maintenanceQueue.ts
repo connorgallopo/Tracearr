@@ -100,6 +100,7 @@ import {
   type RepairCount,
 } from './importedLinkRepair.js';
 import { linkTofaPlayProfiles } from './tofaProfileBackfill.js';
+import { invalidateLibraryCaches } from './librarySyncQueue.js';
 import {
   PROGRESS_COLUMNS,
   walkFixImportedProgress,
@@ -2476,7 +2477,10 @@ export async function processTrimPreFloorLibraryHistoryJob(
   );
 
   const success = errors === 0 && refreshFailures === 0;
-  if (success) await setSetting('libraryHistoryFlooredAt', new Date().toISOString());
+  if (success) {
+    await setSetting('libraryHistoryFlooredAt', new Date().toISOString());
+    await invalidateLibraryCaches();
+  }
   const message = success
     ? `Dropped ${dropped} chunks of library history before 2015`
     : `Dropped ${dropped} chunks of library history before 2015 with ${errors} drop error(s) and ${refreshFailures} failed refresh batch(es); it runs again at the next start or library sync`;

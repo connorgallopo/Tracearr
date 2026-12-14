@@ -461,6 +461,28 @@ describe('parseTofaShowChildren', () => {
     );
   });
 
+  it("dates an episode with no usable file date to its own air year, not its show's", () => {
+    const aired2019 = {
+      ...show,
+      seasons: show.seasons?.map((season) => ({
+        ...season,
+        episodes: season.episodes?.map((episode) => ({ ...episode, air_date: '2019-05-01' })),
+      })),
+      files: show.files.map((file) => ({
+        ...file,
+        file_modified_at: null,
+        created_at: '2010-01-01T00:00:00Z',
+      })),
+    };
+
+    const { episodes } = parseTofaShowChildren(aired2019);
+
+    expect(episodes.map((item) => item.addedAt)).toEqual([
+      new Date(Date.UTC(2019, 0, 1)),
+      new Date(Date.UTC(2019, 0, 1)),
+    ]);
+  });
+
   it('dates a file by when tofa saw it when its modified time is missing, before release or later', () => {
     const seen = new Date('2025-03-01T12:00:00Z');
     const early = {
