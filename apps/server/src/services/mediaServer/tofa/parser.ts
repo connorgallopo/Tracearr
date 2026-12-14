@@ -12,6 +12,7 @@ import {
   type SubtitleInfo,
 } from '@tracearr/shared';
 import { sanitizeCodec } from '../../../utils/codecNormalizer.js';
+import { libraryAddedAt } from '../../../utils/libraryDates.js';
 import {
   normalizeStreamDecisions,
   type StreamDecisions,
@@ -212,14 +213,19 @@ function fileReleaseDates(
   return (file) => (file.episode_id ? airDates.get(file.episode_id) : null) ?? detail.release_date;
 }
 
-/** The earliest file's date; tofa's own date for a title without files */
+/**
+ * The earliest file's date, or tofa's own date for a title without files, held to the library
+ * date floor
+ */
 function addedDate(
   files: TofaMediaFile[],
   releasedOf: (file: TofaMediaFile) => string | null | undefined,
+  year: number | null,
   fallback?: string | null
 ): Date {
   const times = files.map((file) => fileAddedAt(file, releasedOf(file)));
-  return new Date(times.length > 0 ? Math.min(...times) : fallback ? Date.parse(fallback) : 0);
+  const candidate = times.length > 0 ? Math.min(...times) : fallback ? Date.parse(fallback) : NaN;
+  return libraryAddedAt(isNaN(candidate) ? undefined : new Date(candidate), year);
 }
 
 /** The account and profile a history or download row names */
@@ -290,12 +296,13 @@ export function parseDiscoveryPoster(detail: TofaDiscoveryDetail): string | null
  */
 export function parseTofaLibraryItem(detail: TofaMediaDetail): MediaLibraryItem {
   const tvdbId = detail.provider_ids.find((id) => id.provider === 'tvdb')?.provider_id;
+  const year = yearOf(detail.release_date);
   const item: MediaLibraryItem = {
     ratingKey: detail.id,
     title: detail.title,
     mediaType: 'movie',
-    year: yearOf(detail.release_date) ?? undefined,
-    addedAt: addedDate(detail.files, fileReleaseDates(detail), detail.added_at),
+    year: year ?? undefined,
+    addedAt: addedDate(detail.files, fileReleaseDates(detail), year, detail.added_at),
     imdbId: detail.imdb_id ?? undefined,
     tmdbId: detail.tmdb_id ?? undefined,
     tvdbId: tvdbId ? Number(tvdbId) : undefined,
@@ -331,13 +338,14 @@ export function parseTofaShowChildren(show: TofaMediaDetail): {
     for (const episode of season.episodes ?? []) {
       const files = filesByEpisode.get(episode.id);
       if (!files) continue;
-      const addedAt = addedDate(files, releasedOf);
+      const year = yearOf(episode.air_date);
+      const addedAt = addedDate(files, releasedOf, year);
       if (!firstAdded || addedAt < firstAdded) firstAdded = addedAt;
       episodes.push({
         ratingKey: episode.id,
         title: episode.title ?? '',
         mediaType: 'episode',
-        year: yearOf(episode.air_date) ?? undefined,
+        year: year ?? undefined,
         addedAt,
         tmdbId: episode.tmdb_episode_id ?? undefined,
         grandparentTitle: show.title,

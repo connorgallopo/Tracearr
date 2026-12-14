@@ -343,6 +343,21 @@ describe('parseSiloLibraryListing', () => {
     expect(item?.fileSize).toBe(file.file_size);
   });
 
+  it('dates an entry added before 2015 to its year, and keeps a later added date', () => {
+    const movie = nth(silo.catalog['1'].items, 0);
+
+    const [zero, kept] = parseSiloLibraryListing(
+      [
+        { ...movie, added_at: '1970-01-01T00:00:00Z', year: 2018 },
+        { ...movie, added_at: '2023-06-10T08:00:00Z' },
+      ],
+      '1'
+    ).items;
+
+    expect(zero?.addedAt).toEqual(new Date(Date.UTC(2018, 0, 1)));
+    expect(kept?.addedAt).toEqual(new Date('2023-06-10T08:00:00Z'));
+  });
+
   it('leaves out a provider id that is not a number', () => {
     const movie = nth(silo.catalog['1'].items, 0);
 

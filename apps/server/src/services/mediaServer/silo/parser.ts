@@ -12,6 +12,7 @@ import {
   type SubtitleInfo,
 } from '@tracearr/shared';
 import { sanitizeCodec } from '../../../utils/codecNormalizer.js';
+import { libraryAddedAt } from '../../../utils/libraryDates.js';
 import {
   normalizeStreamDecisions,
   type StreamDecisions,
@@ -376,7 +377,7 @@ export function parseSiloLibraryListing(
       title: entry.title,
       mediaType: 'movie',
       year: entry.year,
-      addedAt: new Date(entry.added_at),
+      addedAt: libraryAddedAt(new Date(entry.added_at), entry.year),
       imdbId: entry.imdb_id || undefined,
       tmdbId: providerId(entry.tmdb_id),
       tvdbId: providerId(entry.tvdb_id),
