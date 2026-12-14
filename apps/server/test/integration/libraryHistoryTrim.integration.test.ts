@@ -11,15 +11,22 @@
 import { randomUUID } from 'node:crypto';
 import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
 import type { Job } from 'bullmq';
-import { sql } from 'drizzle-orm';
+import { sql, type SQL } from 'drizzle-orm';
+import { PgDialect } from 'drizzle-orm/pg-core';
 import { createTestServer } from '@tracearr/test-utils/factories';
 import { db } from '../../src/db/client.js';
-import { dropLibrarySnapshotChunks } from '../../src/db/librarySnapshotChunks.js';
+import {
+  LIBRARY_SNAPSHOT_WINDOW_DAYS,
+  dropChunksInWindows,
+} from '../../src/db/librarySnapshotChunks.js';
 import { getSetting, setSetting } from '../../src/services/settings.js';
 import { LIBRARY_DATE_FLOOR } from '../../src/utils/libraryDates.js';
 import {
   enqueueLibraryHistoryTrimIfNeeded,
+  initMaintenanceQueue,
+  obliterateMaintenanceQueue,
   processTrimPreFloorLibraryHistoryJob,
+  shutdownMaintenanceQueue,
   type MaintenanceJobData,
 } from '../../src/jobs/maintenanceQueue.js';
 // After maintenanceQueue: the two queues import each other, and loading this
@@ -32,6 +39,14 @@ vi.mock('../../src/jobs/librarySyncQueue.js', async (importOriginal) => ({
 }));
 
 const AGGREGATES = ['library_stats_daily', 'content_quality_daily'] as const;
+const DAY_MS = 86_400_000;
+
+/** YYYY-MM-DD of the UTC day this many days before today. */
+function utcDaysAgo(days: number): string {
+  return new Date(Math.floor(Date.now() / DAY_MS) * DAY_MS - days * DAY_MS)
+    .toISOString()
+    .slice(0, 10);
+}
 
 function stubJob(): Job<MaintenanceJobData> {
   return {
@@ -110,7 +125,7 @@ beforeAll(pauseAllTimescaleJobs);
 afterAll(pauseAllTimescaleJobs);
 
 describe('processTrimPreFloorLibraryHistoryJob', () => {
-  it('drops history before 2015 and leaves later aggregate rows untouched', async () => {
+  it('drops history before 2015 and raw snapshots past retention, leaving later aggregate rows untouched', async () => {
     const server = await createTestServer();
     const days = [
       '1970-01-01',
@@ -124,6 +139,9 @@ describe('processTrimPreFloorLibraryHistoryJob', () => {
       '2015-01-02',
       '2015-01-03',
       '2015-01-04',
+      '2016-06-01',
+      utcDaysAgo(91),
+      utcDaysAgo(89),
     ];
     for (const day of days) await insertSnapshot(server.id, day);
     await refreshAggregates();
@@ -141,10 +159,16 @@ describe('processTrimPreFloorLibraryHistoryJob', () => {
     const result = await processTrimPreFloorLibraryHistoryJob(stubJob());
 
     expect(result.success).toBe(true);
-    const chunks = await db.execute(
-      sql`SELECT show_chunks('library_snapshots', older_than => '2015-01-01'::timestamptz)`
+    const pastRetention = await db.execute(
+      sql`SELECT show_chunks('library_snapshots', older_than => ${`${utcDaysAgo(90)}T00:00:00Z`}::timestamptz)`
     );
-    expect(chunks.rows).toHaveLength(0);
+    expect(pastRetention.rows).toHaveLength(0);
+    const withinRetention = await db.execute(sql`
+      SELECT show_chunks('library_snapshots',
+        older_than => ${`${utcDaysAgo(88)}T00:00:00Z`}::timestamptz,
+        newer_than => ${`${utcDaysAgo(89)}T00:00:00Z`}::timestamptz)
+    `);
+    expect(withinRetention.rows).toHaveLength(1);
     for (const name of AGGREGATES) {
       expect(await preFloorRows(name, server.id)).toBe(0);
     }
@@ -160,9 +184,41 @@ describe('processTrimPreFloorLibraryHistoryJob', () => {
     expect(again.message).toContain('already');
     expect(await getSetting('libraryHistoryFlooredAt')).toBe(stamp);
   });
+
+  it('drops aggregate chunks before 2015 a window at a time', async () => {
+    const server = await createTestServer();
+    // One aggregate chunk every 30 days, so a window that splits a chunk leaves one behind
+    await db.execute(sql`
+      INSERT INTO library_snapshots (server_id, library_id, snapshot_time, item_count, total_size)
+      SELECT ${server.id}::uuid, 'lib-trim', day + INTERVAL '12 hours', 1, 40
+      FROM generate_series('1970-01-01'::timestamptz, '1975-12-31'::timestamptz, INTERVAL '30 days') AS day
+    `);
+    await insertSnapshot(server.id, '2014-12-28');
+    await refreshAggregates();
+    await setSetting('libraryHistoryFlooredAt', null);
+    skipBatchPauses();
+    const dialect = new PgDialect();
+    const execute = vi.spyOn(db, 'execute');
+
+    const result = await processTrimPreFloorLibraryHistoryJob(stubJob());
+
+    expect(result.success).toBe(true);
+    for (const name of AGGREGATES) {
+      const drops = execute.mock.calls.filter(([query]) => {
+        const { sql: text, params } = dialect.sqlToQuery(query as SQL);
+        return text.includes('drop_chunks') && params.includes(name);
+      });
+      expect(drops.length).toBeGreaterThan(1);
+      const left = await db.execute(
+        sql`SELECT show_chunks(${name}::regclass, older_than => '2015-01-01'::timestamptz)`
+      );
+      expect(left.rows).toHaveLength(0);
+      expect(await preFloorRows(name, server.id)).toBe(0);
+    }
+  });
 });
 
-describe('dropLibrarySnapshotChunks', () => {
+describe('dropChunksInWindows', () => {
   it('drops every chunk in range when the process timezone has daylight saving', async () => {
     const server = await createTestServer();
     await db.execute(sql`
@@ -174,7 +230,12 @@ describe('dropLibrarySnapshotChunks', () => {
     const originalTz = process.env.TZ;
     process.env.TZ = 'America/New_York';
     try {
-      await dropLibrarySnapshotChunks(new Date('2014-01-01T00:00:00Z'), LIBRARY_DATE_FLOOR);
+      await dropChunksInWindows(
+        'library_snapshots',
+        LIBRARY_SNAPSHOT_WINDOW_DAYS,
+        new Date('2014-01-01T00:00:00Z'),
+        LIBRARY_DATE_FLOOR
+      );
     } finally {
       if (originalTz === undefined) delete process.env.TZ;
       else process.env.TZ = originalTz;
@@ -217,5 +278,22 @@ describe('enqueueLibraryHistoryTrimIfNeeded', () => {
     expect(await enqueueLibraryHistoryTrimIfNeeded()).toBe(false);
     expect(await getSetting('libraryHistoryFlooredAt')).not.toBeNull();
     expect(await retentionScheduled()).toBe(true);
+  });
+
+  it('pauses retention before queueing the trim', async () => {
+    await clearPreFloorHistory();
+    const server = await createTestServer();
+    await insertSnapshot(server.id, '1970-01-01');
+    initMaintenanceQueue(process.env.REDIS_URL ?? 'redis://localhost:6380');
+    try {
+      await setRetentionScheduled(true);
+
+      expect(await enqueueLibraryHistoryTrimIfNeeded()).toBe(true);
+      expect(await retentionScheduled()).toBe(false);
+    } finally {
+      await obliterateMaintenanceQueue();
+      await shutdownMaintenanceQueue();
+      await clearPreFloorHistory();
+    }
   });
 });

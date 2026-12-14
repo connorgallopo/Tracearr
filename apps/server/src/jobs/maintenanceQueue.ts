@@ -58,15 +58,17 @@ import {
 } from '../utils/resolutionBuckets.js';
 import { flooredLibraryDay } from '../utils/libraryDates.js';
 import {
-  dropLibrarySnapshotChunks,
+  LIBRARY_SNAPSHOT_WINDOW_DAYS,
+  dropChunksInWindows,
   hasPreFloorLibraryHistory,
-  resumeLibrarySnapshotRetention,
+  scheduleLibrarySnapshotRetention,
   trimPreFloorLibraryHistory,
 } from '../db/librarySnapshotChunks.js';
 import { getCacheService, getPubSubService } from '../services/cache.js';
 import { getSetting, getSettings, setSetting } from '../services/settings.js';
 import { recomputeAllIdentityDates } from '../services/userService.js';
 import {
+  LIBRARY_SNAPSHOT_RETENTION_DAYS,
   rebuildTimescaleViews,
   safeFullRefreshAllAggregates,
   safeFullRefreshAggregate,
@@ -2026,10 +2028,6 @@ async function processCleanupOldChunksJob(
   const startTime = Date.now();
   const pubSubService = getPubSubService();
 
-  // 90 days retention for raw snapshots - matches TimescaleDB automatic retention policy.
-  // Aggregates (library_stats_daily) preserve summarized history indefinitely.
-  const RETENTION_DAYS = 90;
-
   // Initialize progress
   activeJobProgress = {
     type: 'cleanup_old_chunks',
@@ -2062,7 +2060,7 @@ async function processCleanupOldChunksJob(
       SELECT COUNT(*) as count
       FROM timescaledb_information.chunks
       WHERE hypertable_name = 'library_snapshots'
-        AND range_end < NOW() - INTERVAL '90 days'
+        AND range_end < NOW() - make_interval(days => ${LIBRARY_SNAPSHOT_RETENTION_DAYS})
     `);
 
     const totalChunks = Number((countResult.rows[0] as { count: string })?.count ?? 0);
@@ -2100,7 +2098,7 @@ async function processCleanupOldChunksJob(
 
     // Calculate the cutoff date (retention period from now)
     const cutoffDate = new Date();
-    cutoffDate.setDate(cutoffDate.getDate() - RETENTION_DAYS);
+    cutoffDate.setDate(cutoffDate.getDate() - LIBRARY_SNAPSHOT_RETENTION_DAYS);
 
     // Get the oldest chunk date
     const oldestResult = await db.execute(sql`
@@ -2137,7 +2135,9 @@ async function processCleanupOldChunksJob(
 
     let batchStart = oldestDate;
     let errorsSeen = 0;
-    const { dropped: totalDropped, errors: totalErrors } = await dropLibrarySnapshotChunks(
+    const { dropped: totalDropped, errors: totalErrors } = await dropChunksInWindows(
+      'library_snapshots',
+      LIBRARY_SNAPSHOT_WINDOW_DAYS,
       oldestDate,
       cutoffDate,
       async (droppedSoFar, batchEnd, errorsSoFar) => {
@@ -2503,16 +2503,24 @@ export async function processTrimPreFloorLibraryHistoryJob(
   };
 }
 
-/** Queues the trim once per install; a database with nothing before the floor is stamped instead. */
+/**
+ * Queues the trim once per install; a database with nothing before the floor is
+ * stamped instead. Retention is paused from the check on, so a trim waiting in
+ * the queue is not overtaken by the policy's single large drop.
+ */
 export async function enqueueLibraryHistoryTrimIfNeeded(): Promise<boolean> {
   if ((await getSetting('libraryHistoryFlooredAt')) !== null) return false;
-  if (!(await hasPreFloorLibraryHistory())) {
-    await resumeLibrarySnapshotRetention();
-    await setSetting('libraryHistoryFlooredAt', new Date().toISOString());
-    return false;
+  if (await hasPreFloorLibraryHistory()) {
+    await scheduleLibrarySnapshotRetention(false);
+    // A trim finishing between the two checks resumed retention before this pause
+    if (await hasPreFloorLibraryHistory()) {
+      const jobId = await maybeEnqueueMaintenanceJob('trim_pre_floor_library_history', 'system');
+      return jobId !== null;
+    }
   }
-  const jobId = await maybeEnqueueMaintenanceJob('trim_pre_floor_library_history', 'system');
-  return jobId !== null;
+  await scheduleLibrarySnapshotRetention(true);
+  await setSetting('libraryHistoryFlooredAt', new Date().toISOString());
+  return false;
 }
 
 /**

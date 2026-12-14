@@ -279,6 +279,8 @@ async function continuousAggregateExists(name: string): Promise<boolean> {
 // Library aggregates that require library_snapshots to be a hypertable
 export const LIBRARY_AGGREGATES = ['library_stats_daily', 'content_quality_daily'];
 
+export const LIBRARY_SNAPSHOT_RETENTION_DAYS = 90;
+
 /**
  * Create a single continuous aggregate from its definition.
  *
@@ -2897,7 +2899,7 @@ async function enableLibrarySnapshotsCompression(): Promise<void> {
  * Matches manual cleanup_old_chunks job retention period.
  */
 async function addLibrarySnapshotsRetention(): Promise<void> {
-  // Remove any existing policy first to ensure we update to 90 days
+  // Remove any existing policy first to ensure we update the interval
   // (add_retention_policy with if_not_exists won't change existing policies)
   try {
     await db.execute(sql`SELECT remove_retention_policy('library_snapshots', if_exists => true)`);
@@ -2905,7 +2907,11 @@ async function addLibrarySnapshotsRetention(): Promise<void> {
     // Ignore errors - policy may not exist
   }
   await db.execute(sql`
-    SELECT add_retention_policy('library_snapshots', INTERVAL '90 days', if_not_exists => true)
+    SELECT add_retention_policy(
+      'library_snapshots',
+      make_interval(days => ${LIBRARY_SNAPSHOT_RETENTION_DAYS}),
+      if_not_exists => true
+    )
   `);
 }
 
