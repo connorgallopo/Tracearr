@@ -2366,7 +2366,8 @@ export type MaintenanceJobType =
   | 'link_imported_history'
   | 'sync_server_locations'
   | 'backfill_tofa_profiles'
-  | 'repair_imported_links';
+  | 'repair_imported_links'
+  | 'trim_pre_floor_library_history';
 
 export type MaintenanceJobStatus = 'idle' | 'waiting' | 'running' | 'complete' | 'error';
 

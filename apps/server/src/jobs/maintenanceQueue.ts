@@ -57,6 +57,11 @@ import {
   resolutionRankSql,
 } from '../utils/resolutionBuckets.js';
 import { flooredLibraryDay } from '../utils/libraryDates.js';
+import {
+  dropLibrarySnapshotChunks,
+  hasPreFloorLibraryHistory,
+  trimPreFloorLibraryHistory,
+} from '../db/librarySnapshotChunks.js';
 import { getCacheService, getPubSubService } from '../services/cache.js';
 import { getSetting, getSettings, setSetting } from '../services/settings.js';
 import { recomputeAllIdentityDates } from '../services/userService.js';
@@ -128,6 +133,7 @@ function getMaintenanceJobDescription(type: MaintenanceJobType): string {
     sync_server_locations: 'Server location sync',
     backfill_tofa_profiles: 'tofa profile backfill',
     repair_imported_links: 'Imported Plex link repair',
+    trim_pre_floor_library_history: 'Pre-2015 library history trim',
   };
   return descriptions[type] || type;
 }
@@ -449,6 +455,8 @@ async function processMaintenanceJob(job: Job<MaintenanceJobData>): Promise<Main
       return processBackfillTofaProfilesJob(job);
     case 'repair_imported_links':
       return processImportedLinkRepairJob(job);
+    case 'trim_pre_floor_library_history':
+      return processTrimPreFloorLibraryHistoryJob(job);
     default:
       throw new Error(`Unknown maintenance job type: ${job.data.type}`);
   }
@@ -2019,8 +2027,6 @@ async function processCleanupOldChunksJob(
   // 90 days retention for raw snapshots - matches TimescaleDB automatic retention policy.
   // Aggregates (library_stats_daily) preserve summarized history indefinitely.
   const RETENTION_DAYS = 90;
-  // Drop chunks in small batches to avoid lock exhaustion
-  const BATCH_INTERVAL_DAYS = 30;
 
   // Initialize progress
   activeJobProgress = {
@@ -2127,66 +2133,25 @@ async function processCleanupOldChunksJob(
     activeJobProgress.message = `Dropping ${totalChunks} old chunks...`;
     await publishProgress();
 
-    let totalDropped = 0;
-    let totalErrors = 0;
-    let currentDate = new Date(oldestDate);
-
-    // Process in batches by date range
-    while (currentDate < cutoffDate) {
-      const batchEnd = new Date(currentDate);
-      batchEnd.setDate(batchEnd.getDate() + BATCH_INTERVAL_DAYS);
-
-      // Don't go past the cutoff
-      if (batchEnd > cutoffDate) {
-        batchEnd.setTime(cutoffDate.getTime());
-      }
-
-      try {
-        // Drop chunks in this date range
-        const dropResult = await db.execute(sql`
-          SELECT drop_chunks(
-            'library_snapshots',
-            older_than => ${batchEnd.toISOString()}::timestamptz,
-            newer_than => ${currentDate.toISOString()}::timestamptz
-          )
-        `);
-
-        // Count dropped chunks from result
-        const droppedCount = dropResult.rowCount ?? 0;
-        totalDropped += droppedCount;
-
-        activeJobProgress.processedRecords = totalDropped;
-        activeJobProgress.updatedRecords = totalDropped;
-        activeJobProgress.message = `Dropped ${totalDropped} of ~${totalChunks} chunks (processing ${currentDate.toISOString().split('T')[0]} to ${batchEnd.toISOString().split('T')[0]})...`;
-
-        const percent = Math.min(100, Math.round((totalDropped / totalChunks) * 100));
-        await job.updateProgress(percent);
-        await publishProgress();
-      } catch (error) {
-        console.error(
-          `[Maintenance] Error dropping chunks for ${currentDate.toISOString()} to ${batchEnd.toISOString()}:`,
-          error
-        );
-        totalErrors++;
-        activeJobProgress.errorRecords = totalErrors;
-
-        // If we get lock errors, try smaller batches or abort
-        if (error instanceof Error && error.message.includes('shared memory')) {
-          activeJobProgress.message = `Lock exhaustion at ${currentDate.toISOString().split('T')[0]}. Try increasing max_locks_per_transaction.`;
-          break;
+    let batchStart = oldestDate;
+    const { dropped: totalDropped, errors: totalErrors } = await dropLibrarySnapshotChunks(
+      oldestDate,
+      cutoffDate,
+      async (droppedSoFar, batchEnd) => {
+        if (activeJobProgress) {
+          activeJobProgress.processedRecords = droppedSoFar;
+          activeJobProgress.updatedRecords = droppedSoFar;
+          activeJobProgress.message = `Dropped ${droppedSoFar} of ~${totalChunks} chunks (processing ${batchStart.toISOString().split('T')[0]} to ${batchEnd.toISOString().split('T')[0]})...`;
         }
+        await job.updateProgress(Math.min(100, Math.round((droppedSoFar / totalChunks) * 100)));
+        await publishProgress();
+        // Fails fast if the lock is lost
+        await extendJobLock(job);
+        if (job.id) await extendHeavyOpsLock(job.id);
+        batchStart = batchEnd;
       }
-
-      // Extend locks after each batch - fails fast if lock is lost
-      await extendJobLock(job);
-      await extendHeavyOpsLock(job.id!);
-
-      // Move to next batch
-      currentDate = new Date(batchEnd);
-
-      // Small delay between batches to let other operations through
-      await new Promise((resolve) => setTimeout(resolve, 100));
-    }
+    );
+    activeJobProgress.errorRecords = totalErrors;
 
     const durationMs = Date.now() - startTime;
     const combinedDropped = totalDropped + emptySessions.dropped;
@@ -2460,6 +2425,82 @@ export async function seedSnapshotsNormalizedAt(): Promise<void> {
   `);
   if ((result.rows[0] as { has_history: boolean } | undefined)?.has_history !== false) return;
   await setSetting('snapshotsNormalizedAt', new Date().toISOString());
+}
+
+/**
+ * One-time drop of library history before the 2015 date floor, which items
+ * dated 1970 filled with one snapshot chunk per day. The marker is set only
+ * when every drop and refresh succeeded, so a failed run is queued again at
+ * the next boot; re-runs are no-ops.
+ */
+export async function processTrimPreFloorLibraryHistoryJob(
+  job: Job<MaintenanceJobData>
+): Promise<MaintenanceJobResult> {
+  const type = 'trim_pre_floor_library_history';
+  if ((await getSetting('libraryHistoryFlooredAt')) !== null) {
+    return completeWithNothingToDo(type, 'Library history already trimmed to 2015');
+  }
+  const startTime = Date.now();
+  const pubSubService = getPubSubService();
+  activeJobProgress = {
+    type,
+    status: 'running',
+    totalRecords: 0,
+    processedRecords: 0,
+    updatedRecords: 0,
+    skippedRecords: 0,
+    errorRecords: 0,
+    message: 'Dropping library history before 2015...',
+    startedAt: new Date().toISOString(),
+  };
+  await pubSubService?.publish(WS_EVENTS.MAINTENANCE_PROGRESS, activeJobProgress);
+
+  const { dropped, errors, refreshFailures } = await trimPreFloorLibraryHistory(
+    async (droppedSoFar, batchEnd) => {
+      if (activeJobProgress) {
+        activeJobProgress.processedRecords = droppedSoFar;
+        activeJobProgress.updatedRecords = droppedSoFar;
+        activeJobProgress.message = `Dropped ${droppedSoFar} chunks up to ${batchEnd.toISOString().split('T')[0]}...`;
+        await pubSubService?.publish(WS_EVENTS.MAINTENANCE_PROGRESS, activeJobProgress);
+      }
+      await extendJobLock(job);
+      if (job.id) await extendHeavyOpsLock(job.id);
+    }
+  );
+
+  const success = errors === 0 && refreshFailures === 0;
+  if (success) await setSetting('libraryHistoryFlooredAt', new Date().toISOString());
+  const message = success
+    ? `Dropped ${dropped} chunks of library history before 2015`
+    : `Dropped ${dropped} chunks of library history before 2015 with ${errors} drop error(s) and ${refreshFailures} failed refresh batch(es); it runs again at the next start`;
+  activeJobProgress.status = success ? 'complete' : 'error';
+  activeJobProgress.errorRecords = errors + refreshFailures;
+  activeJobProgress.message = message;
+  activeJobProgress.completedAt = new Date().toISOString();
+  await pubSubService?.publish(WS_EVENTS.MAINTENANCE_PROGRESS, activeJobProgress);
+  activeJobProgress = null;
+
+  return {
+    success,
+    type,
+    processed: dropped,
+    updated: dropped,
+    skipped: 0,
+    errors: errors + refreshFailures,
+    durationMs: Date.now() - startTime,
+    message,
+  };
+}
+
+/** Queues the trim once per install; a database with nothing before the floor is stamped instead. */
+export async function enqueueLibraryHistoryTrimIfNeeded(): Promise<boolean> {
+  if ((await getSetting('libraryHistoryFlooredAt')) !== null) return false;
+  if (!(await hasPreFloorLibraryHistory())) {
+    await setSetting('libraryHistoryFlooredAt', new Date().toISOString());
+    return false;
+  }
+  const jobId = await maybeEnqueueMaintenanceJob('trim_pre_floor_library_history', 'system');
+  return jobId !== null;
 }
 
 /**

@@ -140,6 +140,7 @@ const JOB_ICONS = {
   sync_server_locations: MapPin,
   backfill_tofa_profiles: UsersRound,
   repair_imported_links: Unlink2,
+  trim_pre_floor_library_history: Library,
 } satisfies Partial<Record<MaintenanceJobType, LucideIcon>>;
 
 const CATEGORY_CONFIG = {

@@ -276,6 +276,9 @@ async function continuousAggregateExists(name: string): Promise<boolean> {
   }
 }
 
+// Library aggregates that require library_snapshots to be a hypertable
+export const LIBRARY_AGGREGATES = ['library_stats_daily', 'content_quality_daily'];
+
 /**
  * Create a single continuous aggregate from its definition.
  *
@@ -284,9 +287,6 @@ async function continuousAggregateExists(name: string): Promise<boolean> {
  * continuous aggregates - it throws "invalid continuous aggregate view"
  * instead of being a no-op when the view already exists.
  */
-// Library aggregates that require library_snapshots to be a hypertable
-const LIBRARY_AGGREGATES = ['library_stats_daily', 'content_quality_daily'];
-
 async function createAggregate(def: AggregateDefinition, skipLibraryInit = false): Promise<void> {
   // Check if aggregate already exists - skip if so
   const exists = await continuousAggregateExists(def.name);

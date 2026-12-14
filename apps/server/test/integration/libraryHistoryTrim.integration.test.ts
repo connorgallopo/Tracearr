@@ -1,0 +1,166 @@
+/**
+ * One-time trim of library history before the 2015 date floor.
+ *
+ * Installs that synced items dated 1970 hold raw snapshot chunks and aggregate
+ * rows back to 1970. The trim drops everything before 2015-01-01 and must
+ * leave every aggregate row from 2015 on exactly as it was.
+ *
+ * Run with: pnpm --filter @tracearr/server test:integration libraryHistoryTrim
+ */
+
+import { randomUUID } from 'node:crypto';
+import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
+import type { Job } from 'bullmq';
+import { sql } from 'drizzle-orm';
+import { createTestServer } from '@tracearr/test-utils/factories';
+import { db } from '../../src/db/client.js';
+import { getSetting, setSetting } from '../../src/services/settings.js';
+import {
+  enqueueLibraryHistoryTrimIfNeeded,
+  processTrimPreFloorLibraryHistoryJob,
+  type MaintenanceJobData,
+} from '../../src/jobs/maintenanceQueue.js';
+
+const AGGREGATES = ['library_stats_daily', 'content_quality_daily'] as const;
+
+function stubJob(): Job<MaintenanceJobData> {
+  return {
+    id: `test-trim-${randomUUID()}`,
+    token: 'test-token',
+    extendLock: async () => {},
+    updateProgress: async () => {},
+    data: { type: 'trim_pre_floor_library_history', userId: 'system' },
+  } as unknown as Job<MaintenanceJobData>;
+}
+
+async function pauseAllTimescaleJobs(): Promise<void> {
+  await db.execute(sql`
+    SELECT alter_job(job_id, scheduled => false)
+    FROM timescaledb_information.jobs
+    WHERE hypertable_name IS NOT NULL
+  `);
+}
+
+async function setRetentionScheduled(scheduled: boolean): Promise<void> {
+  await db.execute(sql`
+    SELECT alter_job(job_id, scheduled => ${scheduled})
+    FROM timescaledb_information.jobs
+    WHERE proc_name = 'policy_retention' AND hypertable_name = 'library_snapshots'
+  `);
+}
+
+async function retentionScheduled(): Promise<boolean | undefined> {
+  const result = await db.execute(sql`
+    SELECT scheduled FROM timescaledb_information.jobs
+    WHERE proc_name = 'policy_retention' AND hypertable_name = 'library_snapshots'
+  `);
+  return (result.rows[0] as { scheduled: boolean } | undefined)?.scheduled;
+}
+
+async function insertSnapshot(serverId: string, day: string): Promise<void> {
+  await db.execute(sql`
+    INSERT INTO library_snapshots (server_id, library_id, snapshot_time, item_count, total_size)
+    VALUES (${serverId}::uuid, 'lib-trim', ${`${day}T12:00:00Z`}::timestamptz, 1, 40)
+  `);
+}
+
+async function refreshAggregates(): Promise<void> {
+  for (const name of AGGREGATES) {
+    await db.execute(sql`CALL refresh_continuous_aggregate(${name}::regclass, NULL, NULL)`);
+  }
+}
+
+async function postFloorHash(name: string, serverId: string): Promise<string | null> {
+  const result = await db.execute(sql`
+    SELECT md5(string_agg(t::text, '|' ORDER BY t::text)) AS hash
+    FROM ${sql.identifier(name)} t
+    WHERE server_id = ${serverId}::uuid AND day >= '2015-01-01'
+  `);
+  return (result.rows[0] as { hash: string | null }).hash;
+}
+
+async function preFloorRows(name: string, serverId: string): Promise<number> {
+  const result = await db.execute(sql`
+    SELECT count(*)::int AS c FROM ${sql.identifier(name)}
+    WHERE server_id = ${serverId}::uuid AND day < '2015-01-01'
+  `);
+  return (result.rows[0] as { c: number }).c;
+}
+
+// The drop loop pauses 100 ms per 30-day window, about 550 windows from 1970,
+// and the refresh pauses 2 s between batches; the pauses are not under test
+function skipBatchPauses(): void {
+  const realSetTimeout = globalThis.setTimeout;
+  vi.spyOn(globalThis, 'setTimeout').mockImplementation(((handler: () => void, ms?: number) =>
+    realSetTimeout(handler, ms === 100 || ms === 2000 ? 0 : ms)) as unknown as typeof setTimeout);
+}
+
+beforeAll(pauseAllTimescaleJobs);
+// The trim resumes retention; later files on this worker must not see it fire
+afterAll(pauseAllTimescaleJobs);
+
+describe('processTrimPreFloorLibraryHistoryJob', () => {
+  it('drops history before 2015 and leaves later aggregate rows untouched', async () => {
+    const server = await createTestServer();
+    const days = [
+      '1970-01-01',
+      '1970-01-02',
+      '1970-01-03',
+      '2014-12-28',
+      '2014-12-29',
+      '2014-12-30',
+      '2014-12-31',
+      '2015-01-01',
+      '2015-01-02',
+      '2015-01-03',
+      '2015-01-04',
+    ];
+    for (const day of days) await insertSnapshot(server.id, day);
+    await refreshAggregates();
+    const before = await Promise.all(AGGREGATES.map((name) => postFloorHash(name, server.id)));
+    expect(before.every((hash) => hash !== null)).toBe(true);
+    await setRetentionScheduled(false);
+    await setSetting('libraryHistoryFlooredAt', null);
+    skipBatchPauses();
+
+    const result = await processTrimPreFloorLibraryHistoryJob(stubJob());
+
+    expect(result.success).toBe(true);
+    const chunks = await db.execute(
+      sql`SELECT show_chunks('library_snapshots', older_than => '2015-01-01'::timestamptz)`
+    );
+    expect(chunks.rows).toHaveLength(0);
+    for (const name of AGGREGATES) {
+      expect(await preFloorRows(name, server.id)).toBe(0);
+    }
+    const after = await Promise.all(AGGREGATES.map((name) => postFloorHash(name, server.id)));
+    expect(after).toEqual(before);
+    expect(await retentionScheduled()).toBe(true);
+    const stamp = await getSetting('libraryHistoryFlooredAt');
+    expect(stamp).not.toBeNull();
+
+    const again = await processTrimPreFloorLibraryHistoryJob(stubJob());
+    expect(again.success).toBe(true);
+    expect(again.message).toContain('already');
+    expect(await getSetting('libraryHistoryFlooredAt')).toBe(stamp);
+  });
+});
+
+describe('enqueueLibraryHistoryTrimIfNeeded', () => {
+  it('stamps a database with no history before 2015 instead of queueing', async () => {
+    // Earlier files on this worker can leave pre-2015 chunks and aggregate rows behind
+    for (const name of ['library_snapshots', ...AGGREGATES]) {
+      await db.execute(
+        sql`SELECT drop_chunks(${name}::regclass, older_than => '2015-01-01'::timestamptz)`
+      );
+    }
+    await refreshAggregates();
+    const server = await createTestServer();
+    await insertSnapshot(server.id, '2020-06-01');
+    await refreshAggregates();
+    await setSetting('libraryHistoryFlooredAt', null);
+
+    expect(await enqueueLibraryHistoryTrimIfNeeded()).toBe(false);
+    expect(await getSetting('libraryHistoryFlooredAt')).not.toBeNull();
+  });
+});
