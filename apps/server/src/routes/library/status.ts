@@ -15,6 +15,7 @@ import { db } from '../../db/client.js';
 import { isMaintenanceJobRunning } from '../../jobs/maintenanceQueue.js';
 import { getLibrarySyncStatus } from '../../jobs/librarySyncQueue.js';
 import { validLibraryItemCondition } from '../../utils/snapshotValidation.js';
+import { flooredLibraryDay } from '../../utils/libraryDates.js';
 import { libraryFragment, type Scope } from '../../lib/scope.js';
 import { resolveServerIds, buildMultiServerFragment } from '../../utils/serverFiltering.js';
 
@@ -75,7 +76,7 @@ async function fetchLibraryStatusRows(
   const result = await db.execute(sql`
     WITH item_agg AS (
       SELECT li.server_id,
-        MIN(li.created_at) FILTER (WHERE ${validLibraryItemCondition('li')})::date AS earliest_item,
+        MIN(${flooredLibraryDay(sql`li.created_at::date`)}) FILTER (WHERE ${validLibraryItemCondition('li')}) AS earliest_item,
         COUNT(*)::int AS item_count
       FROM library_items li
       WHERE 1=1 AND li.removed_at IS NULL ${itemFilter}
@@ -263,8 +264,9 @@ export const libraryStatusRoute: FastifyPluginAsync = async (app) => {
       const snapshotFilter = libraryFragment(resolvedIds, request.scope, 'lsd');
       const result = await db.execute(sql`
         SELECT
-          (SELECT MIN(li.created_at)::date FROM library_items li
-           WHERE ${validLibraryItemCondition('li')} AND li.removed_at IS NULL ${itemFilter}) AS earliest_item,
+          (SELECT ${flooredLibraryDay(sql`li.created_at::date`)} FROM library_items li
+           WHERE ${validLibraryItemCondition('li')} AND li.removed_at IS NULL ${itemFilter}
+           ORDER BY li.created_at LIMIT 1) AS earliest_item,
           (SELECT MIN(lsd.day)::date FROM library_stats_daily lsd
            WHERE 1=1 ${snapshotFilter}) AS earliest_snapshot,
           (SELECT COUNT(*)::int FROM library_items li WHERE 1=1 AND li.removed_at IS NULL ${itemFilter}) AS item_count,

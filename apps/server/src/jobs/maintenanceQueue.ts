@@ -56,6 +56,7 @@ import {
   perResolutionBucket,
   resolutionRankSql,
 } from '../utils/resolutionBuckets.js';
+import { flooredLibraryDay } from '../utils/libraryDates.js';
 import { getCacheService, getPubSubService } from '../services/cache.js';
 import { getSetting, getSettings, setSetting } from '../services/settings.js';
 import { recomputeAllIdentityDates } from '../services/userService.js';
@@ -1379,6 +1380,38 @@ async function processBackfillUserDatesJob(
   }
 }
 
+type LibraryBackfillSpan = {
+  server_id: string;
+  library_id: string;
+  start_date: string;
+  end_date: string;
+  item_count: string;
+};
+
+/**
+ * Every server+library with its backfill date range. Only items with a valid
+ * file_size count (consistent with INVALID_SNAPSHOT_CONDITION, which deletes
+ * snapshots with total_size=0); otherwise backfill would create snapshots for
+ * items without file_size, cleanup would delete them, and the next check would
+ * trigger backfill again.
+ */
+export async function libraryBackfillSpans(): Promise<LibraryBackfillSpan[]> {
+  const result = await db.execute(sql`
+    SELECT
+      server_id,
+      library_id,
+      ${flooredLibraryDay(sql`MIN(created_at)::date`)} AS start_date,
+      CURRENT_DATE AS end_date,
+      COUNT(*) AS item_count
+    FROM library_items
+    WHERE created_at IS NOT NULL
+      AND removed_at IS NULL
+      AND ${VALID_LIBRARY_ITEM_CONDITION}
+    GROUP BY server_id, library_id
+  `);
+  return result.rows as LibraryBackfillSpan[];
+}
+
 /**
  * Backfill library snapshots from library_items.created_at
  *
@@ -1439,32 +1472,7 @@ export async function processBackfillLibrarySnapshotsJob(
     await extendJobLock(job);
     await extendHeavyOpsLock(job.id!);
 
-    // Get all server+library combinations with their date ranges
-    // Only consider items with valid file_size (consistent with INVALID_SNAPSHOT_CONDITION
-    // which deletes snapshots with total_size=0). This prevents an infinite loop where
-    // backfill creates snapshots for items without file_size, cleanup deletes them,
-    // and the next check triggers backfill again.
-    const librariesResult = await db.execute(sql`
-      SELECT
-        server_id,
-        library_id,
-        MIN(created_at)::date AS start_date,
-        CURRENT_DATE AS end_date,
-        COUNT(*) AS item_count
-      FROM library_items
-      WHERE created_at IS NOT NULL
-        AND removed_at IS NULL
-        AND ${VALID_LIBRARY_ITEM_CONDITION}
-      GROUP BY server_id, library_id
-    `);
-
-    const libraries = librariesResult.rows as Array<{
-      server_id: string;
-      library_id: string;
-      start_date: string;
-      end_date: string;
-      item_count: string;
-    }>;
+    const libraries = await libraryBackfillSpans();
 
     if (libraries.length === 0) {
       activeJobProgress.status = 'complete';
@@ -1547,7 +1555,7 @@ export async function processBackfillLibrarySnapshotsJob(
               -- limit of reconstruction.
               SELECT
                 li.id,
-                DATE(li.created_at) AS day,
+                ${flooredLibraryDay(sql`DATE(li.created_at)`)} AS day,
                 li.file_size,
                 li.media_type,
                 ${bucketMembershipColumns('v.video_resolution')},

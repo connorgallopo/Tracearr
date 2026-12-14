@@ -44,6 +44,7 @@ import { enqueueImagePrecache } from './imagePrecacheQueue.js';
 import { releaseHeldImport } from './importQueue.js';
 import { resolvePrecachePass } from './precachePassPolicy.js';
 import { validLibraryItemCondition } from '../utils/snapshotValidation.js';
+import { flooredLibraryDay } from '../utils/libraryDates.js';
 import { scheduleImageCacheSweep } from '../services/imageCacheSweep.js';
 
 // Job data interface
@@ -524,7 +525,7 @@ async function checkAndTriggerSnapshotBackfill(): Promise<void> {
     const result = await db.execute(sql`
       SELECT
         s.name,
-        first_item.created_at::date::text AS earliest_item,
+        ${flooredLibraryDay(sql`first_item.created_at::date`)}::text AS earliest_item,
         agg.earliest_aggregate,
         agg.latest_aggregate
       FROM servers s
