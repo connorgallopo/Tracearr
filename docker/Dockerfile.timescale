@@ -19,6 +19,7 @@ RUN apt-get update \
     && apt-get update \
     && apt-get install -y --no-install-recommends \
         "timescaledb-2-postgresql-15=${TIMESCALEDB_VERSION}" \
+        "timescaledb-2-loader-postgresql-15=${TIMESCALEDB_VERSION}" \
         timescaledb-toolkit-postgresql-15 \
     && rm -rf /var/lib/apt/lists/* \
     && apt-get purge -y --auto-remove curl gnupg

@@ -31,9 +31,13 @@ for i in $(seq 1 $MAX_RETRIES); do
         # Ensure tracearr is a superuser (needed for backup/restore extension operations).
         # Uses local socket (trust auth) to connect as postgres superuser.
         psql -U postgres -c "ALTER USER tracearr WITH SUPERUSER;" 2>/dev/null || true
+        # The entrypoint only creates the extension right after initdb, so a first start
+        # that failed between the two leaves the database without it for good.
+        psql -U postgres -d tracearr -qc "CREATE EXTENSION IF NOT EXISTS timescaledb;" \
+            || echo "[Tracearr] WARNING: could not create the timescaledb extension"
         break
     fi
-    if [ $i -eq $MAX_RETRIES ]; then
+    if [ "$i" -eq $MAX_RETRIES ]; then
         echo "[Tracearr] ERROR: PostgreSQL failed to become ready after $((MAX_RETRIES * RETRY_INTERVAL)) seconds"
         exit 1
     fi
@@ -47,7 +51,7 @@ for i in $(seq 1 $MAX_RETRIES); do
         echo "[Tracearr] Redis is ready"
         break
     fi
-    if [ $i -eq $MAX_RETRIES ]; then
+    if [ "$i" -eq $MAX_RETRIES ]; then
         echo "[Tracearr] ERROR: Redis failed to become ready after $((MAX_RETRIES * RETRY_INTERVAL)) seconds"
         exit 1
     fi

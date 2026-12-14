@@ -70,6 +70,7 @@ RUN curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | gpg --dearmo
     && apt-get install -y --no-install-recommends \
         postgresql-15 \
         "timescaledb-2-postgresql-15=${TIMESCALEDB_VERSION}" \
+        "timescaledb-2-loader-postgresql-15=${TIMESCALEDB_VERSION}" \
         timescaledb-tools \
         timescaledb-toolkit-postgresql-15 \
         attr \
