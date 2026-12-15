@@ -72,7 +72,10 @@ describe('OverviewTab', () => {
         { date: '2026-10-02', count: 6 },
       ],
     });
-    expect(average).toMatchObject({ name: 'pages:userDetail.overview.serverAverage' });
+    expect(average).toMatchObject({
+      name: 'pages:userDetail.overview.serverAverage',
+      color: 'oklch(var(--muted-foreground))',
+    });
   });
 
   it('drops a prior bucket the current range has no slot for instead of drawing it backwards', () => {

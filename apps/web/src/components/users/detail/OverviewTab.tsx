@@ -61,7 +61,7 @@ export function OverviewTab({
             {
               name: t('pages:userDetail.overview.serverAverage'),
               data: stats.serverAvgPlaysByDay,
-              color: 'oklch(var(--primary))',
+              color: 'oklch(var(--muted-foreground))',
             },
           ]
         : []),
