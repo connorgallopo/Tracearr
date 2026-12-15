@@ -9,3 +9,9 @@ export function exceedsRuntime(durationMs: number, runtimeMs: number | null | un
   if (runtimeMs == null || runtimeMs <= 0) return false;
   return durationMs > runtimeMs + RUNTIME_SLACK_MS;
 }
+
+/** Seconds of play or pause as an import source reports them; a negative or unreadable value counts as none */
+export function nonNegativeSeconds(raw: unknown): number {
+  const n = typeof raw === 'string' ? Number(raw) : raw;
+  return typeof n === 'number' && Number.isFinite(n) && n > 0 ? n : 0;
+}

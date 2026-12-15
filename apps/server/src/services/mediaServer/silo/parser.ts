@@ -203,7 +203,7 @@ export function siloHistoryProfileNaming(row: SiloHistoryRow): ProfileNaming {
 
 /** Time watched as Silo's history page shows it: the measurement, else the end position capped at the time from start to end */
 export function siloWatchedSeconds(row: SiloHistoryRow): number {
-  if (row.played_seconds !== null) return row.played_seconds;
+  if (row.played_seconds !== null) return Math.max(row.played_seconds, 0);
   const elapsed = (Date.parse(row.ended_at) - Date.parse(row.started_at)) / 1000;
   const capped = Number.isFinite(elapsed)
     ? Math.min(row.end_position_seconds, Math.max(elapsed, 0))

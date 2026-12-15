@@ -36,6 +36,7 @@ import {
   fetchMediaEnrichment,
   flushInsertBatch,
   type MediaEnrichment,
+  nonNegativeSeconds,
   queryExistingByExternalIds,
   type TimeBounds,
   syncImportUsers,
@@ -99,11 +100,6 @@ export function buildSelectColumns(availableColumns: string[]): string[] {
   return ['rowid', ...BASE_COLUMNS, ...optional];
 }
 
-function clampDuration(raw: string | undefined): number {
-  const n = Number(raw);
-  return Number.isFinite(n) && n > 0 ? n : 0;
-}
-
 export function parsePlaybackReportingRows(
   selectColumns: string[],
   results: string[][]
@@ -139,10 +135,10 @@ export function parsePlaybackReportingRows(
       playbackMethod: (idx.playbackMethod != null ? result[idx.playbackMethod] : undefined) ?? null,
       clientName: (idx.clientName != null ? result[idx.clientName] : undefined) ?? null,
       deviceName: (idx.deviceName != null ? result[idx.deviceName] : undefined) ?? null,
-      playDurationSec: clampDuration(
+      playDurationSec: nonNegativeSeconds(
         idx.playDuration != null ? result[idx.playDuration] : undefined
       ),
-      pauseDurationSec: clampDuration(
+      pauseDurationSec: nonNegativeSeconds(
         idx.pauseDuration != null ? result[idx.pauseDuration] : undefined
       ),
       remoteAddress: (idx.remoteAddress != null ? result[idx.remoteAddress] : undefined) ?? null,

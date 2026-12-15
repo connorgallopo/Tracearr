@@ -207,6 +207,15 @@ describe('importSiloHistory', () => {
     });
   });
 
+  it('stores a negative play or pause time from Silo as none', async () => {
+    onePage([{ ...ZOOTOPIA, played_seconds: -8, paused_seconds: -8 }]);
+    rows([]);
+
+    await importSiloHistory(SERVER.id);
+
+    expect(insertOf(ZOOTOPIA.session_id)).toMatchObject({ durationMs: 0, pausedDurationMs: 0 });
+  });
+
   it("counts a play watched by Tracearr's threshold on how far it got, never by Silo's completed flag", async () => {
     rows([]);
     onePage([

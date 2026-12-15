@@ -442,6 +442,7 @@ describe('siloWatchedSeconds', () => {
     );
     expect(siloWatchedSeconds({ ...odyssey, end_position_seconds: 5 })).toBe(5);
     expect(siloWatchedSeconds({ ...odyssey, ended_at: '2026-11-19T01:06:41.274Z' })).toBe(0);
+    expect(siloWatchedSeconds({ ...zootopia, played_seconds: -8 })).toBe(0);
   });
 });
 

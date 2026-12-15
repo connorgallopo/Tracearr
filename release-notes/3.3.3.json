@@ -1,0 +1,11 @@
+{
+  "version": "3.3.3",
+  "date": "2026-12-15",
+  "changes": [
+    {
+      "type": "fix",
+      "text": "Jellystat imports no longer date plays decades ahead with a negative play time",
+      "refs": ["#1561"]
+    }
+  ]
+}

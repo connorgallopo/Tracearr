@@ -64,6 +64,7 @@ import {
   fetchMediaEnrichment,
   flushInsertBatch,
   type MediaEnrichment,
+  nonNegativeSeconds,
   queryExistingByExternalIds,
   storedSessionRowById,
   type ExistingSession,
@@ -419,12 +420,7 @@ export function parseJellystatBackup(text: string): ParsedJellystatBackup {
  * Compute the playback start from ActivityDateInserted (the end time) and duration.
  */
 function computeActivityStartedAt(activity: JellystatPlaybackActivity): Date {
-  const durationSeconds =
-    typeof activity.PlaybackDuration === 'string'
-      ? parseInt(activity.PlaybackDuration, 10)
-      : activity.PlaybackDuration;
-  const durationMs = isNaN(durationSeconds) ? 0 : durationSeconds * 1000;
-
+  const durationMs = nonNegativeSeconds(activity.PlaybackDuration) * 1000;
   return new Date(new Date(activity.ActivityDateInserted).getTime() - durationMs);
 }
 

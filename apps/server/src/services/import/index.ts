@@ -54,4 +54,4 @@ export {
 export { getServerTrackingStart } from './trackingCutoff.js';
 
 // Runtime Bound
-export { RUNTIME_SLACK_MS, exceedsRuntime } from './runtimeBound.js';
+export { RUNTIME_SLACK_MS, exceedsRuntime, nonNegativeSeconds } from './runtimeBound.js';

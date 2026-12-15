@@ -45,6 +45,7 @@ import {
   flushInsertBatch,
   flushUpdateBatch,
   getServerTrackingStart,
+  nonNegativeSeconds,
   queryExistingByExternalIds,
   queryExistingByTimeKeys,
   storedSessionRowById,
@@ -188,9 +189,9 @@ export const TautulliHistoryRecordSchema = z.object({
   date: z.number(),
   started: z.number(),
   stopped: z.number(),
-  duration: z.number(),
+  duration: z.number().transform(nonNegativeSeconds),
   play_duration: z.number(), // Actual play time
-  paused_counter: z.number(),
+  paused_counter: z.number().transform(nonNegativeSeconds),
 
   // User info (coerce handles string/number inconsistency across Tautulli versions)
   user_id: z.coerce.number(),

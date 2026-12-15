@@ -121,7 +121,7 @@ function transformSiloHistoryRow(
     durationMs,
     totalDurationMs,
     progressMs,
-    pausedDurationMs: Math.round((row.paused_seconds ?? 0) * 1000),
+    pausedDurationMs: Math.round(Math.max(row.paused_seconds ?? 0, 0) * 1000),
     watched:
       totalDurationMs !== null &&
       totalDurationMs > 0 &&

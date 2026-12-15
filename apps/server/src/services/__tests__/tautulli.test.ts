@@ -924,6 +924,15 @@ describe('TautulliHistoryRecordSchema', () => {
       expect(result.success).toBe(true);
     });
 
+    it('reads a negative duration or pause count as none', () => {
+      const result = TautulliHistoryRecordSchema.safeParse({
+        ...REAL_MOVIE_RECORD,
+        duration: -8,
+        paused_counter: -8,
+      });
+      expect(result.success && [result.data.duration, result.data.paused_counter]).toEqual([0, 0]);
+    });
+
     it('should handle empty strings for parent/grandparent rating_key in movies', () => {
       const result = TautulliHistoryRecordSchema.safeParse(REAL_MOVIE_RECORD);
       expect(result.success).toBe(true);

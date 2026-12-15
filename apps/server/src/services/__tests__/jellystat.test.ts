@@ -765,6 +765,18 @@ describe('transformActivityToSession', () => {
       const expectedStartedAt = new Date(stoppedAt.getTime() - 7200000);
       expect(session.startedAt?.getTime()).toBe(expectedStartedAt.getTime());
     });
+
+    it('reads a negative PlaybackDuration as no play time, not a start decades ahead', () => {
+      const session = transformActivityToSession(
+        { ...MOVIE_ACTIVITY, PlaybackDuration: -2147483648 },
+        serverId,
+        serverUserId,
+        mockGeo
+      );
+
+      expect(session.startedAt?.toISOString()).toBe('2024-12-15T10:30:00.000Z');
+      expect(session.durationMs).toBe(0);
+    });
   });
 
   describe('media type detection', () => {
