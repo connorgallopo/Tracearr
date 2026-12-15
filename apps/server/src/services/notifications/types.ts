@@ -29,6 +29,7 @@ import type {
   NewsletterSendPayload,
   NotificationEvent,
   NotificationSource,
+  ServerEventPayload,
   TrustChangedPayload,
 } from './events.js';
 
@@ -61,6 +62,7 @@ export interface SessionContext {
  */
 export interface ServerContext {
   type: 'server_down' | 'server_up';
+  serverId: string;
   serverName: string;
   serverType?: ServerType;
 }
@@ -227,25 +229,25 @@ export const PayloadBuilders = {
     };
   },
 
-  fromServerDown(serverName: string, serverType?: ServerType): NotificationPayload {
+  fromServerDown(server: ServerEventPayload): NotificationPayload {
     return {
       event: 'server_down',
       title: 'Server Offline',
-      message: `${serverName} is not responding`,
+      message: `${server.serverName} is not responding`,
       severity: 'high',
       timestamp: new Date().toISOString(),
-      context: { type: 'server_down', serverName, serverType },
+      context: { type: 'server_down', ...server },
     };
   },
 
-  fromServerUp(serverName: string, serverType?: ServerType): NotificationPayload {
+  fromServerUp(server: ServerEventPayload): NotificationPayload {
     return {
       event: 'server_up',
       title: 'Server Online',
-      message: `${serverName} is back online`,
+      message: `${server.serverName} is back online`,
       severity: 'low',
       timestamp: new Date().toISOString(),
-      context: { type: 'server_up', serverName, serverType },
+      context: { type: 'server_up', ...server },
     };
   },
 
@@ -596,9 +598,9 @@ export function toNotificationPayload(
       case 'session_stopped':
         return PayloadBuilders.fromSessionStopped(event.payload);
       case 'server_down':
-        return PayloadBuilders.fromServerDown(event.payload.serverName, event.payload.serverType);
+        return PayloadBuilders.fromServerDown(event.payload);
       case 'server_up':
-        return PayloadBuilders.fromServerUp(event.payload.serverName, event.payload.serverType);
+        return PayloadBuilders.fromServerUp(event.payload);
       case 'plugin_update_available': {
         const p = event.payload;
         return PayloadBuilders.fromPluginUpdate(

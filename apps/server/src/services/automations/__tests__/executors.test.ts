@@ -1841,6 +1841,20 @@ describe('Action Executor Registry', () => {
       expect(await minutesOf('total')).toBe(40);
     });
 
+    it('names the trigger of a notification send that is not a violation, and not of a policy run', async () => {
+      const context = inactivityContext(createMockServerUser({ lastActivityAt: fortyFiveDaysAgo }));
+      const dataOf = async (kind: 'policy' | 'notification'): Promise<Record<string, unknown>> => {
+        (mockDeps.enqueueAutomationNotification as ReturnType<typeof vi.fn>).mockClear();
+        await executeActions({ ...context, rule: { ...context.rule, kind } }, [
+          { type: 'send', to: ['d1'] },
+        ]);
+        return (enqueueCall().event.payload as { data: Record<string, unknown> }).data;
+      };
+
+      expect(await dataOf('notification')).toMatchObject({ trigger: 'account.inactive_for' });
+      expect(await dataOf('policy')).not.toHaveProperty('trigger');
+    });
+
     it('keys cooldowns per action type and lets other actions run', async () => {
       (mockDeps.checkCooldown as ReturnType<typeof vi.fn>).mockImplementation(
         (_ruleId: string, targetId: string) => targetId.endsWith(':send')

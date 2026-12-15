@@ -6,6 +6,22 @@
       "type": "fix",
       "text": "Jellystat imports no longer date plays decades ahead with a negative play time",
       "refs": ["#1561"]
+    },
+    {
+      "type": "fix",
+      "text": "the server average line on a user's Plays Over Time chart is gray, so it no longer looks like the user's own plays"
+    },
+    {
+      "type": "fix",
+      "text": "the JSON webhook test puts its text under automation.message, where real sends put it, instead of data.message"
+    },
+    {
+      "type": "improved",
+      "text": "JSON webhooks for streams, server status and violations now name the server, and stream ones carry the session id"
+    },
+    {
+      "type": "note",
+      "text": "JSON webhooks from automations that are not violations, like paused too long, now send automation_triggered"
     }
   ]
 }

@@ -7,6 +7,7 @@ import {
 import { toNotificationPayload } from '../types.js';
 import { deliverFetch } from './fetch.js';
 import { getMediaDisplay, getPlaybackType, getUserDisplayName } from './sessionText.js';
+import { TEST_TEXT } from './text.js';
 import type {
   MediaAddedContext,
   MediaUpgradedContext,
@@ -40,9 +41,26 @@ export interface JsonWebhookBody {
 function buildViolation(payload: NotificationPayload, ctx: ViolationContext): JsonWebhookBody {
   const { violation } = ctx;
   return {
-    event: NOTIFICATION_EVENTS.VIOLATION_DETECTED,
+    // A notification automation whose trigger has no event of its own sends the violation
+    // shape and names that trigger; only a policy run is a violation.
+    event:
+      typeof violation.data.trigger === 'string'
+        ? NOTIFICATION_EVENTS.AUTOMATION_TRIGGERED
+        : NOTIFICATION_EVENTS.VIOLATION_DETECTED,
     timestamp: payload.timestamp,
     data: {
+      server: violation.server ?? null,
+      session: violation.session
+        ? {
+            id: violation.session.id,
+            mediaTitle: violation.session.mediaTitle,
+            mediaType: violation.session.mediaType,
+            grandparentTitle: violation.session.grandparentTitle,
+            seasonNumber: violation.session.seasonNumber,
+            episodeNumber: violation.session.episodeNumber,
+            year: violation.session.year,
+          }
+        : null,
       user: {
         id: violation.serverUserId,
         username: violation.user.username,
@@ -62,15 +80,24 @@ function buildViolation(payload: NotificationPayload, ctx: ViolationContext): Js
   };
 }
 
+function playbackOf(session: SessionContext['session']) {
+  return {
+    type: getPlaybackType(session),
+    quality: session.quality,
+    player: session.product || session.playerName,
+  };
+}
+
 function buildSessionStarted(payload: NotificationPayload, ctx: SessionContext): JsonWebhookBody {
   const { session } = ctx;
   const { title: mediaTitle, subtitle } = getMediaDisplay(session);
-  const playbackType = getPlaybackType(session);
 
   return {
     event: NOTIFICATION_EVENTS.STREAM_STARTED,
     timestamp: payload.timestamp,
     data: {
+      sessionId: session.id,
+      server: session.server,
       user: {
         id: session.serverUserId,
         username: session.user.username,
@@ -90,11 +117,7 @@ function buildSessionStarted(payload: NotificationPayload, ctx: SessionContext):
         parentRatingKey: session.parentRatingKey ?? null,
         grandparentRatingKey: session.grandparentRatingKey ?? null,
       },
-      playback: {
-        type: playbackType,
-        quality: session.quality,
-        player: session.product || session.playerName,
-      },
+      playback: playbackOf(session),
       location: {
         city: session.geoCity,
         country: session.geoCountry,
@@ -112,6 +135,8 @@ function buildSessionStopped(payload: NotificationPayload, ctx: SessionContext):
     event: NOTIFICATION_EVENTS.STREAM_STOPPED,
     timestamp: payload.timestamp,
     data: {
+      sessionId: session.id,
+      server: session.server,
       user: {
         id: session.serverUserId,
         username: session.user.username,
@@ -122,6 +147,7 @@ function buildSessionStopped(payload: NotificationPayload, ctx: SessionContext):
         title: mediaTitle,
         subtitle,
         type: session.mediaType,
+        year: session.year,
         mediaId: session.mediaId ?? null,
         imdbId: session.imdbId ?? null,
         tmdbId: session.tmdbId ?? null,
@@ -130,6 +156,7 @@ function buildSessionStopped(payload: NotificationPayload, ctx: SessionContext):
         parentRatingKey: session.parentRatingKey ?? null,
         grandparentRatingKey: session.grandparentRatingKey ?? null,
       },
+      playback: playbackOf(session),
       session: {
         durationMs: session.durationMs,
       },
@@ -145,6 +172,7 @@ function buildServer(payload: NotificationPayload, ctx: ServerContext): JsonWebh
     event,
     timestamp: payload.timestamp,
     data: {
+      serverId: ctx.serverId,
       serverName: ctx.serverName,
       serverType: ctx.serverType,
     },
@@ -270,7 +298,9 @@ export const jsonWebhookType: DestinationType<JsonWebhookConfig, JsonWebhookBody
       {
         event: 'test',
         timestamp: new Date().toISOString(),
-        data: { message: 'This is a test notification from Tracearr' },
+        data: {},
+        // Real sends carry text only where an automation's send puts it, so the test does too
+        automation: { id: 'test', name: 'Test', ...TEST_TEXT },
       },
       ctx
     ),

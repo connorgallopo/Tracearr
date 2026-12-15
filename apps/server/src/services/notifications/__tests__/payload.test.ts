@@ -99,13 +99,13 @@ describe('toNotificationPayload', () => {
         { type: 'server_down', payload: { serverName: 'Plex', serverId: 's1' } },
         system
       )
-    ).toEqual(PayloadBuilders.fromServerDown('Plex'));
+    ).toEqual(PayloadBuilders.fromServerDown({ serverName: 'Plex', serverId: 's1' }));
     expect(
       toNotificationPayload(
         { type: 'server_up', payload: { serverName: 'Plex', serverId: 's1' } },
         system
       )
-    ).toEqual(PayloadBuilders.fromServerUp('Plex'));
+    ).toEqual(PayloadBuilders.fromServerUp({ serverName: 'Plex', serverId: 's1' }));
     expect(
       toNotificationPayload({ type: 'plugin_update_available', payload: pluginPayload }, system)
     ).toEqual(
@@ -184,6 +184,7 @@ describe('toNotificationPayload with an automation source', () => {
     expect(payload.message).toBe('Living Room (jellyfin) is gone');
     expect(payload.context).toEqual({
       type: 'server_down',
+      serverId: 's1',
       serverName: 'Living Room',
       serverType: 'jellyfin',
     });

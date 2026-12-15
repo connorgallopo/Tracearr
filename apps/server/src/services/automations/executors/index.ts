@@ -425,6 +425,7 @@ function violationEventFor(context: EvaluationContext): NotificationEvent | null
             }
           : {}),
         ...triggerValues(context),
+        ...(rule.kind === 'notification' && context.trigger && { trigger: context.trigger.type }),
       },
       rule: { id: rule.id, name: rule.name, type: null },
       server: { id: server.id, name: server.name, type: server.type },

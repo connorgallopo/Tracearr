@@ -99,6 +99,8 @@ describe('jsonWebhookType.render', () => {
     expect(body.event).toBe('violation_detected');
     expect(typeof body.timestamp).toBe('string');
     expect(body.data).toEqual({
+      server: null,
+      session: null,
       user: { id: 'user-789', username: 'testuser', displayName: 'Test User' },
       rule: { id: 'rule-456', type: 'concurrent_streams', name: 'Test Rule' },
       violation: {
@@ -109,10 +111,61 @@ describe('jsonWebhookType.render', () => {
     });
   });
 
+  it('names the server and the session a violation happened on, without the address', async () => {
+    const body = await render({
+      type: 'violation',
+      payload: {
+        ...violation,
+        server: { id: 'server-id', name: 'Basement', type: 'plex' },
+        session: {
+          id: 'session-123',
+          mediaTitle: 'Test Movie',
+          mediaType: 'movie',
+          grandparentTitle: null,
+          mediaId: null,
+          showMediaId: null,
+          seasonNumber: null,
+          episodeNumber: null,
+          year: 2024,
+          ipAddress: '203.0.113.9',
+          geoCity: 'New York',
+          geoRegion: null,
+          geoCountry: 'US',
+        } as ViolationWithDetails['session'],
+      },
+    });
+
+    expect(body.data.server).toEqual({ id: 'server-id', name: 'Basement', type: 'plex' });
+    expect(body.data.session).toEqual({
+      id: 'session-123',
+      mediaTitle: 'Test Movie',
+      mediaType: 'movie',
+      grandparentTitle: null,
+      seasonNumber: null,
+      episodeNumber: null,
+      year: 2024,
+    });
+  });
+
+  it('names an automation send that is not a violation by its own event', async () => {
+    const body = await render({
+      type: 'violation',
+      payload: { ...violation, data: { minutes: 30, trigger: 'session.held_for' } },
+    });
+
+    expect(body.event).toBe('automation_triggered');
+    expect((body.data.violation as { details: unknown }).details).toEqual({
+      minutes: 30,
+      trigger: 'session.held_for',
+    });
+  });
+
   it('builds the stream started body with the media identity block', async () => {
     const body = await render({ type: 'session_started', payload: session });
 
     expect(body.event).toBe('stream_started');
+    expect(body.data.sessionId).toBe(session.id);
+    expect(body.data.server).toEqual(session.server);
     expect(body.data.media).toEqual({
       title: 'Test Movie',
       subtitle: '2024',
@@ -156,10 +209,18 @@ describe('jsonWebhookType.render', () => {
     const body = await render({ type: 'session_stopped', payload: session });
 
     expect(body.event).toBe('stream_stopped');
+    expect(body.data.sessionId).toBe(session.id);
+    expect(body.data.server).toEqual(session.server);
+    expect(body.data.playback).toEqual({
+      type: 'Direct Play',
+      quality: '1080p',
+      player: 'Plex Web',
+    });
     expect(body.data.media).toEqual({
       title: 'Test Movie',
       subtitle: '2024',
       type: 'movie',
+      year: 2024,
       mediaId: 'media-uuid-1',
       imdbId: 'tt1234567',
       tmdbId: 111,
@@ -186,7 +247,11 @@ describe('jsonWebhookType.render', () => {
     });
 
     expect(body.event).toBe('server_down');
-    expect(body.data).toEqual({ serverName: 'Plex Server', serverType: undefined });
+    expect(body.data).toEqual({
+      serverId: 's1',
+      serverName: 'Plex Server',
+      serverType: undefined,
+    });
   });
 
   it('builds the server up body', async () => {
@@ -196,7 +261,11 @@ describe('jsonWebhookType.render', () => {
     });
 
     expect(body.event).toBe('server_up');
-    expect(body.data).toEqual({ serverName: 'Plex Server', serverType: undefined });
+    expect(body.data).toEqual({
+      serverId: 's1',
+      serverName: 'Plex Server',
+      serverType: undefined,
+    });
   });
 
   it('builds the plugin update body', async () => {
@@ -270,8 +339,14 @@ describe('jsonWebhookType.deliver', () => {
     await jsonWebhookType.test(config, deliverCtx);
 
     const body = JSON.parse(f.mock.calls[0]?.[1].body);
-    expect(body.event).toBe('test');
-    expect(body.data.message).toBe('This is a test notification from Tracearr');
+    expect(body).toMatchObject({
+      event: 'test',
+      data: {},
+      automation: {
+        title: 'Test Notification',
+        message: 'This is a test notification from Tracearr',
+      },
+    });
   });
 });
 
