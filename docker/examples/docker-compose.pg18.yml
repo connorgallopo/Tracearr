@@ -87,7 +87,7 @@ services:
       - tracearr-network
 
   redis:
-    image: redis:8-alpine
+    image: redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
     container_name: tracearr-redis
     command: redis-server --appendonly yes
     volumes:
