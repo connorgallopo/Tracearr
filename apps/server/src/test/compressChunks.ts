@@ -1,21 +1,22 @@
 /**
  * The sessions compression policy's background worker compresses the same chunks
- * these tests compress by hand, and TimescaleDB aborts the loser with 40001
- * expecting a retry. A scheduler attaches to a worker database about a minute
- * after it is created, so only a long suite run ever races.
+ * these tests compress by hand, and TimescaleDB aborts the loser expecting a
+ * retry: 40001, or 42710 "already compressed" when the worker finishes between
+ * the if_not_compressed check and the lock. A scheduler attaches to a worker
+ * database about a minute after it is created, so only a long suite run ever races.
  */
 
 import { sql } from 'drizzle-orm';
 import { db } from '../db/client.js';
 import { invalidateTimescaleStatusCache } from '../db/timescale.js';
 
-const SERIALIZATION_FAILURE = '40001';
+const LOST_RACE_CODES = new Set(['40001', '42710']);
 const MAX_ATTEMPTS = 5;
 
-function isSerializationFailure(error: unknown): boolean {
+function lostRaceToPolicy(error: unknown): boolean {
   const direct = (error as { code?: string }).code;
   const wrapped = (error as { cause?: { code?: string } }).cause?.code;
-  return direct === SERIALIZATION_FAILURE || wrapped === SERIALIZATION_FAILURE;
+  return [direct, wrapped].some((code) => code !== undefined && LOST_RACE_CODES.has(code));
 }
 
 export async function compressSessionChunks(olderThanDays?: number): Promise<unknown[]> {
@@ -30,7 +31,7 @@ export async function compressSessionChunks(olderThanDays?: number): Promise<unk
       invalidateTimescaleStatusCache();
       return result.rows;
     } catch (error) {
-      if (attempt >= MAX_ATTEMPTS || !isSerializationFailure(error)) throw error;
+      if (attempt >= MAX_ATTEMPTS || !lostRaceToPolicy(error)) throw error;
       await new Promise((resolve) => setTimeout(resolve, 250 * attempt));
     }
   }
