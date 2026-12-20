@@ -326,7 +326,7 @@ importers:
         version: 1.7.30(@opentelemetry/api@1.9.1)(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.10)(pg@8.23.1))(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2)(vue@3.5.48(typescript@7.1.2))
       bullmq:
         specifier: ^6.7.7
-        version: 6.7.16(ioredis@6.2.0)(pg@8.23.1)
+        version: 6.9.0(ioredis@6.2.0)(pg@8.23.1)
       cacheable-lookup:
         specifier: ^7.0.0
         version: 7.0.0
@@ -3945,8 +3945,8 @@ packages:
   builtin-status-codes@3.0.0:
     resolution: {integrity: sha512-HpGFw18DgFWlncDfjTa2rcQ4W88O1mC8e8yZ2AvQY5KDaktSTwo+KRf6nHK6FRI5FyRyb/5T6+TSxfP7QyGsmQ==}
 
-  bullmq@6.7.16:
-    resolution: {integrity: sha512-No/4SifaI6rMsPj3WAt3chR+kAfAto7EHq5htyxqzXUpxPv4aLurCQA3igus0D/3hIvrzaey2GsuYZuT5Bg97A==}
+  bullmq@6.9.0:
+    resolution: {integrity: sha512-35XNWLoMXQkORu/LXpVGjHzs/TMkCNaDtYgg2rEguPQLgRLTEIYmZCZ7iih4Mrj1PQwHDrULER6MVrjnJRDOLg==}
     engines: {node: '>=14.18.0'}
     peerDependencies:
       bullmq-otel: '>=2.0.0'
@@ -5084,8 +5084,8 @@ packages:
     resolution: {integrity: sha512-34wB/Y7MW7bzjKRjUKTa46I2Z7eV62Rkhva+KkopW7Qvv/OSWBqvkSY7vusOPrNuZcUG3tApvdVgNB8POj3SPw==}
     engines: {node: '>=10'}
 
-  js-base64@3.9.10:
-    resolution: {integrity: sha512-XDQbwx7/EfGJwLTer+lFIA0OD38pZ/VtRcII4KgeflAP4IwQyB7raVMF6I0f3ai+w28D9do97ggR6ARG0627Mw==}
+  js-base64@3.9.11:
+    resolution: {integrity: sha512-5reCJYPiIOJl+K3uUO/++s/Rylw+aoMSHur11GZ2vN85gJ0/gYyNxUU6Zi6oKABmrmvJTwpme3Z8pCGLcOVu9A==}
 
   js-tokens@10.0.3:
     resolution: {integrity: sha512-hnxC4JqFGFv1VxK/R5b7j+0IrrwQlaGkMk/QDe6Ft3J58/5EPrsIMuvjwoxGwtemG98IKH0XtgE1nBOxfImggA==}
@@ -9164,7 +9164,7 @@ snapshots:
       '@scalar/workspace-store': 0.81.2(typescript@7.1.2)
       '@vueuse/core': 15.1.0(vue@3.5.48(typescript@7.1.2))
       ai: 7.1.5(zod@4.6.7)
-      js-base64: 3.9.10
+      js-base64: 3.9.11
       neverpanic: 0.0.8
       truncate-json: 3.0.1
       vue: 3.5.48(typescript@7.1.2)
@@ -9202,7 +9202,7 @@ snapshots:
       '@scalar/workspace-store': 0.81.2(typescript@7.1.2)
       '@vueuse/core': 15.1.0(vue@3.5.48(typescript@7.1.2))
       fuse.js: 7.5.0
-      js-base64: 3.9.10
+      js-base64: 3.9.11
       jsonc-parser: 3.3.1
       nanoid: 6.0.2
       pretty-ms: 10.0.0
@@ -9339,7 +9339,7 @@ snapshots:
       '@scalar/use-toasts': 0.11.3(typescript@7.1.2)
       '@scalar/workspace-store': 0.81.2(typescript@7.1.2)
       '@vueuse/core': 15.1.0(vue@3.5.48(typescript@7.1.2))
-      js-base64: 3.9.10
+      js-base64: 3.9.11
       vue: 3.5.48(typescript@7.1.2)
     transitivePeerDependencies:
       - '@nuxt/kit'
@@ -9484,7 +9484,7 @@ snapshots:
     dependencies:
       '@scalar/helpers': 0.21.5
       '@scalar/types': 0.37.0
-      js-base64: 3.9.10
+      js-base64: 3.9.11
 
   '@scalar/themes@0.24.0':
     dependencies:
@@ -9557,7 +9557,7 @@ snapshots:
       '@scalar/typebox': 0.1.4
       '@scalar/types': 0.37.0
       '@scalar/validation': 0.6.11
-      js-base64: 3.9.10
+      js-base64: 3.9.11
       type-fest: 5.10.0
       vue: 3.5.48(typescript@7.1.2)
       yaml: 2.9.1
@@ -10515,7 +10515,7 @@ snapshots:
 
   builtin-status-codes@3.0.0: {}
 
-  bullmq@6.7.16(ioredis@6.2.0)(pg@8.23.1):
+  bullmq@6.9.0(ioredis@6.2.0)(pg@8.23.1):
     dependencies:
       cron-parser: 5.10.7
       msgpackr: 2.1.4
@@ -11651,7 +11651,7 @@ snapshots:
 
   joycon@3.1.1: {}
 
-  js-base64@3.9.10: {}
+  js-base64@3.9.11: {}
 
   js-tokens@10.0.3: {}
 
