@@ -30,6 +30,7 @@ import { db } from '../../db/client.js';
 import { resolveServerIds, buildMultiServerFragment } from '../../utils/serverFiltering.js';
 import { buildLibraryCacheKey, resolveLibraryWindow } from './utils.js';
 import { serverCacheSegment } from '../../lib/scope.js';
+import { bucketForDays } from '../stats/utils.js';
 
 interface RawBingeRow {
   show_media_id: string;
@@ -62,9 +63,9 @@ type RawBingeQueryRow = { consecutive_plays_pct: string } & (RawBingeRow | { sho
 type Window = { startDate: Date | null; endDate: Date; lastDay: Date };
 
 function trendBucket(window: Window): TrendBucket {
-  if (!window.startDate) return 'month';
-  const days = (window.endDate.getTime() - window.startDate.getTime()) / TIME_MS.DAY;
-  return days <= 31 ? 'day' : days <= 183 ? 'week' : 'month';
+  return bucketForDays(
+    window.startDate && (window.endDate.getTime() - window.startDate.getTime()) / TIME_MS.DAY
+  );
 }
 
 // Sessions with a media identity, counted or not, started within the window, on the selected

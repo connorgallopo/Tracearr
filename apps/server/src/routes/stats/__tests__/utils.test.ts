@@ -6,6 +6,7 @@
  * - getDateRange: (deprecated) Calculate start date based on period string
  * - getStartOfDayInTimezone / getStartOfNextDayInTimezone: DST-safe local day boundaries
  * - getBucketInterval: time_bucket width for a period
+ * - rangeBucket: bucket size for a range
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
@@ -21,6 +22,8 @@ import {
   getStartOfNextDayInTimezone,
   previousRange,
   getBucketInterval,
+  rangeBucket,
+  type StatsPeriod,
 } from '../utils.js';
 
 // Mock the database module
@@ -532,5 +535,38 @@ describe('getBucketInterval', () => {
     ['custom', '1 week'],
   ])('buckets %s by %s', (period, interval) => {
     expect(getBucketInterval(period)).toBe(interval);
+  });
+});
+
+describe('rangeBucket', () => {
+  it.each<[StatsPeriod, number, string]>([
+    ['day', 1, 'hour'],
+    ['week', 7, '6hours'],
+    ['month', 30, 'day'],
+    ['year', 365, 'month'],
+    ['custom', 10, 'day'],
+    ['custom', 31, 'day'],
+    ['custom', 32, 'week'],
+    ['custom', 183, 'week'],
+    ['custom', 184, 'month'],
+  ])('%s over %i days draws %s buckets', (period, days, bucket) => {
+    const end = new Date('2026-06-30T00:00:00Z');
+    expect(rangeBucket(period, { start: new Date(end.getTime() - days * 86_400_000), end })).toBe(
+      bucket
+    );
+  });
+
+  it('draws all time in months', () => {
+    expect(rangeBucket('all', { start: null, end: new Date() })).toBe('month');
+  });
+
+  it('keeps day buckets for 31 local days that include a DST change', () => {
+    // 31 days minus one hour
+    expect(
+      rangeBucket('custom', {
+        start: new Date('2026-03-01T05:00:00Z'),
+        end: new Date('2026-04-01T04:00:00Z'),
+      })
+    ).toBe('day');
   });
 });

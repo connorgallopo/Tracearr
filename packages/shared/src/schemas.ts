@@ -803,8 +803,13 @@ export const playsBreakdownQuerySchema = statsQuerySchema.safeExtend({
   groupBy: z.literal('mediaType').optional(),
 });
 
+export const SERIES_BUCKETS = ['hour', '6hours', 'day', 'week', 'month'] as const;
+export type SeriesBucket = (typeof SERIES_BUCKETS)[number];
+
+// buckets=range sizes the buckets to the range and adds watch time and a meta block.
 export const playsQuerySchema = playsBreakdownQuerySchema.safeExtend({
   mediaType: z.enum(['movie', 'episode']).optional(),
+  buckets: z.literal('range').optional(),
 });
 
 export const PEOPLE_RANKS = [

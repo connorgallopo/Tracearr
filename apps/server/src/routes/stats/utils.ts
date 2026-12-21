@@ -5,7 +5,7 @@
  * and TimescaleDB aggregate availability checking.
  */
 
-import { TIME_MS } from '@tracearr/shared';
+import { TIME_MS, type SeriesBucket } from '@tracearr/shared';
 import { sql, type SQL } from 'drizzle-orm';
 import { db } from '../../db/client.js';
 import { getTimescaleStatus } from '../../db/timescale.js';
@@ -302,4 +302,30 @@ export function getBucketInterval(period: string): string {
     default:
       return '1 week';
   }
+}
+
+export const SERIES_BUCKET_INTERVAL: Record<SeriesBucket, string> = {
+  hour: '1 hour',
+  '6hours': '6 hours',
+  day: '1 day',
+  week: '1 week',
+  month: '1 month',
+};
+
+/** The trend bucket for a range of `days`; an all-time range (null) draws months. */
+export function bucketForDays(days: number | null): 'day' | 'week' | 'month' {
+  if (days === null) return 'month';
+  return days <= 31 ? 'day' : days <= 183 ? 'week' : 'month';
+}
+
+/**
+ * The bucket for a series sized to its range. Days are rounded, so a range of whole local days
+ * that crosses a DST change keeps its length.
+ */
+export function rangeBucket(period: StatsPeriod, range: DateRange): SeriesBucket {
+  if (period === 'day') return 'hour';
+  if (period === 'week') return '6hours';
+  return bucketForDays(
+    range.start && Math.round((range.end.getTime() - range.start.getTime()) / TIME_MS.DAY)
+  );
 }

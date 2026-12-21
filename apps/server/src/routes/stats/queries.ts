@@ -92,9 +92,18 @@ export async function queryPlaysOverTime(params: {
   mediaTypeFilter?: SQL;
   allMediaTypes?: boolean;
   groupByMediaType?: boolean;
+  withDuration?: boolean;
 }): Promise<PlayStats[]> {
   const { rangeStart, timezone, bucketInterval, serverFilter, endDate, mediaTypeFilter } = params;
   const group = mediaGroupFragments(params.groupByMediaType, params.allMediaTypes);
+  const duration = params.withDuration
+    ? {
+        column: sql`,
+        COALESCE(SUM(duration_ms), 0)::bigint AS duration_ms`,
+        output: sql`,
+      COALESCE(duration_ms, 0)::bigint AS "durationMs"`,
+      }
+    : { column: sql``, output: sql`` };
 
   const baseWhere = rangeStart
     ? sql`WHERE started_at >= ${rangeStart} AND ${countedSessionSql()}`
@@ -115,7 +124,7 @@ export async function queryPlaysOverTime(params: {
       SELECT
         time_bucket(${interval}, started_at AT TIME ZONE ${timezone}) AS bucket,
         server_id,
-        COUNT(DISTINCT COALESCE(reference_id, id))::int AS count${group.column}
+        COUNT(DISTINCT COALESCE(reference_id, id))::int AS count${duration.column}${group.column}
       FROM sessions
       ${baseWhere}
       ${group.filter}
@@ -127,7 +136,7 @@ export async function queryPlaysOverTime(params: {
     SELECT
       bucket::text AS date,
       server_id::text AS "serverId",
-      COALESCE(count, 0)::int AS count${group.key}
+      COALESCE(count, 0)::int AS count${duration.output}${group.key}
     FROM generate_series(
       ${firstBucket},
       time_bucket(${interval}, ${lastInstant} AT TIME ZONE ${timezone}),
@@ -138,9 +147,35 @@ export async function queryPlaysOverTime(params: {
     ORDER BY 1, 2${group.key}
   `);
 
-  const rows = result.rows as unknown as (PlayStats & MediaGroupCount)[];
+  const raw = result.rows as unknown as (PlayStats & MediaGroupCount)[];
+  // pg returns bigint as a string
+  const rows = params.withDuration
+    ? raw.map((row) => ({ ...row, durationMs: Number(row.durationMs) }))
+    : raw;
   if (!params.groupByMediaType) return rows;
   return rows.map(({ media_group, ...row }) => ({ ...row, mediaType: media_group }));
+}
+
+/**
+ * Whether the first and last buckets of a range are ones it covers only part of, in the
+ * request timezone. The range is cut off at now. An all-time range starts at its first bucket.
+ */
+export async function queryBucketEdges(params: {
+  bucketInterval: string;
+  timezone: string;
+  rangeStart: Date | null;
+  rangeEnd: Date;
+}): Promise<{ first: boolean; last: boolean }> {
+  const { bucketInterval, timezone, rangeStart, rangeEnd } = params;
+  const interval = sql`${bucketInterval}::interval`;
+  const offEdge = (instant: SQL) =>
+    sql`time_bucket(${interval}, ${instant} AT TIME ZONE ${timezone}) <> ${instant} AT TIME ZONE ${timezone}`;
+  const first = rangeStart ? offEdge(sql`${rangeStart}::timestamptz`) : sql`false`;
+  const last = offEdge(sql`LEAST(${rangeEnd}::timestamptz, now())`);
+
+  const result = await db.execute(sql`SELECT ${first} AS first, ${last} AS last`);
+  const row = result.rows[0] as { first: boolean; last: boolean } | undefined;
+  return { first: row?.first ?? false, last: row?.last ?? false };
 }
 
 // ============================================================================

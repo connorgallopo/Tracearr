@@ -52,6 +52,9 @@ vi.mock('../utils.js', async (importOriginal) => ({
     if (period === 'all') {
       return { start: null, end: new Date('2024-06-15T12:00:00Z') };
     }
+    if (period === 'year') {
+      return { start: new Date('2023-06-16T12:00:00Z'), end: new Date('2024-06-15T12:00:00Z') };
+    }
     return {
       start: new Date('2024-06-08T12:00:00Z'),
       end: new Date('2024-06-15T12:00:00Z'),
@@ -101,11 +104,29 @@ const PINNED_PLAYS_ROWS = [
 ];
 const PINNED_PLAYS_RESPONSE = { data: PINNED_PLAYS_ROWS };
 
+// Parameters inlined, so the bucket interval shows in the text
+function renderedQueries(): string[] {
+  return vi.mocked(db.execute).mock.calls.map((call) => {
+    const query = call[0] as SQL;
+    const { params } = renderSql(query);
+    return renderSql(query, (index) => `'${String(params[index])}'`).sql;
+  });
+}
+
+function lastQuery(): string {
+  return renderedQueries().at(-1) ?? '';
+}
+
+function playsQuery(): string {
+  return renderedQueries().find((query) => query.includes('FROM sessions')) ?? '';
+}
+
 describe('Plays Routes', () => {
   let app: FastifyInstance;
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(db.execute).mockReset();
   });
 
   afterEach(async () => {
@@ -156,6 +177,58 @@ describe('Plays Routes', () => {
       const { sql: query } = renderSql(vi.mocked(db.execute).mock.calls[0]?.[0] as SQL);
       expect(query).toContain('media_group');
       expect(query).toContain("AND media_type IN ('movie', 'episode', 'track')");
+    });
+
+    it('returns no meta and no duration without buckets=range', async () => {
+      app = await buildTestApp(createOwnerUser());
+      vi.mocked(db.execute).mockResolvedValueOnce({ rows: PINNED_PLAYS_ROWS } as never);
+
+      const response = await app.inject({ method: 'GET', url: '/stats/plays?period=year' });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toEqual({ data: expect.any(Array) });
+      expect(lastQuery()).not.toContain('duration_ms)');
+      expect(lastQuery()).toContain("'1 day'");
+    });
+
+    it('sizes buckets to the range and returns watch time with buckets=range', async () => {
+      app = await buildTestApp(createOwnerUser());
+      const respond = (async (query: SQL) =>
+        renderSql(query).sql.includes('FROM sessions')
+          ? {
+              rows: [
+                {
+                  ...PINNED_PLAYS_ROWS[0],
+                  date: '2024-06-01 00:00:00',
+                  durationMs: '5400000',
+                  media_group: 'movie',
+                },
+              ],
+            }
+          : { rows: [{ first: true, last: true }] }) as never;
+      vi.mocked(db.execute).mockImplementationOnce(respond).mockImplementationOnce(respond);
+
+      const response = await app.inject({
+        method: 'GET',
+        url: '/stats/plays?period=year&buckets=range&groupBy=mediaType',
+      });
+
+      expect(response.statusCode).toBe(200);
+      const body = response.json();
+      expect(playsQuery()).toContain("'1 month'");
+      expect(playsQuery()).toContain('SUM(duration_ms)');
+      expect(body.meta).toEqual({
+        bucket: 'month',
+        rangeStart: '2023-06-16T12:00:00.000Z',
+        rangeEnd: '2024-06-15T12:00:00.000Z',
+        partial: { first: true, last: true },
+      });
+      expect(body.data[0]).toMatchObject({
+        date: expect.any(String),
+        count: expect.any(Number),
+        durationMs: 5_400_000,
+        mediaType: 'movie',
+      });
     });
 
     it('rejects an unknown groupBy', async () => {

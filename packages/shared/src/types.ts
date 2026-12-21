@@ -15,7 +15,12 @@ import type { ListMeta } from './listQuery.js';
 import type { UpgradeWarning } from './releaseNotes.js';
 import type { ResolutionBucket } from './resolution.js';
 import type { ServerType } from './serverTypes.js';
-import type { LibraryMediaType, PlaysMediaGroup, statPeriodSchema } from './schemas.js';
+import type {
+  LibraryMediaType,
+  PlaysMediaGroup,
+  SeriesBucket,
+  statPeriodSchema,
+} from './schemas.js';
 import type { z } from 'zod';
 import type { LOGIN_ACCESS } from './constants.js';
 
@@ -852,6 +857,17 @@ export interface PlayStats {
   serverId: string;
   /** Present only with groupBy=mediaType */
   mediaType?: PlaysMediaGroup;
+  /** Summed watch time of the counted sessions; present only with buckets=range */
+  durationMs?: number;
+}
+
+/** The bucket a series was drawn in and which of its end buckets the range covers only part of. */
+export interface SeriesMeta {
+  bucket: SeriesBucket;
+  rangeStart: string | null;
+  /** The earlier of the range end and now */
+  rangeEnd: string;
+  partial: { first: boolean; last: boolean };
 }
 
 export interface UserStats {

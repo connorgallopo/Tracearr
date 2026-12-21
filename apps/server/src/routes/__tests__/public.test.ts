@@ -56,6 +56,7 @@ import { KIDS, kidsSession } from '../../services/notifications/__tests__/fixtur
 import { readCurrentProfiles, serversHaveProfiles } from '../../services/profiles.js';
 import { terminateSession } from '../../services/termination.js';
 import { publicRoutes } from '../public.js';
+import { queryPlaysOverTime } from '../stats/queries.js';
 
 /** Completed policy runs: nothing else is a violation. */
 function expectAliasFilter(where: { text: string; params: unknown[] }) {
@@ -352,6 +353,25 @@ describe('GET /api/v1/public/activity', () => {
     ]);
     expect(Object.keys(body.range).sort()).toEqual(['end', 'start']);
     expect(body.period).toBe('month');
+  });
+
+  it('returns plays rows with exactly date, serverId and count', async () => {
+    app = await buildTestApp();
+    const actual =
+      await vi.importActual<typeof import('../stats/queries.js')>('../stats/queries.js');
+    vi.mocked(queryPlaysOverTime).mockImplementationOnce(actual.queryPlaysOverTime);
+    vi.mocked(db.execute).mockResolvedValueOnce({
+      rows: [{ date: '2026-01-02 00:00:00', serverId: randomUUID(), count: 3 }],
+    } as never);
+
+    const response = await app.inject({ method: 'GET', url: '/api/v1/public/activity' });
+
+    expect(response.statusCode).toBe(200);
+    const { plays } = response.json();
+    expect(plays).toHaveLength(1);
+    for (const row of plays) expect(Object.keys(row).sort()).toEqual(['count', 'date', 'serverId']);
+    const { sql: query } = renderSql(vi.mocked(db.execute).mock.calls[0]?.[0] as SQL);
+    expect(query).not.toContain('duration_ms)');
   });
 });
 
