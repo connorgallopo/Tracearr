@@ -380,6 +380,10 @@ describe('formatKpiHours', () => {
   it('rounds milliseconds down to whole hours', () => {
     expect(formatKpiHours(655_200_000)).toBe('182h');
   });
+
+  it('groups the thousands', () => {
+    expect(formatKpiHours(1251 * 3_600_000)).toBe('1,251h');
+  });
 });
 
 describe('formatHoursMinutes', () => {

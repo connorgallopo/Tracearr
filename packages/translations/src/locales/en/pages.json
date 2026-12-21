@@ -2533,7 +2533,7 @@
     "topPeopleTitle": "People by data",
     "topPeopleCaption": "Top five in this range",
     "peakCombined": "Peak Combined Bitrate",
-    "peakCombinedDesc": "The highest total of stream bitrates running at once, for the selected servers together. Built from each stream's reported bitrate over its whole span, pauses included, so it is an upper bound.",
+    "peakCombinedDesc": "The highest total of stream bitrates playing at once, for the selected servers together. Uses each stream's reported bitrate for the time it was playing; paused time is left out.",
     "hoursByBitrate": "Hours by Bitrate",
     "streamScope": "Streams counted",
     "remoteStreams": "Remote",

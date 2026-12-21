@@ -314,10 +314,42 @@ interface SweepWeight {
 }
 
 /**
- * A session that started more than this many days before the range start is not counted. The
- * floor on started_at is what lets the planner skip older chunks.
+ * No row runs as a stream for longer than this from its start: rows longer than a day are
+ * long pauses, stuck sessions or bad imports. Since no row reaches further, a row that started
+ * this long before the range start cannot reach the range, so that floor on started_at is
+ * exact, and it is what lets the planner skip older chunks.
  */
-const MAX_STREAM_SPAN_DAYS = 30;
+const MAX_STREAM_SPAN_MS = 24 * TIME_MS.HOUR;
+const MAX_STREAM_SPAN = sql.raw(`interval '${MAX_STREAM_SPAN_MS} milliseconds'`);
+
+/** Open from start to stop, or to now while playing: a paused session is still a stream. */
+const OPEN_STREAM_END = sql`LEAST(COALESCE(stopped_at, now()), started_at + ${MAX_STREAM_SPAN})`;
+
+/**
+ * Time played so far on a row still open: SQL twin of calculateStopDuration in
+ * jobs/poller/stateTracker.ts as if the row stopped now; the two must agree. The poller keeps
+ * paused_duration_ms, last_paused_at and progress_ms current on a live row, not duration_ms.
+ */
+const LIVE_WATCHED_MS = sql`LEAST(
+  GREATEST(
+    0,
+    EXTRACT(EPOCH FROM now() - started_at) * 1000
+      - COALESCE(paused_duration_ms, 0)
+      - COALESCE(EXTRACT(EPOCH FROM now() - last_paused_at) * 1000, 0)
+  ),
+  CASE WHEN progress_ms > 0 THEN progress_ms + 60000 END,
+  CASE WHEN progress_ms > 0 AND total_duration_ms > 0 THEN total_duration_ms + 60000 END
+)`;
+
+/**
+ * Playing from the start for the time watched, paused time left out: pauses cannot be placed on
+ * the clock, only their total is stored. A stopped row with no watch time plays for none.
+ */
+const PLAYING_STREAM_END = sql`started_at + LEAST(
+  CASE WHEN stopped_at IS NULL THEN ${LIVE_WATCHED_MS} ELSE COALESCE(duration_ms, 0) END
+    * interval '1 millisecond',
+  ${MAX_STREAM_SPAN}
+)`;
 
 interface SweepParams {
   /** null for all time, which starts at the first stream */
@@ -325,6 +357,8 @@ interface SweepParams {
   rangeEnd: Date;
   filter: SQL;
   weights: SweepWeight[];
+  /** Where a row stops counting, from the sessions columns */
+  streamEnd: SQL;
   perServer?: boolean;
 }
 
@@ -346,9 +380,10 @@ function sweepBounds(params: Pick<SweepParams, 'rangeStart' | 'rangeEnd'>): { lo
  * level per part after each. The window has no frame, so every event at one instant gets the
  * net level after all of them and a stop and a start at the same instant never overlap.
  *
- * A stream runs from started_at to stopped_at; one still playing runs until now, unless it
- * started before the active-session floor. The combined part is NULL; perServer adds one part
- * per server. Without it the windows leave part out, which spares a sort key.
+ * A stream runs from started_at to `streamEnd`, and only a row that runs for some time and
+ * reaches the range is in it. A row never stopped is open only if it started after the
+ * active-session floor. The combined part is NULL; perServer adds one part per server.
+ * Without it the windows leave part out, which spares a sort key.
  *
  * With buckets, each bucket start in the range, in the timezone, gets a zero-weight row, so a
  * bucket a stream runs straight through still carries its level. That row also carries the
@@ -358,13 +393,13 @@ function sweepBounds(params: Pick<SweepParams, 'rangeStart' | 'rangeEnd'>): { lo
 function streamSweepSql(
   params: SweepParams & { buckets?: { interval: string; timezone: string } }
 ): SQL {
-  const { rangeStart, rangeEnd, filter, weights, perServer, buckets } = params;
+  const { rangeStart, rangeEnd, filter, weights, streamEnd, perServer, buckets } = params;
   const names = weights.map((weight) => sql.raw(weight.name));
   const each = (column: (name: SQL) => SQL) => sql.join(names.map(column), sql`, `);
-  const reachesRange = rangeStart ? sql`stopped_at >= ${rangeStart}` : sql`stopped_at IS NOT NULL`;
   const earliestStart = rangeStart
-    ? sql`AND started_at >= ${new Date(rangeStart.getTime() - MAX_STREAM_SPAN_DAYS * TIME_MS.DAY)}`
+    ? sql`AND started_at >= ${new Date(rangeStart.getTime() - MAX_STREAM_SPAN_MS)}`
     : sql``;
+  const reachesRange = rangeStart ? sql`AND ended_at >= ${rangeStart}` : sql``;
   const { lo, hi } = sweepBounds(params);
   const parts = perServer ? sql`(NULL::uuid), (s.server_id)` : sql`(NULL::uuid)`;
 
@@ -391,16 +426,19 @@ function streamSweepSql(
 
   return sql`
     WITH s AS (
-      SELECT server_id, started_at, COALESCE(stopped_at, now()) AS ended_at,
-        ${sql.join(
-          weights.map((weight) => sql`${weight.value} AS ${sql.raw(weight.name)}`),
-          sql`, `
-        )}
-      FROM sessions
-      WHERE started_at < ${rangeEnd}
-        ${earliestStart}
-        AND (${reachesRange} OR (stopped_at IS NULL AND started_at >= ${activeSessionFloor()}))
-        ${filter}
+      SELECT * FROM (
+        SELECT server_id, started_at, ${streamEnd} AS ended_at,
+          ${sql.join(
+            weights.map((weight) => sql`${weight.value} AS ${sql.raw(weight.name)}`),
+            sql`, `
+          )}
+        FROM sessions
+        WHERE started_at < ${rangeEnd}
+          ${earliestStart}
+          AND (stopped_at IS NOT NULL OR started_at >= ${activeSessionFloor()})
+          ${filter}
+      ) AS bounded
+      WHERE ended_at > started_at ${reachesRange}
     ),
     sp AS (
       SELECT p.part, s.* FROM s CROSS JOIN LATERAL (VALUES ${parts}) AS p(part)
@@ -484,6 +522,7 @@ export async function queryConcurrentStreams(params: {
       timezone,
       filter: sql`${MEDIA_TYPE_SQL_FILTER} ${serverFilter}`,
       weights: CONCURRENT_WEIGHTS,
+      streamEnd: OPEN_STREAM_END,
       rank: sql`direct + copy + transcode DESC`,
     })}
     SELECT
@@ -531,7 +570,7 @@ function bitrateFilter(serverFilter: SQL, remoteOnly: boolean): SQL {
 }
 
 /**
- * The highest total of the bitrates of streams running at one moment, per bucket, for the
+ * The highest total of the bitrates of streams playing at one moment, per bucket, for the
  * selected servers together and, when more than one server has streams, for each server.
  * Ties go to the moment with more streams, then the earliest.
  */
@@ -553,6 +592,7 @@ export async function queryPeakBitrate(params: {
       timezone,
       filter: bitrateFilter(serverFilter, remoteOnly),
       weights: BITRATE_WEIGHTS,
+      streamEnd: PLAYING_STREAM_END,
       perServer: true,
       rank: sql`kbps DESC, streams DESC`,
     })}
@@ -618,6 +658,7 @@ export async function queryHoursByBitrate(params: {
       rangeEnd,
       filter: bitrateFilter(serverFilter, remoteOnly),
       weights: BITRATE_WEIGHTS,
+      streamEnd: PLAYING_STREAM_END,
     })},
     spans AS (
       SELECT run.kbps, run.streams,

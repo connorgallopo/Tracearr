@@ -26,6 +26,10 @@
     },
     {
       "type": "fix",
+      "text": "a session left open for days counts as a stream for 24 hours at most, and bandwidth charts leave out paused time"
+    },
+    {
+      "type": "fix",
       "text": "live Dashboard cards keep their averages inside the card with five or more servers"
     },
     {

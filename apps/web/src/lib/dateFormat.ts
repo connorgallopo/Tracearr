@@ -9,6 +9,7 @@ import type Highcharts from 'highcharts';
 import type { TFunction } from 'i18next';
 import { getClientTimezone, type SeriesMeta, type TrendBucket } from '@tracearr/shared';
 import { getCurrentLanguage } from '@tracearr/translations';
+import { formatNumber } from './formatters';
 
 const TIME_FORMAT_STORAGE_KEY = 'tracearr_time_format';
 const DATE_REGION_STORAGE_KEY = 'tracearr_date_region';
@@ -634,9 +635,9 @@ export function formatInterval(ms: number, emptyValue: string): string {
   return `${minutes / 60}h`;
 }
 
-/** Whole hours only, matching the mockup's "182h" / "36h" kpi values (no day breakdown). */
+/** Whole hours with grouped thousands, such as "182h" or "1,251h" (no day breakdown). */
 export function formatKpiHours(ms: number): string {
-  return `${Math.round(ms / HOUR_MS)}h`;
+  return `${formatNumber(Math.round(ms / HOUR_MS))}h`;
 }
 
 /** Hours and minutes with no day unit, such as "135h 12m"; minutes alone under an hour. */

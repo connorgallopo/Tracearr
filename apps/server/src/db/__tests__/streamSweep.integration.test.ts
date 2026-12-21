@@ -30,10 +30,14 @@ function stream(
   to: string | Date | null,
   extra: Partial<Parameters<typeof createTestSession>[0]> = {}
 ) {
+  const startedAt = new Date(from);
+  const stoppedAt = to === null ? null : new Date(to);
   return createTestSession({
     ...base,
-    startedAt: new Date(from),
-    stoppedAt: to === null ? null : new Date(to),
+    startedAt,
+    stoppedAt,
+    // Played straight through unless a test says otherwise
+    durationMs: stoppedAt && stoppedAt.getTime() - startedAt.getTime(),
     ...extra,
   });
 }
@@ -55,11 +59,11 @@ function concurrent(
   });
 }
 
-function peak(rangeStart: string, rangeEnd: string, remoteOnly = true) {
+function peak(rangeStart: string, rangeEnd: string, remoteOnly = true, interval = '1 day') {
   return queryPeakBitrate({
     rangeStart: new Date(rangeStart),
     rangeEnd: new Date(rangeEnd),
-    bucketInterval: '1 day',
+    bucketInterval: interval,
     timezone: 'UTC',
     serverFilter: sql``,
     remoteOnly,
@@ -96,27 +100,12 @@ describe('concurrent streams over the shared sweep', () => {
   it('ignores a never-stopped row older than the active-session floor', async () => {
     const base = await seedServer();
     const now = new Date();
-    await stream(base, new Date(now.getTime() - 30 * 24 * HOUR_MS), null);
+    // Inside the 24 hour reach of a 7 day range, so only the floor keeps it out
+    await stream(base, new Date(now.getTime() - 7.5 * 24 * HOUR_MS), null);
 
-    const rows = await concurrent(new Date(now.getTime() - 7 * 24 * HOUR_MS), now, '1 day');
+    const rows = await concurrent(new Date(now.getTime() - 7 * 24 * HOUR_MS), now, '1 hour');
 
     expect(rows.filter((row) => row.total > 0)).toEqual([]);
-  });
-
-  it('counts a stream that started ten days before the range through to its stop', async () => {
-    const base = await seedServer();
-    await stream(base, '2025-04-30T20:00:00Z', '2025-05-10T21:30:00Z');
-
-    const rows = await concurrent('2025-05-10T18:00:00Z', '2025-05-11T00:00:00Z', '1 hour');
-
-    expect(rows.map(({ hour, total }) => ({ hour, total }))).toEqual([
-      { hour: '2025-05-10 18:00:00+00', total: 1 },
-      { hour: '2025-05-10 19:00:00+00', total: 1 },
-      { hour: '2025-05-10 20:00:00+00', total: 1 },
-      { hour: '2025-05-10 21:00:00+00', total: 1 },
-      { hour: '2025-05-10 22:00:00+00', total: 0 },
-      { hour: '2025-05-10 23:00:00+00', total: 0 },
-    ]);
   });
 
   it('cuts day buckets in the request timezone', async () => {
@@ -166,24 +155,12 @@ describe('concurrent streams over the shared sweep', () => {
     ]);
   });
 
-  it('counts a stream that started 29 days before the range and not one that started 31', async () => {
+  it('counts a stream for 24 hours from its start at most', async () => {
     const base = await seedServer();
     const rangeStart = new Date('2025-05-10T18:00:00Z');
-    const daysBefore = (days: number) => new Date(rangeStart.getTime() - days * 24 * HOUR_MS);
-    await stream(base, daysBefore(31), '2025-05-10T18:30:00Z');
-    await stream(base, daysBefore(29), '2025-05-10T20:30:00Z');
-
-    const rows = await concurrent(rangeStart, '2025-05-11T00:00:00Z', '1 hour');
-
-    expect(rows.map(({ total }) => total)).toEqual([1, 1, 1, 0, 0, 0]);
-  });
-
-  it('counts a stream that started exactly 30 days before the range and not one a second earlier', async () => {
-    const base = await seedServer();
-    const rangeStart = new Date('2025-05-10T18:00:00Z');
-    const thirtyDaysBefore = rangeStart.getTime() - 30 * 24 * HOUR_MS;
-    await stream(base, new Date(thirtyDaysBefore), '2025-05-10T18:30:00Z');
-    await stream(base, new Date(thirtyDaysBefore - 1_000), '2025-05-10T20:30:00Z');
+    const hoursBefore = (hours: number) => new Date(rangeStart.getTime() - hours * HOUR_MS);
+    await stream(base, hoursBefore(24), '2025-05-10T20:00:00Z');
+    await stream(base, hoursBefore(23), '2025-05-10T20:00:00Z');
 
     const rows = await concurrent(rangeStart, '2025-05-11T00:00:00Z', '1 hour');
 
@@ -394,5 +371,86 @@ describe('peak combined bitrate', () => {
 
     expect(series).toEqual({ combined: [], byServer: [] });
     expect(hours).toEqual({ stepKbps: 1_000, bands: [], streamingSeconds: 0 });
+  });
+});
+
+describe('time a stream was playing', () => {
+  const day = {
+    rangeStart: new Date('2025-05-10T00:00:00Z'),
+    rangeEnd: new Date('2025-05-11T00:00:00Z'),
+    serverFilter: sql``,
+    remoteOnly: true,
+  };
+
+  it('leaves paused time out of bitrate but not out of concurrent streams', async () => {
+    const base = await seedServer();
+    await stream(base, '2025-05-10T20:00:00Z', '2025-05-10T23:00:00Z', {
+      bitrate: 10_000,
+      durationMs: HOUR_MS,
+      pausedDurationMs: 2 * HOUR_MS,
+    });
+    const range = ['2025-05-10T20:00:00Z', '2025-05-10T23:00:00Z'] as const;
+
+    const [streams, bitrate, hours] = await Promise.all([
+      concurrent(...range, '1 hour'),
+      peak(...range, true, '1 hour'),
+      queryHoursByBitrate(day),
+    ]);
+
+    expect(streams.map(({ total }) => total)).toEqual([1, 1, 1]);
+    expect(bitrate.combined.map(({ peakKbps }) => peakKbps)).toEqual([10_000, 0, 0]);
+    expect(hours.streamingSeconds).toBe(3600);
+  });
+
+  it('counts a stopped row with no watch time in concurrent streams only', async () => {
+    const base = await seedServer();
+    await stream(base, '2025-05-10T20:00:00Z', '2025-05-10T21:00:00Z', { durationMs: null });
+
+    const [streams, bitrate, hours] = await Promise.all([
+      concurrent('2025-05-10T00:00:00Z', '2025-05-11T00:00:00Z', '1 day'),
+      peak('2025-05-10T00:00:00Z', '2025-05-11T00:00:00Z'),
+      queryHoursByBitrate(day),
+    ]);
+
+    expect(streams.map(({ total }) => total)).toEqual([1]);
+    expect(bitrate).toEqual({ combined: [], byServer: [] });
+    expect(hours).toEqual({ stepKbps: 1_000, bands: [], streamingSeconds: 0 });
+  });
+
+  it('counts a row three days long for its first 24 hours', async () => {
+    const base = await seedServer();
+    await stream(base, '2025-05-10T00:00:00Z', '2025-05-13T00:00:00Z', { bitrate: 10_000 });
+    const range = ['2025-05-09T00:00:00Z', '2025-05-14T00:00:00Z'] as const;
+
+    const [streams, bitrate, hours] = await Promise.all([
+      concurrent(...range, '1 day'),
+      peak(...range),
+      queryHoursByBitrate({ ...day, rangeStart: new Date(range[0]), rangeEnd: new Date(range[1]) }),
+    ]);
+
+    expect(streams.map(({ total }) => total)).toEqual([0, 1, 0, 0, 0]);
+    expect(bitrate.combined.map(({ peakKbps }) => peakKbps)).toEqual([0, 10_000, 0, 0, 0]);
+    expect(hours.streamingSeconds).toBe(24 * 3600);
+  });
+
+  it('counts a paused stream still open in bitrate up to its pause and in concurrent up to now', async () => {
+    const base = await seedServer();
+    const now = new Date();
+    const minutesAgo = (minutes: number) => new Date(now.getTime() - minutes * 60_000);
+    await stream(base, minutesAgo(120), null, {
+      state: 'paused',
+      lastPausedAt: minutesAgo(30),
+      pausedDurationMs: 0,
+      bitrate: 10_000,
+    });
+    const range = { ...day, rangeStart: minutesAgo(180), rangeEnd: now };
+
+    const [streams, hours] = await Promise.all([
+      concurrent(range.rangeStart, now, '1 hour'),
+      queryHoursByBitrate(range),
+    ]);
+
+    expect(streams.at(-1)?.total).toBe(1);
+    expect(hours.streamingSeconds).toBeCloseTo(90 * 60, 3);
   });
 });
