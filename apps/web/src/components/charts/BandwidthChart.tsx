@@ -1,21 +1,21 @@
 import { useMemo, useRef } from 'react';
-import Highcharts from 'highcharts';
-import { HighchartsReact } from 'highcharts-react-official';
+import type Highcharts from 'highcharts';
+import type { HighchartsReact } from 'highcharts-react-official';
 import {
   BANDWIDTH_STATS_CONFIG,
   liveStatsRetentionSeconds,
   type ServerBandwidthDataPoint,
 } from '@tracearr/shared';
 import {
+  LIVE_STATS_NARROW_LEGEND,
   liveStatsTimeAxis,
   nearestPoints,
+  useIsNarrow,
   useSlidingWindow,
   zeroFillSeconds,
 } from './liveStatsAxis';
-import { ChartSkeleton } from '@/components/ui/skeleton';
 import { formatDuration } from '@/lib/dateFormat';
-import { ChartEmpty } from './ChartEmpty';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { LiveStatCard } from './LiveStatCard';
 import { ArrowUpDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
@@ -40,9 +40,16 @@ function formatBitsPerSecond(bps: number): string {
   return `${value.toFixed(value < 10 ? 1 : 0)} ${units[i]}`;
 }
 
-// In highcharts-react's effect deps - inline literals would update per render
-const UPDATE_ARGS: [boolean, boolean, boolean] = [true, true, false];
-const CONTAINER_PROPS = { style: { width: '100%', height: '100%' } };
+function BandwidthAverage({ color, bps }: { color: string; bps: number | null }) {
+  return (
+    <span>
+      <span style={{ color }}>{'\u25CF'}</span> Avg:{' '}
+      <span className="text-foreground font-medium">
+        {bps !== null ? formatBitsPerSecond(bps) : '\u2014'}
+      </span>
+    </span>
+  );
+}
 
 export interface BandwidthMultiSeries {
   serverId: string;
@@ -72,6 +79,8 @@ export function ServerBandwidthChart({
 }: ServerBandwidthChartProps) {
   const { t } = useTranslation(['pages']);
   const chartRef = useRef<HighchartsReact.RefObject | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const narrow = useIsNarrow(containerRef);
 
   useSlidingWindow(chartRef, clockSkewMs);
 
@@ -159,8 +168,9 @@ export function ServerBandwidthChart({
           fontSize: '12px',
         },
         itemHoverStyle: { color: 'oklch(var(--foreground))' },
+        ...(narrow ? LIVE_STATS_NARROW_LEGEND : {}),
       },
-      xAxis: liveStatsTimeAxis(Date.now() + clockSkewMs),
+      xAxis: liveStatsTimeAxis(Date.now() + clockSkewMs, narrow),
       yAxis: {
         title: { text: undefined },
         labels: {
@@ -215,99 +225,51 @@ export function ServerBandwidthChart({
         },
       },
       series,
-      responsive: {
-        rules: [
-          {
-            condition: { maxWidth: 400 },
-            chartOptions: {
-              legend: { align: 'center', layout: 'horizontal' },
-              xAxis: liveStatsTimeAxis(Date.now() + clockSkewMs, true),
-            },
-          },
-        ],
-      },
     };
-  }, [data, multiSeries, isMulti, hasData, clockSkewMs]);
+  }, [data, multiSeries, isMulti, hasData, clockSkewMs, narrow]);
 
   // Convert byte averages to bits per second for display
   const avgLocalBps = averages ? averages.local * 8 : null;
   const avgRemoteBps = averages ? averages.remote * 8 : null;
 
-  const cardTitle = (
-    <CardTitle className="flex items-center gap-2 text-sm font-medium">
-      <ArrowUpDown className="h-4 w-4" />
-      {t('dashboard.bandwidth')}
-    </CardTitle>
-  );
-
-  if (isLoading) {
-    return (
-      <Card>
-        <CardHeader>{cardTitle}</CardHeader>
-        <CardContent>
-          <ChartSkeleton height={180} />
-        </CardContent>
-      </Card>
-    );
-  }
-
-  if (!hasData) {
-    return (
-      <Card>
-        <CardHeader>{cardTitle}</CardHeader>
-        <CardContent>
-          <ChartEmpty height={180} message="No data available" />
-        </CardContent>
-      </Card>
-    );
-  }
-
   return (
-    <Card>
-      <CardHeader>{cardTitle}</CardHeader>
-      <CardContent>
-        <HighchartsReact
-          ref={chartRef}
-          highcharts={Highcharts}
-          options={chartOptions}
-          updateArgs={UPDATE_ARGS}
-          containerProps={CONTAINER_PROPS}
-        />
-        <div className="text-muted-foreground mt-1 flex flex-wrap justify-end gap-4 pr-2 text-xs">
-          {isMulti ? (
-            multiSeries.map((s) => (
-              <span key={s.serverId}>
-                <span style={{ color: s.color }}>{'\u25CF'}</span> Avg:{' '}
-                <span className="text-foreground font-medium">
-                  {s.data.length > 0
-                    ? formatBitsPerSecond(
-                        s.data.reduce(
-                          (sum, p) => sum + ((p.lanBytes + p.wanBytes) * 8) / p.timespan,
-                          0
-                        ) / s.data.length
-                      )
-                    : '\u2014'}
-                </span>
-              </span>
-            ))
-          ) : (
-            <>
-              <span>
-                <span style={{ color: COLORS.remote }}>{'\u25CF'}</span> Avg:{' '}
-                <span className="text-foreground font-medium">
-                  {avgRemoteBps !== null ? formatBitsPerSecond(avgRemoteBps) : '\u2014'}
-                </span>
-              </span>
-              <span>
-                <span style={{ color: COLORS.local }}>{'\u25CF'}</span> Avg:{' '}
-                <span className="text-foreground font-medium">
-                  {avgLocalBps !== null ? formatBitsPerSecond(avgLocalBps) : '\u2014'}
-                </span>
-              </span>
-            </>
-          )}
-        </div>
-      </CardContent>
-    </Card>
+    <LiveStatCard
+      title={
+        <>
+          <ArrowUpDown className="h-4 w-4" />
+          {t('dashboard.bandwidth')}
+        </>
+      }
+      isLoading={isLoading}
+      hasData={hasData}
+      emptyMessage="No data available"
+      chartRef={chartRef}
+      containerRef={containerRef}
+      narrow={narrow}
+      options={chartOptions}
+      averages={
+        isMulti ? (
+          multiSeries.map((s) => (
+            <BandwidthAverage
+              key={s.serverId}
+              color={s.color}
+              bps={
+                s.data.length > 0
+                  ? s.data.reduce(
+                      (sum, p) => sum + ((p.lanBytes + p.wanBytes) * 8) / p.timespan,
+                      0
+                    ) / s.data.length
+                  : null
+              }
+            />
+          ))
+        ) : (
+          <>
+            <BandwidthAverage color={COLORS.remote} bps={avgRemoteBps} />
+            <BandwidthAverage color={COLORS.local} bps={avgLocalBps} />
+          </>
+        )
+      }
+    />
   );
 }

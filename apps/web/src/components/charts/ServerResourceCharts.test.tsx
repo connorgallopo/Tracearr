@@ -2,9 +2,13 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import type Highcharts from 'highcharts';
 import type { ServerResourceDataPoint } from '@tracearr/shared';
+import { ServerBandwidthChart } from './BandwidthChart';
 import { ServerResourceCharts } from './ServerResourceCharts';
 
-const { renderedOptions } = vi.hoisted(() => ({ renderedOptions: [] as Highcharts.Options[] }));
+const { renderedOptions, layout } = vi.hoisted(() => ({
+  renderedOptions: [] as Highcharts.Options[],
+  layout: { narrow: false },
+}));
 
 vi.mock('highcharts', () => ({ default: {} }));
 vi.mock('highcharts-react-official', () => ({
@@ -19,6 +23,7 @@ vi.mock('react-i18next', () => ({
 vi.mock('./liveStatsAxis', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./liveStatsAxis')>()),
   useSlidingWindow: () => undefined,
+  useIsNarrow: () => layout.narrow,
 }));
 
 const point = (at: number, over: Partial<ServerResourceDataPoint>): ServerResourceDataPoint => ({
@@ -56,11 +61,24 @@ const silo = {
 const seriesNames = (options: Highcharts.Options | undefined) =>
   (options?.series ?? []).map((s) => s.name);
 
-describe('ServerResourceCharts', () => {
-  beforeEach(() => {
-    renderedOptions.length = 0;
-  });
+const lastOptions = () => renderedOptions[renderedOptions.length - 1];
 
+function labelStepMs(options: Highcharts.Options | undefined) {
+  const xAxis = options?.xAxis as Highcharts.XAxisOptions;
+  const positions = xAxis.tickPositioner?.call(
+    { min: 0, max: 120_000 } as Highcharts.Axis,
+    0,
+    120_000
+  );
+  return (positions?.[1] ?? 0) - (positions?.[0] ?? 0);
+}
+
+beforeEach(() => {
+  renderedOptions.length = 0;
+  layout.narrow = false;
+});
+
+describe('ServerResourceCharts', () => {
   it('leaves a server that reports no CPU for its process off the CPU chart and keeps its memory', () => {
     render(<ServerResourceCharts data={undefined} multiSeries={[plex, silo]} />);
 
@@ -78,7 +96,7 @@ describe('ServerResourceCharts', () => {
     );
 
     expect(screen.getAllByText('common:empty.noData')).toHaveLength(1);
-    expect(seriesNames(renderedOptions[renderedOptions.length - 1])).toEqual(['Silo', 'Silo 2']);
+    expect(seriesNames(lastOptions())).toEqual(['Silo', 'Silo 2']);
   });
 
   it('draws only the system line on one server whose process reports no CPU', () => {
@@ -87,5 +105,45 @@ describe('ServerResourceCharts', () => {
     const [cpu, memory] = renderedOptions.slice(-2);
     expect(seriesNames(cpu)).toEqual(['dashboard.resources.system']);
     expect(seriesNames(memory)).toEqual(['Silo', 'dashboard.resources.system']);
+  });
+
+  it('sends no responsive rules', () => {
+    render(<ServerResourceCharts data={undefined} multiSeries={[plex, silo]} />);
+
+    expect(renderedOptions.slice(-2).map((options) => options.responsive)).toEqual([
+      undefined,
+      undefined,
+    ]);
+  });
+
+  it('uses the centered legend and wide label step when narrow', () => {
+    layout.narrow = true;
+    render(<ServerResourceCharts data={undefined} multiSeries={[plex, silo]} />);
+
+    for (const options of renderedOptions.slice(-2)) {
+      expect(options.legend).toMatchObject({ align: 'center', layout: 'horizontal' });
+      expect(labelStepMs(options)).toBe(40_000);
+    }
+  });
+});
+
+describe('ServerBandwidthChart', () => {
+  const traffic = [
+    { at: 100, timespan: 1, lanBytes: 1000, wanBytes: 2000 },
+    { at: 101, timespan: 1, lanBytes: 1500, wanBytes: 2500 },
+  ];
+
+  it('sends no responsive rules', () => {
+    render(<ServerBandwidthChart data={traffic} />);
+
+    expect(lastOptions()?.responsive).toBeUndefined();
+  });
+
+  it('uses the centered legend and wide label step when narrow', () => {
+    layout.narrow = true;
+    render(<ServerBandwidthChart data={traffic} />);
+
+    expect(lastOptions()?.legend).toMatchObject({ align: 'center', layout: 'horizontal' });
+    expect(labelStepMs(lastOptions())).toBe(40_000);
   });
 });

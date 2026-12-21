@@ -1,6 +1,6 @@
 // Shared x-axis for the live stats cards: absolute timestamps under a sliding
 // viewport, since sources tick at different rates and phases.
-import { useEffect, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useState, type RefObject } from 'react';
 import type { HighchartsReact } from 'highcharts-react-official';
 import type Highcharts from 'highcharts';
 import { SERVER_STATS_CONFIG } from '@tracearr/shared';
@@ -47,6 +47,35 @@ export function liveStatsTimeAxis(now: number, narrow = false): Highcharts.XAxis
     lineColor: 'oklch(var(--border))',
     tickColor: 'oklch(var(--border))',
   };
+}
+
+export const LIVE_STATS_NARROW_LEGEND: Highcharts.LegendOptions = {
+  align: 'center',
+  layout: 'horizontal',
+};
+
+// Not a Highcharts `responsive` rule: while one is active, options resent on a
+// poll lay the y-axis ticks out for the wrong plot height, and the scale flips
+// until the next redraw
+export function useIsNarrow(ref: RefObject<HTMLElement | null>, maxWidth = 400): boolean {
+  const [narrow, setNarrow] = useState(false);
+
+  // Layout effect: a card that starts narrow must never paint the wide chart
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const style = getComputedStyle(element);
+    const contentWidth =
+      element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    setNarrow(contentWidth <= maxWidth);
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) setNarrow(entry.contentRect.width <= maxWidth);
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [ref, maxWidth]);
+
+  return narrow;
 }
 
 // Steps the viewport once a second rather than tweening between ticks

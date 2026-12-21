@@ -1,17 +1,17 @@
 import { useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import Highcharts from 'highcharts';
-import { HighchartsReact } from 'highcharts-react-official';
+import type Highcharts from 'highcharts';
+import type { HighchartsReact } from 'highcharts-react-official';
 import { SERVER_STATS_CONFIG, type ServerResourceDataPoint } from '@tracearr/shared';
 import {
+  LIVE_STATS_NARROW_LEGEND,
   liveStatsTimeAxis,
   nearestPointTooltip,
+  useIsNarrow,
   useSlidingWindow,
   withGaps,
 } from './liveStatsAxis';
-import { ChartSkeleton } from '@/components/ui/skeleton';
-import { ChartEmpty } from './ChartEmpty';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { LiveStatCard } from './LiveStatCard';
 import { Cpu, MemoryStick } from 'lucide-react';
 
 const COLORS = {
@@ -22,10 +22,6 @@ const COLORS = {
   systemGradientStart: 'oklch(var(--chart-2) / 0.3)',
   systemGradientEnd: 'oklch(var(--chart-2) / 0.05)',
 };
-
-// In highcharts-react's effect deps - inline literals would update per render
-const UPDATE_ARGS: [boolean, boolean, boolean] = [true, true, false];
-const CONTAINER_PROPS = { style: { width: '100%', height: '100%' } };
 
 type ProcessKey = 'processCpuUtilization' | 'processMemoryUtilization';
 type HostKey = 'hostCpuUtilization' | 'hostMemoryUtilization';
@@ -97,6 +93,8 @@ function ResourceChart({
 }: ResourceChartProps) {
   const { t } = useTranslation(['pages', 'common']);
   const chartRef = useRef<HighchartsReact.RefObject | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const narrow = useIsNarrow(containerRef);
   const isMulti = !!multiSeries && multiSeries.length > 0;
   // A server that does not report this metric gets no line and no average, not an empty one
   const plotted = useMemo(
@@ -183,8 +181,9 @@ function ResourceChart({
           fontSize: '12px',
         },
         itemHoverStyle: { color: 'oklch(var(--foreground))' },
+        ...(narrow ? LIVE_STATS_NARROW_LEGEND : {}),
       },
-      xAxis: liveStatsTimeAxis(Date.now() + clockSkewMs),
+      xAxis: liveStatsTimeAxis(Date.now() + clockSkewMs, narrow),
       yAxis: {
         title: { text: undefined },
         labels: {
@@ -212,20 +211,6 @@ function ResourceChart({
         formatter: nearestPointTooltip((y) => `${Math.round(y)}%`),
       },
       series,
-      responsive: {
-        rules: [
-          {
-            condition: { maxWidth: 400 },
-            chartOptions: {
-              legend: {
-                align: 'center',
-                layout: 'horizontal',
-              },
-              xAxis: liveStatsTimeAxis(Date.now() + clockSkewMs, true),
-            },
-          },
-        ],
-      },
     };
   }, [
     data,
@@ -238,77 +223,49 @@ function ResourceChart({
     processLabel,
     gap,
     clockSkewMs,
+    narrow,
     t,
   ]);
 
-  const header = (
-    <CardHeader>
-      <CardTitle className="flex items-center gap-2 text-sm font-medium">
-        {icon}
-        {title}
-        {/* Per-process, not per-host: an order of magnitude smaller */}
-        {isMulti && (
-          <span className="text-muted-foreground font-normal">
-            {t('dashboard.resources.perServer')}
-          </span>
-        )}
-      </CardTitle>
-    </CardHeader>
-  );
-
-  if (isLoading) {
-    return (
-      <Card>
-        {header}
-        <CardContent>
-          <ChartSkeleton height={180} />
-        </CardContent>
-      </Card>
-    );
-  }
-
-  if (!hasData) {
-    return (
-      <Card>
-        {header}
-        <CardContent>
-          <ChartEmpty height={180} message={t('common:empty.noData')} />
-        </CardContent>
-      </Card>
-    );
-  }
-
   return (
-    <Card>
-      {header}
-      <CardContent>
-        <HighchartsReact
-          ref={chartRef}
-          highcharts={Highcharts}
-          options={chartOptions}
-          // animation:false, or the default swing cancels the in-flight pan
-          updateArgs={UPDATE_ARGS}
-          containerProps={CONTAINER_PROPS}
-        />
-        <div className="text-muted-foreground mt-1 flex flex-wrap justify-end gap-4 pr-2 text-xs">
-          {isMulti ? (
-            plotted.map((s) => {
-              const values = s.data.map((p) => p[processKey]).filter((v): v is number => v != null);
-              const avg =
-                values.length > 0
-                  ? Math.round(values.reduce((sum, v) => sum + v, 0) / values.length)
-                  : null;
-              return <AverageChip key={s.serverId} color={s.color} value={avg} />;
-            })
-          ) : (
-            <>
-              {processPlotted && <AverageChip color={COLORS.process} value={processAvg} />}
-              <AverageChip color={COLORS.system} value={hostAvg} />
-            </>
+    <LiveStatCard
+      title={
+        <>
+          {icon}
+          {title}
+          {/* Per-process, not per-host: an order of magnitude smaller */}
+          {isMulti && (
+            <span className="text-muted-foreground font-normal">
+              {t('dashboard.resources.perServer')}
+            </span>
           )}
-        </div>
-      </CardContent>
-    </Card>
+        </>
+      }
+      isLoading={isLoading}
+      hasData={hasData}
+      emptyMessage={t('common:empty.noData')}
+      chartRef={chartRef}
+      containerRef={containerRef}
+      narrow={narrow}
+      options={chartOptions}
+      averages={
+        isMulti ? (
+          plotted.map((s) => {
+            const values = s.data.map((p) => p[processKey]).filter((v): v is number => v != null);
+            const avg =
+              values.length > 0
+                ? Math.round(values.reduce((sum, v) => sum + v, 0) / values.length)
+                : null;
+            return <AverageChip key={s.serverId} color={s.color} value={avg} />;
+          })
+        ) : (
+          <>
+            {processPlotted && <AverageChip color={COLORS.process} value={processAvg} />}
+            <AverageChip color={COLORS.system} value={hostAvg} />
+          </>
+        )
+      }
+    />
   );
 }
 
