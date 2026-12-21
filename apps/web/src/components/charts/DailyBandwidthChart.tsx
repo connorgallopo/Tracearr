@@ -12,6 +12,7 @@ import {
   AXIS_LINE_COLOR,
   baseChartOptions,
   buildPerServerSeries,
+  HOVER_MARKER,
   LEGEND_MUTED,
   NO_TITLE,
   TOOLTIP_SURFACE,
@@ -146,15 +147,7 @@ export function DailyBandwidthChart({
       ],
       plotOptions: {
         area: {
-          marker: {
-            enabled: false,
-            states: {
-              hover: {
-                enabled: true,
-                radius: 4,
-              },
-            },
-          },
+          marker: HOVER_MARKER,
           lineWidth: 2,
           states: {
             hover: {

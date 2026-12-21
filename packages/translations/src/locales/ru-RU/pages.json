@@ -155,7 +155,8 @@
     "resources": {
       "system": "Система",
       "perServer": "по серверам",
-      "average": "Сред.:"
+      "average": "Сред.:",
+      "total": ""
     },
     "unknownLocation": "Неизвестное местоположение",
     "unknownQuality": "Неизвестное качество",
@@ -2664,7 +2665,16 @@
     "dailyUsageDesc": "Средний битрейт и число сессий со временем.",
     "noData": "Нет доступных данных о пропускной способности",
     "topPeopleTitle": "Люди по объёму данных",
-    "topPeopleCaption": "Первые пять за этот период"
+    "topPeopleCaption": "Первые пять за этот период",
+    "peakCombined": "",
+    "peakCombinedDesc": "",
+    "hoursByBitrate": "",
+    "streamScope": "",
+    "remoteStreams": "",
+    "allStreams": "",
+    "shareOfStreaming": "",
+    "bandRange": "",
+    "streamsAtPeak_other": ""
   },
   "statsUsers": {
     "noActivity": "Нет активности",

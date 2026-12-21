@@ -92,7 +92,8 @@
   },
   "time": {
     "today": "Idag",
-    "allTime": "Al Tid"
+    "allTime": "Al Tid",
+    "ago": ""
   },
   "periods": {
     "last7Days": "Seneste 7 Dage",

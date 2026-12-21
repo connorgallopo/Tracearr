@@ -11,7 +11,7 @@ import {
   useSlidingWindow,
   withGaps,
 } from './liveStatsAxis';
-import { LIVE_CHART_HEIGHT, LiveStatCard } from './LiveStatCard';
+import { LIVE_CHART_HEIGHT, LiveStatAverage, LiveStatCard } from './LiveStatCard';
 import { Cpu, MemoryStick } from 'lucide-react';
 import {
   AXIS_LABEL_STYLE,
@@ -74,14 +74,8 @@ const pointsFor = (
   key: ProcessKey | HostKey
 ): [number, number | null][] => data.map((p) => [p.at * 1000, p[key]]);
 
-function AverageChip({ color, value }: { color: string; value: number | null | undefined }) {
-  const { t } = useTranslation('pages');
-  return (
-    <span>
-      <span style={{ color }}>●</span> {t('dashboard.resources.average')}{' '}
-      <span className="text-foreground font-medium">{value ?? '—'}%</span>
-    </span>
-  );
+function averageLabel(value: number | null | undefined): string {
+  return `${value ?? '\u2014'}%`;
 }
 
 function ResourceChart({
@@ -249,12 +243,14 @@ function ResourceChart({
               values.length > 0
                 ? Math.round(values.reduce((sum, v) => sum + v, 0) / values.length)
                 : null;
-            return <AverageChip key={s.serverId} color={s.color} value={avg} />;
+            return <LiveStatAverage key={s.serverId} color={s.color} value={averageLabel(avg)} />;
           })
         ) : (
           <>
-            {processPlotted && <AverageChip color={COLORS.process} value={processAvg} />}
-            <AverageChip color={COLORS.system} value={hostAvg} />
+            {processPlotted && (
+              <LiveStatAverage color={COLORS.process} value={averageLabel(processAvg)} />
+            )}
+            <LiveStatAverage color={COLORS.system} value={averageLabel(hostAvg)} />
           </>
         )
       }

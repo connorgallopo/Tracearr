@@ -65,23 +65,27 @@ export function PeakBitrateChart({
       zones: markedZones(xs, meta.partial, color),
     });
 
+    const rows = (byServer ?? []).flatMap(({ serverId, points }) =>
+      points.map((point) => ({ serverId, point }))
+    );
+    const drawn = servers
+      .map((server, index) => ({
+        ...server,
+        // The lighter segment is mixed from the line's color, so every line needs one.
+        color:
+          server.color ??
+          CATEGORICAL_COLORS[index % CATEGORICAL_COLORS.length] ??
+          CATEGORICAL_COLORS[0],
+      }))
+      .filter((server) => rows.some((row) => row.serverId === server.id));
     const perServer =
       byServer && byServer.length > 1
-        ? buildPerServerSeries(
-            byServer.flatMap(({ serverId, points }) =>
-              points.map((point) => ({ serverId, point }))
-            ),
-            servers,
-            ({ point }) => toPoint(point),
-            { type: 'line' }
-          ).map((series, index) => {
-            // The lighter segment is mixed from the line's color, so every line needs one.
-            const color =
-              servers[index]?.color ??
-              CATEGORICAL_COLORS[index % CATEGORICAL_COLORS.length] ??
-              CATEGORICAL_COLORS[0];
-            return { ...series, color, lineWidth: 1, ...zones(color) };
-          })
+        ? buildPerServerSeries(rows, drawn, ({ point }) => toPoint(point), { type: 'line' }).map(
+            (series, index) => {
+              const color = drawn[index]?.color ?? CATEGORICAL_COLORS[0];
+              return { ...series, color, lineWidth: 1, ...zones(color) };
+            }
+          )
         : [];
 
     const mbps = (value: number | null | undefined) => `${(value ?? 0).toFixed(1)} Mbps`;

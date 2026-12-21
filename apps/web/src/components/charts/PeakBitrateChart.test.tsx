@@ -104,11 +104,19 @@ describe('PeakBitrateChart', () => {
     expect(optionsFor({}).series).toHaveLength(1);
   });
 
-  it('does not throw when a selected server has no points', () => {
-    const servers = [...SERVERS, { id: 'c', name: 'C', color: '#10B981' }];
+  it('draws no line and no legend entry for a selected server without points', () => {
+    const servers = [
+      { id: 'a', name: 'A', color: '#E5A00D' },
+      { id: 'c', name: 'C', color: '#10B981' },
+      { id: 'b', name: 'B', color: '#6366F1' },
+    ];
     const options = optionsFor({ byServer: TWO_SERVERS, servers });
-    expect(options.series).toHaveLength(4);
-    expect(seriesData(options, 3)).toEqual([]);
+    expect(options.series?.map((series) => series.name)).toEqual([
+      'Peak Combined Bitrate',
+      'A',
+      'B',
+    ]);
+    expect(options.series?.[2]).toMatchObject({ color: '#6366F1' });
   });
 
   it('names the moment and the stream count in the tooltip', () => {

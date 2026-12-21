@@ -92,7 +92,8 @@
   },
   "time": {
     "today": "Heute",
-    "allTime": "Gesamte Zeit"
+    "allTime": "Gesamte Zeit",
+    "ago": ""
   },
   "periods": {
     "last7Days": "Letzten 7 Tage",

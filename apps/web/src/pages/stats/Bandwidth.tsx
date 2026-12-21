@@ -4,7 +4,7 @@ import { Activity, Users, Gauge, Clock, HardDrive } from 'lucide-react';
 import { BANDWIDTH_PEAK_STREAMS, type BandwidthPeakStreams } from '@tracearr/shared';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { StatCard } from '@/components/ui/stat-card';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { EnumToggle } from '@/components/ui/enum-toggle';
 import { formatWatchTime } from '@/lib/dateFormat';
 import { DailyBandwidthChart } from '@/components/charts/DailyBandwidthChart';
 import { PeakBitrateChart } from '@/components/charts/PeakBitrateChart';
@@ -100,23 +100,14 @@ export function StatsBandwidth() {
       )}
 
       <div className="space-y-3">
-        <ToggleGroup
-          type="single"
+        <EnumToggle
           value={streams.value}
-          onValueChange={(next) => {
-            const picked = BANDWIDTH_PEAK_STREAMS.find((option) => option === next);
-            if (picked) streams.setValue(picked);
-          }}
-          variant="outline"
-          aria-label={t('statsBandwidth.streamScope')}
+          onChange={streams.setValue}
+          options={BANDWIDTH_PEAK_STREAMS}
+          labelOf={(option) => t(STREAMS_LABEL_KEYS[option])}
+          ariaLabel={t('statsBandwidth.streamScope')}
           className="ml-auto"
-        >
-          {BANDWIDTH_PEAK_STREAMS.map((option) => (
-            <ToggleGroupItem key={option} value={option}>
-              {t(STREAMS_LABEL_KEYS[option])}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
+        />
         <div className="grid gap-6 lg:grid-cols-5">
           <Card className="lg:col-span-3">
             <CardHeader>

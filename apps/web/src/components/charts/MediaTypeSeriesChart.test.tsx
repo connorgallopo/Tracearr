@@ -108,6 +108,13 @@ describe('MediaTypeSeriesChart', () => {
     expect(optionsFor({ bucket: 'day' }).series?.every((s) => s.type === 'area')).toBe(true);
   });
 
+  it('gives plays and hours the same fixed left margin so their plots are one width', () => {
+    const plays = optionsFor({ unit: 'plays', bucket: 'month' }).chart?.marginLeft;
+    const hours = optionsFor({ unit: 'hours', bucket: 'month' }).chart?.marginLeft;
+    expect(plays).toEqual(expect.any(Number));
+    expect(hours).toBe(plays);
+  });
+
   it('plots hours from watch time', () => {
     const data: PlayStats[] = [
       { date: FIRST_BUCKET, serverId: 'a', mediaType: 'show', count: 1, durationMs: 5_400_000 },

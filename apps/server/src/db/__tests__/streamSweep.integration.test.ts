@@ -8,6 +8,7 @@ import {
   createTestUser,
 } from '@tracearr/test-utils/factories';
 import { db } from '../client.js';
+import { scopedServerFragment } from '../../lib/scope.js';
 import {
   queryConcurrentStreams,
   queryHoursByBitrate,
@@ -40,13 +41,13 @@ function stream(
 const HOUR_MS = 3_600_000;
 
 function concurrent(
-  rangeStart: string | Date,
+  rangeStart: string | Date | null,
   rangeEnd: string | Date,
   interval: string,
   tz = 'UTC'
 ) {
   return queryConcurrentStreams({
-    rangeStart: new Date(rangeStart),
+    rangeStart: rangeStart === null ? null : new Date(rangeStart),
     rangeEnd: new Date(rangeEnd),
     bucketInterval: interval,
     timezone: tz,
@@ -164,6 +165,98 @@ describe('concurrent streams over the shared sweep', () => {
       },
     ]);
   });
+
+  it('counts a stream that started 29 days before the range and not one that started 31', async () => {
+    const base = await seedServer();
+    const rangeStart = new Date('2025-05-10T18:00:00Z');
+    const daysBefore = (days: number) => new Date(rangeStart.getTime() - days * 24 * HOUR_MS);
+    await stream(base, daysBefore(31), '2025-05-10T18:30:00Z');
+    await stream(base, daysBefore(29), '2025-05-10T20:30:00Z');
+
+    const rows = await concurrent(rangeStart, '2025-05-11T00:00:00Z', '1 hour');
+
+    expect(rows.map(({ total }) => total)).toEqual([1, 1, 1, 0, 0, 0]);
+  });
+
+  it('counts a stream that started exactly 30 days before the range and not one a second earlier', async () => {
+    const base = await seedServer();
+    const rangeStart = new Date('2025-05-10T18:00:00Z');
+    const thirtyDaysBefore = rangeStart.getTime() - 30 * 24 * HOUR_MS;
+    await stream(base, new Date(thirtyDaysBefore), '2025-05-10T18:30:00Z');
+    await stream(base, new Date(thirtyDaysBefore - 1_000), '2025-05-10T20:30:00Z');
+
+    const rows = await concurrent(rangeStart, '2025-05-11T00:00:00Z', '1 hour');
+
+    expect(rows.map(({ total }) => total)).toEqual([1, 0, 0, 0, 0, 0]);
+  });
+
+  it('leaves music out', async () => {
+    const base = await seedServer();
+    await stream(base, '2025-05-10T20:00:00Z', '2025-05-10T21:00:00Z');
+    await stream(base, '2025-05-10T20:00:00Z', '2025-05-10T21:00:00Z', { mediaType: 'track' });
+
+    const rows = await concurrent('2025-05-10T00:00:00Z', '2025-05-11T00:00:00Z', '1 day');
+
+    expect(rows.map(({ total }) => total)).toEqual([1]);
+  });
+});
+
+describe('the sweep over all time and one server', () => {
+  it('starts all time at the first stream with a row for every bucket to now', async () => {
+    const base = await seedServer();
+    const today = new Date();
+    today.setUTCHours(0, 0, 0, 0);
+    const dayBefore = (days: number) => new Date(today.getTime() - days * 24 * HOUR_MS);
+    const firstStart = new Date(dayBefore(3).getTime() + HOUR_MS);
+    await stream(base, firstStart, new Date(firstStart.getTime() + HOUR_MS), { bitrate: 8_000 });
+    const days = [3, 2, 1, 0].map((back) => dayBefore(back).toISOString().slice(0, 10));
+
+    const now = new Date();
+    const [streams, bitrate] = await Promise.all([
+      concurrent(null, now, '1 day'),
+      queryPeakBitrate({
+        rangeStart: null,
+        rangeEnd: now,
+        bucketInterval: '1 day',
+        timezone: 'UTC',
+        serverFilter: sql``,
+        remoteOnly: true,
+      }),
+    ]);
+
+    expect(streams.map(({ hour, total }) => ({ hour, total }))).toEqual(
+      days.map((day, index) => ({ hour: `${day} 00:00:00+00`, total: index === 0 ? 1 : 0 }))
+    );
+    expect(bitrate.combined.map(({ date, peakKbps }) => ({ date, peakKbps }))).toEqual(
+      days.map((day, index) => ({ date: `${day} 00:00:00`, peakKbps: index === 0 ? 8_000 : 0 }))
+    );
+  });
+
+  it('counts only the streams of the servers asked for', async () => {
+    const a = await seedServer();
+    const b = await seedServer();
+    await stream(a, '2025-05-10T20:00:00Z', '2025-05-10T21:00:00Z', { bitrate: 10_000 });
+    await stream(b, '2025-05-10T20:00:00Z', '2025-05-10T21:00:00Z', { bitrate: 4_000 });
+    await stream(b, '2025-05-10T20:10:00Z', '2025-05-10T20:50:00Z', { bitrate: 4_000 });
+    const range = {
+      rangeStart: new Date('2025-05-10T00:00:00Z'),
+      rangeEnd: new Date('2025-05-11T00:00:00Z'),
+      bucketInterval: '1 day',
+      timezone: 'UTC',
+      serverFilter: scopedServerFragment([a.serverId], 'all'),
+    };
+
+    const [streams, bitrate] = await Promise.all([
+      queryConcurrentStreams(range),
+      queryPeakBitrate({ ...range, remoteOnly: true }),
+    ]);
+
+    expect(streams.map(({ total }) => total)).toEqual([1]);
+    expect(bitrate.combined.map(({ peakKbps, streams }) => ({ peakKbps, streams }))).toEqual([
+      { peakKbps: 10_000, streams: 1 },
+    ]);
+    expect(bitrate.byServer).toEqual([]);
+  });
 });
 
 describe('peak combined bitrate', () => {
@@ -225,6 +318,21 @@ describe('peak combined bitrate', () => {
         .map(({ serverId, points }) => ({ serverId, peaks: points.map((p) => p.peakKbps) }))
         .sort((x, y) => x.serverId.localeCompare(y.serverId))
     ).toEqual([a.serverId, b.serverId].sort().map((serverId) => ({ serverId, peaks: [10_000] })));
+  });
+
+  it('counts music', async () => {
+    const base = await seedServer();
+    await stream(base, '2025-05-10T20:00:00Z', '2025-05-10T21:00:00Z', { bitrate: 10_000 });
+    await stream(base, '2025-05-10T20:00:00Z', '2025-05-10T21:00:00Z', {
+      bitrate: 320,
+      mediaType: 'track',
+    });
+
+    const { combined } = await peak('2025-05-10T00:00:00Z', '2025-05-11T00:00:00Z');
+
+    expect(combined.map(({ peakKbps, streams }) => ({ peakKbps, streams }))).toEqual([
+      { peakKbps: 10_320, streams: 2 },
+    ]);
   });
 
   it('returns no byServer entries for one server', async () => {

@@ -149,7 +149,8 @@
     "resources": {
       "system": "系统",
       "perServer": "每台服务器",
-      "average": "平均："
+      "average": "平均：",
+      "total": ""
     },
     "unknownLocation": "未知位置",
     "unknownQuality": "未知画质",
@@ -2463,7 +2464,16 @@
     "dailyUsageDesc": "随时间变化的平均码率与会话数量。",
     "noData": "没有可用的带宽数据",
     "topPeopleTitle": "按数据量排名的人",
-    "topPeopleCaption": "此范围内的前五名"
+    "topPeopleCaption": "此范围内的前五名",
+    "peakCombined": "",
+    "peakCombinedDesc": "",
+    "hoursByBitrate": "",
+    "streamScope": "",
+    "remoteStreams": "",
+    "allStreams": "",
+    "shareOfStreaming": "",
+    "bandRange": "",
+    "streamsAtPeak_other": ""
   },
   "statsUsers": {
     "noActivity": "尚无活动",

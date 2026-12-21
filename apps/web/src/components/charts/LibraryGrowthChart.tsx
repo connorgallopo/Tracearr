@@ -12,6 +12,7 @@ import {
   AXIS_LINE_COLOR,
   baseChartOptions,
   chartLang,
+  HOVER_MARKER,
   LEGEND_FOREGROUND,
   MEDIA_TYPE_COLORS,
   NO_TITLE,
@@ -108,7 +109,7 @@ export function LibraryGrowthChart({
         name: t('common:media.movie_plural'),
         data: allTimestamps.map((ts, i) => [ts, moviesValues[i] ?? 0]),
         color: MEDIA_TYPE_COLORS.movie,
-        marker: { enabled: false, states: { hover: { enabled: true, radius: 4 } } },
+        marker: HOVER_MARKER,
         ...clickable('movies'),
       });
     }
@@ -119,7 +120,7 @@ export function LibraryGrowthChart({
         name: t('common:media.episode_plural'),
         data: allTimestamps.map((ts, i) => [ts, episodesValues[i] ?? 0]),
         color: MEDIA_TYPE_COLORS.show,
-        marker: { enabled: false, states: { hover: { enabled: true, radius: 4 } } },
+        marker: HOVER_MARKER,
         ...clickable('episodes'),
       });
     }
@@ -130,7 +131,7 @@ export function LibraryGrowthChart({
         name: t('common:media.music'),
         data: allTimestamps.map((ts, i) => [ts, musicValues[i] ?? 0]),
         color: MEDIA_TYPE_COLORS.music,
-        marker: { enabled: false, states: { hover: { enabled: true, radius: 4 } } },
+        marker: HOVER_MARKER,
       });
     }
 

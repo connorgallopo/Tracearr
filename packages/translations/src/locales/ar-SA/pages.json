@@ -159,7 +159,8 @@
     "resources": {
       "system": "",
       "perServer": "",
-      "average": ""
+      "average": "",
+      "total": ""
     },
     "unknownLocation": "",
     "unknownQuality": "",
@@ -2798,7 +2799,16 @@
     "dailyUsageDesc": "متوسط معدل البتات وعدد الجلسات بمرور الوقت",
     "noData": "لا تتوفر بيانات عرض النطاق الترددي",
     "topPeopleTitle": "",
-    "topPeopleCaption": ""
+    "topPeopleCaption": "",
+    "peakCombined": "",
+    "peakCombinedDesc": "",
+    "hoursByBitrate": "",
+    "streamScope": "",
+    "remoteStreams": "",
+    "allStreams": "",
+    "shareOfStreaming": "",
+    "bandRange": "",
+    "streamsAtPeak_other": ""
   },
   "statsUsers": {
     "noActivity": "لا يوجد نشاط بعد",

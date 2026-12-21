@@ -92,7 +92,8 @@
   },
   "time": {
     "today": "اليوم",
-    "allTime": "كل الوقت"
+    "allTime": "كل الوقت",
+    "ago": ""
   },
   "periods": {
     "last7Days": "آخر 7 أيام",

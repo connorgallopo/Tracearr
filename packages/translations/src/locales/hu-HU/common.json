@@ -92,7 +92,8 @@
   },
   "time": {
     "today": "Ma",
-    "allTime": "Kezdettől"
+    "allTime": "Kezdettől",
+    "ago": ""
   },
   "periods": {
     "last7Days": "Az elmúlt 7 nap",

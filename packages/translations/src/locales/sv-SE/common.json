@@ -92,7 +92,8 @@
   },
   "time": {
     "today": "Idag",
-    "allTime": "Hela tiden"
+    "allTime": "Hela tiden",
+    "ago": ""
   },
   "periods": {
     "last7Days": "Senaste 7 dagarna",

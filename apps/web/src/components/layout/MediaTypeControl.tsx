@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { MediaTypeOption } from '@tracearr/shared';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { EnumToggle } from '@/components/ui/enum-toggle';
 
 const LABEL_KEYS = {
   all: 'pages:library.quality.all',
@@ -23,21 +23,12 @@ export function MediaTypeControl<T extends MediaTypeOption>({
   const { t } = useTranslation(['common', 'pages']);
 
   return (
-    <ToggleGroup
-      type="single"
+    <EnumToggle
       value={value}
-      onValueChange={(next) => {
-        const picked = options.find((option) => option === next);
-        if (picked) onChange(picked);
-      }}
-      variant="outline"
-      aria-label={t('common:labels.type')}
-    >
-      {options.map((option) => (
-        <ToggleGroupItem key={option} value={option}>
-          {t(LABEL_KEYS[option])}
-        </ToggleGroupItem>
-      ))}
-    </ToggleGroup>
+      onChange={onChange}
+      options={options}
+      labelOf={(option) => t(LABEL_KEYS[option])}
+      ariaLabel={t('common:labels.type')}
+    />
   );
 }

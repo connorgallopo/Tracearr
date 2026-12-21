@@ -151,7 +151,8 @@
     "resources": {
       "system": "Sistema",
       "perServer": "per servidor",
-      "average": "Mtj:"
+      "average": "Mtj:",
+      "total": ""
     },
     "unknownLocation": "Ubicació desconeguda",
     "unknownQuality": "Qualitat desconeguda",
@@ -2530,7 +2531,16 @@
     "dailyUsageDesc": "Taxa de bits mitjana i nombre de sessions al llarg del temps.",
     "noData": "No hi ha dades d'amplada de banda disponibles",
     "topPeopleTitle": "Persones per dades",
-    "topPeopleCaption": "Les cinc primeres en aquest interval"
+    "topPeopleCaption": "Les cinc primeres en aquest interval",
+    "peakCombined": "",
+    "peakCombinedDesc": "",
+    "hoursByBitrate": "",
+    "streamScope": "",
+    "remoteStreams": "",
+    "allStreams": "",
+    "shareOfStreaming": "",
+    "bandRange": "",
+    "streamsAtPeak_other": ""
   },
   "statsUsers": {
     "noActivity": "Encara no hi ha activitat",

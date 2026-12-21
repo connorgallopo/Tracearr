@@ -149,7 +149,8 @@
     "resources": {
       "system": "",
       "perServer": "",
-      "average": ""
+      "average": "",
+      "total": ""
     },
     "unknownLocation": "",
     "unknownQuality": "",
@@ -2463,7 +2464,16 @@
     "dailyUsageDesc": "平均ビットレートとセッション数の経過時間",
     "noData": "利用可能な帯域幅データがありません",
     "topPeopleTitle": "",
-    "topPeopleCaption": ""
+    "topPeopleCaption": "",
+    "peakCombined": "",
+    "peakCombinedDesc": "",
+    "hoursByBitrate": "",
+    "streamScope": "",
+    "remoteStreams": "",
+    "allStreams": "",
+    "shareOfStreaming": "",
+    "bandRange": "",
+    "streamsAtPeak_other": ""
   },
   "statsUsers": {
     "noActivity": "アクティビティはまだありません",

@@ -92,7 +92,8 @@
   },
   "time": {
     "today": "hoje",
-    "allTime": "Todos os tempos"
+    "allTime": "Todos os tempos",
+    "ago": ""
   },
   "periods": {
     "last7Days": "Últimos 7 Dias",

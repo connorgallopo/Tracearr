@@ -6,6 +6,8 @@ import {
   createTestSession,
   createTestUser,
 } from '@tracearr/test-utils/factories';
+import { db } from '../client.js';
+import { countedSessionSql } from '../sessions/rules.js';
 import { queryBucketEdges, queryPlaysOverTime } from '../../routes/stats/queries.js';
 import { SERIES_BUCKET_INTERVAL } from '../../routes/stats/utils.js';
 
@@ -97,6 +99,46 @@ describe('queryPlaysOverTime with watch time', () => {
       { date: '2025-02-01 00:00:00', count: 0, durationMs: 0 },
       { date: '2025-03-01 00:00:00', count: 1, durationMs: 900_000 },
     ]);
+  });
+
+  it('splits watch time by media type to the sum of counted sessions', async () => {
+    const base = await seedOwner();
+    const startedAt = new Date('2025-05-10T10:00:00Z');
+    await createTestSession({ ...base, startedAt, mediaType: 'movie', durationMs: 5_400_000 });
+    await createTestSession({ ...base, startedAt, mediaType: 'episode', durationMs: 1_500_000 });
+    await createTestSession({ ...base, startedAt, mediaType: 'episode', durationMs: 1_200_000 });
+    await createTestSession({
+      ...base,
+      startedAt,
+      mediaType: 'track',
+      durationMs: 90_000,
+      watched: true,
+    });
+    await createTestSession({ ...base, startedAt, mediaType: 'track', durationMs: 30_000 });
+
+    const rows = await queryPlaysOverTime({
+      rangeStart: new Date('2025-05-10T00:00:00Z'),
+      timezone: 'UTC',
+      bucketInterval: SERIES_BUCKET_INTERVAL.day,
+      serverFilter: sql``,
+      endDate: new Date('2025-05-11T00:00:00Z'),
+      groupByMediaType: true,
+      withDuration: true,
+    });
+    const direct = await db.execute(
+      sql`SELECT SUM(duration_ms)::bigint AS ms FROM sessions WHERE ${countedSessionSql()}`
+    );
+
+    expect(
+      rows.map(({ mediaType, count, durationMs }) => ({ mediaType, count, durationMs }))
+    ).toEqual([
+      { mediaType: 'movie', count: 1, durationMs: 5_400_000 },
+      { mediaType: 'music', count: 1, durationMs: 90_000 },
+      { mediaType: 'show', count: 2, durationMs: 2_700_000 },
+    ]);
+    expect(rows.reduce((sum, row) => sum + (row.durationMs ?? 0), 0)).toBe(
+      Number((direct.rows[0] as { ms: string }).ms)
+    );
   });
 });
 

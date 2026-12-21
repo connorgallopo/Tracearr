@@ -153,7 +153,8 @@
     "resources": {
       "system": "System",
       "perServer": "per server",
-      "average": "Avg:"
+      "average": "Avg:",
+      "total": "Total"
     },
     "unknownLocation": "Unknown location",
     "unknownQuality": "Unknown quality"

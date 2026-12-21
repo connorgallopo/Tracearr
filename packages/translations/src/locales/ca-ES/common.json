@@ -92,7 +92,8 @@
   },
   "time": {
     "today": "Avui",
-    "allTime": "Tot el temps"
+    "allTime": "Tot el temps",
+    "ago": ""
   },
   "periods": {
     "last7Days": "Darrers 7 dies",

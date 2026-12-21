@@ -1,4 +1,5 @@
 import type { ReactNode, RefObject } from 'react';
+import { useTranslation } from 'react-i18next';
 import Highcharts from 'highcharts';
 import { HighchartsReact } from 'highcharts-react-official';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -13,6 +14,17 @@ const UPDATE_ARGS: [boolean, boolean, boolean] = [true, true, false];
 // No height: a percentage resolves against the averages row too, and the
 // wrapper grows by that row and pushes it out of the card
 const CONTAINER_PROPS = { style: { width: '100%' } };
+
+/** One series' average under a live chart, its dot in the series color. */
+export function LiveStatAverage({ color, value }: { color: string; value: string }) {
+  const { t } = useTranslation('pages');
+  return (
+    <span>
+      <span style={{ color }}>{'\u25CF'}</span> {t('dashboard.resources.average')}{' '}
+      <span className="text-foreground font-medium">{value}</span>
+    </span>
+  );
+}
 
 interface LiveStatCardProps {
   title: ReactNode;

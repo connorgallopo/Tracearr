@@ -92,7 +92,8 @@
   },
   "time": {
     "today": "今日",
-    "allTime": "すべて"
+    "allTime": "すべて",
+    "ago": ""
   },
   "periods": {
     "last7Days": "過去 7 日間",

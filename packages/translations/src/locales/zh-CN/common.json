@@ -92,7 +92,8 @@
   },
   "time": {
     "today": "今天",
-    "allTime": "所有时间"
+    "allTime": "所有时间",
+    "ago": ""
   },
   "periods": {
     "last7Days": "最近 7 天",

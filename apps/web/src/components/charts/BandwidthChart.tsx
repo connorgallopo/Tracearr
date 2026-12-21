@@ -15,7 +15,7 @@ import {
   zeroFillSeconds,
 } from './liveStatsAxis';
 import { formatDuration } from '@/lib/dateFormat';
-import { LIVE_CHART_HEIGHT, LiveStatCard } from './LiveStatCard';
+import { LIVE_CHART_HEIGHT, LiveStatAverage, LiveStatCard } from './LiveStatCard';
 import { ArrowUpDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -47,15 +47,8 @@ function formatBitsPerSecond(bps: number): string {
   return `${value.toFixed(value < 10 ? 1 : 0)} ${units[i]}`;
 }
 
-function BandwidthAverage({ color, bps }: { color: string; bps: number | null }) {
-  return (
-    <span>
-      <span style={{ color }}>{'\u25CF'}</span> Avg:{' '}
-      <span className="text-foreground font-medium">
-        {bps !== null ? formatBitsPerSecond(bps) : '\u2014'}
-      </span>
-    </span>
-  );
+function averageLabel(bps: number | null): string {
+  return bps !== null ? formatBitsPerSecond(bps) : '\u2014';
 }
 
 export interface BandwidthMultiSeries {
@@ -84,7 +77,7 @@ export function ServerBandwidthChart({
   multiSeries,
   clockSkewMs = 0,
 }: ServerBandwidthChartProps) {
-  const { t } = useTranslation(['pages']);
+  const { t } = useTranslation(['pages', 'common']);
   const chartRef = useRef<HighchartsReact.RefObject | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const narrow = useIsNarrow(containerRef);
@@ -126,7 +119,7 @@ export function ServerBandwidthChart({
       series = [
         {
           type: 'area',
-          name: 'Local',
+          name: t('common:labels.local'),
           data: bpsSeries(data, (p) => p.lanBytes),
           color: COLORS.local,
           fillColor: {
@@ -139,7 +132,7 @@ export function ServerBandwidthChart({
         },
         {
           type: 'area',
-          name: 'Remote',
+          name: t('history.filters.remote'),
           data: bpsSeries(data, (p) => p.wanBytes),
           color: COLORS.remote,
           fillColor: {
@@ -201,7 +194,11 @@ export function ServerBandwidthChart({
             Math.round((Date.now() + clockSkewMs - Number(this.x)) / 1000)
           );
           const timeLabel =
-            secsAgo === 0 ? 'Now' : `${formatDuration(secsAgo * 1000, { style: 'compact' })} ago`;
+            secsAgo === 0
+              ? t('library.charts.storage.now')
+              : t('common:time.ago', {
+                  age: formatDuration(secsAgo * 1000, { style: 'compact' }),
+                });
 
           const rows = matched
             .map(
@@ -213,13 +210,13 @@ export function ServerBandwidthChart({
 
           return (
             `<span style="color:oklch(var(--muted-foreground))">${timeLabel}</span><br/>` +
-            `${rows}<br/><br/>Total \u2014 <b>${formatBitsPerSecond(total)}</b>`
+            `${rows}<br/><br/>${t('dashboard.resources.total')} \u2014 <b>${formatBitsPerSecond(total)}</b>`
           );
         },
       },
       series,
     };
-  }, [data, multiSeries, isMulti, hasData, clockSkewMs, narrow]);
+  }, [data, multiSeries, isMulti, hasData, clockSkewMs, narrow, t]);
 
   // Convert byte averages to bits per second for display
   const avgLocalBps = averages ? averages.local * 8 : null;
@@ -235,7 +232,7 @@ export function ServerBandwidthChart({
       }
       isLoading={isLoading}
       hasData={hasData}
-      emptyMessage="No data available"
+      emptyMessage={t('common:empty.noData')}
       chartRef={chartRef}
       containerRef={containerRef}
       narrow={narrow}
@@ -243,23 +240,23 @@ export function ServerBandwidthChart({
       averages={
         isMulti ? (
           multiSeries.map((s) => (
-            <BandwidthAverage
+            <LiveStatAverage
               key={s.serverId}
               color={s.color}
-              bps={
+              value={averageLabel(
                 s.data.length > 0
                   ? s.data.reduce(
                       (sum, p) => sum + ((p.lanBytes + p.wanBytes) * 8) / p.timespan,
                       0
                     ) / s.data.length
                   : null
-              }
+              )}
             />
           ))
         ) : (
           <>
-            <BandwidthAverage color={COLORS.remote} bps={avgRemoteBps} />
-            <BandwidthAverage color={COLORS.local} bps={avgLocalBps} />
+            <LiveStatAverage color={COLORS.remote} value={averageLabel(avgRemoteBps)} />
+            <LiveStatAverage color={COLORS.local} value={averageLabel(avgLocalBps)} />
           </>
         )
       }

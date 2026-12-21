@@ -151,7 +151,8 @@
     "resources": {
       "system": "System",
       "perServer": "je Server",
-      "average": ""
+      "average": "",
+      "total": ""
     },
     "unknownLocation": "Unbekannter Standort",
     "unknownQuality": "Unbekannte Qualität",
@@ -2530,7 +2531,16 @@
     "dailyUsageDesc": "Durchschnittliche Bitrate und Sitzungsanzahl über die Zeit",
     "noData": "Keine Bandbreitendaten verfügbar",
     "topPeopleTitle": "",
-    "topPeopleCaption": ""
+    "topPeopleCaption": "",
+    "peakCombined": "",
+    "peakCombinedDesc": "",
+    "hoursByBitrate": "",
+    "streamScope": "",
+    "remoteStreams": "",
+    "allStreams": "",
+    "shareOfStreaming": "",
+    "bandRange": "",
+    "streamsAtPeak_other": ""
   },
   "statsUsers": {
     "noActivity": "Noch keine Aktivität",

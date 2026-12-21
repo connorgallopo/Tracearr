@@ -92,7 +92,8 @@
   },
   "time": {
     "today": "Dnes",
-    "allTime": "Celý čas"
+    "allTime": "Celý čas",
+    "ago": ""
   },
   "periods": {
     "last7Days": "Posledních 7 dní",

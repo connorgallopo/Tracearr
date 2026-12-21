@@ -92,7 +92,8 @@
   },
   "time": {
     "today": "Vandaag",
-    "allTime": "Altijd"
+    "allTime": "Altijd",
+    "ago": ""
   },
   "periods": {
     "last7Days": "Afgelopen 7 dagen",

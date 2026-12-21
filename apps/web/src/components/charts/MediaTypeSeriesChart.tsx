@@ -38,6 +38,13 @@ const COLUMN_BUCKETS: ReadonlySet<SeriesBucket> = new Set(['week', 'month']);
  */
 const PER_PLAY_BUCKETS: ReadonlySet<SeriesBucket> = new Set(['day', 'week', 'month']);
 
+/**
+ * Plays and hours sit side by side on Activity. A fixed left margin keeps their plots the same
+ * width whatever the y labels, so both get the same date ticks and their columns line up. It fits a
+ * six-character label such as "99,999" or "12345h".
+ */
+const PLOT_MARGIN_LEFT = 68;
+
 interface MediaTypeSeriesChartProps {
   /** Rows per bucket, server and media type; servers are added together inside each type. */
   data: PlayStats[] | undefined;
@@ -118,6 +125,7 @@ export function MediaTypeSeriesChart({
       ...baseChartOptions({
         type: columns ? 'column' : 'area',
         height,
+        marginLeft: PLOT_MARGIN_LEFT,
         ...(link && {
           events: {
             load() {

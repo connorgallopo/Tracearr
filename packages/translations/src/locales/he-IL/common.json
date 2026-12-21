@@ -92,7 +92,8 @@
   },
   "time": {
     "today": "",
-    "allTime": ""
+    "allTime": "",
+    "ago": ""
   },
   "periods": {
     "last7Days": "",

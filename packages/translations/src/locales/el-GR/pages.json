@@ -151,7 +151,8 @@
     "resources": {
       "system": "",
       "perServer": "",
-      "average": ""
+      "average": "",
+      "total": ""
     },
     "unknownLocation": "",
     "unknownQuality": "",
@@ -2530,7 +2531,16 @@
     "dailyUsageDesc": "Μέσος ρυθμός bit και μέτρηση συνεδρίας με την πάροδο του χρόνου",
     "noData": "Δεν υπάρχουν διαθέσιμα δεδομένα εύρους ζώνης",
     "topPeopleTitle": "",
-    "topPeopleCaption": ""
+    "topPeopleCaption": "",
+    "peakCombined": "",
+    "peakCombinedDesc": "",
+    "hoursByBitrate": "",
+    "streamScope": "",
+    "remoteStreams": "",
+    "allStreams": "",
+    "shareOfStreaming": "",
+    "bandRange": "",
+    "streamsAtPeak_other": ""
   },
   "statsUsers": {
     "noActivity": "Καμία δραστηριότητα ακόμα",

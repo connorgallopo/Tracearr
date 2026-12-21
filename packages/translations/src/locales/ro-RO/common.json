@@ -92,7 +92,8 @@
   },
   "time": {
     "today": "Astăzi",
-    "allTime": "Tot timpul"
+    "allTime": "Tot timpul",
+    "ago": ""
   },
   "periods": {
     "last7Days": "Ultimele 7 zile",

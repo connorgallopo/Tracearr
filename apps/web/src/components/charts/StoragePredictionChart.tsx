@@ -12,6 +12,7 @@ import {
   AXIS_LINE_COLOR,
   baseChartOptions,
   chartLang,
+  HOVER_MARKER,
   LEGEND_MUTED,
   NO_TITLE,
   TOOLTIP_SURFACE,
@@ -161,15 +162,7 @@ export function StoragePredictionChart({
         },
         lineColor: 'oklch(var(--primary))',
         lineWidth: 2,
-        marker: {
-          enabled: false,
-          states: {
-            hover: {
-              enabled: true,
-              radius: 4,
-            },
-          },
-        },
+        marker: HOVER_MARKER,
       },
     ];
 

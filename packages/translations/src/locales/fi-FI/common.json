@@ -92,7 +92,8 @@
   },
   "time": {
     "today": "Tänään",
-    "allTime": "Koko Aika"
+    "allTime": "Koko Aika",
+    "ago": ""
   },
   "periods": {
     "last7Days": "Viimeiset 7 Päivää",
