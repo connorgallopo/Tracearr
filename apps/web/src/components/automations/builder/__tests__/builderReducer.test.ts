@@ -63,7 +63,7 @@ describe('builderReducer triggers', () => {
     expect(state.dirty).toBe(true);
   });
 
-  it('gives the two parameterised triggers their defaults', () => {
+  it('gives the held_for and inactive_for triggers their default params', () => {
     const state = added('session.held_for', 'account.inactive_for');
 
     expect(state.triggers[0]).toMatchObject({
@@ -91,6 +91,33 @@ describe('builderReducer triggers', () => {
     });
 
     expect(measured.triggers[0]).toMatchObject({ params: { minutes: 90, measure: 'total' } });
+  });
+});
+
+describe('builderReducer media added wait', () => {
+  it('starts a media added trigger with no params so the default wait applies', () => {
+    const state = added('media.added');
+
+    expect(state.triggers[0]).toMatchObject({ type: 'media.added', enabled: true });
+    expect(state.triggers[0]).not.toHaveProperty('params');
+  });
+
+  it('sets the wait on a media added trigger', () => {
+    const state = added('media.added');
+    const id = state.triggers[0]?.id ?? '';
+
+    const next = builderReducer(state, { type: 'setTriggerParam', id, patch: { waitMinutes: 4 } });
+
+    expect(next.triggers[0]).toMatchObject({ type: 'media.added', params: { waitMinutes: 4 } });
+  });
+
+  it('keeps a wait of zero', () => {
+    const state = added('media.added');
+    const id = state.triggers[0]?.id ?? '';
+
+    const next = builderReducer(state, { type: 'setTriggerParam', id, patch: { waitMinutes: 0 } });
+
+    expect(next.triggers[0]).toMatchObject({ params: { waitMinutes: 0 } });
   });
 });
 

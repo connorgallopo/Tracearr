@@ -189,6 +189,8 @@ function messageFor(t: Translate, issue: RawIssue, state: BuilderState, nodeId: 
       return t('automations.builder.errors.minutesRange', { ...TRIGGER_PARAM_BOUNDS.minutes });
     case 'days':
       return t('automations.builder.errors.daysRange', { ...TRIGGER_PARAM_BOUNDS.days });
+    case 'waitMinutes':
+      return t('automations.builder.errors.minutesRange', { ...TRIGGER_PARAM_BOUNDS.waitMinutes });
     case 'measure':
       return t('automations.builder.errors.measureInvalid');
     case 'name':

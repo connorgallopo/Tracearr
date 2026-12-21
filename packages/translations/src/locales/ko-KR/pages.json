@@ -1236,6 +1236,10 @@
         "daysLabel": "일",
         "unit": "일"
       },
+      "mediaAdded": {
+        "prefix": "",
+        "unit": ""
+      },
       "rows": {
         "toggle": "{{name}} 포함",
         "remove": "{{name}} 삭제",
@@ -1333,6 +1337,8 @@
         "accountTrustChanged": "계정의 신뢰 점수가 변경됩니다.",
         "accountMediaDownloaded": "계정이 미디어를 다운로드할 때",
         "mediaAdded": "미디어가 추가되었습니다",
+        "mediaAddedNoWait": "",
+        "mediaAddedWait": "",
         "mediaUpgraded": "미디어가 업그레이드되었습니다",
         "serverDown": "서버가 오프라인이 됨",
         "serverUp": "서버가 다시 온라인이 됨",

@@ -217,6 +217,31 @@ describe('describeAutomation', () => {
     );
   });
 
+  it('reads media added the same at the default wait and states any other', () => {
+    const when = (params?: { waitMinutes: number }) =>
+      listed({
+        kind: 'notification',
+        triggers: [
+          {
+            id: 'trigger-added',
+            type: 'media.added',
+            enabled: true,
+            ...(params ? { params } : {}),
+          },
+        ],
+        conditions: { groups: [] },
+        actions: { actions: [] },
+      });
+
+    const plain = when();
+    expect(plain).toBe('When media is added.');
+    expect(when({ waitMinutes: 2 })).toBe(plain);
+    expect(when({ waitMinutes: 0 })).toBe('When media is added, without holding the messages.');
+    expect(when({ waitMinutes: 5 })).toBe(
+      'When media is added, after waiting 5 minutes for more episodes of the same show.'
+    );
+  });
+
   it('joins two conditions with the word for the way they match', () => {
     const text = sentence(
       {

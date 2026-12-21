@@ -6,9 +6,12 @@ import {
   TRIGGER_TYPES,
   contextOf,
   contextSupplies,
+  mediaAddedWaitMinutes,
   resolveVariable,
+  triggerNodeSchema,
   variablesFor,
   VARIABLE_SAMPLES,
+  type TriggerNode,
 } from '../index.js';
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -116,5 +119,31 @@ describe('template variables', () => {
         expect(VARIABLE_SAMPLES[name]).not.toBe('');
       }
     }
+  });
+});
+
+describe('media added wait', () => {
+  const withWait = (waitMinutes: number) => ({ ...added, params: { waitMinutes } });
+
+  it('takes a trigger with no params or a wait from 0 to 5 minutes', () => {
+    expect(triggerNodeSchema.safeParse(added).success).toBe(true);
+    expect(triggerNodeSchema.safeParse(withWait(0)).success).toBe(true);
+    expect(triggerNodeSchema.safeParse(withWait(5)).success).toBe(true);
+  });
+
+  it('rejects a wait outside the range, a fraction, or a stray param', () => {
+    for (const waitMinutes of [-1, 6, 1.5]) {
+      expect(triggerNodeSchema.safeParse(withWait(waitMinutes)).success).toBe(false);
+    }
+    expect(
+      triggerNodeSchema.safeParse({ ...added, params: { waitMinutes: 2, extra: 1 } }).success
+    ).toBe(false);
+  });
+
+  it('reads two minutes when the trigger carries no wait', () => {
+    const bare: Extract<TriggerNode, { type: 'media.added' }> = added;
+    expect(mediaAddedWaitMinutes(bare)).toBe(2);
+    expect(mediaAddedWaitMinutes(withWait(0))).toBe(0);
+    expect(mediaAddedWaitMinutes(withWait(5))).toBe(5);
   });
 });

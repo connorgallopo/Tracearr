@@ -7,6 +7,8 @@ import type { Dispatch } from 'react';
 import {
   contextOf,
   fieldsAvailableFor,
+  mediaAddedWaitMinutes,
+  MEDIA_ADDED_WAIT_MAX_MINUTES,
   type Action,
   type ActionType,
   type Automation,
@@ -50,11 +52,12 @@ export interface BuilderState {
   dirty: boolean;
 }
 
-/** Only the two parameterised triggers carry anything; a patch names one part of it. */
+/** Only the parameterized triggers carry anything; a patch names one part of it. */
 export interface TriggerParamPatch {
   minutes?: number;
   measure?: 'current' | 'total';
   days?: number;
+  waitMinutes?: number;
 }
 
 /** Where a new action lands when it belongs to one side of an `if`. */
@@ -90,11 +93,13 @@ export type BuilderDispatch = Dispatch<BuilderAction>;
 const HELD_FOR_DEFAULTS = { minutes: 30, measure: 'current' } as const;
 const INACTIVE_FOR_DEFAULTS = { days: 30 } as const;
 
-/** The bounds `heldForParamsSchema` and `inactiveForParamsSchema` enforce, for the steppers
- * that offer them and the message that names them when a typed value lands outside. */
+/** The bounds `heldForParamsSchema`, `inactiveForParamsSchema` and `mediaAddedParamsSchema`
+ * enforce, for the steppers that offer them and the message that names them when a typed
+ * value lands outside. */
 export const TRIGGER_PARAM_BOUNDS = {
   minutes: { min: 1, max: 1440 },
   days: { min: 1, max: 3650 },
+  waitMinutes: { min: 0, max: MEDIA_ADDED_WAIT_MAX_MINUTES },
 } as const;
 
 /** Every node in builder state is stamped, so a row can address the optional id. */
@@ -240,6 +245,12 @@ function withParams(trigger: TriggerNode, patch: TriggerParamPatch): TriggerNode
   }
   if (trigger.type === 'account.inactive_for') {
     return { ...trigger, params: { days: patch.days ?? trigger.params.days } };
+  }
+  if (trigger.type === 'media.added') {
+    return {
+      ...trigger,
+      params: { waitMinutes: patch.waitMinutes ?? mediaAddedWaitMinutes(trigger) },
+    };
   }
   return trigger;
 }

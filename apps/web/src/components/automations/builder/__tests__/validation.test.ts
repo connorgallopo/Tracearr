@@ -155,10 +155,26 @@ describe('builderIssues', () => {
         ],
       })
     );
+    const wait = builderStateFrom(
+      automation({
+        triggers: [
+          {
+            id: '88888888-8888-4888-8888-888888888888',
+            type: 'media.added',
+            enabled: true,
+            params: { waitMinutes: 9 },
+          },
+        ],
+      })
+    );
 
     expect(builderIssues(minutes, t)).toContainEqual({
       nodeId: '66666666-6666-4666-8666-666666666666',
       message: 'Between 1 and 1440 minutes',
+    });
+    expect(builderIssues(wait, t)).toContainEqual({
+      nodeId: '88888888-8888-4888-8888-888888888888',
+      message: 'Between 0 and 5 minutes',
     });
     expect(builderIssues(days, t)).toContainEqual({
       nodeId: '77777777-7777-4777-8777-777777777777',

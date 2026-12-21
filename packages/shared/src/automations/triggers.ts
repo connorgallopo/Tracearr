@@ -214,11 +214,12 @@ export const NOTIFICATION_ONLY_TRIGGERS = [
   'account.trust_changed',
 ] as const satisfies readonly TriggerType[];
 
-type ParamlessTriggerType = Exclude<TriggerType, 'session.held_for' | 'account.inactive_for'>;
+type ParamTriggerType = 'session.held_for' | 'account.inactive_for' | 'media.added';
+type ParamlessTriggerType = Exclude<TriggerType, ParamTriggerType>;
 
 const PARAMLESS_TRIGGER_TYPES = TRIGGER_TYPES.filter(
   (type): type is ParamlessTriggerType =>
-    type !== 'session.held_for' && type !== 'account.inactive_for'
+    type !== 'session.held_for' && type !== 'account.inactive_for' && type !== 'media.added'
 );
 
 // z.uuid() rather than schemas.ts's uuidSchema: schemas.ts re-exports this directory's
@@ -233,6 +234,13 @@ export const inactiveForParamsSchema = z.strictObject({
   days: z.number().int().min(1).max(3650),
 });
 
+/** How long a show stays quiet before its episodes go out as one message. */
+export const MEDIA_ADDED_WAIT_DEFAULT_MINUTES = 2;
+export const MEDIA_ADDED_WAIT_MAX_MINUTES = 5;
+export const mediaAddedParamsSchema = z.strictObject({
+  waitMinutes: z.number().int().min(0).max(MEDIA_ADDED_WAIT_MAX_MINUTES),
+});
+
 export const triggerNodeSchema = z.discriminatedUnion('type', [
   z.strictObject({ ...nodeBase, type: z.enum(PARAMLESS_TRIGGER_TYPES) }),
   z.strictObject({ ...nodeBase, type: z.literal('session.held_for'), params: heldForParamsSchema }),
@@ -241,8 +249,19 @@ export const triggerNodeSchema = z.discriminatedUnion('type', [
     type: z.literal('account.inactive_for'),
     params: inactiveForParamsSchema,
   }),
+  z.strictObject({
+    ...nodeBase,
+    type: z.literal('media.added'),
+    params: mediaAddedParamsSchema.optional(),
+  }),
 ]);
 export type TriggerNode = z.infer<typeof triggerNodeSchema>;
+
+export function mediaAddedWaitMinutes(node: {
+  params?: z.infer<typeof mediaAddedParamsSchema>;
+}): number {
+  return node.params?.waitMinutes ?? MEDIA_ADDED_WAIT_DEFAULT_MINUTES;
+}
 
 /** The most demanding context every enabled trigger can satisfy; null when nothing is enabled. */
 export function contextOf(triggers: readonly TriggerNode[]): TriggerContext | null {

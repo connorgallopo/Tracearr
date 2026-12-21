@@ -19,7 +19,7 @@ import {
   automationConditionsSchema,
 } from './conditions.js';
 import { createAutomationSchema } from './definition.js';
-import { TRIGGER_INTRODUCED_IN, triggerNodeSchema } from './triggers.js';
+import { TRIGGER_INTRODUCED_IN, triggerNodeSchema, type TriggerType } from './triggers.js';
 import type { Action, LeafAction } from './actions.js';
 import type {
   Condition,
@@ -208,8 +208,26 @@ const templateConditionsSchema = automationConditionsSchema.extend({
 });
 type TemplateConditions = z.infer<typeof templateConditionsSchema>;
 
-// The trigger union's members in declaration order: paramless, session.held_for, account.inactive_for.
-const [paramlessTrigger, heldForTrigger, inactiveForTrigger] = triggerNodeSchema.options;
+type TriggerMember = (typeof triggerNodeSchema.options)[number];
+type MemberFor<T extends TriggerType, M = TriggerMember> = M extends TriggerMember
+  ? T extends z.output<M>['type']
+    ? M
+    : never
+  : never;
+
+/** The union member that takes `type`, found by its discriminator so member order never matters. */
+function triggerMember<T extends TriggerType>(type: T): MemberFor<T> {
+  const member = triggerNodeSchema.options.find(
+    (option) => option.shape.type.safeParse(type).success
+  );
+  if (!member) throw new Error(`No trigger node schema for ${type}`);
+  return member as MemberFor<T>;
+}
+
+const paramlessTrigger = triggerMember('session.started');
+const heldForTrigger = triggerMember('session.held_for');
+const inactiveForTrigger = triggerMember('account.inactive_for');
+const mediaAddedTrigger = triggerMember('media.added');
 const triggerEnabledSlot = slot(paramlessTrigger.shape.enabled);
 
 const templateTriggerNodeSchema = z.discriminatedUnion('type', [
@@ -226,6 +244,7 @@ const templateTriggerNodeSchema = z.discriminatedUnion('type', [
       days: slot(inactiveForTrigger.shape.params.shape.days),
     }),
   }),
+  mediaAddedTrigger.extend({ enabled: triggerEnabledSlot }),
 ]);
 
 const templateSendActionSchema = sendActionSchema.extend({

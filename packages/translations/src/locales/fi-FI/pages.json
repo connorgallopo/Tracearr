@@ -1282,6 +1282,10 @@
         "daysLabel": "Päivää",
         "unit": "päivää"
       },
+      "mediaAdded": {
+        "prefix": "",
+        "unit": ""
+      },
       "rows": {
         "toggle": "Sisällytä {{name}}",
         "remove": "Poista {{name}}",
@@ -1384,6 +1388,8 @@
         "accountTrustChanged": "tilin luottamuspisteet muuttuvat",
         "accountMediaDownloaded": "",
         "mediaAdded": "mediaa on lisätty",
+        "mediaAddedNoWait": "",
+        "mediaAddedWait": "",
         "mediaUpgraded": "mediaa on päivitetty",
         "serverDown": "palvelin menee alas",
         "serverUp": "palvelin tulee takaisin ylös",

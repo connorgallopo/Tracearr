@@ -15,7 +15,9 @@ import {
   type TemplateEnvelope,
   type TemplateInput,
 } from '@tracearr/shared';
+import { buildAutomation } from '@tracearr/test-utils';
 import { BUILTIN_ENVELOPES } from '../builtin/index.js';
+import { exportEnvelope } from '../lift.js';
 
 const sha256Hex = (text: string): string => createHash('sha256').update(text).digest('hex');
 
@@ -146,6 +148,52 @@ describe('builtin template envelopes', () => {
     expect(created.actions.actions).toEqual([
       expect.objectContaining({ type: 'send', to: [DESTINATION_ID] }),
     ]);
+  });
+
+  it('keeps a wait on the media added trigger when a rule is lifted into a template', () => {
+    const rule = buildAutomation({
+      kind: 'notification',
+      triggers: [
+        {
+          id: crypto.randomUUID(),
+          type: 'media.added',
+          enabled: true,
+          params: { waitMinutes: 3 },
+        },
+      ],
+      actions: { actions: [{ id: crypto.randomUUID(), type: 'send', to: [DESTINATION_ID] }] },
+    });
+    const exported = exportEnvelope(
+      {
+        ...rule,
+        description: null,
+        userId: null,
+        enforceAcrossServers: false,
+        cooldownMinutes: null,
+        retentionDays: null,
+        templateId: null,
+        templateVersion: null,
+        templateInputs: null,
+        originTemplateId: null,
+        originTemplateVersion: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+      {}
+    );
+
+    expect(exported.ok).toBe(true);
+    if (!exported.ok) return;
+    expect(exported.envelope.definition.triggers[0]).toMatchObject({
+      type: 'media.added',
+      params: { waitMinutes: 3 },
+    });
+  });
+
+  it('bundles media-added with no wait of its own', () => {
+    const envelope = BUILTIN_ENVELOPES.find((candidate) => candidate.slug === 'media-added');
+    expect(templateEnvelopeSchema.safeParse(envelope).success).toBe(true);
+    expect(envelope?.definition.triggers[0]).not.toHaveProperty('params');
   });
 
   it('leaves the media send its own default copy, with no title or body', () => {

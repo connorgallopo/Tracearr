@@ -1282,6 +1282,10 @@
         "daysLabel": "Jours",
         "unit": "jours"
       },
+      "mediaAdded": {
+        "prefix": "",
+        "unit": ""
+      },
       "rows": {
         "toggle": "Inclure {{name}}",
         "remove": "Retirer {{name}}",
@@ -1384,6 +1388,8 @@
         "accountTrustChanged": "changement de score de confiance d'un compte",
         "accountMediaDownloaded": "",
         "mediaAdded": "média ajouté",
+        "mediaAddedNoWait": "",
+        "mediaAddedWait": "",
         "mediaUpgraded": "média mis à jour",
         "serverDown": "un serveur est en panne",
         "serverUp": "un serveur est de retour",

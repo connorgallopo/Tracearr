@@ -1374,6 +1374,10 @@
         "daysLabel": "Dni",
         "unit": "dni"
       },
+      "mediaAdded": {
+        "prefix": "",
+        "unit": ""
+      },
       "rows": {
         "toggle": "Uwzględnij: {{name}}",
         "remove": "Usuń: {{name}}",
@@ -1486,6 +1490,8 @@
         "accountTrustChanged": "zmienia się wynik zaufania konta",
         "accountMediaDownloaded": "konto pobiera multimedia",
         "mediaAdded": "multimedia zostają dodane",
+        "mediaAddedNoWait": "",
+        "mediaAddedWait": "",
         "mediaUpgraded": "multimedia zostają ulepszone",
         "serverDown": "serwer staje się nieaktywny",
         "serverUp": "serwer znów jest aktywny",

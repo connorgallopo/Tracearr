@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import type { TriggerNode } from '@tracearr/shared';
+import { mediaAddedWaitMinutes, type TriggerNode } from '@tracearr/shared';
 import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from '@/components/ui/item';
 import { NumericInput } from '@/components/ui/numeric-input';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
@@ -70,6 +70,23 @@ function TriggerTitle({
           onChange={(days) => setParam({ days })}
         />
         {t('automations.builder.inactiveFor.unit')}
+      </>
+    );
+  }
+
+  if (trigger.type === 'media.added') {
+    return (
+      <>
+        {t('automations.builder.mediaAdded.prefix')}
+        <NumericInput
+          aria-label={t('automations.builder.heldFor.minutesLabel')}
+          className="h-8 w-16"
+          value={mediaAddedWaitMinutes(trigger)}
+          min={TRIGGER_PARAM_BOUNDS.waitMinutes.min}
+          max={TRIGGER_PARAM_BOUNDS.waitMinutes.max}
+          onChange={(waitMinutes) => setParam({ waitMinutes })}
+        />
+        {t('automations.builder.mediaAdded.unit')}
       </>
     );
   }
