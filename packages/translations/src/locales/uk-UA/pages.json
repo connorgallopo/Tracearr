@@ -2674,6 +2674,9 @@
     "allStreams": "",
     "shareOfStreaming": "",
     "bandRange": "",
+    "streamsAtPeak_one": "",
+    "streamsAtPeak_few": "",
+    "streamsAtPeak_many": "",
     "streamsAtPeak_other": ""
   },
   "statsUsers": {
