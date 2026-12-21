@@ -17,7 +17,7 @@
     "signOut": "Wyloguj się",
     "continue": "Kontynuuj",
     "back": "Powrót",
-    "skip": "",
+    "skip": "Pomiń",
     "next": "Dalej",
     "acknowledge": "Potwierdź",
     "dismiss": "Odrzuć",
@@ -166,9 +166,9 @@
     "watchHours": "Godziny oglądania",
     "completion": "Ukończenie",
     "serverLegend": "Legenda serwerów",
-    "profile": "",
-    "profiles": "",
-    "profileRemoved": ""
+    "profile": "Profil",
+    "profiles": "Profile",
+    "profileRemoved": "{{name}} (usunięty)"
   },
   "search": {
     "searchUsers": "Szukaj użytkowników...",
