@@ -4,7 +4,7 @@
  * GET /bandwidth/daily - Daily bandwidth usage over time
  * GET /bandwidth/top-users - Top bandwidth consumers
  * GET /bandwidth/summary - Overall bandwidth summary
- * GET /bandwidth/peak - Peak combined bitrate over time and time at each level
+ * GET /bandwidth/peak - Peak combined bitrate over time and hours at each bitrate
  */
 
 import type { FastifyPluginAsync } from 'fastify';
@@ -20,7 +20,7 @@ import { db } from '../../db/client.js';
 import { getTimescaleStatus } from '../../db/timescale.js';
 import '../../db/schema.js';
 import { peakBucketInterval, resolveDateRange } from './utils.js';
-import { queryPeakBitrate, queryTimeAtLevel, seriesMeta } from './queries.js';
+import { queryHoursByBitrate, queryPeakBitrate, seriesMeta } from './queries.js';
 import { resolveServerIds, buildMultiServerFragment } from '../../utils/serverFiltering.js';
 import { scopedServerFragment } from '../../lib/scope.js';
 import { representativeAccountOrderSql } from '../../utils/representativeAccount.js';
@@ -452,12 +452,12 @@ export const bandwidthRoutes: FastifyPluginAsync = async (app) => {
       remoteOnly: streams === 'remote',
     };
 
-    const [series, timeAtLevel, meta] = await Promise.all([
+    const [series, hoursByBitrate, meta] = await Promise.all([
       queryPeakBitrate({ ...sweep, bucketInterval, timezone: tz }),
-      queryTimeAtLevel(sweep),
+      queryHoursByBitrate(sweep),
       seriesMeta({ bucketInterval, timezone: tz, dateRange, now }),
     ]);
-    const data: BandwidthPeakResponse = { ...series, timeAtLevel, meta };
+    const data: BandwidthPeakResponse = { ...series, hoursByBitrate, meta };
 
     return { data };
   });

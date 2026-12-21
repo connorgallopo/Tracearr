@@ -1,6 +1,6 @@
 import { keepPreviousData, skipToken, useQuery } from '@tanstack/react-query';
 import { serverScopeFromIds, serverScopeKey } from '@tracearr/shared';
-import type { DeviceCompatibilityMatrix, PeopleRank } from '@tracearr/shared';
+import type { BandwidthPeakStreams, DeviceCompatibilityMatrix, PeopleRank } from '@tracearr/shared';
 import {
   api,
   type LocationFilterParams,
@@ -173,9 +173,11 @@ export function useTopContent(timeRange?: StatsTimeRange, serverIds?: string[], 
 }
 
 export function useConcurrentStats(timeRange?: StatsTimeRange, serverIds?: string[]) {
+  // Include timezone in cache key since buckets are cut in local time
+  const timezone = browserTimeZone();
   const serverIdsKey = serverScopeKey(serverScopeFromIds(serverIds));
   return useQuery({
-    queryKey: ['stats', 'concurrent', timeRange, serverIdsKey],
+    queryKey: ['stats', 'concurrent', timeRange, serverIdsKey, timezone],
     queryFn: () => api.stats.concurrent(timeRange ?? { period: 'month' }, serverIds),
     staleTime: 1000 * 60 * 5, // 5 minutes
   });
@@ -308,6 +310,23 @@ export function useBandwidthDaily(
     queryKey: ['stats', 'bandwidth-daily', timeRange, serverIdsKey, serverUserId, timezone],
     queryFn: () =>
       api.stats.bandwidthDaily(timeRange ?? { period: 'month' }, serverIds, serverUserId),
+    staleTime: 1000 * 60 * 5, // 5 minutes
+  });
+}
+
+/** Peak combined bitrate per bucket and hours at each bitrate, remote streams or all of them. */
+export function useBandwidthPeak(
+  timeRange: StatsTimeRange,
+  serverIds: string[],
+  streams: BandwidthPeakStreams
+) {
+  // Include timezone in cache key since buckets are cut in local time
+  const timezone = browserTimeZone();
+  const serverIdsKey = serverScopeKey(serverScopeFromIds(serverIds));
+  return useQuery({
+    queryKey: ['stats', 'bandwidth-peak', timeRange, serverIdsKey, streams, timezone],
+    queryFn: () => api.stats.bandwidthPeak(timeRange, serverIds, streams),
+    placeholderData: keepPreviousData,
     staleTime: 1000 * 60 * 5, // 5 minutes
   });
 }

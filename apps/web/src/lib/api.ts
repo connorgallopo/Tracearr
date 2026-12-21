@@ -112,6 +112,9 @@ import type {
   TranscodeHotspotsResponse,
   DailyBandwidthResponse,
   BandwidthSummary,
+  BandwidthPeakResponse,
+  BandwidthPeakStreams,
+  ConcurrentStreamsPoint,
   // Library statistics types
   LibraryStatsResponse,
   LibraryGrowthResponse,
@@ -1501,19 +1504,11 @@ class ApiClient {
       }>(`/stats/top-content?${params.toString()}`);
       return response;
     },
-    concurrent: async (timeRange?: StatsTimeRange, serverIds?: string[]) => {
+    concurrent: (timeRange?: StatsTimeRange, serverIds?: string[]) => {
       const params = this.buildStatsParamsMulti(timeRange ?? { period: 'month' }, serverIds);
-      const response = await this.request<{
-        data: {
-          hour: string;
-          total: number;
-          direct: number;
-          directStream: number;
-          transcode: number;
-          audioTranscode: number;
-        }[];
-      }>(`/stats/concurrent?${params.toString()}`);
-      return response.data;
+      return this.request<{ data: ConcurrentStreamsPoint[]; meta: SeriesMeta }>(
+        `/stats/concurrent?${params.toString()}`
+      );
     },
     engagement: async (
       timeRange?: StatsTimeRange,
@@ -1589,6 +1584,18 @@ class ApiClient {
     bandwidthSummary: async (timeRange?: StatsTimeRange, serverIds?: string[]) => {
       const params = this.buildStatsParamsMulti(timeRange ?? { period: 'month' }, serverIds);
       return this.request<BandwidthSummary>(`/stats/bandwidth/summary?${params.toString()}`);
+    },
+    bandwidthPeak: async (
+      timeRange: StatsTimeRange,
+      serverIds: string[],
+      streams: BandwidthPeakStreams
+    ) => {
+      const params = this.buildStatsParamsMulti(timeRange, serverIds);
+      params.set('streams', streams);
+      const response = await this.request<{ data: BandwidthPeakResponse }>(
+        `/stats/bandwidth/peak?${params.toString()}`
+      );
+      return response.data;
     },
   };
 

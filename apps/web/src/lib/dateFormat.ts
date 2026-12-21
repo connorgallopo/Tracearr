@@ -608,7 +608,7 @@ export function formatWatchTime(ms: number): string {
   return `${minutes}m`;
 }
 
-const HOUR_MS = 60 * 60 * 1000;
+export const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 const WEEK_MS = 7 * DAY_MS;
 

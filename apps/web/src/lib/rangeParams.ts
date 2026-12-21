@@ -1,4 +1,4 @@
-const RANGE_KEYS = ['period', 'from', 'to', 'type'] as const;
+const RANGE_KEYS = ['period', 'from', 'to', 'type', 'streams'] as const;
 
 export function withRangeParams(href: string, search: string): string {
   const source = new URLSearchParams(search);

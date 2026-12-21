@@ -38,7 +38,7 @@ const BY_MEDIA_TYPE = { groupBy: 'mediaType' } as const;
 
 export function StatsActivity() {
   const { t } = useTranslation(['pages', 'common']);
-  const { value: timeRange, apiParams } = useTimeRange();
+  const { apiParams } = useTimeRange();
   const { selectedServerIds } = useServer();
   const { user } = useAuth();
   const isMember = user?.role === 'member';
@@ -116,10 +116,10 @@ export function StatsActivity() {
                 />
               ) : (
                 <ConcurrentChart
-                  data={concurrent.data}
+                  data={concurrent.data?.data}
+                  meta={concurrent.data?.meta}
                   isLoading={concurrent.isLoading}
                   height={250}
-                  period={timeRange.period}
                 />
               )}
             </CardContent>

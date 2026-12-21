@@ -2,52 +2,55 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import Highcharts from 'highcharts';
 import { HighchartsReact } from 'highcharts-react-official';
-import { PLAYBACK_DECISION_LABEL_KEYS } from '@tracearr/shared';
+import {
+  PLAYBACK_DECISION_LABEL_KEYS,
+  type ConcurrentStreamsPoint,
+  type SeriesMeta,
+} from '@tracearr/shared';
 import { ChartSkeleton } from '@/components/ui/skeleton';
-import { axisDateTimeLabelFormats, formatBucketDate, parseChartDate } from '@/lib/dateFormat';
+import { parseChartDate } from '@/lib/dateFormat';
 import { ChartEmpty } from './ChartEmpty';
 import {
   AXIS_LABEL_STYLE,
   AXIS_LINE_COLOR,
   baseChartOptions,
   chartLang,
+  HOVER_MARKER,
   LEGEND_MUTED,
+  markedZones,
   NO_TITLE,
   PLAYBACK_COLORS,
+  rangeXAxis,
+  seriesBucketHeading,
   STACKED_AREA_FILL_OPACITY,
   TOOLTIP_SURFACE,
 } from './chartUtils';
 
-interface ConcurrentData {
-  hour: string;
-  total: number;
-  direct: number;
-  directStream: number;
-  transcode: number;
-  audioTranscode: number;
-}
-
 interface ConcurrentChartProps {
-  data: ConcurrentData[] | undefined;
+  data: ConcurrentStreamsPoint[] | undefined;
+  meta: SeriesMeta | undefined;
   isLoading?: boolean;
   height?: number;
-  period?: 'day' | 'week' | 'month' | 'year' | 'all' | 'custom';
 }
 
-export function ConcurrentChart({
-  data,
-  isLoading,
-  height = 250,
-  period = 'month',
-}: ConcurrentChartProps) {
+export function ConcurrentChart({ data, meta, isLoading, height = 250 }: ConcurrentChartProps) {
   const { t } = useTranslation(['common', 'pages']);
-  const options = useMemo<Highcharts.Options>(() => {
-    if (!data || data.length === 0) {
-      return {};
-    }
+  const options = useMemo<Highcharts.Options | null>(() => {
+    if (!data || !meta || data.every((d) => d.total === 0)) return null;
 
-    const points = (value: (d: ConcurrentData) => number): [number, number][] =>
-      data.map((d) => [parseChartDate(d.hour), value(d)]);
+    const xs = data.map((d) => parseChartDate(d.hour));
+    const stack = (
+      labelKey: (typeof PLAYBACK_DECISION_LABEL_KEYS)[keyof typeof PLAYBACK_DECISION_LABEL_KEYS],
+      color: string,
+      value: (d: ConcurrentStreamsPoint) => number
+    ): Highcharts.SeriesOptionsType => ({
+      type: 'area',
+      name: t(labelKey),
+      color,
+      data: data.map((d) => [parseChartDate(d.hour), value(d)]),
+      zoneAxis: 'x',
+      zones: markedZones(xs, meta.partial, color),
+    });
 
     return {
       lang: chartLang(),
@@ -60,18 +63,7 @@ export function ConcurrentChart({
         itemStyle: { ...LEGEND_MUTED.itemStyle, fontWeight: 'normal', fontSize: '12px' },
         itemHoverStyle: LEGEND_MUTED.itemHoverStyle,
       },
-      xAxis: {
-        type: 'datetime',
-        tickPixelInterval: 120,
-        dateTimeLabelFormats: axisDateTimeLabelFormats(true),
-        labels: {
-          style: AXIS_LABEL_STYLE,
-        },
-        lineColor: AXIS_LINE_COLOR,
-        tickColor: AXIS_LINE_COLOR,
-        startOnTick: false,
-        endOnTick: false,
-      },
+      xAxis: rangeXAxis(),
       yAxis: {
         title: NO_TITLE,
         labels: {
@@ -84,15 +76,7 @@ export function ConcurrentChart({
       plotOptions: {
         area: {
           stacking: 'normal',
-          marker: {
-            enabled: false,
-            states: {
-              hover: {
-                enabled: true,
-                radius: 4,
-              },
-            },
-          },
+          marker: HOVER_MARKER,
           lineWidth: 2,
           fillOpacity: STACKED_AREA_FILL_OPACITY,
           states: {
@@ -108,8 +92,7 @@ export function ConcurrentChart({
         shared: true,
         formatter: function () {
           const points = this.points || [];
-          const dateStr = formatBucketDate(this.x, period, (date) => t('labels.weekOf', { date }));
-          let html = `<b>${dateStr}</b>`;
+          let html = `<b>${seriesBucketHeading(this.x, xs, meta, t)}</b>`;
 
           let total = 0;
           points.forEach((point) => {
@@ -122,30 +105,22 @@ export function ConcurrentChart({
         },
       },
       series: [
-        {
-          type: 'area',
-          name: t(PLAYBACK_DECISION_LABEL_KEYS.directplay),
-          data: points((d) => d.direct),
-          color: PLAYBACK_COLORS.directPlay,
-        },
-        {
-          type: 'area',
-          name: t(PLAYBACK_DECISION_LABEL_KEYS.copy),
-          data: points((d) => d.directStream),
-          color: PLAYBACK_COLORS.directStream,
-        },
-        {
-          type: 'area',
-          name: t(PLAYBACK_DECISION_LABEL_KEYS.audio_transcode),
-          data: points((d) => d.audioTranscode),
-          color: PLAYBACK_COLORS.audioTranscode,
-        },
-        {
-          type: 'area',
-          name: t(PLAYBACK_DECISION_LABEL_KEYS.transcode),
-          data: points((d) => d.transcode - d.audioTranscode),
-          color: PLAYBACK_COLORS.transcode,
-        },
+        stack(PLAYBACK_DECISION_LABEL_KEYS.directplay, PLAYBACK_COLORS.directPlay, (d) => d.direct),
+        stack(
+          PLAYBACK_DECISION_LABEL_KEYS.copy,
+          PLAYBACK_COLORS.directStream,
+          (d) => d.directStream
+        ),
+        stack(
+          PLAYBACK_DECISION_LABEL_KEYS.audio_transcode,
+          PLAYBACK_COLORS.audioTranscode,
+          (d) => d.audioTranscode
+        ),
+        stack(
+          PLAYBACK_DECISION_LABEL_KEYS.transcode,
+          PLAYBACK_COLORS.transcode,
+          (d) => d.transcode - d.audioTranscode
+        ),
       ],
       responsive: {
         rules: [
@@ -163,13 +138,13 @@ export function ConcurrentChart({
         ],
       },
     };
-  }, [data, height, period, t]);
+  }, [data, meta, height, t]);
 
   if (isLoading) {
     return <ChartSkeleton height={height} />;
   }
 
-  if (!data || data.length === 0) {
+  if (!options) {
     return <ChartEmpty height={height} message={t('pages:activity.noConcurrentData')} />;
   }
 

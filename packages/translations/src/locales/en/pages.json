@@ -2530,7 +2530,17 @@
     "dailyUsageDesc": "Average bitrate and session count over time.",
     "noData": "No bandwidth data available",
     "topPeopleTitle": "People by data",
-    "topPeopleCaption": "Top five in this range"
+    "topPeopleCaption": "Top five in this range",
+    "peakCombined": "Peak Combined Bitrate",
+    "peakCombinedDesc": "The highest total of stream bitrates running at once, for the selected servers together. Built from each stream's reported bitrate over its whole span, pauses included, so it is an upper bound.",
+    "hoursByBitrate": "Hours by Bitrate",
+    "streamScope": "Streams counted",
+    "remoteStreams": "Remote",
+    "allStreams": "All streams",
+    "streamsAtPeak_one": "{{count}} stream",
+    "streamsAtPeak_other": "{{count}} streams",
+    "shareOfStreaming": "{{value}}% of streaming time",
+    "bandRange": "{{from}} to {{to}}"
   },
   "statsUsers": {
     "noActivity": "No activity yet",

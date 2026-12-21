@@ -46,9 +46,13 @@ describe('buildPerServerSeries', () => {
     expect(beta.data[1]?.[1]).toBe(8);
   });
 
-  it('defaults to type=area and stacking=normal', () => {
+  it('defaults to type=area and stacks areas and columns but not lines', () => {
     const series = buildPerServerSeries(rows, servers, (r) => [0, r.count]);
     expect(series[0]).toMatchObject({ type: 'area', stacking: 'normal' });
+    const columns = buildPerServerSeries(rows, servers, (r) => [0, r.count], { type: 'column' });
+    expect(columns[0]).toMatchObject({ stacking: 'normal' });
+    const lines = buildPerServerSeries(rows, servers, (r) => [0, r.count], { type: 'line' });
+    expect(lines[0]).not.toHaveProperty('stacking');
   });
 
   it('respects type=column override', () => {

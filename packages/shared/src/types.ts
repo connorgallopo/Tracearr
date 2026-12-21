@@ -2749,6 +2749,19 @@ export interface BandwidthSummary {
   byServer?: Record<string, BandwidthSummaryServerKpis>;
 }
 
+/** The most streams running at once in a bucket of /stats/concurrent, split by playback decision. */
+export interface ConcurrentStreamsPoint {
+  /** Bucket start as an instant */
+  hour: string;
+  total: number;
+  direct: number;
+  directStream: number;
+  /** Every transcode, audio-only ones included. */
+  transcode: number;
+  /** The audio-only part of `transcode`. */
+  audioTranscode: number;
+}
+
 /** The highest total of the bitrates of streams running at one moment within a bucket. */
 export interface PeakBitratePoint {
   /** Bucket start, local to the request timezone */
@@ -2761,11 +2774,11 @@ export interface PeakBitratePoint {
 }
 
 /** Time the combined bitrate spent in each band of equal width over the range. */
-export interface TimeAtLevel {
+export interface HoursByBitrate {
   stepKbps: number;
+  /** Empty when no stream in the range has a bitrate */
   bands: { fromKbps: number; seconds: number }[];
-  /** Time with no stream running */
-  idleSeconds: number;
+  /** Time with at least one stream running */
   streamingSeconds: number;
 }
 
@@ -2773,7 +2786,7 @@ export interface BandwidthPeakResponse {
   combined: PeakBitratePoint[];
   /** Empty unless more than one server has streams in the range */
   byServer: { serverId: string; points: PeakBitratePoint[] }[];
-  timeAtLevel: TimeAtLevel;
+  hoursByBitrate: HoursByBitrate;
   meta: SeriesMeta;
 }
 

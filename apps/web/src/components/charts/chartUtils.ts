@@ -1,6 +1,13 @@
 import type Highcharts from 'highcharts';
-import type { PlaysMediaGroup, Server } from '@tracearr/shared';
-import { axisDateTimeLabelFormats, getFormatLocale } from '@/lib/dateFormat';
+import type { TFunction } from 'i18next';
+import type { PlaysMediaGroup, SeriesMeta, Server } from '@tracearr/shared';
+import {
+  axisDateTimeLabelFormats,
+  formatKpiHours,
+  formatSeriesBucket,
+  getFormatLocale,
+  HOUR_MS,
+} from '@/lib/dateFormat';
 
 /**
  * Dates in the person's formatting locale. Highcharts would format numbers in that locale too,
@@ -28,7 +35,8 @@ export function buildPerServerSeries<T extends { serverId: string }>(
   opts?: { type?: 'area' | 'column' | 'line'; stacking?: 'normal'; yAxis?: number; xs?: number[] }
 ): Highcharts.SeriesOptionsType[] {
   const type = opts?.type ?? 'area';
-  const stacking = opts?.stacking ?? 'normal';
+  // Lines per server are drawn over each other, never stacked into a total.
+  const stacking = opts?.stacking ?? (type === 'line' ? undefined : 'normal');
   const { xs, yAxis } = opts ?? {};
 
   return servers.map((server) => {
@@ -40,7 +48,7 @@ export function buildPerServerSeries<T extends { serverId: string }>(
       type,
       name: server.name,
       color: server.color ?? undefined,
-      stacking,
+      ...(stacking && { stacking }),
       ...(yAxis === undefined ? {} : { yAxis }),
       data,
     };
@@ -146,6 +154,49 @@ export const STACKED_AREA_FILL_OPACITY = 0.25;
 /** A bucket the range covers only part of is drawn at this opacity, so it does not read as a drop. */
 export const PARTIAL_BUCKET_OPACITY = 0.45;
 
+// Zones take colors and no opacity, so the lighter segment mixes the color with transparent.
+function faded(color: string, opacity: number): string {
+  return `color-mix(in oklch, ${color} ${Math.round(opacity * 1000) / 10}%, transparent)`;
+}
+
+/**
+ * Zones along x that draw the segment into a marked first or last bucket of a line or area
+ * lighter; point opacity only reaches columns. The series needs `zoneAxis: 'x'`.
+ */
+export function markedZones(
+  xs: number[],
+  partial: SeriesMeta['partial'],
+  color: string
+): Highcharts.SeriesZonesOptionsObject[] {
+  const second = xs[1];
+  const secondLast = xs[xs.length - 2];
+  if ((!partial.first && !partial.last) || second === undefined || secondLast === undefined) {
+    return [];
+  }
+  const light = {
+    color: faded(color, PARTIAL_BUCKET_OPACITY),
+    // A zone's fillColor is drawn opaque, so it carries the area's own fill opacity too.
+    fillColor: faded(color, PARTIAL_BUCKET_OPACITY * STACKED_AREA_FILL_OPACITY),
+  };
+  if (partial.first && partial.last && secondLast < second) return [light];
+  return [
+    ...(partial.first ? [{ value: second, ...light }] : []),
+    ...(partial.last ? [{ value: secondLast }, light] : [{}]),
+  ];
+}
+
+/** A y-axis of hours, labeled in whole hours. */
+export const HOURS_Y_AXIS = {
+  labels: {
+    style: AXIS_LABEL_STYLE,
+    formatter() {
+      return formatKpiHours(Number(this.value) * HOUR_MS);
+    },
+  },
+  // Labels print whole hours, so a half-hour tick would repeat its neighbor's label.
+  allowDecimals: false,
+} satisfies Highcharts.YAxisOptions;
+
 declare module 'highcharts' {
   interface PointOptionsObject {
     /** Column points draw at this opacity (ColumnSeries.pointAttribs); the typings leave it out. */
@@ -197,6 +248,39 @@ export function buildMediaGroupSeries<T extends { mediaType?: PlaysMediaGroup; c
 /** One tooltip line: the series color, its name and the value. */
 export function tooltipRow(point: Highcharts.Point, value: string | number | undefined = point.y) {
   return `<span style="color:${point.color}">●</span> ${point.series.name}: <b>${value}</b>`;
+}
+
+/** A muted, indented line under a tooltip row, for detail about that row. */
+export function tooltipDetail(text: string): string {
+  return `<span style="color:oklch(var(--muted-foreground))">\u00a0\u00a0\u00a0\u00a0${text}</span>`;
+}
+
+/** Whether the bucket at `index` of `count` is the first or last one the range covers only part of. */
+export function markedBucket(
+  index: number,
+  count: number,
+  partial: SeriesMeta['partial']
+): 'first' | 'last' | null {
+  if (index === 0 && partial.first) return 'first';
+  if (index === count - 1 && partial.last) return 'last';
+  return null;
+}
+
+/** Tooltip heading for the bucket at `x` of a range series whose buckets start at `xs`. */
+export function seriesBucketHeading(
+  x: number,
+  xs: number[],
+  meta: SeriesMeta,
+  t: TFunction<['common', 'pages']>
+): string {
+  const index = xs.indexOf(x);
+  return formatSeriesBucket(
+    x,
+    meta,
+    markedBucket(index, xs.length, meta.partial),
+    xs[index + 1] ?? null,
+    t
+  );
 }
 
 /** Shared-tooltip body: one colored line per series. */

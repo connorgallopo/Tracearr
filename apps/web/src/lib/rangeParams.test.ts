@@ -14,6 +14,12 @@ describe('withRangeParams', () => {
     );
   });
 
+  it('carries the streams counted on Bandwidth', () => {
+    expect(withRangeParams('/stats/bandwidth', '?period=week&streams=all')).toBe(
+      '/stats/bandwidth?period=week&streams=all'
+    );
+  });
+
   it('returns the href untouched when the search has no range', () => {
     expect(withRangeParams('/users', '?view=me')).toBe('/users');
   });

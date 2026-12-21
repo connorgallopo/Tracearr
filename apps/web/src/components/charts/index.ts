@@ -8,6 +8,8 @@ export { HourOfDayChart } from './HourOfDayChart';
 export { QualityChart } from './QualityChart';
 export { TopListChart } from './TopListChart';
 export { ConcurrentChart } from './ConcurrentChart';
+export { PeakBitrateChart } from './PeakBitrateChart';
+export { HoursByBitrateChart } from './HoursByBitrateChart';
 export { EngagementBreakdownChart, PlaysVsSessionsChart } from './EngagementChart';
 export { LibraryGrowthChart, type GrowthSeries } from './LibraryGrowthChart';
 export { QualityTimelineChart } from './QualityTimelineChart';

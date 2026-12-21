@@ -4,13 +4,7 @@ import Highcharts from 'highcharts';
 import { HighchartsReact } from 'highcharts-react-official';
 import type { PlayStats, SeriesBucket, SeriesMeta } from '@tracearr/shared';
 import { ChartSkeleton } from '@/components/ui/skeleton';
-import {
-  formatHoursMinutes,
-  formatKpiHours,
-  formatSeriesBucket,
-  formatWatchTime,
-  parseChartDate,
-} from '@/lib/dateFormat';
+import { formatHoursMinutes, formatWatchTime, HOUR_MS, parseChartDate } from '@/lib/dateFormat';
 import { ChartEmpty } from './ChartEmpty';
 import type { ChartLink } from './chartLink';
 import {
@@ -19,18 +13,21 @@ import {
   baseChartOptions,
   buildMediaGroupSeries,
   chartLang,
+  HOURS_Y_AXIS,
   HOVER_MARKER,
   LEGEND_MUTED,
+  markedBucket,
+  markedZones,
   NO_TITLE,
   PARTIAL_BUCKET_OPACITY,
   rangeXAxis,
+  seriesBucketHeading,
   STACKED_AREA_FILL_OPACITY,
   stackedTooltipRows,
+  tooltipDetail,
   TOOLTIP_SURFACE,
   tooltipRow,
 } from './chartUtils';
-
-const HOUR_MS = 3_600_000;
 
 /** A week or month total is one quantity, so it is a column; finer buckets stay an area. */
 const COLUMN_BUCKETS: ReadonlySet<SeriesBucket> = new Set(['week', 'month']);
@@ -40,34 +37,6 @@ const COLUMN_BUCKETS: ReadonlySet<SeriesBucket> = new Set(['week', 'month']);
  * so an average over the few plays of an hourly or 6-hour bucket would read short.
  */
 const PER_PLAY_BUCKETS: ReadonlySet<SeriesBucket> = new Set(['day', 'week', 'month']);
-
-// Zones take colors and no opacity, so the lighter segment mixes the color with transparent.
-function faded(color: string, opacity: number): string {
-  return `color-mix(in oklch, ${color} ${Math.round(opacity * 1000) / 10}%, transparent)`;
-}
-
-/** Zones along x that draw the segment into a marked first or last bucket lighter. */
-function markedZones(
-  xs: number[],
-  partial: SeriesMeta['partial'],
-  color: string
-): Highcharts.SeriesZonesOptionsObject[] {
-  const second = xs[1];
-  const secondLast = xs[xs.length - 2];
-  if ((!partial.first && !partial.last) || second === undefined || secondLast === undefined) {
-    return [];
-  }
-  const light = {
-    color: faded(color, PARTIAL_BUCKET_OPACITY),
-    // A zone's fillColor is drawn opaque, so it carries the area's own fill opacity too.
-    fillColor: faded(color, PARTIAL_BUCKET_OPACITY * STACKED_AREA_FILL_OPACITY),
-  };
-  if (partial.first && partial.last && secondLast < second) return [light];
-  return [
-    ...(partial.first ? [{ value: second, ...light }] : []),
-    ...(partial.last ? [{ value: secondLast }, light] : [{}]),
-  ];
-}
 
 interface MediaTypeSeriesChartProps {
   /** Rows per bucket, server and media type; servers are added together inside each type. */
@@ -102,15 +71,6 @@ export function MediaTypeSeriesChart({
     const watchMsAt = watchMs.map((group) => new Map(group.data));
 
     const xs = plays[0]?.data.map(([x]) => x) ?? [];
-    const markedAt = (index: number): 'first' | 'last' | null => {
-      if (index === 0 && meta.partial.first) return 'first';
-      if (index === xs.length - 1 && meta.partial.last) return 'last';
-      return null;
-    };
-    const bucketHeading = (x: number) => {
-      const index = xs.indexOf(x);
-      return formatSeriesBucket(x, meta, markedAt(index), xs[index + 1] ?? null, t);
-    };
 
     const columns = COLUMN_BUCKETS.has(meta.bucket);
     const series = (unit === 'plays' ? plays : watchMs).map(
@@ -118,7 +78,10 @@ export function MediaTypeSeriesChart({
         const points = group.data.map(([x, y], index): Highcharts.PointOptionsObject => ({
           x,
           y: unit === 'hours' ? y / HOUR_MS : y,
-          ...(columns && markedAt(index) !== null && { opacity: PARTIAL_BUCKET_OPACITY }),
+          ...(columns &&
+            markedBucket(index, xs.length, meta.partial) !== null && {
+              opacity: PARTIAL_BUCKET_OPACITY,
+            }),
         }));
         const common = { name: t(group.labelKey), color: group.color, data: points };
         return columns
@@ -142,7 +105,7 @@ export function MediaTypeSeriesChart({
         const row = tooltipRow(point, formatHoursMinutes(ms));
         if (!perPlay || count === 0) return row;
         const average = t('pages:activity.perPlay', { value: formatWatchTime(ms / count) });
-        return `${row}<br/><span style="color:oklch(var(--muted-foreground))">\u00a0\u00a0\u00a0\u00a0${average}</span>`;
+        return `${row}<br/>${tooltipDetail(average)}`;
       });
       const total = t('pages:activity.totalHours', {
         value: `<b>${formatHoursMinutes(totalMs)}</b>`,
@@ -180,18 +143,10 @@ export function MediaTypeSeriesChart({
       xAxis: rangeXAxis(),
       yAxis: {
         title: NO_TITLE,
-        labels: {
-          style: AXIS_LABEL_STYLE,
-          ...(unit === 'hours' && {
-            formatter() {
-              return formatKpiHours(Number(this.value) * HOUR_MS);
-            },
-          }),
-        },
+        labels: { style: AXIS_LABEL_STYLE },
         gridLineColor: AXIS_LINE_COLOR,
         min: 0,
-        // Labels print whole hours, so a half-hour tick would repeat its neighbor's label.
-        ...(unit === 'hours' && { allowDecimals: false }),
+        ...(unit === 'hours' && HOURS_Y_AXIS),
       },
       plotOptions: {
         series: {
@@ -233,7 +188,7 @@ export function MediaTypeSeriesChart({
             unit === 'plays'
               ? stackedTooltipRows(points, t('pages:history.totalPlays'))
               : hoursRows(points);
-          return `<b>${bucketHeading(this.x)}</b><br/>${rows}`;
+          return `<b>${seriesBucketHeading(this.x, xs, meta, t)}</b><br/>${rows}`;
         },
       },
       series,

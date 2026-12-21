@@ -16,14 +16,15 @@ import {
   PLAYS_MEDIA_GROUPS,
   TIME_MS,
   type BandwidthPeakResponse,
+  type ConcurrentStreamsPoint,
   type DayOfWeekStats,
+  type HoursByBitrate,
   type HourOfDayStats,
   type PlayStats,
   type PeakBitratePoint,
   type PlaysMediaGroup,
   type QualityStats,
   type SeriesMeta,
-  type TimeAtLevel,
 } from '@tracearr/shared';
 import { db } from '../../db/client.js';
 import { MEDIA_TYPE_SQL_FILTER, PLAYS_MEDIA_TYPE_SQL_FILTER } from '../../constants/index.js';
@@ -444,17 +445,6 @@ function bucketPeaksSql(
 // Concurrent Streams
 // ============================================================================
 
-export interface ConcurrentRow {
-  hour: string;
-  total: number;
-  direct: number;
-  directStream: number;
-  /** Every transcode, audio-only ones included. */
-  transcode: number;
-  /** The audio-only part of `transcode`. */
-  audioTranscode: number;
-}
-
 function tierWeight(name: string, tiers: string[]): SweepWeight {
   return {
     name,
@@ -483,7 +473,7 @@ export async function queryConcurrentStreams(params: {
   bucketInterval: string;
   timezone: string;
   serverFilter: SQL;
-}): Promise<ConcurrentRow[]> {
+}): Promise<ConcurrentStreamsPoint[]> {
   const { rangeStart, rangeEnd, bucketInterval, timezone, serverFilter } = params;
 
   const result = await db.execute(sql`
@@ -610,15 +600,15 @@ export async function queryPeakBitrate(params: {
 
 /**
  * How long the combined bitrate of the selected servers sat in each band over the range, cut
- * off at now. The span from one start or stop to the next is spent at one level. Time with no
- * stream running is idle, so a stream with no bitrate counts toward the lowest band.
+ * off at now. The span from one start or stop to the next is spent at one total. A stream with
+ * no bitrate counts toward the lowest band, and when no stream has one there are no bands.
  */
-export async function queryTimeAtLevel(params: {
+export async function queryHoursByBitrate(params: {
   rangeStart: Date | null;
   rangeEnd: Date;
   serverFilter: SQL;
   remoteOnly: boolean;
-}): Promise<TimeAtLevel> {
+}): Promise<HoursByBitrate> {
   const { rangeStart, rangeEnd, serverFilter, remoteOnly } = params;
   const { lo, hi } = sweepBounds(params);
 
@@ -634,50 +624,36 @@ export async function queryTimeAtLevel(params: {
         GREATEST(run.t, ${lo}) AS span_start,
         LEAST(LEAD(run.t) OVER (ORDER BY run.t), ${hi}) AS span_end
       FROM run
-    ),
-    levels AS (
-      SELECT
-        floor(kbps / 1000)::int AS mbps,
-        MAX(kbps)::float8 AS max_kbps,
-        SUM(EXTRACT(EPOCH FROM span_end - span_start))::float8 AS seconds
-      FROM spans
-      WHERE span_end > span_start AND streams > 0
-      GROUP BY 1
     )
-    SELECT range_length.seconds AS range_seconds, levels.*
-    FROM (SELECT EXTRACT(EPOCH FROM ${hi} - ${lo})::float8 AS seconds) AS range_length
-    LEFT JOIN levels ON true
+    SELECT
+      floor(kbps / 1000)::int AS mbps,
+      MAX(kbps)::float8 AS max_kbps,
+      SUM(EXTRACT(EPOCH FROM span_end - span_start))::float8 AS seconds
+    FROM spans
+    WHERE span_end > span_start AND streams > 0
+    GROUP BY 1
   `);
 
-  const rows = result.rows as unknown as {
-    range_seconds: number | null;
-    mbps: number | null;
-    max_kbps: number | null;
-    seconds: number | null;
-  }[];
-  const levels = rows.flatMap((row) =>
-    row.mbps === null ? [] : [{ kbps: row.mbps * 1000, seconds: row.seconds ?? 0 }]
-  );
-  const maxKbps = Math.max(0, ...rows.map((row) => row.max_kbps ?? 0));
+  const perMbps = (
+    result.rows as unknown as { mbps: number; max_kbps: number; seconds: number }[]
+  ).map((row) => ({ kbps: row.mbps * 1000, maxKbps: row.max_kbps, seconds: row.seconds }));
+  const maxKbps = Math.max(0, ...perMbps.map((row) => row.maxKbps));
   const stepKbps = bandStepKbps(maxKbps);
-  const bandCount = levels.length === 0 ? 0 : Math.max(1, Math.ceil(maxKbps / stepKbps));
+  const bandCount = Math.ceil(maxKbps / stepKbps);
   const bands = Array.from({ length: bandCount }, (_, index) => ({
     fromKbps: index * stepKbps,
     seconds: 0,
   }));
-  // The highest level can sit on the top edge of the last band
-  for (const level of levels) {
-    const band = bands[Math.min(Math.floor(level.kbps / stepKbps), bandCount - 1)];
-    if (band) band.seconds += level.seconds;
+  // The highest total can sit on the top edge of the last band
+  for (const row of perMbps) {
+    const band = bands[Math.min(Math.floor(row.kbps / stepKbps), bandCount - 1)];
+    if (band) band.seconds += row.seconds;
   }
 
-  const streamingSeconds = levels.reduce((sum, level) => sum + level.seconds, 0);
-  const rangeSeconds = rows[0]?.range_seconds ?? 0;
   return {
     stepKbps,
     bands,
-    idleSeconds: Math.max(0, rangeSeconds - streamingSeconds),
-    streamingSeconds,
+    streamingSeconds: perMbps.reduce((sum, row) => sum + row.seconds, 0),
   };
 }
 

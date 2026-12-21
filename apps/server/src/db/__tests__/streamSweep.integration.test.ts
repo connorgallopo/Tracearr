@@ -10,8 +10,8 @@ import {
 import { db } from '../client.js';
 import {
   queryConcurrentStreams,
+  queryHoursByBitrate,
   queryPeakBitrate,
-  queryTimeAtLevel,
 } from '../../routes/stats/queries.js';
 
 async function seedServer() {
@@ -237,27 +237,41 @@ describe('peak combined bitrate', () => {
     expect(byServer).toEqual([]);
   });
 
-  it('adds up time at each level and the idle remainder', async () => {
+  it('adds up the hours spent at each bitrate', async () => {
     const base = await seedServer();
     await stream(base, '2025-05-10T21:00:00Z', '2025-05-10T22:00:00Z', { bitrate: 10_000 });
 
-    const level = await queryTimeAtLevel({
+    const hours = await queryHoursByBitrate({
       rangeStart: new Date('2025-05-10T20:00:00Z'),
       rangeEnd: new Date('2025-05-11T00:00:00Z'),
       serverFilter: sql``,
       remoteOnly: true,
     });
 
-    expect(level.streamingSeconds).toBe(3600);
-    expect(level.idleSeconds).toBe(10_800);
-    expect(level.stepKbps).toBe(1_000);
-    expect(level.bands).toHaveLength(10);
-    expect(level.bands.filter((band) => band.seconds > 0)).toEqual([
+    expect(hours.streamingSeconds).toBe(3600);
+    expect(hours.stepKbps).toBe(1_000);
+    expect(hours.bands).toHaveLength(10);
+    expect(hours.bands.filter((band) => band.seconds > 0)).toEqual([
       { fromKbps: 9_000, seconds: 3600 },
     ]);
   });
 
-  it('returns empty series and a fully idle range when there are no sessions', async () => {
+  it('has no bands when no stream in the range has a bitrate', async () => {
+    const base = await seedServer();
+    await stream(base, '2025-05-10T21:00:00Z', '2025-05-10T22:00:00Z', { bitrate: 0 });
+
+    const hours = await queryHoursByBitrate({
+      rangeStart: new Date('2025-05-10T20:00:00Z'),
+      rangeEnd: new Date('2025-05-11T00:00:00Z'),
+      serverFilter: sql``,
+      remoteOnly: true,
+    });
+
+    expect(hours.bands).toEqual([]);
+    expect(hours.streamingSeconds).toBe(3600);
+  });
+
+  it('returns empty series and no bands when there are no sessions', async () => {
     const range = {
       rangeStart: new Date('2025-05-10T20:00:00Z'),
       rangeEnd: new Date('2025-05-11T00:00:00Z'),
@@ -265,17 +279,12 @@ describe('peak combined bitrate', () => {
       remoteOnly: true,
     };
 
-    const [series, level] = await Promise.all([
+    const [series, hours] = await Promise.all([
       queryPeakBitrate({ ...range, bucketInterval: '1 hour', timezone: 'UTC' }),
-      queryTimeAtLevel(range),
+      queryHoursByBitrate(range),
     ]);
 
     expect(series).toEqual({ combined: [], byServer: [] });
-    expect(level).toEqual({
-      stepKbps: 1_000,
-      bands: [],
-      idleSeconds: 4 * 3600,
-      streamingSeconds: 0,
-    });
+    expect(hours).toEqual({ stepKbps: 1_000, bands: [], streamingSeconds: 0 });
   });
 });

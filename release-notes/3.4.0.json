@@ -1,0 +1,40 @@
+{
+  "version": "3.4.0",
+  "date": "2026-12-21",
+  "changes": [
+    {
+      "type": "new",
+      "text": "Activity has an Hours Over Time chart beside Plays Over Time, split by media type and linked on hover",
+      "refs": ["#1581"]
+    },
+    {
+      "type": "new",
+      "text": "Bandwidth shows peak combined bitrate over time and the hours spent at each bitrate, for remote or all streams",
+      "refs": ["#722"]
+    },
+    {
+      "type": "improved",
+      "text": "Plays Over Time draws a year and all time in months, and custom ranges in days, weeks or months by length"
+    },
+    {
+      "type": "fix",
+      "text": "Concurrent Streams counts a stream in every hour it runs through and includes streams still playing"
+    },
+    {
+      "type": "fix",
+      "text": "Concurrent Streams cuts days in your timezone and shows hours with no streams as zero"
+    },
+    {
+      "type": "fix",
+      "text": "live Dashboard cards keep their averages inside the card with five or more servers"
+    },
+    {
+      "type": "fix",
+      "text": "the scale on the live Dashboard cards no longer jumps on every poll"
+    },
+    {
+      "type": "note",
+      "text": "the public API's /activity concurrent data and the mobile app get the same corrected Concurrent Streams numbers"
+    }
+  ]
+}

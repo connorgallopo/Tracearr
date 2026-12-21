@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { StatsBandwidth } from './Bandwidth';
 
@@ -14,6 +14,7 @@ vi.mock('highcharts-react-official', () => ({ HighchartsReact: () => null }));
 vi.mock('@/hooks/queries', () => ({
   useBandwidthDaily: vi.fn(),
   useBandwidthSummary: vi.fn(),
+  useBandwidthPeak: vi.fn(),
   usePeople: vi.fn(),
 }));
 
@@ -21,11 +22,17 @@ vi.mock('@/hooks/useServer', () => ({
   useServer: vi.fn(),
 }));
 
-import { useBandwidthDaily, useBandwidthSummary, usePeople } from '@/hooks/queries';
+import {
+  useBandwidthDaily,
+  useBandwidthPeak,
+  useBandwidthSummary,
+  usePeople,
+} from '@/hooks/queries';
 import { useServer } from '@/hooks/useServer';
 
 const mockUseBandwidthDaily = vi.mocked(useBandwidthDaily);
 const mockUseBandwidthSummary = vi.mocked(useBandwidthSummary);
+const mockUseBandwidthPeak = vi.mocked(useBandwidthPeak);
 const mockUsePeople = vi.mocked(usePeople);
 const mockUseServer = vi.mocked(useServer);
 
@@ -51,15 +58,63 @@ describe('StatsBandwidth', () => {
     mockUseBandwidthSummary.mockReturnValue(
       loading as unknown as ReturnType<typeof useBandwidthSummary>
     );
+    mockUseBandwidthPeak.mockReturnValue(loading as unknown as ReturnType<typeof useBandwidthPeak>);
     mockUsePeople.mockReturnValue(loading as unknown as ReturnType<typeof usePeople>);
   });
 
-  it('asks for the top five people by data', () => {
+  function renderAt(url = '/stats/bandwidth?period=week') {
     render(
-      <MemoryRouter initialEntries={['/stats/bandwidth?period=week']}>
+      <MemoryRouter initialEntries={[url]}>
         <StatsBandwidth />
       </MemoryRouter>
     );
+  }
+
+  it('puts the peak row between the stat cards and Daily Bandwidth Usage', () => {
+    mockUseBandwidthSummary.mockReturnValue({
+      ...loading,
+      isLoading: false,
+      data: {
+        totalSessions: 4,
+        totalBytes: 0,
+        avgBitrateMbps: 0,
+        peakBitrateMbps: 0,
+        totalDurationMs: 0,
+        uniqueUsers: 1,
+      },
+    } as unknown as ReturnType<typeof useBandwidthSummary>);
+    renderAt();
+    const cards = screen.getByText('statsBandwidth.dataTransferred');
+    const peak = screen.getByText('statsBandwidth.peakCombined');
+    const hours = screen.getByText('statsBandwidth.hoursByBitrate');
+    const daily = screen.getByText('statsBandwidth.dailyUsage');
+    const follows = (a: Element, b: Element) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(follows(cards, peak)).toBe(true);
+    expect(follows(peak, hours)).toBe(true);
+    expect(follows(hours, daily)).toBe(true);
+  });
+
+  it('asks for remote streams by default and for all streams after the switch', () => {
+    renderAt();
+    expect(mockUseBandwidthPeak).toHaveBeenLastCalledWith(
+      expect.anything(),
+      ['server-1'],
+      'remote'
+    );
+
+    fireEvent.click(screen.getByRole('radio', { name: 'statsBandwidth.allStreams' }));
+
+    expect(mockUseBandwidthPeak).toHaveBeenLastCalledWith(expect.anything(), ['server-1'], 'all');
+  });
+
+  it('reads the streams counted from the URL', () => {
+    renderAt('/stats/bandwidth?period=week&streams=all');
+    expect(mockUseBandwidthPeak).toHaveBeenLastCalledWith(expect.anything(), ['server-1'], 'all');
+  });
+
+  it('asks for the top five people by data', () => {
+    renderAt();
 
     expect(mockUsePeople).toHaveBeenCalledWith(expect.anything(), ['server-1'], {
       rank: 'data',
@@ -70,11 +125,7 @@ describe('StatsBandwidth', () => {
   });
 
   it('links to people ranked by data with the current range', () => {
-    render(
-      <MemoryRouter initialEntries={['/stats/bandwidth?period=week']}>
-        <StatsBandwidth />
-      </MemoryRouter>
-    );
+    renderAt();
 
     expect(screen.getByRole('link', { name: /statsUsers.openPeople/ })).toHaveAttribute(
       'href',

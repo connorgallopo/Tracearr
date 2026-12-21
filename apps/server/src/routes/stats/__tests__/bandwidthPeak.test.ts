@@ -8,23 +8,23 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import Fastify, { type FastifyInstance } from 'fastify';
 import sensible from '@fastify/sensible';
 import { randomUUID } from 'node:crypto';
-import type { AuthUser, TimeAtLevel } from '@tracearr/shared';
+import type { AuthUser, HoursByBitrate } from '@tracearr/shared';
 
 vi.mock('../../../db/client.js', () => ({ db: { execute: vi.fn() } }));
 
 vi.mock('../queries.js', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../queries.js')>()),
   queryPeakBitrate: vi.fn(),
-  queryTimeAtLevel: vi.fn(),
+  queryHoursByBitrate: vi.fn(),
 }));
 
 import { db } from '../../../db/client.js';
-import { queryPeakBitrate, queryTimeAtLevel } from '../queries.js';
+import { queryHoursByBitrate, queryPeakBitrate } from '../queries.js';
 import { bandwidthRoutes } from '../bandwidth.js';
 import { permissionGuard } from '../../../lib/scope.js';
 
 const mockPeak = vi.mocked(queryPeakBitrate);
-const mockLevel = vi.mocked(queryTimeAtLevel);
+const mockHours = vi.mocked(queryHoursByBitrate);
 
 const point = {
   date: '2026-06-01 00:00:00',
@@ -32,10 +32,9 @@ const point = {
   peakAt: '2026-06-01T20:30:00.000Z',
   streams: 2,
 };
-const level: TimeAtLevel = {
+const hours: HoursByBitrate = {
   stepKbps: 2_000,
   bands: [{ fromKbps: 18_000, seconds: 1800 }],
-  idleSeconds: 600,
   streamingSeconds: 1800,
 };
 
@@ -63,7 +62,7 @@ describe('GET /stats/bandwidth/peak', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockPeak.mockResolvedValue({ combined: [point], byServer: [] });
-    mockLevel.mockResolvedValue(level);
+    mockHours.mockResolvedValue(hours);
     vi.mocked(db.execute).mockResolvedValue({ rows: [{ first: true, last: true }] } as never);
   });
 
@@ -94,10 +93,10 @@ describe('GET /stats/bandwidth/peak', () => {
     await app.inject({ url: '/stats/bandwidth/peak' });
     await app.inject({ url: '/stats/bandwidth/peak?streams=all' });
     expect(mockPeak.mock.calls.map(([params]) => params.remoteOnly)).toEqual([true, false]);
-    expect(mockLevel.mock.calls.map(([params]) => params.remoteOnly)).toEqual([true, false]);
+    expect(mockHours.mock.calls.map(([params]) => params.remoteOnly)).toEqual([true, false]);
   });
 
-  it('returns both series, the time at each level and the meta block', async () => {
+  it('returns both series, the hours at each bitrate and the meta block', async () => {
     app = await buildTestApp(owner());
     const response = await app.inject({
       url: '/stats/bandwidth/peak?period=day&timezone=America/New_York',
@@ -108,7 +107,7 @@ describe('GET /stats/bandwidth/peak', () => {
     expect(data).toEqual({
       combined: [point],
       byServer: [],
-      timeAtLevel: level,
+      hoursByBitrate: hours,
       meta: {
         bucket: 'hour',
         rangeStart: expect.any(String),
