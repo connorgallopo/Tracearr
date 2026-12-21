@@ -5,7 +5,13 @@ import { HighchartsReact } from 'highcharts-react-official';
 import { PLAYBACK_DECISION_LABEL_KEYS, type QualityStats } from '@tracearr/shared';
 import { ChartSkeleton } from '@/components/ui/skeleton';
 import { ChartEmpty } from './ChartEmpty';
-import { PIE_SEGMENT_BORDER, PLAYBACK_COLORS } from './chartUtils';
+import {
+  baseChartOptions,
+  LEGEND_FOREGROUND,
+  PIE_SEGMENT_BORDER,
+  PLAYBACK_COLORS,
+  TOOLTIP_SURFACE,
+} from './chartUtils';
 
 interface QualityChartProps {
   data: QualityStats | undefined;
@@ -21,27 +27,9 @@ export function QualityChart({ data, isLoading, height = 250 }: QualityChartProp
     }
 
     return {
-      chart: {
-        type: 'pie',
-        height,
-        backgroundColor: 'transparent',
-        style: {
-          fontFamily: 'inherit',
-        },
-        reflow: true,
-      },
-      title: {
-        text: undefined,
-      },
-      credits: {
-        enabled: false,
-      },
+      ...baseChartOptions({ type: 'pie', height }),
       tooltip: {
-        backgroundColor: 'oklch(var(--popover))',
-        borderColor: 'oklch(var(--border))',
-        style: {
-          color: 'oklch(var(--popover-foreground))',
-        },
+        ...TOOLTIP_SURFACE,
         pointFormatter: function () {
           return t('pages:activity.playsShare', {
             count: this.y ?? 0,
@@ -63,12 +51,7 @@ export function QualityChart({ data, isLoading, height = 250 }: QualityChartProp
         align: 'right',
         verticalAlign: 'middle',
         layout: 'vertical',
-        itemStyle: {
-          color: 'oklch(var(--foreground))',
-        },
-        itemHoverStyle: {
-          color: 'oklch(var(--primary))',
-        },
+        ...LEGEND_FOREGROUND,
       },
       series: [
         {

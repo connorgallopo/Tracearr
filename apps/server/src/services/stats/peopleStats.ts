@@ -27,7 +27,6 @@ import {
   identityAccountsWhere,
   serverUserIdAnyFragment,
 } from '../../routes/users/queries/index.js';
-import { getBucketInterval } from '../../routes/stats/plays.js';
 import { computeStreaks } from '../../routes/stats/me.js';
 import {
   queryPlaysByDayOfWeek,
@@ -35,6 +34,7 @@ import {
   queryPlaysOverTime,
 } from '../../routes/stats/queries.js';
 import {
+  getBucketInterval,
   previousRange,
   resolveDateRange,
   type DateRange,

@@ -284,3 +284,22 @@ export function buildDateRangeFilter(range: DateRange, includeEndBound = false):
   // Preset period: only lower bound (end is always "now")
   return sql` AND started_at >= ${range.start}`;
 }
+
+/**
+ * Get bucket interval based on the requested period.
+ * Returns interval string for TimescaleDB time_bucket().
+ */
+export function getBucketInterval(period: string): string {
+  switch (period) {
+    case 'day':
+      return '1 hour';
+    case 'week':
+      return '6 hours';
+    case 'month':
+    case 'year':
+      return '1 day';
+    case 'all':
+    default:
+      return '1 week';
+  }
+}

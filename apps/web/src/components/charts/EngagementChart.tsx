@@ -4,7 +4,16 @@ import Highcharts from 'highcharts';
 import { HighchartsReact } from 'highcharts-react-official';
 import { ChartSkeleton } from '@/components/ui/skeleton';
 import { ChartEmpty } from './ChartEmpty';
-import { CATEGORICAL_COLORS, PIE_SEGMENT_BORDER } from './chartUtils';
+import {
+  AXIS_LABEL_STYLE,
+  AXIS_LINE_COLOR,
+  baseChartOptions,
+  CATEGORICAL_COLORS,
+  LEGEND_FOREGROUND,
+  NO_TITLE,
+  PIE_SEGMENT_BORDER,
+  TOOLTIP_SURFACE,
+} from './chartUtils';
 import type { EngagementTier, EngagementTierBreakdown } from '@tracearr/shared';
 
 interface EngagementBreakdownChartProps {
@@ -61,27 +70,9 @@ export function EngagementBreakdownChart({
     );
 
     return {
-      chart: {
-        type: 'pie',
-        height,
-        backgroundColor: 'transparent',
-        style: {
-          fontFamily: 'inherit',
-        },
-        reflow: true,
-      },
-      title: {
-        text: undefined,
-      },
-      credits: {
-        enabled: false,
-      },
+      ...baseChartOptions({ type: 'pie', height }),
       tooltip: {
-        backgroundColor: 'oklch(var(--popover))',
-        borderColor: 'oklch(var(--border))',
-        style: {
-          color: 'oklch(var(--popover-foreground))',
-        },
+        ...TOOLTIP_SURFACE,
         pointFormatter: function () {
           return `<b>${t('pages:activity.tierItems', { count: this.y ?? 0 })}</b> (${(this.percentage ?? 0).toFixed(1)}%)`;
         },
@@ -100,13 +91,8 @@ export function EngagementBreakdownChart({
         align: 'right',
         verticalAlign: 'middle',
         layout: 'vertical',
-        itemStyle: {
-          color: 'oklch(var(--foreground))',
-          fontSize: '12px',
-        },
-        itemHoverStyle: {
-          color: 'oklch(var(--primary))',
-        },
+        itemStyle: { ...LEGEND_FOREGROUND.itemStyle, fontSize: '12px' },
+        itemHoverStyle: LEGEND_FOREGROUND.itemHoverStyle,
       },
       series: [
         {
@@ -178,21 +164,7 @@ export function PlaysVsSessionsChart({
     }
 
     return {
-      chart: {
-        type: 'bar',
-        height,
-        backgroundColor: 'transparent',
-        style: {
-          fontFamily: 'inherit',
-        },
-        reflow: true,
-      },
-      title: {
-        text: undefined,
-      },
-      credits: {
-        enabled: false,
-      },
+      ...baseChartOptions({ type: 'bar', height }),
       xAxis: {
         categories: ['Validated Plays', 'Raw Sessions'],
         labels: {
@@ -200,25 +172,17 @@ export function PlaysVsSessionsChart({
             color: 'oklch(var(--foreground))',
           },
         },
-        lineColor: 'oklch(var(--border))',
+        lineColor: AXIS_LINE_COLOR,
       },
       yAxis: {
-        title: {
-          text: undefined,
-        },
+        title: NO_TITLE,
         labels: {
-          style: {
-            color: 'oklch(var(--muted-foreground))',
-          },
+          style: AXIS_LABEL_STYLE,
         },
-        gridLineColor: 'oklch(var(--border))',
+        gridLineColor: AXIS_LINE_COLOR,
       },
       tooltip: {
-        backgroundColor: 'oklch(var(--popover))',
-        borderColor: 'oklch(var(--border))',
-        style: {
-          color: 'oklch(var(--popover-foreground))',
-        },
+        ...TOOLTIP_SURFACE,
         formatter: function () {
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           const label = (this as any).point?.category || this.x;

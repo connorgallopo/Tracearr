@@ -40,7 +40,8 @@ vi.mock('../../../utils/serverFiltering.js', async () => {
 });
 
 // Mock resolveDateRange for deterministic bucketing
-vi.mock('../utils.js', () => ({
+vi.mock('../utils.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../utils.js')>()),
   resolveDateRange: vi.fn((period: string, startDate?: string, endDate?: string) => {
     if (period === 'custom') {
       return {

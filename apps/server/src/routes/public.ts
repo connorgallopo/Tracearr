@@ -76,6 +76,7 @@ import {
   queryPlaysOverTime,
   queryQualityBreakdown,
 } from './stats/queries.js';
+import { getBucketInterval } from './stats/utils.js';
 
 interface StreamCodecData {
   sourceVideoCodec: string | null;
@@ -928,7 +929,7 @@ export const publicRoutes: FastifyPluginAsync = async (app) => {
           ? 30 * 24 * 60 * 60 * 1000
           : 365 * 24 * 60 * 60 * 1000;
     const rangeStart = new Date(now.getTime() - durationMs);
-    const bucketInterval = period === 'week' ? '6 hours' : '1 day';
+    const bucketInterval = getBucketInterval(period);
     const serverFilter = serverId ? sql`AND server_id = ${serverId}` : sql``;
 
     const [plays, concurrent, byDayOfWeek, byHourOfDay, platforms, quality] = await Promise.all([

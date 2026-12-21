@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ChartSkeleton } from '@/components/ui/skeleton';
 import { ChartEmpty } from './ChartEmpty';
 
-const CHART_HEIGHT = 180;
+export const LIVE_CHART_HEIGHT = 180;
 
 // In highcharts-react's effect deps - inline literals would update per render.
 // animation:false, or the default swing cancels the in-flight pan
@@ -45,9 +45,9 @@ export function LiveStatCard({
       </CardHeader>
       <CardContent ref={containerRef}>
         {isLoading ? (
-          <ChartSkeleton height={CHART_HEIGHT} />
+          <ChartSkeleton height={LIVE_CHART_HEIGHT} />
         ) : !hasData ? (
-          <ChartEmpty height={CHART_HEIGHT} message={emptyMessage} />
+          <ChartEmpty height={LIVE_CHART_HEIGHT} message={emptyMessage} />
         ) : (
           <>
             {/* A fresh chart per layout: an update that changes the legend lays

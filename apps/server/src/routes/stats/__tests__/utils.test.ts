@@ -5,6 +5,7 @@
  * - resolveDateRange: Calculate date range based on period and optional custom dates
  * - getDateRange: (deprecated) Calculate start date based on period string
  * - getStartOfDayInTimezone / getStartOfNextDayInTimezone: DST-safe local day boundaries
+ * - getBucketInterval: time_bucket width for a period
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
@@ -19,6 +20,7 @@ import {
   getStartOfDayInTimezone,
   getStartOfNextDayInTimezone,
   previousRange,
+  getBucketInterval,
 } from '../utils.js';
 
 // Mock the database module
@@ -517,5 +519,18 @@ describe('getStartOfNextDayInTimezone', () => {
     const todayEnd = getStartOfNextDayInTimezone('Asia/Kolkata', todayStart);
     expect(todayEnd.toISOString()).toBe('2026-01-01T18:30:00.000Z');
     expect(todayEnd.getTime() - todayStart.getTime()).toBe(24 * 60 * 60 * 1000);
+  });
+});
+
+describe('getBucketInterval', () => {
+  it.each([
+    ['day', '1 hour'],
+    ['week', '6 hours'],
+    ['month', '1 day'],
+    ['year', '1 day'],
+    ['all', '1 week'],
+    ['custom', '1 week'],
+  ])('buckets %s by %s', (period, interval) => {
+    expect(getBucketInterval(period)).toBe(interval);
   });
 });

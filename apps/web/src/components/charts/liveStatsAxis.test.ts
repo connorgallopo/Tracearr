@@ -95,6 +95,23 @@ describe('useIsNarrow', () => {
     vi.unstubAllGlobals();
   });
 
+  it('measures the content width on the first render, net of horizontal padding', () => {
+    const element = document.createElement('div');
+    element.style.paddingLeft = '10px';
+    element.style.paddingRight = '10px';
+    document.body.append(element);
+    const ref = { current: element };
+    const measure = (clientWidth: number) => {
+      Object.defineProperty(element, 'clientWidth', { configurable: true, value: clientWidth });
+      return renderHook(() => useIsNarrow(ref)).result.current;
+    };
+
+    expect(measure(420)).toBe(true);
+    expect(measure(421)).toBe(false);
+
+    element.remove();
+  });
+
   it('is narrow at 400 px of content width and wide one pixel past it', () => {
     let resize: ResizeObserverCallback = () => undefined;
     vi.stubGlobal(

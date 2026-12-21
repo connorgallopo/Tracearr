@@ -7,7 +7,16 @@ import { ChartSkeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { formatDate, axisDateTimeLabelFormats, parseChartDate } from '@/lib/dateFormat';
 import { TrendingUp } from 'lucide-react';
-import { chartLang, MEDIA_TYPE_COLORS } from './chartUtils';
+import {
+  AXIS_LABEL_STYLE,
+  AXIS_LINE_COLOR,
+  baseChartOptions,
+  chartLang,
+  LEGEND_FOREGROUND,
+  MEDIA_TYPE_COLORS,
+  NO_TITLE,
+  TOOLTIP_SURFACE,
+} from './chartUtils';
 
 export type GrowthSeries = 'movies' | 'episodes';
 
@@ -127,44 +136,31 @@ export function LibraryGrowthChart({
 
     return {
       lang: chartLang(),
-      chart: {
-        type: 'area',
-        height,
-        backgroundColor: 'transparent',
-        style: { fontFamily: 'inherit' },
-        reflow: true,
-      },
-      title: { text: undefined },
-      credits: { enabled: false },
+      ...baseChartOptions({ type: 'area', height }),
       legend: {
         enabled: true,
         align: 'right',
         verticalAlign: 'top',
         layout: 'horizontal',
-        itemStyle: {
-          color: 'oklch(var(--foreground))',
-          fontSize: '12px',
-        },
-        itemHoverStyle: {
-          color: 'oklch(var(--primary))',
-        },
+        itemStyle: { ...LEGEND_FOREGROUND.itemStyle, fontSize: '12px' },
+        itemHoverStyle: LEGEND_FOREGROUND.itemHoverStyle,
       },
       xAxis: {
         type: 'datetime',
         tickPixelInterval: 120,
         dateTimeLabelFormats: axisDateTimeLabelFormats(),
         labels: {
-          style: { color: 'oklch(var(--muted-foreground))' },
+          style: AXIS_LABEL_STYLE,
         },
-        lineColor: 'oklch(var(--border))',
-        tickColor: 'oklch(var(--border))',
+        lineColor: AXIS_LINE_COLOR,
+        tickColor: AXIS_LINE_COLOR,
         startOnTick: false,
         endOnTick: false,
       },
       yAxis: {
-        title: { text: undefined },
-        labels: { style: { color: 'oklch(var(--muted-foreground))' } },
-        gridLineColor: 'oklch(var(--border))',
+        title: NO_TITLE,
+        labels: { style: AXIS_LABEL_STYLE },
+        gridLineColor: AXIS_LINE_COLOR,
       },
       plotOptions: {
         area: {
@@ -175,9 +171,7 @@ export function LibraryGrowthChart({
         },
       },
       tooltip: {
-        backgroundColor: 'oklch(var(--popover))',
-        borderColor: 'oklch(var(--border))',
-        style: { color: 'oklch(var(--popover-foreground))' },
+        ...TOOLTIP_SURFACE,
         shared: true,
         formatter: function () {
           const points = this.points;

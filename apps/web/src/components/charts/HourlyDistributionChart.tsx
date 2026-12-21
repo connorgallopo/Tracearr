@@ -7,6 +7,13 @@ import { formatHourOfDay } from '@/lib/dateFormat';
 import { ChartSkeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Clock } from 'lucide-react';
+import {
+  AXIS_LABEL_STYLE,
+  AXIS_LINE_COLOR,
+  baseChartOptions,
+  NO_TITLE,
+  TOOLTIP_SURFACE,
+} from './chartUtils';
 
 interface HourlyDistributionChartProps {
   data: HourlyDistribution[] | undefined;
@@ -26,21 +33,7 @@ export function HourlyDistributionChart({
     }
 
     return {
-      chart: {
-        type: 'column',
-        height,
-        backgroundColor: 'transparent',
-        style: {
-          fontFamily: 'inherit',
-        },
-        reflow: true,
-      },
-      title: {
-        text: undefined,
-      },
-      credits: {
-        enabled: false,
-      },
+      ...baseChartOptions({ type: 'column', height }),
       legend: {
         enabled: false,
       },
@@ -48,13 +41,10 @@ export function HourlyDistributionChart({
         categories: data.map((d) => formatHourOfDay(d.hour)),
         labels: {
           rotation: -45,
-          style: {
-            color: 'oklch(var(--muted-foreground))',
-            fontSize: '12px',
-          },
+          style: { ...AXIS_LABEL_STYLE, fontSize: '12px' },
         },
-        lineColor: 'oklch(var(--border))',
-        tickColor: 'oklch(var(--border))',
+        lineColor: AXIS_LINE_COLOR,
+        tickColor: AXIS_LINE_COLOR,
       },
       yAxis: {
         title: {
@@ -64,11 +54,9 @@ export function HourlyDistributionChart({
           },
         },
         labels: {
-          style: {
-            color: 'oklch(var(--muted-foreground))',
-          },
+          style: AXIS_LABEL_STYLE,
         },
-        gridLineColor: 'oklch(var(--border))',
+        gridLineColor: AXIS_LINE_COLOR,
         min: 0,
       },
       plotOptions: {
@@ -85,11 +73,7 @@ export function HourlyDistributionChart({
         },
       },
       tooltip: {
-        backgroundColor: 'oklch(var(--popover))',
-        borderColor: 'oklch(var(--border))',
-        style: {
-          color: 'oklch(var(--popover-foreground))',
-        },
+        ...TOOLTIP_SURFACE,
         formatter: function () {
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           const label = (this as any).point?.category || this.x;
@@ -116,9 +100,7 @@ export function HourlyDistributionChart({
                 },
               },
               yAxis: {
-                title: {
-                  text: undefined,
-                },
+                title: NO_TITLE,
               },
             },
           },

@@ -18,6 +18,13 @@ import { PerServerCardGrid } from '@/components/server';
 import { useLibraryResolution } from '@/hooks/queries';
 import { RESOLUTION_COLORS } from '@/lib/resolutionColors';
 import { browseHref } from '@/lib/browseLinks';
+import {
+  AXIS_LABEL_STYLE,
+  AXIS_LINE_COLOR,
+  baseChartOptions,
+  NO_TITLE,
+  TOOLTIP_SURFACE,
+} from '@/components/charts/chartUtils';
 
 interface ResolutionDistributionSectionProps {
   serverId?: string | null;
@@ -64,27 +71,9 @@ function ResolutionDonut({
     // Percentages are share-of-titles-having, against the real title count.
     const total = data?.total ?? 0;
     return {
-      chart: {
-        type: 'bar',
-        height,
-        backgroundColor: 'transparent',
-        style: {
-          fontFamily: 'inherit',
-        },
-        reflow: true,
-      },
-      title: {
-        text: undefined,
-      },
-      credits: {
-        enabled: false,
-      },
+      ...baseChartOptions({ type: 'bar', height }),
       tooltip: {
-        backgroundColor: 'oklch(var(--popover))',
-        borderColor: 'oklch(var(--border))',
-        style: {
-          color: 'oklch(var(--popover-foreground))',
-        },
+        ...TOOLTIP_SURFACE,
         formatter: function () {
           const pct = total > 0 ? (((this.y ?? 0) / total) * 100).toFixed(1) : '0';
           return t('library.quality.resolution.tooltip', {
@@ -103,18 +92,15 @@ function ResolutionDonut({
             fontSize: '12px',
           },
         },
-        lineColor: 'oklch(var(--border))',
+        lineColor: AXIS_LINE_COLOR,
         tickLength: 0,
       },
       yAxis: {
-        title: { text: undefined },
+        title: NO_TITLE,
         labels: {
-          style: {
-            color: 'oklch(var(--muted-foreground))',
-            fontSize: '12px',
-          },
+          style: { ...AXIS_LABEL_STYLE, fontSize: '12px' },
         },
-        gridLineColor: 'oklch(var(--border))',
+        gridLineColor: AXIS_LINE_COLOR,
         min: 0,
       },
       plotOptions: {

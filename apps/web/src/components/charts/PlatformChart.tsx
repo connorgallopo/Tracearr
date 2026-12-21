@@ -4,7 +4,13 @@ import Highcharts from 'highcharts';
 import { HighchartsReact } from 'highcharts-react-official';
 import { ChartSkeleton } from '@/components/ui/skeleton';
 import { ChartEmpty } from './ChartEmpty';
-import { CATEGORICAL_COLORS, PIE_SEGMENT_BORDER } from './chartUtils';
+import {
+  baseChartOptions,
+  CATEGORICAL_COLORS,
+  LEGEND_FOREGROUND,
+  PIE_SEGMENT_BORDER,
+  TOOLTIP_SURFACE,
+} from './chartUtils';
 
 interface PlatformData {
   name: string;
@@ -25,27 +31,9 @@ export function PlatformChart({ data, isLoading, height = 200 }: PlatformChartPr
     }
 
     return {
-      chart: {
-        type: 'pie',
-        height,
-        backgroundColor: 'transparent',
-        style: {
-          fontFamily: 'inherit',
-        },
-        reflow: true,
-      },
-      title: {
-        text: undefined,
-      },
-      credits: {
-        enabled: false,
-      },
+      ...baseChartOptions({ type: 'pie', height }),
       tooltip: {
-        backgroundColor: 'oklch(var(--popover))',
-        borderColor: 'oklch(var(--border))',
-        style: {
-          color: 'oklch(var(--popover-foreground))',
-        },
+        ...TOOLTIP_SURFACE,
         pointFormatter: function () {
           return t('pages:activity.playsShare', {
             count: this.y ?? 0,
@@ -67,12 +55,7 @@ export function PlatformChart({ data, isLoading, height = 200 }: PlatformChartPr
         align: 'right',
         verticalAlign: 'middle',
         layout: 'vertical',
-        itemStyle: {
-          color: 'oklch(var(--foreground))',
-        },
-        itemHoverStyle: {
-          color: 'oklch(var(--primary))',
-        },
+        ...LEGEND_FOREGROUND,
       },
       series: [
         {

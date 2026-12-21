@@ -6,7 +6,17 @@ import { PLAYBACK_DECISION_LABEL_KEYS } from '@tracearr/shared';
 import { ChartSkeleton } from '@/components/ui/skeleton';
 import { axisDateTimeLabelFormats, formatBucketDate, parseChartDate } from '@/lib/dateFormat';
 import { ChartEmpty } from './ChartEmpty';
-import { chartLang, PLAYBACK_COLORS, STACKED_AREA_FILL_OPACITY } from './chartUtils';
+import {
+  AXIS_LABEL_STYLE,
+  AXIS_LINE_COLOR,
+  baseChartOptions,
+  chartLang,
+  LEGEND_MUTED,
+  NO_TITLE,
+  PLAYBACK_COLORS,
+  STACKED_AREA_FILL_OPACITY,
+  TOOLTIP_SURFACE,
+} from './chartUtils';
 
 interface ConcurrentData {
   hour: string;
@@ -41,59 +51,33 @@ export function ConcurrentChart({
 
     return {
       lang: chartLang(),
-      chart: {
-        type: 'area',
-        height,
-        backgroundColor: 'transparent',
-        style: {
-          fontFamily: 'inherit',
-        },
-        reflow: true,
-      },
-      title: {
-        text: undefined,
-      },
-      credits: {
-        enabled: false,
-      },
+      ...baseChartOptions({ type: 'area', height }),
       legend: {
         enabled: true,
         align: 'right',
         verticalAlign: 'top',
         floating: false,
-        itemStyle: {
-          color: 'oklch(var(--muted-foreground))',
-          fontWeight: 'normal',
-          fontSize: '12px',
-        },
-        itemHoverStyle: {
-          color: 'oklch(var(--foreground))',
-        },
+        itemStyle: { ...LEGEND_MUTED.itemStyle, fontWeight: 'normal', fontSize: '12px' },
+        itemHoverStyle: LEGEND_MUTED.itemHoverStyle,
       },
       xAxis: {
         type: 'datetime',
         tickPixelInterval: 120,
         dateTimeLabelFormats: axisDateTimeLabelFormats(true),
         labels: {
-          style: {
-            color: 'oklch(var(--muted-foreground))',
-          },
+          style: AXIS_LABEL_STYLE,
         },
-        lineColor: 'oklch(var(--border))',
-        tickColor: 'oklch(var(--border))',
+        lineColor: AXIS_LINE_COLOR,
+        tickColor: AXIS_LINE_COLOR,
         startOnTick: false,
         endOnTick: false,
       },
       yAxis: {
-        title: {
-          text: undefined,
-        },
+        title: NO_TITLE,
         labels: {
-          style: {
-            color: 'oklch(var(--muted-foreground))',
-          },
+          style: AXIS_LABEL_STYLE,
         },
-        gridLineColor: 'oklch(var(--border))',
+        gridLineColor: AXIS_LINE_COLOR,
         min: 0,
         allowDecimals: false,
       },
@@ -120,11 +104,7 @@ export function ConcurrentChart({
         },
       },
       tooltip: {
-        backgroundColor: 'oklch(var(--popover))',
-        borderColor: 'oklch(var(--border))',
-        style: {
-          color: 'oklch(var(--popover-foreground))',
-        },
+        ...TOOLTIP_SURFACE,
         shared: true,
         formatter: function () {
           const points = this.points || [];

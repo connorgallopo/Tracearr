@@ -6,7 +6,16 @@ import type { HourOfDayStats } from '@tracearr/shared';
 import { formatHourOfDay } from '@/lib/dateFormat';
 import { ChartSkeleton } from '@/components/ui/skeleton';
 import { ChartEmpty } from './ChartEmpty';
-import { buildMediaGroupSeries, stackedTooltipRows } from './chartUtils';
+import {
+  AXIS_LABEL_STYLE,
+  AXIS_LINE_COLOR,
+  baseChartOptions,
+  buildMediaGroupSeries,
+  LEGEND_MUTED,
+  NO_TITLE,
+  stackedTooltipRows,
+  TOOLTIP_SURFACE,
+} from './chartUtils';
 
 interface HourOfDayChartProps {
   /** Rows carrying a mediaType stack movies, shows and music per hour. */
@@ -32,52 +41,26 @@ export function HourOfDayChart({ data, isLoading, height = 250 }: HourOfDayChart
     if (stacked && groups.length === 0) return null;
 
     return {
-      chart: {
-        type: 'column',
-        height,
-        backgroundColor: 'transparent',
-        style: {
-          fontFamily: 'inherit',
-        },
-        reflow: true,
-      },
-      title: {
-        text: undefined,
-      },
-      credits: {
-        enabled: false,
-      },
+      ...baseChartOptions({ type: 'column', height }),
       legend: {
         enabled: groups.length >= 2,
-        itemStyle: {
-          color: 'oklch(var(--muted-foreground))',
-        },
-        itemHoverStyle: {
-          color: 'oklch(var(--foreground))',
-        },
+        ...LEGEND_MUTED,
       },
       xAxis: {
         categories: hours.map(formatHourOfDay),
         labels: {
-          style: {
-            color: 'oklch(var(--muted-foreground))',
-            fontSize: '12px',
-          },
+          style: { ...AXIS_LABEL_STYLE, fontSize: '12px' },
           rotation: -45,
         },
-        lineColor: 'oklch(var(--border))',
-        tickColor: 'oklch(var(--border))',
+        lineColor: AXIS_LINE_COLOR,
+        tickColor: AXIS_LINE_COLOR,
       },
       yAxis: {
-        title: {
-          text: undefined,
-        },
+        title: NO_TITLE,
         labels: {
-          style: {
-            color: 'oklch(var(--muted-foreground))',
-          },
+          style: AXIS_LABEL_STYLE,
         },
-        gridLineColor: 'oklch(var(--border))',
+        gridLineColor: AXIS_LINE_COLOR,
         min: 0,
       },
       plotOptions: {
@@ -96,11 +79,7 @@ export function HourOfDayChart({ data, isLoading, height = 250 }: HourOfDayChart
             },
       },
       tooltip: {
-        backgroundColor: 'oklch(var(--popover))',
-        borderColor: 'oklch(var(--border))',
-        style: {
-          color: 'oklch(var(--popover-foreground))',
-        },
+        ...TOOLTIP_SURFACE,
         shared: stacked,
         formatter: function () {
           if (stacked) {

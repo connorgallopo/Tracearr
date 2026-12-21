@@ -7,6 +7,15 @@ import { ChartSkeleton } from '@/components/ui/skeleton';
 import { ChartEmpty } from '@/components/charts/ChartEmpty';
 import { formatDateString } from '@/lib/dateFormat';
 import type { DailyBandwidthRow, Server } from '@tracearr/shared';
+import {
+  AXIS_LABEL_STYLE,
+  AXIS_LINE_COLOR,
+  baseChartOptions,
+  buildPerServerSeries,
+  LEGEND_MUTED,
+  NO_TITLE,
+  TOOLTIP_SURFACE,
+} from './chartUtils';
 
 interface DailyBandwidthChartProps {
   data: DailyBandwidthRow[] | undefined;
@@ -39,21 +48,12 @@ export function DailyBandwidthChart({
 
     if (isMultiServer) {
       // One stacked area per server, aligned to the shared category (date) axis
-      bitrateSeriesArr = selectedServers.map((server) => {
-        const serverRows = data.filter((r) => r.serverId === server.id);
-        const rowByDate = new Map(serverRows.map((r) => [r.date, r]));
-        return {
-          type: 'area',
-          name: server.name,
-          color: server.color ?? undefined,
-          stacking: 'normal',
-          yAxis: 0,
-          data: categories.map((date) => {
-            const row = rowByDate.get(date);
-            return row ? (row.avgBitrateMbps ?? row.avgBitrate) : null;
-          }),
-        };
-      });
+      bitrateSeriesArr = buildPerServerSeries(
+        data,
+        selectedServers,
+        (row) => [categories.indexOf(row.date), row.avgBitrateMbps ?? row.avgBitrate],
+        { type: 'area', stacking: 'normal', yAxis: 0, xs: categories.map((_, index) => index) }
+      );
     } else {
       // Single-server: one area per the existing row order (one row per date)
       bitrateSeriesArr = [
@@ -92,36 +92,15 @@ export function DailyBandwidthChart({
     };
 
     return {
-      chart: {
-        type: 'area',
-        height,
-        backgroundColor: 'transparent',
-        style: {
-          fontFamily: 'inherit',
-        },
-        reflow: true,
-      },
-      title: {
-        text: undefined,
-      },
-      credits: {
-        enabled: false,
-      },
+      ...baseChartOptions({ type: 'area', height }),
       legend: {
         enabled: true,
-        itemStyle: {
-          color: 'oklch(var(--muted-foreground))',
-        },
-        itemHoverStyle: {
-          color: 'oklch(var(--foreground))',
-        },
+        ...LEGEND_MUTED,
       },
       xAxis: {
         categories,
         labels: {
-          style: {
-            color: 'oklch(var(--muted-foreground))',
-          },
+          style: AXIS_LABEL_STYLE,
           formatter: function () {
             const cats = this.axis.categories;
             const categoryValue = typeof this.value === 'number' ? cats[this.value] : this.value;
@@ -133,8 +112,8 @@ export function DailyBandwidthChart({
           },
           step: Math.ceil(categories.length / 12),
         },
-        lineColor: 'oklch(var(--border))',
-        tickColor: 'oklch(var(--border))',
+        lineColor: AXIS_LINE_COLOR,
+        tickColor: AXIS_LINE_COLOR,
       },
       yAxis: [
         {
@@ -145,11 +124,9 @@ export function DailyBandwidthChart({
             },
           },
           labels: {
-            style: {
-              color: 'oklch(var(--muted-foreground))',
-            },
+            style: AXIS_LABEL_STYLE,
           },
-          gridLineColor: 'oklch(var(--border))',
+          gridLineColor: AXIS_LINE_COLOR,
           min: 0,
         },
         {
@@ -160,9 +137,7 @@ export function DailyBandwidthChart({
             },
           },
           labels: {
-            style: {
-              color: 'oklch(var(--muted-foreground))',
-            },
+            style: AXIS_LABEL_STYLE,
           },
           opposite: true,
           gridLineWidth: 0,
@@ -193,11 +168,7 @@ export function DailyBandwidthChart({
         },
       },
       tooltip: {
-        backgroundColor: 'oklch(var(--popover))',
-        borderColor: 'oklch(var(--border))',
-        style: {
-          color: 'oklch(var(--popover-foreground))',
-        },
+        ...TOOLTIP_SURFACE,
         shared: true,
         formatter: function () {
           const points = this.points ?? [];
@@ -236,14 +207,10 @@ export function DailyBandwidthChart({
               },
               yAxis: [
                 {
-                  title: {
-                    text: undefined,
-                  },
+                  title: NO_TITLE,
                 },
                 {
-                  title: {
-                    text: undefined,
-                  },
+                  title: NO_TITLE,
                 },
               ],
             },

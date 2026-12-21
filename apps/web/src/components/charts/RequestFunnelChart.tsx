@@ -3,6 +3,13 @@ import Highcharts from 'highcharts';
 import { HighchartsReact } from 'highcharts-react-official';
 import { ChartSkeleton } from '@/components/ui/skeleton';
 import { ChartEmpty } from './ChartEmpty';
+import {
+  AXIS_LABEL_STYLE,
+  AXIS_LINE_COLOR,
+  baseChartOptions,
+  NO_TITLE,
+  TOOLTIP_SURFACE,
+} from './chartUtils';
 
 export interface FunnelStage {
   name: string;
@@ -35,25 +42,18 @@ export function RequestFunnelChart({
 
   const options = useMemo<Highcharts.Options>(
     () => ({
-      chart: {
-        type: 'bar',
-        height,
-        backgroundColor: 'transparent',
-        style: { fontFamily: 'inherit' },
-      },
-      title: { text: undefined },
-      credits: { enabled: false },
+      ...baseChartOptions({ type: 'bar', height }),
       legend: { enabled: false },
       xAxis: {
         categories: stages.map((stage) => stage.name),
-        labels: { style: { color: 'oklch(var(--muted-foreground))', fontSize: '12px' } },
-        lineColor: 'oklch(var(--border))',
-        tickColor: 'oklch(var(--border))',
+        labels: { style: { ...AXIS_LABEL_STYLE, fontSize: '12px' } },
+        lineColor: AXIS_LINE_COLOR,
+        tickColor: AXIS_LINE_COLOR,
       },
       yAxis: {
-        title: { text: undefined },
-        labels: { style: { color: 'oklch(var(--muted-foreground))' } },
-        gridLineColor: 'oklch(var(--border))',
+        title: NO_TITLE,
+        labels: { style: AXIS_LABEL_STYLE },
+        gridLineColor: AXIS_LINE_COLOR,
         min: 0,
       },
       plotOptions: {
@@ -69,9 +69,7 @@ export function RequestFunnelChart({
         },
       },
       tooltip: {
-        backgroundColor: 'oklch(var(--popover))',
-        borderColor: 'oklch(var(--border))',
-        style: { color: 'oklch(var(--popover-foreground))' },
+        ...TOOLTIP_SURFACE,
         headerFormat: '',
         pointFormatter: function (this: Highcharts.Point) {
           return `<b>${this.category as string}</b><br/>${formatShare(this.y ?? 0, first)}`;

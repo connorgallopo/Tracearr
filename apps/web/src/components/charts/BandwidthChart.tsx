@@ -15,9 +15,16 @@ import {
   zeroFillSeconds,
 } from './liveStatsAxis';
 import { formatDuration } from '@/lib/dateFormat';
-import { LiveStatCard } from './LiveStatCard';
+import { LIVE_CHART_HEIGHT, LiveStatCard } from './LiveStatCard';
 import { ArrowUpDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import {
+  AXIS_LABEL_STYLE,
+  baseChartOptions,
+  LEGEND_MUTED,
+  NO_TITLE,
+  TOOLTIP_SURFACE,
+} from './chartUtils';
 
 const COLORS = {
   local: 'oklch(var(--chart-2))',
@@ -147,34 +154,21 @@ export function ServerBandwidthChart({
     }
 
     return {
-      chart: {
-        type: 'area',
-        height: 180,
-        backgroundColor: 'transparent',
-        style: { fontFamily: 'inherit' },
-        spacing: [0, 10, 15, 10],
-        reflow: true,
-      },
-      title: { text: undefined },
-      credits: { enabled: false },
+      ...baseChartOptions({ type: 'area', height: LIVE_CHART_HEIGHT, spacing: [0, 10, 15, 10] }),
       legend: {
         enabled: true,
         align: 'left',
         verticalAlign: 'top',
         floating: false,
-        itemStyle: {
-          color: 'oklch(var(--muted-foreground))',
-          fontWeight: 'normal',
-          fontSize: '12px',
-        },
-        itemHoverStyle: { color: 'oklch(var(--foreground))' },
+        itemStyle: { ...LEGEND_MUTED.itemStyle, fontWeight: 'normal', fontSize: '12px' },
+        itemHoverStyle: LEGEND_MUTED.itemHoverStyle,
         ...(narrow ? LIVE_STATS_NARROW_LEGEND : {}),
       },
       xAxis: liveStatsTimeAxis(Date.now() + clockSkewMs, narrow),
       yAxis: {
-        title: { text: undefined },
+        title: NO_TITLE,
         labels: {
-          style: { color: 'oklch(var(--muted-foreground))', fontSize: '12px' },
+          style: { ...AXIS_LABEL_STYLE, fontSize: '12px' },
           formatter: function () {
             return formatBitsPerSecond(this.value as number);
           },
@@ -198,9 +192,8 @@ export function ServerBandwidthChart({
         },
       },
       tooltip: {
-        backgroundColor: 'oklch(var(--popover))',
-        borderColor: 'oklch(var(--border))',
-        style: { color: 'oklch(var(--popover-foreground))', fontSize: '12px' },
+        ...TOOLTIP_SURFACE,
+        style: { ...TOOLTIP_SURFACE.style, fontSize: '12px' },
         formatter: function () {
           const matched = nearestPoints(this);
           const secsAgo = Math.max(

@@ -7,6 +7,13 @@ import { ChartSkeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { TrendingUp } from 'lucide-react';
 import { formatTrendDate, parseChartDate, toIsoDate } from '@/lib/dateFormat';
+import {
+  AXIS_LABEL_STYLE,
+  AXIS_LINE_COLOR,
+  baseChartOptions,
+  NO_TITLE,
+  TOOLTIP_SURFACE,
+} from './chartUtils';
 
 const DAY_MS = 86_400_000;
 const MIN_TICK_INTERVAL: Record<TrendBucket, number> = {
@@ -33,21 +40,7 @@ export function MonthlyTrendChart({ trend, isLoading, height = 250 }: MonthlyTre
     const { bucket, points } = trend;
 
     return {
-      chart: {
-        type: 'line',
-        height,
-        backgroundColor: 'transparent',
-        style: {
-          fontFamily: 'inherit',
-        },
-        reflow: true,
-      },
-      title: {
-        text: undefined,
-      },
-      credits: {
-        enabled: false,
-      },
+      ...baseChartOptions({ type: 'line', height }),
       legend: {
         enabled: false,
       },
@@ -59,12 +52,10 @@ export function MonthlyTrendChart({ trend, isLoading, height = 250 }: MonthlyTre
           formatter: function () {
             return formatTrendDate(toIsoDate(new Date(this.value)), bucket);
           },
-          style: {
-            color: 'oklch(var(--muted-foreground))',
-          },
+          style: AXIS_LABEL_STYLE,
         },
-        lineColor: 'oklch(var(--border))',
-        tickColor: 'oklch(var(--border))',
+        lineColor: AXIS_LINE_COLOR,
+        tickColor: AXIS_LINE_COLOR,
         startOnTick: false,
         endOnTick: false,
       },
@@ -76,11 +67,9 @@ export function MonthlyTrendChart({ trend, isLoading, height = 250 }: MonthlyTre
           },
         },
         labels: {
-          style: {
-            color: 'oklch(var(--muted-foreground))',
-          },
+          style: AXIS_LABEL_STYLE,
         },
-        gridLineColor: 'oklch(var(--border))',
+        gridLineColor: AXIS_LINE_COLOR,
         min: 0,
       },
       plotOptions: {
@@ -98,11 +87,7 @@ export function MonthlyTrendChart({ trend, isLoading, height = 250 }: MonthlyTre
         },
       },
       tooltip: {
-        backgroundColor: 'oklch(var(--popover))',
-        borderColor: 'oklch(var(--border))',
-        style: {
-          color: 'oklch(var(--popover-foreground))',
-        },
+        ...TOOLTIP_SURFACE,
         formatter: function () {
           const watches = t('library.charts.watchesValue', { count: this.y ?? 0 });
           return `<b>${formatTrendDate(toIsoDate(new Date(this.x)), bucket)}</b><br/>${watches}`;
@@ -123,9 +108,7 @@ export function MonthlyTrendChart({ trend, isLoading, height = 250 }: MonthlyTre
             },
             chartOptions: {
               yAxis: {
-                title: {
-                  text: undefined,
-                },
+                title: NO_TITLE,
               },
             },
           },

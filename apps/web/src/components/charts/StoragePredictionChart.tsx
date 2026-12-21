@@ -7,7 +7,15 @@ import { ChartSkeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { formatDate } from '@/lib/dateFormat';
 import { TrendingUp } from 'lucide-react';
-import { chartLang } from './chartUtils';
+import {
+  AXIS_LABEL_STYLE,
+  AXIS_LINE_COLOR,
+  baseChartOptions,
+  chartLang,
+  LEGEND_MUTED,
+  NO_TITLE,
+  TOOLTIP_SURFACE,
+} from './chartUtils';
 
 interface StoragePredictionChartProps {
   data: LibraryStorageResponse | undefined;
@@ -196,41 +204,19 @@ export function StoragePredictionChart({
 
     return {
       lang: chartLang(),
-      chart: {
-        type: 'area',
-        height,
-        backgroundColor: 'transparent',
-        style: {
-          fontFamily: 'inherit',
-        },
-        reflow: true,
-      },
-      title: {
-        text: undefined,
-      },
-      credits: {
-        enabled: false,
-      },
+      ...baseChartOptions({ type: 'area', height }),
       legend: {
         enabled: predictionPoints.length > 0,
         align: 'right',
         verticalAlign: 'top',
         floating: false,
-        itemStyle: {
-          color: 'oklch(var(--muted-foreground))',
-          fontWeight: 'normal',
-          fontSize: '12px',
-        },
-        itemHoverStyle: {
-          color: 'oklch(var(--foreground))',
-        },
+        itemStyle: { ...LEGEND_MUTED.itemStyle, fontWeight: 'normal', fontSize: '12px' },
+        itemHoverStyle: LEGEND_MUTED.itemHoverStyle,
       },
       xAxis: {
         type: 'datetime',
         labels: {
-          style: {
-            color: 'oklch(var(--muted-foreground))',
-          },
+          style: AXIS_LABEL_STYLE,
           formatter: function () {
             // Include year for longer time periods (year/all) to differentiate labels
             return formatDate(
@@ -241,8 +227,8 @@ export function StoragePredictionChart({
             );
           },
         },
-        lineColor: 'oklch(var(--border))',
-        tickColor: 'oklch(var(--border))',
+        lineColor: AXIS_LINE_COLOR,
+        tickColor: AXIS_LINE_COLOR,
         plotLines:
           predictionPoints.length > 0
             ? [
@@ -272,22 +258,16 @@ export function StoragePredictionChart({
           },
         },
         labels: {
-          style: {
-            color: 'oklch(var(--muted-foreground))',
-          },
+          style: AXIS_LABEL_STYLE,
           formatter: function () {
             return `${this.value?.toLocaleString()} ${unitLabel}`;
           },
         },
-        gridLineColor: 'oklch(var(--border))',
+        gridLineColor: AXIS_LINE_COLOR,
         min: 0,
       },
       tooltip: {
-        backgroundColor: 'oklch(var(--popover))',
-        borderColor: 'oklch(var(--border))',
-        style: {
-          color: 'oklch(var(--popover-foreground))',
-        },
+        ...TOOLTIP_SURFACE,
         shared: true,
         formatter: function () {
           const dateStr = formatDate(this.x, { month: 'short', day: 'numeric', year: 'numeric' });
@@ -331,9 +311,7 @@ export function StoragePredictionChart({
                 verticalAlign: 'bottom',
               },
               yAxis: {
-                title: {
-                  text: undefined,
-                },
+                title: NO_TITLE,
               },
             },
           },

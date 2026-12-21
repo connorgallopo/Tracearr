@@ -17,29 +17,10 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { sql } from 'drizzle-orm';
 import { playsBreakdownQuerySchema, playsQuerySchema } from '@tracearr/shared';
-import { resolveDateRange } from './utils.js';
+import { getBucketInterval, resolveDateRange } from './utils.js';
 import { resolveServerIds } from '../../utils/serverFiltering.js';
 import { scopedServerFragment, viewScope } from '../../lib/scope.js';
 import { queryPlaysOverTime, queryPlaysByDayOfWeek, queryPlaysByHourOfDay } from './queries.js';
-
-/**
- * Get bucket interval based on the requested period.
- * Returns interval string for TimescaleDB time_bucket().
- */
-export function getBucketInterval(period: string): string {
-  switch (period) {
-    case 'day':
-      return '1 hour';
-    case 'week':
-      return '6 hours';
-    case 'month':
-    case 'year':
-      return '1 day';
-    case 'all':
-    default:
-      return '1 week';
-  }
-}
 
 export const playsRoutes: FastifyPluginAsync = async (app) => {
   const readStats = { preHandler: [app.requirePermission('stats', 'read')] };

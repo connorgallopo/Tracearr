@@ -13,7 +13,14 @@ import { ChartSkeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { formatDate, axisDateTimeLabelFormats, parseChartDate } from '@/lib/dateFormat';
 import { RESOLUTION_COLORS } from '@/lib/resolutionColors';
-import { chartLang } from './chartUtils';
+import {
+  AXIS_LABEL_STYLE,
+  AXIS_LINE_COLOR,
+  baseChartOptions,
+  chartLang,
+  LEGEND_MUTED,
+  TOOLTIP_SURFACE,
+} from './chartUtils';
 
 // Neighboring ramp steps are close in color, so each tier also gets its own stroke pattern.
 const TIER_DASH: Record<ResolutionLabel, Highcharts.DashStyleValue> = {
@@ -50,47 +57,24 @@ export function QualityTimelineChart({ data, isLoading, height = 250 }: QualityT
 
     return {
       lang: chartLang(),
-      chart: {
-        type: 'line',
-        height,
-        backgroundColor: 'transparent',
-        style: {
-          fontFamily: 'inherit',
-        },
-        reflow: true,
-      },
-      title: {
-        text: undefined,
-      },
-      credits: {
-        enabled: false,
-      },
+      ...baseChartOptions({ type: 'line', height }),
       legend: {
         enabled: true,
         align: 'right',
         verticalAlign: 'top',
         floating: false,
-        itemStyle: {
-          color: 'oklch(var(--muted-foreground))',
-          fontWeight: 'normal',
-          fontSize: '12px',
-        },
-        itemHoverStyle: {
-          color: 'oklch(var(--foreground))',
-        },
+        itemStyle: { ...LEGEND_MUTED.itemStyle, fontWeight: 'normal', fontSize: '12px' },
+        itemHoverStyle: LEGEND_MUTED.itemHoverStyle,
       },
       xAxis: {
         type: 'datetime',
         tickPixelInterval: 120,
         dateTimeLabelFormats: axisDateTimeLabelFormats(),
         labels: {
-          style: {
-            color: 'oklch(var(--muted-foreground))',
-            fontSize: '12px',
-          },
+          style: { ...AXIS_LABEL_STYLE, fontSize: '12px' },
         },
-        lineColor: 'oklch(var(--border))',
-        tickColor: 'oklch(var(--border))',
+        lineColor: AXIS_LINE_COLOR,
+        tickColor: AXIS_LINE_COLOR,
         tickLength: 5,
         startOnTick: false,
         endOnTick: false,
@@ -104,10 +88,7 @@ export function QualityTimelineChart({ data, isLoading, height = 250 }: QualityT
           },
         },
         labels: {
-          style: {
-            color: 'oklch(var(--muted-foreground))',
-            fontSize: '12px',
-          },
+          style: { ...AXIS_LABEL_STYLE, fontSize: '12px' },
           formatter: function () {
             // Format large numbers with K suffix
             const value = this.value as number;
@@ -117,7 +98,7 @@ export function QualityTimelineChart({ data, isLoading, height = 250 }: QualityT
             return String(value);
           },
         },
-        gridLineColor: 'oklch(var(--border))',
+        gridLineColor: AXIS_LINE_COLOR,
         min: 0,
       },
       plotOptions: {
@@ -142,11 +123,7 @@ export function QualityTimelineChart({ data, isLoading, height = 250 }: QualityT
         },
       },
       tooltip: {
-        backgroundColor: 'oklch(var(--popover))',
-        borderColor: 'oklch(var(--border))',
-        style: {
-          color: 'oklch(var(--popover-foreground))',
-        },
+        ...TOOLTIP_SURFACE,
         shared: true,
         formatter: function () {
           const points = this.points || [];

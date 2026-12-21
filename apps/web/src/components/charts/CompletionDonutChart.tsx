@@ -5,7 +5,12 @@ import { HighchartsReact } from 'highcharts-react-official';
 import { ChartSkeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PieChart } from 'lucide-react';
-import { PIE_SEGMENT_BORDER } from './chartUtils';
+import {
+  baseChartOptions,
+  LEGEND_FOREGROUND,
+  PIE_SEGMENT_BORDER,
+  TOOLTIP_SURFACE,
+} from './chartUtils';
 
 // Completion is ordered, so it sits on the sequential ramp with completed strongest.
 const COMPLETION_COLORS = {
@@ -52,27 +57,9 @@ export function CompletionDonutChart({
     }
 
     return {
-      chart: {
-        type: 'pie',
-        height,
-        backgroundColor: 'transparent',
-        style: {
-          fontFamily: 'inherit',
-        },
-        reflow: true,
-      },
-      title: {
-        text: undefined,
-      },
-      credits: {
-        enabled: false,
-      },
+      ...baseChartOptions({ type: 'pie', height }),
       tooltip: {
-        backgroundColor: 'oklch(var(--popover))',
-        borderColor: 'oklch(var(--border))',
-        style: {
-          color: 'oklch(var(--popover-foreground))',
-        },
+        ...TOOLTIP_SURFACE,
         pointFormatter: function () {
           return t('library.charts.completion.tooltip', {
             count: this.y ?? 0,
@@ -94,12 +81,7 @@ export function CompletionDonutChart({
         align: 'right',
         verticalAlign: 'middle',
         layout: 'vertical',
-        itemStyle: {
-          color: 'oklch(var(--foreground))',
-        },
-        itemHoverStyle: {
-          color: 'oklch(var(--primary))',
-        },
+        ...LEGEND_FOREGROUND,
       },
       series: [
         {

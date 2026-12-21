@@ -4,7 +4,14 @@ import Highcharts from 'highcharts';
 import { HighchartsReact } from 'highcharts-react-official';
 import { ChartSkeleton } from '@/components/ui/skeleton';
 import { ChartEmpty } from './ChartEmpty';
-import { CATEGORICAL_COLORS } from './chartUtils';
+import {
+  AXIS_LABEL_STYLE,
+  AXIS_LINE_COLOR,
+  baseChartOptions,
+  CATEGORICAL_COLORS,
+  NO_TITLE,
+  TOOLTIP_SURFACE,
+} from './chartUtils';
 
 interface TopListItem {
   name: string;
@@ -56,44 +63,24 @@ export function TopListChart({
     }));
 
     return {
-      chart: {
-        type: 'bar',
-        height,
-        backgroundColor: 'transparent',
-        style: {
-          fontFamily: 'inherit',
-        },
-      },
-      title: {
-        text: undefined,
-      },
-      credits: {
-        enabled: false,
-      },
+      ...baseChartOptions({ type: 'bar', height }),
       legend: {
         enabled: false,
       },
       xAxis: {
         categories: top10.map((d) => d.name),
         labels: {
-          style: {
-            color: 'oklch(var(--muted-foreground))',
-            fontSize: '12px',
-          },
+          style: { ...AXIS_LABEL_STYLE, fontSize: '12px' },
         },
-        lineColor: 'oklch(var(--border))',
-        tickColor: 'oklch(var(--border))',
+        lineColor: AXIS_LINE_COLOR,
+        tickColor: AXIS_LINE_COLOR,
       },
       yAxis: {
-        title: {
-          text: undefined,
-        },
+        title: NO_TITLE,
         labels: {
-          style: {
-            color: 'oklch(var(--muted-foreground))',
-          },
+          style: AXIS_LABEL_STYLE,
         },
-        gridLineColor: 'oklch(var(--border))',
+        gridLineColor: AXIS_LINE_COLOR,
         min: 0,
       },
       plotOptions: {
@@ -124,11 +111,7 @@ export function TopListChart({
         },
       },
       tooltip: {
-        backgroundColor: 'oklch(var(--popover))',
-        borderColor: 'oklch(var(--border))',
-        style: {
-          color: 'oklch(var(--popover-foreground))',
-        },
+        ...TOOLTIP_SURFACE,
         formatter: function () {
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           const point = (this as any).point;

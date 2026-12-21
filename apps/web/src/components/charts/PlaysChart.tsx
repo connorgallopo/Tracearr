@@ -7,12 +7,18 @@ import { ChartSkeleton } from '@/components/ui/skeleton';
 import { axisDateTimeLabelFormats, formatBucketDate, parseChartDate } from '@/lib/dateFormat';
 import { ChartEmpty } from './ChartEmpty';
 import {
+  AXIS_LABEL_STYLE,
+  AXIS_LINE_COLOR,
+  baseChartOptions,
   buildMediaGroupSeries,
   buildPerServerSeries,
   chartLang,
+  LEGEND_MUTED,
+  NO_TITLE,
   sharedTooltipRows,
   STACKED_AREA_FILL_OPACITY,
   stackedTooltipRows,
+  TOOLTIP_SURFACE,
 } from './chartUtils';
 
 type PlaysPoint = RangeSeriesPoint & Partial<Pick<PlayStats, 'serverId' | 'mediaType'>>;
@@ -83,35 +89,21 @@ export function PlaysChart({
       tickPixelInterval: 120,
       dateTimeLabelFormats: axisDateTimeLabelFormats(true),
       labels: {
-        style: {
-          color: 'oklch(var(--muted-foreground))',
-        },
+        style: AXIS_LABEL_STYLE,
       },
-      lineColor: 'oklch(var(--border))',
-      tickColor: 'oklch(var(--border))',
+      lineColor: AXIS_LINE_COLOR,
+      tickColor: AXIS_LINE_COLOR,
       startOnTick: false,
       endOnTick: false,
     };
 
     const yAxisBase: Highcharts.YAxisOptions = {
-      title: {
-        text: undefined,
-      },
+      title: NO_TITLE,
       labels: {
-        style: {
-          color: 'oklch(var(--muted-foreground))',
-        },
+        style: AXIS_LABEL_STYLE,
       },
-      gridLineColor: 'oklch(var(--border))',
+      gridLineColor: AXIS_LINE_COLOR,
       min: 0,
-    };
-
-    const tooltipBase: Highcharts.TooltipOptions = {
-      backgroundColor: 'oklch(var(--popover))',
-      borderColor: 'oklch(var(--border))',
-      style: {
-        color: 'oklch(var(--popover-foreground))',
-      },
     };
 
     const comparisonSeries = comparisons.map((comparison): Highcharts.SeriesLineOptions => ({
@@ -221,34 +213,15 @@ export function PlaysChart({
 
     return {
       lang: chartLang(),
-      chart: {
-        type: 'area',
-        height,
-        backgroundColor: 'transparent',
-        style: {
-          fontFamily: 'inherit',
-        },
-        reflow: true,
-      },
-      title: {
-        text: undefined,
-      },
-      credits: {
-        enabled: false,
-      },
+      ...baseChartOptions({ type: 'area', height }),
       legend: {
         enabled: legendEnabled,
-        itemStyle: {
-          color: 'oklch(var(--muted-foreground))',
-        },
-        itemHoverStyle: {
-          color: 'oklch(var(--foreground))',
-        },
+        ...LEGEND_MUTED,
       },
       xAxis: xAxisBase,
       yAxis: yAxisBase,
       plotOptions: { area },
-      tooltip: { ...tooltipBase, ...tooltip },
+      tooltip: { ...TOOLTIP_SURFACE, ...tooltip },
       series,
     };
   }, [data, height, period, stackBy, isMultiServer, servers, comparisons, t]);

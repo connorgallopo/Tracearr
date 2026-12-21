@@ -11,8 +11,15 @@ import {
   useSlidingWindow,
   withGaps,
 } from './liveStatsAxis';
-import { LiveStatCard } from './LiveStatCard';
+import { LIVE_CHART_HEIGHT, LiveStatCard } from './LiveStatCard';
 import { Cpu, MemoryStick } from 'lucide-react';
+import {
+  AXIS_LABEL_STYLE,
+  baseChartOptions,
+  LEGEND_MUTED,
+  NO_TITLE,
+  TOOLTIP_SURFACE,
+} from './chartUtils';
 
 const COLORS = {
   process: 'oklch(var(--chart-1))',
@@ -160,34 +167,21 @@ function ResourceChart({
       maxValue <= 5 ? Math.max(2, Math.ceil(maxValue * 1.3)) : Math.ceil(maxValue / 10) * 10;
 
     return {
-      chart: {
-        type: 'area',
-        height: 180,
-        backgroundColor: 'transparent',
-        style: { fontFamily: 'inherit' },
-        spacing: [0, 10, 15, 10],
-        reflow: true,
-      },
-      title: { text: undefined },
-      credits: { enabled: false },
+      ...baseChartOptions({ type: 'area', height: LIVE_CHART_HEIGHT, spacing: [0, 10, 15, 10] }),
       legend: {
         enabled: true,
         align: 'left',
         verticalAlign: 'top',
         floating: false,
-        itemStyle: {
-          color: 'oklch(var(--muted-foreground))',
-          fontWeight: 'normal',
-          fontSize: '12px',
-        },
-        itemHoverStyle: { color: 'oklch(var(--foreground))' },
+        itemStyle: { ...LEGEND_MUTED.itemStyle, fontWeight: 'normal', fontSize: '12px' },
+        itemHoverStyle: LEGEND_MUTED.itemHoverStyle,
         ...(narrow ? LIVE_STATS_NARROW_LEGEND : {}),
       },
       xAxis: liveStatsTimeAxis(Date.now() + clockSkewMs, narrow),
       yAxis: {
-        title: { text: undefined },
+        title: NO_TITLE,
         labels: {
-          style: { color: 'oklch(var(--muted-foreground))', fontSize: '12px' },
+          style: { ...AXIS_LABEL_STYLE, fontSize: '12px' },
           format: '{value}%',
         },
         gridLineColor: 'oklch(var(--border) / 0.5)',
@@ -205,9 +199,8 @@ function ResourceChart({
         area: { threshold: null },
       },
       tooltip: {
-        backgroundColor: 'oklch(var(--popover))',
-        borderColor: 'oklch(var(--border))',
-        style: { color: 'oklch(var(--popover-foreground))', fontSize: '12px' },
+        ...TOOLTIP_SURFACE,
+        style: { ...TOOLTIP_SURFACE.style, fontSize: '12px' },
         formatter: nearestPointTooltip((y) => `${Math.round(y)}%`),
       },
       series,

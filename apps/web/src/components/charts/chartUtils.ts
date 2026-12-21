@@ -17,32 +17,76 @@ export function chartLang(): Highcharts.LangOptions {
 
 /**
  * Build one Highcharts series per server in stable server order.
- * Rows not matching any server in `servers` are silently dropped.
+ * Rows not matching any server in `servers` are silently dropped. With `xs`, each series is
+ * aligned to those x positions with null where the server has no row; without it, a series is
+ * its sorted [x, y] pairs.
  */
 export function buildPerServerSeries<T extends { serverId: string }>(
   rows: T[],
   servers: Pick<Server, 'id' | 'name' | 'color'>[],
-  getPoint: (row: T) => [number, number],
-  opts?: { type?: 'area' | 'column'; stacking?: 'normal' }
+  getPoint: (row: T) => [number, number | null],
+  opts?: { type?: 'area' | 'column' | 'line'; stacking?: 'normal'; yAxis?: number; xs?: number[] }
 ): Highcharts.SeriesOptionsType[] {
   const type = opts?.type ?? 'area';
   const stacking = opts?.stacking ?? 'normal';
+  const { xs, yAxis } = opts ?? {};
 
   return servers.map((server) => {
-    const serverRows = rows
-      .filter((r) => r.serverId === server.id)
-      .map(getPoint)
-      .sort((a, b) => a[0] - b[0]);
+    const points = rows.filter((r) => r.serverId === server.id).map(getPoint);
+    const valueAt = new Map(points);
+    const data = xs ? xs.map((x) => valueAt.get(x) ?? null) : points.sort((a, b) => a[0] - b[0]);
 
     return {
       type,
       name: server.name,
       color: server.color ?? undefined,
       stacking,
-      data: serverRows,
+      ...(yAxis === undefined ? {} : { yAxis }),
+      data,
     };
   });
 }
+
+export const NO_TITLE = { text: undefined };
+
+/** The chart frame every chart shares; `chart` adds the type, size and anything chart-specific. */
+export function baseChartOptions(
+  chart: Highcharts.ChartOptions
+): Pick<Highcharts.Options, 'chart' | 'title' | 'credits'> {
+  return {
+    chart: {
+      backgroundColor: 'transparent',
+      style: { fontFamily: 'inherit' },
+      reflow: true,
+      ...chart,
+    },
+    title: NO_TITLE,
+    credits: { enabled: false },
+  };
+}
+
+/** Popover colors for a tooltip; a chart spreads this and adds its own formatter. */
+export const TOOLTIP_SURFACE: Highcharts.TooltipOptions = {
+  backgroundColor: 'oklch(var(--popover))',
+  borderColor: 'oklch(var(--border))',
+  style: { color: 'oklch(var(--popover-foreground))' },
+};
+
+export const AXIS_LABEL_STYLE: Highcharts.CSSObject = { color: 'oklch(var(--muted-foreground))' };
+
+export const AXIS_LINE_COLOR = 'oklch(var(--border))';
+
+/** Muted legend text that turns to foreground on hover. */
+export const LEGEND_MUTED = {
+  itemStyle: { color: 'oklch(var(--muted-foreground))' },
+  itemHoverStyle: { color: 'oklch(var(--foreground))' },
+} satisfies Pick<Highcharts.LegendOptions, 'itemStyle' | 'itemHoverStyle'>;
+
+/** Foreground legend text that turns to primary on hover. */
+export const LEGEND_FOREGROUND = {
+  itemStyle: { color: 'oklch(var(--foreground))' },
+  itemHoverStyle: { color: 'oklch(var(--primary))' },
+} satisfies Pick<Highcharts.LegendOptions, 'itemStyle' | 'itemHoverStyle'>;
 
 /** Unordered categories (platforms, top lists) cycle these in order. */
 export const CATEGORICAL_COLORS = [
