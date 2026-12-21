@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { StatsBandwidth } from './Bandwidth';
 
@@ -122,6 +123,17 @@ describe('StatsBandwidth', () => {
     });
     expect(screen.getByText('statsBandwidth.topPeopleTitle')).toBeInTheDocument();
     expect(screen.getByText('statsBandwidth.topPeopleCaption')).toBeInTheDocument();
+  });
+
+  it('explains the peak card in a hint instead of a description line', async () => {
+    renderAt();
+
+    expect(screen.queryByText('statsBandwidth.peakCombinedDesc')).not.toBeInTheDocument();
+    const hint = screen.getByRole('button', { name: 'common:labels.moreInfo' });
+
+    await userEvent.hover(hint);
+
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('statsBandwidth.peakCombinedDesc');
   });
 
   it('links to people ranked by data with the current range', () => {

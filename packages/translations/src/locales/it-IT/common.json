@@ -114,6 +114,7 @@
     "platform": "Piattaforma",
     "location": "Posizione",
     "local": "",
+    "moreInfo": "",
     "ipAddress": "Indirizzo IP",
     "quality": "Qualità",
     "status": "Stato",

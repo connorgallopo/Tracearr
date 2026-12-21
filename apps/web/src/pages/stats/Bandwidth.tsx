@@ -5,6 +5,7 @@ import { BANDWIDTH_PEAK_STREAMS, type BandwidthPeakStreams } from '@tracearr/sha
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { StatCard } from '@/components/ui/stat-card';
 import { EnumToggle } from '@/components/ui/enum-toggle';
+import { InfoHint } from '@/components/ui/info-hint';
 import { formatWatchTime } from '@/lib/dateFormat';
 import { DailyBandwidthChart } from '@/components/charts/DailyBandwidthChart';
 import { PeakBitrateChart } from '@/components/charts/PeakBitrateChart';
@@ -111,8 +112,13 @@ export function StatsBandwidth() {
         <div className="grid gap-6 lg:grid-cols-5">
           <Card className="lg:col-span-3">
             <CardHeader>
-              <CardTitle>{t('statsBandwidth.peakCombined')}</CardTitle>
-              <CardDescription>{t('statsBandwidth.peakCombinedDesc')}</CardDescription>
+              <div className="flex items-center gap-1.5">
+                <CardTitle>{t('statsBandwidth.peakCombined')}</CardTitle>
+                <InfoHint
+                  text={t('statsBandwidth.peakCombinedDesc')}
+                  label={t('common:labels.moreInfo')}
+                />
+              </div>
             </CardHeader>
             <CardContent>
               {peakError || (

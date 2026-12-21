@@ -114,6 +114,7 @@
     "platform": "Platforma",
     "location": "Poloha",
     "local": "",
+    "moreInfo": "",
     "ipAddress": "IP adresa",
     "quality": "Kvalita",
     "status": "Stav",

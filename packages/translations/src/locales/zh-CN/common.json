@@ -114,6 +114,7 @@
     "platform": "平台",
     "location": "位置",
     "local": "本地",
+    "moreInfo": "",
     "ipAddress": "IP 地址",
     "quality": "品质",
     "status": "状态",

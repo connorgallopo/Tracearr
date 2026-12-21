@@ -114,6 +114,7 @@
     "platform": "Alusta",
     "location": "Sijainti",
     "local": "Paikallinen",
+    "moreInfo": "",
     "ipAddress": "Ip Osoite",
     "quality": "Laatu",
     "status": "Tila",

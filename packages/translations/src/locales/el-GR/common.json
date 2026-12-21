@@ -114,6 +114,7 @@
     "platform": "Πλατφόρμα",
     "location": "Τοποθεσία",
     "local": "",
+    "moreInfo": "",
     "ipAddress": "Διεύθυνση IP",
     "quality": "Ποιότητα",
     "status": "Κατάσταση",

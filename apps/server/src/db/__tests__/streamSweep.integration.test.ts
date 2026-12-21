@@ -59,7 +59,12 @@ function concurrent(
   });
 }
 
-function peak(rangeStart: string, rangeEnd: string, remoteOnly = true, interval = '1 day') {
+function peak(
+  rangeStart: string | Date,
+  rangeEnd: string | Date,
+  remoteOnly = true,
+  interval = '1 day'
+) {
   return queryPeakBitrate({
     rangeStart: new Date(rangeStart),
     rangeEnd: new Date(rangeEnd),
@@ -374,6 +379,21 @@ describe('peak combined bitrate', () => {
   });
 });
 
+/** Per UTC hour from `lo` up to `hi`, `level` where the hour overlaps [from, to), else 0. */
+function hourlyLevels(lo: Date, hi: Date, from: Date, to: Date, level: number): number[] {
+  const levels: number[] = [];
+  for (
+    let hour = Math.floor(lo.getTime() / HOUR_MS) * HOUR_MS;
+    hour < hi.getTime();
+    hour += HOUR_MS
+  ) {
+    const start = Math.max(hour, lo.getTime());
+    const end = Math.min(hour + HOUR_MS, hi.getTime());
+    levels.push(from.getTime() < end && to.getTime() > start ? level : 0);
+  }
+  return levels;
+}
+
 describe('time a stream was playing', () => {
   const day = {
     rangeStart: new Date('2025-05-10T00:00:00Z'),
@@ -437,20 +457,54 @@ describe('time a stream was playing', () => {
     const base = await seedServer();
     const now = new Date();
     const minutesAgo = (minutes: number) => new Date(now.getTime() - minutes * 60_000);
-    await stream(base, minutesAgo(120), null, {
+    // Paused for over an hour, so at least one whole hourly bucket lies after the pause
+    await stream(base, minutesAgo(180), null, {
       state: 'paused',
-      lastPausedAt: minutesAgo(30),
+      lastPausedAt: minutesAgo(90),
       pausedDurationMs: 0,
       bitrate: 10_000,
     });
-    const range = { ...day, rangeStart: minutesAgo(180), rangeEnd: now };
+    const range = { ...day, rangeStart: minutesAgo(240), rangeEnd: now };
 
-    const [streams, hours] = await Promise.all([
+    const [streams, bitrate, hours] = await Promise.all([
       concurrent(range.rangeStart, now, '1 hour'),
+      peak(range.rangeStart, now, true, '1 hour'),
       queryHoursByBitrate(range),
     ]);
 
     expect(streams.at(-1)?.total).toBe(1);
+    expect(bitrate.combined.map(({ peakKbps }) => peakKbps)).toEqual(
+      hourlyLevels(range.rangeStart, now, minutesAgo(180), minutesAgo(90), 10_000)
+    );
     expect(hours.streamingSeconds).toBeCloseTo(90 * 60, 3);
+  });
+
+  it('counts a row still playing no further than its progress and a minute', async () => {
+    const base = await seedServer();
+    const now = new Date();
+    const minutesAgo = (minutes: number) => new Date(now.getTime() - minutes * 60_000);
+    const startedAt = minutesAgo(180);
+    await stream(base, startedAt, null, {
+      state: 'playing',
+      progressMs: 30 * 60_000,
+      totalDurationMs: 45 * 60_000,
+      bitrate: 10_000,
+    });
+    const range = { ...day, rangeStart: minutesAgo(240), rangeEnd: now };
+
+    const [streams, bitrate, hours] = await Promise.all([
+      concurrent(range.rangeStart, now, '1 hour'),
+      peak(range.rangeStart, now, true, '1 hour'),
+      queryHoursByBitrate(range),
+    ]);
+
+    const capped = new Date(startedAt.getTime() + 31 * 60_000);
+    expect(hours.streamingSeconds).toBeCloseTo(31 * 60, 3);
+    expect(bitrate.combined.map(({ peakKbps }) => peakKbps)).toEqual(
+      hourlyLevels(range.rangeStart, now, startedAt, capped, 10_000)
+    );
+    expect(streams.map(({ total }) => total)).toEqual(
+      hourlyLevels(range.rangeStart, now, startedAt, now, 1)
+    );
   });
 });

@@ -114,6 +114,7 @@
     "platform": "Plattform",
     "location": "Sted",
     "local": "",
+    "moreInfo": "",
     "ipAddress": "IP Adresse",
     "quality": "Kvalitet",
     "status": "Status:",
