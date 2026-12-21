@@ -1,6 +1,6 @@
 import type Highcharts from 'highcharts';
 import type { PlaysMediaGroup, Server } from '@tracearr/shared';
-import { getFormatLocale } from '@/lib/dateFormat';
+import { axisDateTimeLabelFormats, getFormatLocale } from '@/lib/dateFormat';
 
 /**
  * Dates in the person's formatting locale. Highcharts would format numbers in that locale too,
@@ -76,6 +76,33 @@ export const AXIS_LABEL_STYLE: Highcharts.CSSObject = { color: 'oklch(var(--mute
 
 export const AXIS_LINE_COLOR = 'oklch(var(--border))';
 
+/** The time axis of a series over a range, with hours in its labels for hourly buckets. */
+export function rangeXAxis(): Highcharts.XAxisOptions {
+  return {
+    type: 'datetime',
+    tickPixelInterval: 120,
+    dateTimeLabelFormats: axisDateTimeLabelFormats(true),
+    labels: {
+      style: AXIS_LABEL_STYLE,
+    },
+    lineColor: AXIS_LINE_COLOR,
+    tickColor: AXIS_LINE_COLOR,
+    startOnTick: false,
+    endOnTick: false,
+  };
+}
+
+/** Line and area points show a marker only while hovered. */
+export const HOVER_MARKER: Highcharts.PointMarkerOptionsObject = {
+  enabled: false,
+  states: {
+    hover: {
+      enabled: true,
+      radius: 4,
+    },
+  },
+};
+
 /** Muted legend text that turns to foreground on hover. */
 export const LEGEND_MUTED = {
   itemStyle: { color: 'oklch(var(--muted-foreground))' },
@@ -116,6 +143,16 @@ export const PLAYBACK_COLORS = {
 /** Fill for stacked areas: light enough that the series below and the grid show through. */
 export const STACKED_AREA_FILL_OPACITY = 0.25;
 
+/** A bucket the range covers only part of is drawn at this opacity, so it does not read as a drop. */
+export const PARTIAL_BUCKET_OPACITY = 0.45;
+
+declare module 'highcharts' {
+  interface PointOptionsObject {
+    /** Column points draw at this opacity (ColumnSeries.pointAttribs); the typings leave it out. */
+    opacity?: number;
+  }
+}
+
 /** Donut segments separated by the card color, so adjacent ramp steps stay apart. */
 export const PIE_SEGMENT_BORDER = { borderWidth: 2, borderColor: 'oklch(var(--card))' } as const;
 
@@ -133,30 +170,38 @@ export interface MediaGroupSeries {
 
 /**
  * One series per media group in movie, show, music order, summed across servers at each x and
- * zero-filled over every x the rows carry. A group with no plays at any x is left out.
+ * zero-filled over every x the rows carry. `getY` picks the value summed, plays by default. A group
+ * with no plays at any x is left out whatever is summed, so a count and a watch time series built
+ * from the same rows hold the same groups.
  */
 export function buildMediaGroupSeries<T extends { mediaType?: PlaysMediaGroup; count: number }>(
   rows: T[],
-  getX: (row: T) => number
+  getX: (row: T) => number,
+  getY: (row: T) => number = (row) => row.count
 ): MediaGroupSeries[] {
   const xs = [...new Set(rows.map(getX))].sort((a, b) => a - b);
   return MEDIA_GROUP_SERIES.flatMap(({ group, labelKey, color }) => {
     const sums = new Map<number, number>();
+    let played = false;
     for (const row of rows) {
       if (row.mediaType !== group) continue;
       const x = getX(row);
-      sums.set(x, (sums.get(x) ?? 0) + row.count);
+      sums.set(x, (sums.get(x) ?? 0) + getY(row));
+      played ||= row.count > 0;
     }
-    if (![...sums.values()].some((count) => count > 0)) return [];
+    if (!played) return [];
     return [{ labelKey, color, data: xs.map((x): [number, number] => [x, sums.get(x) ?? 0]) }];
   });
 }
 
+/** One tooltip line: the series color, its name and the value. */
+export function tooltipRow(point: Highcharts.Point, value: string | number | undefined = point.y) {
+  return `<span style="color:${point.color}">●</span> ${point.series.name}: <b>${value}</b>`;
+}
+
 /** Shared-tooltip body: one colored line per series. */
 export function sharedTooltipRows(points: Highcharts.Point[]): string {
-  return points
-    .map((p) => `<span style="color:${p.color}">●</span> ${p.series.name}: <b>${p.y}</b>`)
-    .join('<br/>');
+  return points.map((p) => tooltipRow(p)).join('<br/>');
 }
 
 /** Shared-tooltip body for stacked series, closed by the stack total. */

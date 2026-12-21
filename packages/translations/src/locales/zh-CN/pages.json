@@ -755,6 +755,9 @@
   },
   "activity": {
     "playsOverTime": "播放次数趋势",
+    "hoursOverTime": "",
+    "totalHours": "",
+    "perPlay": "",
     "concurrentStreams": "并发流",
     "engagementBreakdown": "参与度分析",
     "howUsersEngage": "用户如何参与内容",

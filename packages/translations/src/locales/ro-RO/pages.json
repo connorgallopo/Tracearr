@@ -833,6 +833,9 @@
   },
   "activity": {
     "playsOverTime": "Vizionări în timp",
+    "hoursOverTime": "",
+    "totalHours": "",
+    "perPlay": "",
     "concurrentStreams": "Stream-uri Concurente",
     "engagementBreakdown": "Defalcare angajament",
     "howUsersEngage": "Modul în care utilizatorii interacționează cu conținutul",

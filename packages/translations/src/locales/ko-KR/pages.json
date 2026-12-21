@@ -755,6 +755,9 @@
   },
   "activity": {
     "playsOverTime": "시간별 재생",
+    "hoursOverTime": "",
+    "totalHours": "",
+    "perPlay": "",
     "concurrentStreams": "동시 스트림",
     "engagementBreakdown": "참여도 분석",
     "howUsersEngage": "사용자가 콘텐츠를 이용하는 방식",

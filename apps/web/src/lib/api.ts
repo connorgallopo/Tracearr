@@ -40,6 +40,7 @@ import type {
   MyStats,
   MyTopTitlesResponse,
   PlayStats,
+  SeriesMeta,
   DayOfWeekStats,
   HourOfDayStats,
   LocationPeopleResponse,
@@ -1404,13 +1405,13 @@ class ApiClient {
       params.set('page', String(page));
       return this.request<DownloadsStats>(`/stats/downloads?${params.toString()}`);
     },
-    plays: async (timeRange?: StatsTimeRange, serverIds?: string[], groupBy?: PlaysGroupBy) => {
-      const params = this.buildStatsParamsMulti(timeRange ?? { period: 'week' }, serverIds);
-      if (groupBy) params.set('groupBy', groupBy);
-      const response = await this.request<{ data: PlayStats[] }>(
+    playsSeries: (timeRange: StatsTimeRange, serverIds: string[] | undefined) => {
+      const params = this.buildStatsParamsMulti(timeRange, serverIds);
+      params.set('groupBy', 'mediaType');
+      params.set('buckets', 'range');
+      return this.request<{ data: PlayStats[]; meta: SeriesMeta }>(
         `/stats/plays?${params.toString()}`
       );
-      return response.data;
     },
     locations: async (params?: LocationFilterParams) => {
       const query = locationSearchParams(params).toString();

@@ -130,6 +130,7 @@ describe('Plays Routes', () => {
   });
 
   afterEach(async () => {
+    vi.useRealTimers();
     if (app) {
       await app.close();
     }
@@ -192,6 +193,7 @@ describe('Plays Routes', () => {
     });
 
     it('sizes buckets to the range and returns watch time with buckets=range', async () => {
+      vi.useFakeTimers({ now: new Date('2024-06-15T12:00:00Z'), toFake: ['Date'] });
       app = await buildTestApp(createOwnerUser());
       const respond = (async (query: SQL) =>
         renderSql(query).sql.includes('FROM sessions')
@@ -222,12 +224,34 @@ describe('Plays Routes', () => {
         rangeStart: '2023-06-16T12:00:00.000Z',
         rangeEnd: '2024-06-15T12:00:00.000Z',
         partial: { first: true, last: true },
+        inProgress: true,
       });
       expect(body.data[0]).toMatchObject({
         date: expect.any(String),
         count: expect.any(Number),
         durationMs: 5_400_000,
         mediaType: 'movie',
+      });
+    });
+
+    it('says a custom range that ended days ago is not still filling', async () => {
+      vi.useFakeTimers({ now: new Date('2024-06-15T12:00:00Z'), toFake: ['Date'] });
+      app = await buildTestApp(createOwnerUser());
+      const respond = (async (query: SQL) =>
+        renderSql(query).sql.includes('FROM sessions')
+          ? { rows: [] }
+          : { rows: [{ first: false, last: false }] }) as never;
+      vi.mocked(db.execute).mockImplementationOnce(respond).mockImplementationOnce(respond);
+
+      const response = await app.inject({
+        method: 'GET',
+        url: '/stats/plays?period=custom&startDate=2024-06-01T00:00:00Z&endDate=2024-06-06T00:00:00Z&buckets=range&groupBy=mediaType',
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json().meta).toMatchObject({
+        rangeEnd: '2024-06-06T00:00:00.000Z',
+        inProgress: false,
       });
     });
 

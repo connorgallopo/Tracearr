@@ -1,7 +1,15 @@
 import { useTranslation } from 'react-i18next';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import {
-  PlaysChart,
+  Card,
+  CardAction,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from '@/components/ui/card';
+import {
+  MediaTypeSeriesChart,
+  useChartLink,
   PlatformChart,
   DayOfWeekChart,
   HourOfDayChart,
@@ -12,7 +20,7 @@ import {
 } from '@/components/charts';
 import { InlineErrorState } from '@/components/library/ErrorState';
 import {
-  usePlaysStats,
+  usePlaysSeries,
   usePlaysByDayOfWeek,
   usePlaysByHourOfDay,
   usePlatformStats,
@@ -23,6 +31,8 @@ import {
 import { useAuth } from '@/hooks/useAuth';
 import { useServer } from '@/hooks/useServer';
 import { useTimeRange } from '@/hooks/useTimeRange';
+import { formatKpiHours } from '@/lib/dateFormat';
+import { cn } from '@/lib/utils';
 
 const BY_MEDIA_TYPE = { groupBy: 'mediaType' } as const;
 
@@ -34,7 +44,8 @@ export function StatsActivity() {
   const isMember = user?.role === 'member';
 
   // Fetch all stats with the same time range and server filter
-  const plays = usePlaysStats(apiParams, selectedServerIds, BY_MEDIA_TYPE);
+  const series = usePlaysSeries(apiParams, selectedServerIds);
+  const seriesLink = useChartLink();
   const dayOfWeek = usePlaysByDayOfWeek(apiParams, selectedServerIds, BY_MEDIA_TYPE);
   const hourOfDay = usePlaysByHourOfDay(apiParams, selectedServerIds, BY_MEDIA_TYPE);
   const platforms = usePlatformStats(apiParams, selectedServerIds);
@@ -47,6 +58,24 @@ export function StatsActivity() {
     name: p.platform ?? t('common:labels.unknown'),
     count: p.count,
   }));
+  const totalWatchMs = series.data?.data.reduce((sum, row) => sum + (row.durationMs ?? 0), 0);
+
+  const seriesChart = (unit: 'plays' | 'hours') =>
+    series.isError ? (
+      <InlineErrorState
+        message={series.error?.message ?? t('common:errors.unexpectedError')}
+        onRetry={() => void series.refetch()}
+      />
+    ) : (
+      <MediaTypeSeriesChart
+        data={series.data?.data}
+        meta={series.data?.meta}
+        unit={unit}
+        isLoading={series.isLoading}
+        height={250}
+        link={seriesLink}
+      />
+    );
 
   return (
     <div className="space-y-6">
@@ -56,26 +85,24 @@ export function StatsActivity() {
           <CardHeader>
             <CardTitle className="text-base font-medium">{t('activity.playsOverTime')}</CardTitle>
           </CardHeader>
-          <CardContent>
-            {plays.isError ? (
-              <InlineErrorState
-                message={plays.error?.message ?? t('common:errors.unexpectedError')}
-                onRetry={() => void plays.refetch()}
-              />
-            ) : (
-              <PlaysChart
-                data={plays.data}
-                isLoading={plays.isLoading}
-                height={250}
-                period={timeRange.period}
-                stackBy="mediaType"
-              />
+          <CardContent>{seriesChart('plays')}</CardContent>
+        </Card>
+
+        {/* Hours Over Time */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base font-medium">{t('activity.hoursOverTime')}</CardTitle>
+            {totalWatchMs !== undefined && (
+              <CardAction className="text-muted-foreground text-sm">
+                {t('activity.totalHours', { value: formatKpiHours(totalWatchMs) })}
+              </CardAction>
             )}
-          </CardContent>
+          </CardHeader>
+          <CardContent>{seriesChart('hours')}</CardContent>
         </Card>
 
         {!isMember && (
-          <Card>
+          <Card className="md:col-span-2">
             <CardHeader>
               <CardTitle className="text-base font-medium">
                 {t('activity.concurrentStreams')}
@@ -100,7 +127,7 @@ export function StatsActivity() {
         )}
 
         {/* Engagement Breakdown */}
-        <Card>
+        <Card className={cn(isMember && 'md:col-span-2')}>
           <CardHeader>
             <CardTitle className="text-base font-medium">
               {t('activity.engagementBreakdown')}

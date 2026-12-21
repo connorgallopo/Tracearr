@@ -1,4 +1,6 @@
 export { PlaysChart, type PlaysComparison } from './PlaysChart';
+export { MediaTypeSeriesChart } from './MediaTypeSeriesChart';
+export { useChartLink, type ChartLink } from './chartLink';
 export { PlatformChart } from './PlatformChart';
 export { DayOfWeekChart } from './DayOfWeekChart';
 export { HourStrip } from './HourStrip';

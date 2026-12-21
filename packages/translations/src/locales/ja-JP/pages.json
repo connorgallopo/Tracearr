@@ -755,6 +755,9 @@
   },
   "activity": {
     "playsOverTime": "再生回数の推移",
+    "hoursOverTime": "",
+    "totalHours": "",
+    "perPlay": "",
     "concurrentStreams": "同時ストリーム",
     "engagementBreakdown": "エンゲージメントの分析",
     "howUsersEngage": "ユーザーがコンテンツをどのように利用するか",

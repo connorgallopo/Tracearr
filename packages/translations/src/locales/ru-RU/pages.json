@@ -872,6 +872,9 @@
   },
   "activity": {
     "playsOverTime": "Просмотры с течением времени",
+    "hoursOverTime": "",
+    "totalHours": "",
+    "perPlay": "",
     "concurrentStreams": "Одновременные потоки",
     "engagementBreakdown": "Разбивка участия",
     "howUsersEngage": "Как пользователи взаимодействуют с контентом",

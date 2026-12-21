@@ -3,7 +3,7 @@ export {
   useDashboardStats,
   useMyStats,
   useMyTopTitles,
-  usePlaysStats,
+  usePlaysSeries,
   useLocationStats,
   useLocationPeople,
   usePlaysByDayOfWeek,

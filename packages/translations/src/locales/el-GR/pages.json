@@ -794,6 +794,9 @@
   },
   "activity": {
     "playsOverTime": "Αναπαραγωγές με την πάροδο του χρόνου",
+    "hoursOverTime": "",
+    "totalHours": "",
+    "perPlay": "",
     "concurrentStreams": "Ταυτόχρονες Ροές",
     "engagementBreakdown": "Ανάλυση Δέσμευσης",
     "howUsersEngage": "Πώς οι χρήστες εμπλέκονται με το περιεχόμενο",

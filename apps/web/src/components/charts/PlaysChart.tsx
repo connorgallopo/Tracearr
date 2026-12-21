@@ -2,26 +2,22 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import Highcharts from 'highcharts';
 import { HighchartsReact } from 'highcharts-react-official';
-import type { PlayStats, RangeSeriesPoint, Server } from '@tracearr/shared';
+import type { RangeSeriesPoint } from '@tracearr/shared';
 import { ChartSkeleton } from '@/components/ui/skeleton';
-import { axisDateTimeLabelFormats, formatBucketDate, parseChartDate } from '@/lib/dateFormat';
+import { formatBucketDate, parseChartDate } from '@/lib/dateFormat';
 import { ChartEmpty } from './ChartEmpty';
 import {
   AXIS_LABEL_STYLE,
   AXIS_LINE_COLOR,
   baseChartOptions,
-  buildMediaGroupSeries,
-  buildPerServerSeries,
   chartLang,
+  HOVER_MARKER,
   LEGEND_MUTED,
   NO_TITLE,
+  rangeXAxis,
   sharedTooltipRows,
-  STACKED_AREA_FILL_OPACITY,
-  stackedTooltipRows,
   TOOLTIP_SURFACE,
 } from './chartUtils';
-
-type PlaysPoint = RangeSeriesPoint & Partial<Pick<PlayStats, 'serverId' | 'mediaType'>>;
 
 export interface PlaysComparison {
   name: string;
@@ -51,16 +47,11 @@ export function priorRangeComparison(
 }
 
 interface PlaysChartProps {
-  /** Rows carry a serverId or mediaType only when the matching stack needs one. */
-  data: PlaysPoint[] | undefined;
+  data: RangeSeriesPoint[] | undefined;
   isLoading?: boolean;
   height?: number;
   period?: 'day' | 'week' | 'month' | 'year' | 'all' | 'custom';
-  /** 'server' stacks per server when isMultiServer is set; 'mediaType' stacks movies, shows, music. */
-  stackBy?: 'server' | 'mediaType';
-  isMultiServer?: boolean;
-  servers?: Pick<Server, 'id' | 'name' | 'color'>[];
-  /** Extra line series drawn over the area, e.g. a prior range. The server stack ignores them. */
+  /** Extra line series drawn over the area, e.g. a prior range. */
   comparisons?: PlaysComparison[];
 }
 
@@ -69,9 +60,6 @@ export function PlaysChart({
   isLoading,
   height = 200,
   period = 'month',
-  stackBy = 'server',
-  isMultiServer = false,
-  servers = [],
   comparisons = NO_COMPARISONS,
 }: PlaysChartProps) {
   const { t } = useTranslation(['common', 'pages']);
@@ -83,19 +71,6 @@ export function PlaysChart({
 
     const formatTooltipDate = (x: number): string =>
       formatBucketDate(x, period, (date) => t('labels.weekOf', { date }));
-
-    const xAxisBase: Highcharts.XAxisOptions = {
-      type: 'datetime',
-      tickPixelInterval: 120,
-      dateTimeLabelFormats: axisDateTimeLabelFormats(true),
-      labels: {
-        style: AXIS_LABEL_STYLE,
-      },
-      lineColor: AXIS_LINE_COLOR,
-      tickColor: AXIS_LINE_COLOR,
-      startOnTick: false,
-      endOnTick: false,
-    };
 
     const yAxisBase: Highcharts.YAxisOptions = {
       title: NO_TITLE,
@@ -116,115 +91,55 @@ export function PlaysChart({
       data: comparison.data.map((d) => [parseChartDate(d.date), d.count]),
     }));
     const compared = comparisons.length > 0;
-    const hoverMarker: Highcharts.PointMarkerOptionsObject = {
-      enabled: false,
+    const series: Highcharts.SeriesOptionsType[] = [
+      {
+        type: 'area',
+        name: t('labels.plays'),
+        data: data.map((d) => [parseChartDate(d.date), d.count]),
+      },
+      ...comparisonSeries,
+    ];
+    const area: Highcharts.PlotAreaOptions = {
+      fillColor: {
+        linearGradient: { x1: 0, y1: 0, x2: 0, y2: 1 },
+        stops: [
+          [0, 'oklch(var(--primary) / 0.3)'],
+          [1, 'oklch(var(--primary) / 0.05)'],
+        ],
+      },
+      marker: HOVER_MARKER,
+      lineWidth: 2,
+      lineColor: 'oklch(var(--primary))',
       states: {
         hover: {
-          enabled: true,
-          radius: 4,
+          lineWidth: 2,
         },
       },
+      threshold: null,
     };
-    const stackedArea: Highcharts.PlotAreaOptions = {
-      stacking: 'normal',
-      marker: hoverMarker,
-      lineWidth: 2,
-      fillOpacity: STACKED_AREA_FILL_OPACITY,
+    const tooltip: Pick<Highcharts.TooltipOptions, 'shared' | 'formatter'> = {
+      shared: compared,
+      formatter: function () {
+        const dateStr = formatTooltipDate(this.x);
+        if (compared) return `<b>${dateStr}</b><br/>${sharedTooltipRows(this.points ?? [])}`;
+        return `<b>${dateStr}</b><br/>${t('labels.plays')}: ${this.y}`;
+      },
     };
-
-    let series: Highcharts.SeriesOptionsType[];
-    let legendEnabled: boolean;
-    let area: Highcharts.PlotAreaOptions;
-    let tooltip: Pick<Highcharts.TooltipOptions, 'shared' | 'formatter'>;
-
-    if (stackBy === 'mediaType') {
-      const groups = buildMediaGroupSeries(data, (d) => parseChartDate(d.date));
-      series = [
-        ...groups.map((group): Highcharts.SeriesAreaOptions => ({
-          type: 'area',
-          name: t(group.labelKey),
-          color: group.color,
-          stacking: 'normal',
-          data: group.data,
-        })),
-        ...comparisonSeries,
-      ];
-      legendEnabled = groups.length >= 2 || compared;
-      area = stackedArea;
-      tooltip = {
-        shared: true,
-        formatter: function () {
-          const rows = stackedTooltipRows(this.points ?? [], t('pages:history.totalPlays'));
-          return `<b>${formatTooltipDate(this.x)}</b><br/>${rows}`;
-        },
-      };
-    } else if (isMultiServer && servers.length > 0) {
-      series = buildPerServerSeries(
-        data.flatMap((d) => (d.serverId === undefined ? [] : [{ ...d, serverId: d.serverId }])),
-        servers,
-        (d) => [parseChartDate(d.date), d.count],
-        { type: 'area', stacking: 'normal' }
-      );
-      legendEnabled = true;
-      area = stackedArea;
-      tooltip = {
-        shared: true,
-        formatter: function () {
-          return `<b>${formatTooltipDate(this.x)}</b><br/>${sharedTooltipRows(this.points ?? [])}`;
-        },
-      };
-    } else {
-      series = [
-        {
-          type: 'area',
-          name: t('labels.plays'),
-          data: data.map((d) => [parseChartDate(d.date), d.count]),
-        },
-        ...comparisonSeries,
-      ];
-      legendEnabled = compared;
-      area = {
-        fillColor: {
-          linearGradient: { x1: 0, y1: 0, x2: 0, y2: 1 },
-          stops: [
-            [0, 'oklch(var(--primary) / 0.3)'],
-            [1, 'oklch(var(--primary) / 0.05)'],
-          ],
-        },
-        marker: hoverMarker,
-        lineWidth: 2,
-        lineColor: 'oklch(var(--primary))',
-        states: {
-          hover: {
-            lineWidth: 2,
-          },
-        },
-        threshold: null,
-      };
-      tooltip = {
-        shared: compared,
-        formatter: function () {
-          const dateStr = formatTooltipDate(this.x);
-          if (compared) return `<b>${dateStr}</b><br/>${sharedTooltipRows(this.points ?? [])}`;
-          return `<b>${dateStr}</b><br/>${t('labels.plays')}: ${this.y}`;
-        },
-      };
-    }
 
     return {
       lang: chartLang(),
       ...baseChartOptions({ type: 'area', height }),
       legend: {
-        enabled: legendEnabled,
+        enabled: compared,
         ...LEGEND_MUTED,
       },
-      xAxis: xAxisBase,
+      xAxis: rangeXAxis(),
       yAxis: yAxisBase,
       plotOptions: { area },
       tooltip: { ...TOOLTIP_SURFACE, ...tooltip },
       series,
     };
-  }, [data, height, period, stackBy, isMultiServer, servers, comparisons, t]);
+  }, [data, height, period, comparisons, t]);
 
   if (isLoading) {
     return <ChartSkeleton height={height} />;

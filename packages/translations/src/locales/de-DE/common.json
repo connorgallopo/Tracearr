@@ -159,6 +159,7 @@
     "playback": "Wiedergabe",
     "plays": "",
     "weekOf": "Woche vom {{date}}",
+    "soFar": "",
     "viewers": "Zuschauer",
     "watchHours": "Wiedergabezeit",
     "completion": "",

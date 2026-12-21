@@ -159,6 +159,7 @@
     "playback": "재생",
     "plays": "재생 수",
     "weekOf": "{{date}} 주간",
+    "soFar": "",
     "viewers": "시청자",
     "watchHours": "시청 시간",
     "completion": "완료율",

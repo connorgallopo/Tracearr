@@ -794,6 +794,9 @@
   },
   "activity": {
     "playsOverTime": "Reproduccions al llarg del temps",
+    "hoursOverTime": "",
+    "totalHours": "",
+    "perPlay": "",
     "concurrentStreams": "Transmissions simultànies",
     "engagementBreakdown": "Desglossament de la interacció",
     "howUsersEngage": "Com interactuen els usuaris amb el contingut",

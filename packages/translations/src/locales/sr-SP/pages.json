@@ -833,6 +833,9 @@
   },
   "activity": {
     "playsOverTime": "",
+    "hoursOverTime": "",
+    "totalHours": "",
+    "perPlay": "",
     "concurrentStreams": "",
     "engagementBreakdown": "",
     "howUsersEngage": "",

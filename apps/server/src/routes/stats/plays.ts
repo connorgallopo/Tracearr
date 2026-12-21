@@ -5,7 +5,8 @@
  *   Accepts an optional mediaType filter (movie|episode); omitting it keeps
  *   the response identical to before the filter existed. buckets=range sizes
  *   the buckets to the range, adds durationMs to each row and returns a meta
- *   block naming the bucket and the end buckets the range covers only part of.
+ *   block naming the bucket, the end buckets the range covers only part of and
+ *   whether the last bucket is still filling.
  * GET /plays-by-dayofweek - Plays grouped by day of week
  * GET /plays-by-hourofday - Plays grouped by hour of day
  *
@@ -60,7 +61,8 @@ export const playsRoutes: FastifyPluginAsync = async (app) => {
       buckets,
     } = query.data;
     const authUser = request.user;
-    const dateRange = resolveDateRange(period, startDate, endDate);
+    const now = new Date();
+    const dateRange = resolveDateRange(period, startDate, endDate, now);
     // Default to UTC for backwards compatibility
     const tz = timezone ?? 'UTC';
 
@@ -87,7 +89,7 @@ export const playsRoutes: FastifyPluginAsync = async (app) => {
 
     const bucket = rangeBucket(period, dateRange);
     const bucketInterval = SERIES_BUCKET_INTERVAL[bucket];
-    const rangeEnd = new Date(Math.min(dateRange.end.getTime(), Date.now()));
+    const rangeEnd = new Date(Math.min(dateRange.end.getTime(), now.getTime()));
     const [data, partial] = await Promise.all([
       queryPlaysOverTime({ ...playsParams, bucketInterval, withDuration: true }),
       queryBucketEdges({ bucketInterval, timezone: tz, rangeStart: dateRange.start, rangeEnd }),
@@ -97,6 +99,7 @@ export const playsRoutes: FastifyPluginAsync = async (app) => {
       rangeStart: dateRange.start?.toISOString() ?? null,
       rangeEnd: rangeEnd.toISOString(),
       partial,
+      inProgress: dateRange.end.getTime() >= now.getTime(),
     };
 
     return { data, meta };

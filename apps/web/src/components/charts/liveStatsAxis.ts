@@ -5,6 +5,7 @@ import type { HighchartsReact } from 'highcharts-react-official';
 import type Highcharts from 'highcharts';
 import { SERVER_STATS_CONFIG } from '@tracearr/shared';
 import { formatDuration } from '@/lib/dateFormat';
+import { AXIS_LABEL_STYLE, AXIS_LINE_COLOR } from './chartUtils';
 
 export const LIVE_STATS_WINDOW_MS = SERVER_STATS_CONFIG.WINDOW_SECONDS * 1000;
 
@@ -38,14 +39,14 @@ export function liveStatsTimeAxis(now: number, narrow = false): Highcharts.XAxis
       return positions;
     },
     labels: {
-      style: { color: 'oklch(var(--muted-foreground))', fontSize: '12px' },
+      style: { ...AXIS_LABEL_STYLE, fontSize: '12px' },
       formatter() {
         const seconds = Math.max(Math.round(((this.axis.max ?? 0) - Number(this.value)) / 1000), 0);
         return formatDuration(seconds * 1000, { style: 'compact', emptyValue: 'NOW' });
       },
     },
-    lineColor: 'oklch(var(--border))',
-    tickColor: 'oklch(var(--border))',
+    lineColor: AXIS_LINE_COLOR,
+    tickColor: AXIS_LINE_COLOR,
   };
 }
 

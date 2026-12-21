@@ -794,6 +794,9 @@
   },
   "activity": {
     "playsOverTime": "Plays Over Time",
+    "hoursOverTime": "Hours Over Time",
+    "totalHours": "{{value}} total",
+    "perPlay": "{{value}} per play",
     "concurrentStreams": "Concurrent Streams",
     "engagementBreakdown": "Engagement Breakdown",
     "howUsersEngage": "How users engage with content",

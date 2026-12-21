@@ -794,6 +794,9 @@
   },
   "activity": {
     "playsOverTime": "Afspilninger over tid",
+    "hoursOverTime": "",
+    "totalHours": "",
+    "perPlay": "",
     "concurrentStreams": "Samtidige Streams",
     "engagementBreakdown": "Fordeling Af Engagement",
     "howUsersEngage": "Hvordan brugere engagerer sig med indhold",

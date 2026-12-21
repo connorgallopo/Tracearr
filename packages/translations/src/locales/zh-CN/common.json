@@ -159,6 +159,7 @@
     "playback": "播放",
     "plays": "播放次数",
     "weekOf": "{{date}} 所在周",
+    "soFar": "",
     "viewers": "观看人数",
     "watchHours": "观看小时数",
     "completion": "完成度",

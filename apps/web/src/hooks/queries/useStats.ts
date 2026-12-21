@@ -6,7 +6,6 @@ import {
   type LocationFilterParams,
   type LocationPeopleSelector,
   type PlaysBreakdownOptions,
-  type PlaysGroupBy,
   type StatsTimeRange,
 } from '@/lib/api';
 import { browserTimeZone } from '@/lib/dateFormat';
@@ -50,18 +49,14 @@ export function useMyTopTitles(serverIds: string[]) {
   });
 }
 
-export function usePlaysStats(
-  timeRange?: StatsTimeRange,
-  serverIds?: string[],
-  options?: { groupBy?: PlaysGroupBy }
-) {
-  // Include timezone in cache key since plays are grouped by local day
+/** Plays and watch time per media type, in buckets the server sizes to the range. */
+export function usePlaysSeries(timeRange: StatsTimeRange, serverIds: string[]) {
+  // Include timezone in cache key since buckets are cut in local time
   const timezone = browserTimeZone();
   const serverIdsKey = serverScopeKey(serverScopeFromIds(serverIds));
-  const groupBy = options?.groupBy;
   return useQuery({
-    queryKey: ['stats', 'plays', timeRange, serverIdsKey, timezone, groupBy],
-    queryFn: () => api.stats.plays(timeRange ?? { period: 'week' }, serverIds, groupBy),
+    queryKey: ['stats', 'plays-series', timeRange, serverIdsKey, timezone],
+    queryFn: () => api.stats.playsSeries(timeRange, serverIds),
     staleTime: 1000 * 60 * 5, // 5 minutes
   });
 }

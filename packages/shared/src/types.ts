@@ -868,6 +868,8 @@ export interface SeriesMeta {
   /** The earlier of the range end and now */
   rangeEnd: string;
   partial: { first: boolean; last: boolean };
+  /** True when the range runs up to the moment the request was answered, so its last bucket is still filling */
+  inProgress: boolean;
 }
 
 export interface UserStats {

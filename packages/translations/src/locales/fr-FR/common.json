@@ -159,6 +159,7 @@
     "playback": "Reprise",
     "plays": "Lectures",
     "weekOf": "Semaine du {{date}}",
+    "soFar": "",
     "viewers": "Auditeurs",
     "watchHours": "Heures d'écoute",
     "completion": "Complétion",

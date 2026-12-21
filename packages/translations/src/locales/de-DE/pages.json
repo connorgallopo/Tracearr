@@ -794,6 +794,9 @@
   },
   "activity": {
     "playsOverTime": "Wiedergaben im Zeitverlauf",
+    "hoursOverTime": "",
+    "totalHours": "",
+    "perPlay": "",
     "concurrentStreams": "Gleichzeitige Streams",
     "engagementBreakdown": "Engagement-Aufschlüsselung",
     "howUsersEngage": "Wie Benutzer mit Inhalten interagieren",

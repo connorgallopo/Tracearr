@@ -794,6 +794,9 @@
   },
   "activity": {
     "playsOverTime": "Lectures au fil du temps",
+    "hoursOverTime": "",
+    "totalHours": "",
+    "perPlay": "",
     "concurrentStreams": "Flux simultanés",
     "engagementBreakdown": "Répartition des engagements",
     "howUsersEngage": "Comment les utilisateurs interagissent avec le contenu",

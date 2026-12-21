@@ -794,6 +794,9 @@
   },
   "activity": {
     "playsOverTime": "Toistot ajan mittaan",
+    "hoursOverTime": "",
+    "totalHours": "",
+    "perPlay": "",
     "concurrentStreams": "Samanaikaiset striimit",
     "engagementBreakdown": "Sitoumusten Erittely",
     "howUsersEngage": "Miten käyttäjät sitoutuvat sisältöön",

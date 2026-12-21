@@ -872,6 +872,9 @@
   },
   "activity": {
     "playsOverTime": "Přehrání v průběhu času",
+    "hoursOverTime": "",
+    "totalHours": "",
+    "perPlay": "",
     "concurrentStreams": "Souběžné streamy",
     "engagementBreakdown": "Rozdělení zapojení",
     "howUsersEngage": "Jak se uživatelé zapojují do obsahu",

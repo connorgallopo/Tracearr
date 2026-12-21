@@ -950,6 +950,9 @@
   },
   "activity": {
     "playsOverTime": "تشغيل عبر الوقت",
+    "hoursOverTime": "",
+    "totalHours": "",
+    "perPlay": "",
     "concurrentStreams": "البث المتزامن",
     "engagementBreakdown": "توزيع المشاركة",
     "howUsersEngage": "كيفية مشاركة المستخدمين مع المحتوى",

@@ -159,6 +159,7 @@
     "playback": "Reproducció",
     "plays": "Reproduccions",
     "weekOf": "Setmana del {{date}}",
+    "soFar": "",
     "viewers": "Espectadors",
     "watchHours": "Hores de reproducció",
     "completion": "Finalització",

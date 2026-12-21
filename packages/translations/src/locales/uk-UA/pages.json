@@ -872,6 +872,9 @@
   },
   "activity": {
     "playsOverTime": "Відтворення з плином часу",
+    "hoursOverTime": "",
+    "totalHours": "",
+    "perPlay": "",
     "concurrentStreams": "Одночасні потоки",
     "engagementBreakdown": "Розбиття заручини",
     "howUsersEngage": "Як користувачі взаємодіють із контентом",

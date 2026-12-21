@@ -159,6 +159,7 @@
     "playback": "Воспроизведение",
     "plays": "Просмотры",
     "weekOf": "Неделя с {{date}}",
+    "soFar": "",
     "viewers": "Зрители",
     "watchHours": "Часы просмотра",
     "completion": "Досмотрено",
