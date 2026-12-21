@@ -934,7 +934,7 @@ export const publicRoutes: FastifyPluginAsync = async (app) => {
 
     const [plays, concurrent, byDayOfWeek, byHourOfDay, platforms, quality] = await Promise.all([
       queryPlaysOverTime({ rangeStart, timezone, bucketInterval, serverFilter }),
-      queryConcurrentStreams({ rangeStart, rangeEnd: now, bucketInterval, serverFilter }),
+      queryConcurrentStreams({ rangeStart, rangeEnd: now, bucketInterval, timezone, serverFilter }),
       queryPlaysByDayOfWeek({ rangeStart, timezone, serverFilter }),
       queryPlaysByHourOfDay({ rangeStart, timezone, serverFilter }),
       queryPlatforms({ rangeStart, serverFilter }),

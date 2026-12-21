@@ -9,16 +9,14 @@ import { statsQuerySchema } from '@tracearr/shared';
 import { getBucketInterval, resolveDateRange } from './utils.js';
 import { resolveServerIds } from '../../utils/serverFiltering.js';
 import { scopedServerFragment } from '../../lib/scope.js';
-import { queryConcurrentStreams } from './queries.js';
+import { queryConcurrentStreams, seriesMeta } from './queries.js';
 
 export const concurrentRoutes: FastifyPluginAsync = async (app) => {
   const readStats = { preHandler: [app.requirePermission('stats', 'read')] };
   /**
-   * GET /concurrent - Concurrent stream history (true concurrency)
-   *
-   * Uses an event-based algorithm: treats each session start as +1 and stop as -1,
-   * calculates running totals, then finds peak per time bucket.
-   * This scans the sessions table once instead of per-sample-point.
+   * GET /concurrent - The most streams running at once in each bucket, cut in the request
+   * timezone, with a meta block like /plays?buckets=range. The rows keep the shape the
+   * released mobile app reads.
    */
   app.get('/concurrent', readStats, async (request, reply) => {
     const query = statsQuerySchema.safeParse(request.query);
@@ -26,23 +24,26 @@ export const concurrentRoutes: FastifyPluginAsync = async (app) => {
       return reply.badRequest('Invalid query parameters');
     }
 
-    const { period, startDate, endDate, serverId, serverIds } = query.data;
-    const authUser = request.user;
-    const dateRange = resolveDateRange(period, startDate, endDate);
+    const { period, startDate, endDate, serverId, serverIds, timezone } = query.data;
+    const now = new Date();
+    const dateRange = resolveDateRange(period, startDate, endDate, now);
+    const tz = timezone ?? 'UTC';
 
-    const resolvedIds = resolveServerIds(authUser, serverId, serverIds);
+    const resolvedIds = resolveServerIds(request.user, serverId, serverIds);
     const serverFilter = scopedServerFragment(resolvedIds, request.scope);
     const bucketInterval = getBucketInterval(period);
-    const rangeStart = dateRange.start ?? new Date(0);
-    const rangeEnd = dateRange.end ?? new Date();
 
-    const data = await queryConcurrentStreams({
-      rangeStart,
-      rangeEnd,
-      bucketInterval,
-      serverFilter,
-    });
+    const [data, meta] = await Promise.all([
+      queryConcurrentStreams({
+        rangeStart: dateRange.start,
+        rangeEnd: dateRange.end,
+        bucketInterval,
+        timezone: tz,
+        serverFilter,
+      }),
+      seriesMeta({ bucketInterval, timezone: tz, dateRange, now }),
+    ]);
 
-    return { data };
+    return { data, meta };
   });
 };

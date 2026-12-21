@@ -4,17 +4,23 @@
  * GET /bandwidth/daily - Daily bandwidth usage over time
  * GET /bandwidth/top-users - Top bandwidth consumers
  * GET /bandwidth/summary - Overall bandwidth summary
+ * GET /bandwidth/peak - Peak combined bitrate over time and time at each level
  */
 
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { sql } from 'drizzle-orm';
-import { statsQuerySchema } from '@tracearr/shared';
-import type { BandwidthSummaryServerKpis } from '@tracearr/shared';
+import {
+  bandwidthPeakQuerySchema,
+  statsQuerySchema,
+  type BandwidthPeakResponse,
+  type BandwidthSummaryServerKpis,
+} from '@tracearr/shared';
 import { db } from '../../db/client.js';
 import { getTimescaleStatus } from '../../db/timescale.js';
 import '../../db/schema.js';
-import { resolveDateRange } from './utils.js';
+import { peakBucketInterval, resolveDateRange } from './utils.js';
+import { queryPeakBitrate, queryTimeAtLevel, seriesMeta } from './queries.js';
 import { resolveServerIds, buildMultiServerFragment } from '../../utils/serverFiltering.js';
 import { scopedServerFragment } from '../../lib/scope.js';
 import { representativeAccountOrderSql } from '../../utils/representativeAccount.js';
@@ -418,5 +424,41 @@ export const bandwidthRoutes: FastifyPluginAsync = async (app) => {
       totalHours: Math.round((Number(row.total_duration_ms ?? 0) / 3600000) * 10) / 10,
       byServer,
     };
+  });
+
+  /**
+   * GET /bandwidth/peak - For each bucket, the highest total of the bitrates of streams running
+   * at once across the selected servers, one series per server when more than one has streams,
+   * and how long that total sat in each band over the range. Remote streams by default.
+   */
+  app.get('/bandwidth/peak', readStats, async (request, reply) => {
+    const query = bandwidthPeakQuerySchema.safeParse(request.query);
+    if (!query.success) {
+      return reply.badRequest('Invalid query parameters');
+    }
+
+    const { period, startDate, endDate, serverId, serverIds, timezone, streams } = query.data;
+    const now = new Date();
+    const dateRange = resolveDateRange(period, startDate, endDate, now);
+    const tz = timezone ?? 'UTC';
+
+    const resolvedIds = resolveServerIds(request.user, serverId, serverIds);
+    const serverFilter = scopedServerFragment(resolvedIds, request.scope);
+    const bucketInterval = peakBucketInterval(dateRange);
+    const sweep = {
+      rangeStart: dateRange.start,
+      rangeEnd: dateRange.end,
+      serverFilter,
+      remoteOnly: streams === 'remote',
+    };
+
+    const [series, timeAtLevel, meta] = await Promise.all([
+      queryPeakBitrate({ ...sweep, bucketInterval, timezone: tz }),
+      queryTimeAtLevel(sweep),
+      seriesMeta({ bucketInterval, timezone: tz, dateRange, now }),
+    ]);
+    const data: BandwidthPeakResponse = { ...series, timeAtLevel, meta };
+
+    return { data };
   });
 };

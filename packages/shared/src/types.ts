@@ -2749,6 +2749,34 @@ export interface BandwidthSummary {
   byServer?: Record<string, BandwidthSummaryServerKpis>;
 }
 
+/** The highest total of the bitrates of streams running at one moment within a bucket. */
+export interface PeakBitratePoint {
+  /** Bucket start, local to the request timezone */
+  date: string;
+  peakKbps: number;
+  /** The instant the peak began, ISO 8601 */
+  peakAt: string;
+  /** Streams running at that instant */
+  streams: number;
+}
+
+/** Time the combined bitrate spent in each band of equal width over the range. */
+export interface TimeAtLevel {
+  stepKbps: number;
+  bands: { fromKbps: number; seconds: number }[];
+  /** Time with no stream running */
+  idleSeconds: number;
+  streamingSeconds: number;
+}
+
+export interface BandwidthPeakResponse {
+  combined: PeakBitratePoint[];
+  /** Empty unless more than one server has streams in the range */
+  byServer: { serverId: string; points: PeakBitratePoint[] }[];
+  timeAtLevel: TimeAtLevel;
+  meta: SeriesMeta;
+}
+
 // =============================================================================
 // Library Statistics Types
 // =============================================================================

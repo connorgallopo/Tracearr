@@ -240,6 +240,9 @@ export type {
   BandwidthTopUsersResponse,
   BandwidthSummaryServerKpis,
   BandwidthSummary,
+  PeakBitratePoint,
+  TimeAtLevel,
+  BandwidthPeakResponse,
   // Library statistics
   LibraryStatsResponse,
   GrowthDataPoint,
@@ -583,6 +586,7 @@ export {
   SERIES_BUCKETS,
   playsBreakdownQuerySchema,
   playsQuerySchema,
+  bandwidthPeakQuerySchema,
   PEOPLE_RANKS,
   peopleRankSchema,
   peopleQuerySchema,

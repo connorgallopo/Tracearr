@@ -812,6 +812,10 @@ export const playsQuerySchema = playsBreakdownQuerySchema.safeExtend({
   buckets: z.literal('range').optional(),
 });
 
+export const bandwidthPeakQuerySchema = statsQuerySchema.safeExtend({
+  streams: z.enum(['remote', 'all']).default('remote'),
+});
+
 export const PEOPLE_RANKS = [
   'plays',
   'hours',

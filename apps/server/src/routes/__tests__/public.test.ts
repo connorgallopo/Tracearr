@@ -56,7 +56,7 @@ import { KIDS, kidsSession } from '../../services/notifications/__tests__/fixtur
 import { readCurrentProfiles, serversHaveProfiles } from '../../services/profiles.js';
 import { terminateSession } from '../../services/termination.js';
 import { publicRoutes } from '../public.js';
-import { queryPlaysOverTime } from '../stats/queries.js';
+import { queryConcurrentStreams, queryPlaysOverTime } from '../stats/queries.js';
 
 /** Completed policy runs: nothing else is a violation. */
 function expectAliasFilter(where: { text: string; params: unknown[] }) {
@@ -372,6 +372,42 @@ describe('GET /api/v1/public/activity', () => {
     for (const row of plays) expect(Object.keys(row).sort()).toEqual(['count', 'date', 'serverId']);
     const { sql: query } = renderSql(vi.mocked(db.execute).mock.calls[0]?.[0] as SQL);
     expect(query).not.toContain('duration_ms)');
+  });
+
+  it('buckets concurrent rows in its timezone and returns exactly the documented keys', async () => {
+    app = await buildTestApp();
+    vi.mocked(queryConcurrentStreams).mockResolvedValueOnce([
+      {
+        hour: '2026-01-02 05:00:00+00',
+        total: 2,
+        direct: 1,
+        directStream: 0,
+        transcode: 1,
+        audioTranscode: 0,
+      },
+    ]);
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/v1/public/activity?timezone=America/New_York',
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(queryConcurrentStreams).toHaveBeenCalledWith(
+      expect.objectContaining({ timezone: 'America/New_York' })
+    );
+    const { concurrent } = response.json();
+    expect(concurrent).toHaveLength(1);
+    for (const row of concurrent) {
+      expect(Object.keys(row).sort()).toEqual([
+        'audioTranscode',
+        'date',
+        'direct',
+        'directStream',
+        'total',
+        'transcode',
+      ]);
+    }
   });
 });
 

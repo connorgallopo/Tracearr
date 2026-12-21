@@ -19,7 +19,7 @@
 
 import type { FastifyPluginAsync } from 'fastify';
 import { sql } from 'drizzle-orm';
-import { playsBreakdownQuerySchema, playsQuerySchema, type SeriesMeta } from '@tracearr/shared';
+import { playsBreakdownQuerySchema, playsQuerySchema } from '@tracearr/shared';
 import {
   SERIES_BUCKET_INTERVAL,
   getBucketInterval,
@@ -29,10 +29,10 @@ import {
 import { resolveServerIds } from '../../utils/serverFiltering.js';
 import { scopedServerFragment, viewScope } from '../../lib/scope.js';
 import {
-  queryBucketEdges,
   queryPlaysOverTime,
   queryPlaysByDayOfWeek,
   queryPlaysByHourOfDay,
+  seriesMeta,
 } from './queries.js';
 
 export const playsRoutes: FastifyPluginAsync = async (app) => {
@@ -87,20 +87,11 @@ export const playsRoutes: FastifyPluginAsync = async (app) => {
       return { data };
     }
 
-    const bucket = rangeBucket(period, dateRange);
-    const bucketInterval = SERIES_BUCKET_INTERVAL[bucket];
-    const rangeEnd = new Date(Math.min(dateRange.end.getTime(), now.getTime()));
-    const [data, partial] = await Promise.all([
+    const bucketInterval = SERIES_BUCKET_INTERVAL[rangeBucket(period, dateRange)];
+    const [data, meta] = await Promise.all([
       queryPlaysOverTime({ ...playsParams, bucketInterval, withDuration: true }),
-      queryBucketEdges({ bucketInterval, timezone: tz, rangeStart: dateRange.start, rangeEnd }),
+      seriesMeta({ bucketInterval, timezone: tz, dateRange, now }),
     ]);
-    const meta: SeriesMeta = {
-      bucket,
-      rangeStart: dateRange.start?.toISOString() ?? null,
-      rangeEnd: rangeEnd.toISOString(),
-      partial,
-      inProgress: dateRange.end.getTime() >= now.getTime(),
-    };
 
     return { data, meta };
   });
