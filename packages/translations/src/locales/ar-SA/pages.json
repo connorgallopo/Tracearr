@@ -2808,6 +2808,11 @@
     "allStreams": "",
     "shareOfStreaming": "",
     "bandRange": "",
+    "streamsAtPeak_zero": "",
+    "streamsAtPeak_one": "",
+    "streamsAtPeak_two": "",
+    "streamsAtPeak_few": "",
+    "streamsAtPeak_many": "",
     "streamsAtPeak_other": ""
   },
   "statsUsers": {
