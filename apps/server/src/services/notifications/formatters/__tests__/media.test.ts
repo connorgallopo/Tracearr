@@ -5,7 +5,10 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { mergedEpisodes } from '../../__tests__/fixtures.js';
 import {
+  addedEpisodesLine,
+  episodeNumbersText,
   formatMediaAddedMessage,
   formatMediaUpgradedMessage,
   mediaHeadline,
@@ -175,6 +178,41 @@ describe('formatMediaAddedMessage', () => {
     expect(formatMediaAddedMessage(payload({ year: null }))).toBe(
       'Cars was added to Movies on Guardian'
     );
+  });
+});
+
+describe('episodeNumbersText', () => {
+  it('compresses runs and lists the gaps', () => {
+    expect(episodeNumbersText([5, 6, 7, 8, 9, 10], 'E')).toBe('E05-E10');
+    expect(episodeNumbersText([2, 5, 9], 'E')).toBe('E02, E05, E09');
+    expect(episodeNumbersText([1, 2, 3, 7], 'E')).toBe('E01-E03, E07');
+  });
+
+  it('prints bare numbers without the prefix', () => {
+    expect(episodeNumbersText([5, 6, 7, 8, 9, 10], '')).toBe('5-10');
+  });
+});
+
+describe('a merged batch of episodes', () => {
+  it('reads as the season it filled', () => {
+    expect(mediaHeadline(mergedEpisodes)).toBe(
+      mediaHeadline(
+        plexSeason({ title: 'Season 0', parentTitle: 'Lycoris Recoil', parentIndex: 0 })
+      )
+    );
+    expect(mediaSubtitle(mergedEpisodes)).toBeNull();
+  });
+
+  it('counts the episodes and names their numbers', () => {
+    expect(addedEpisodesLine(mergedEpisodes)).toBe('6 episodes added: E05-E10');
+    expect(formatMediaAddedMessage(mergedEpisodes)).toMatch(
+      /6 episodes added to Anime on Basement: E05-E10$/
+    );
+  });
+
+  it('counts a season without numbers, and says nothing for a single episode', () => {
+    expect(addedEpisodesLine(plexSeason({ addedEpisodeCount: 8 }))).toBe('8 episodes added');
+    expect(addedEpisodesLine(episode())).toBeNull();
   });
 });
 

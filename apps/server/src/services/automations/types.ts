@@ -56,8 +56,11 @@ export interface MediaSubject {
   libraryId: string;
   libraryName: string;
   quality: MediaQuality;
-  /** Set only on a season that swallowed the episodes one sync run added under it. */
+  /** Set on a season that swallowed the episodes added under it, and on a merged batch. */
   addedEpisodeCount?: number;
+  /** Set only on a merged batch: its episode numbers, sorted, and its season's media id. */
+  addedEpisodeNumbers?: number[];
+  seasonMediaId?: string | null;
 }
 
 /** Rules read the server's identity, not its lifecycle; the database row carries historicalAt as a Date. */

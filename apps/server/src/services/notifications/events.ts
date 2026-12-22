@@ -44,8 +44,11 @@ export interface MediaEventPayload {
   thumbPath: string | null;
   libraryName: string;
   to: MediaQuality;
-  /** Set only on a season that swallowed the episodes one sync run added under it. */
+  /** Set on a season that swallowed the episodes added under it, and on a merged batch. */
   addedEpisodeCount?: number;
+  /** Set only on a merged batch: its episode numbers, sorted, and its season's media id. */
+  addedEpisodeNumbers?: number[];
+  seasonMediaId?: string | null;
 }
 
 export interface MediaUpgradedPayload extends MediaEventPayload {

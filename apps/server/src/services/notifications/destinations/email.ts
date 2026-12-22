@@ -11,7 +11,13 @@ import { renderEvent, renderTest, type EventCard, type EventEmailInput } from '@
 import { getNetworkSettings } from '../../settings.js';
 import { resolveEmailBranding } from '../emailBranding.js';
 import { readLogoPng } from '../emailLogo.js';
-import { mediaHeadline, mediaSubtitle, qualityMoves, qualityText } from '../formatters/media.js';
+import {
+  addedEpisodesLine,
+  mediaHeadline,
+  mediaSubtitle,
+  qualityMoves,
+  qualityText,
+} from '../formatters/media.js';
 import { formatPluginUpdateMessage } from '../formatters/pluginUpdate.js';
 import { formatServerUpdateMessage, formatTracearrUpdateMessage } from '../formatters/updates.js';
 import { formatViolationMessage, getSeverityInfo } from '../formatters/violation.js';
@@ -102,6 +108,8 @@ async function posterAttachment(
 
 function qualityLines(ctx: MediaAddedContext | MediaUpgradedContext): string[] {
   if (ctx.type === 'media_upgraded') return qualityMoves(ctx).map((m) => `${m.label}: ${m.move}`);
+  // A merged batch's quality is only its lead episode's, which says nothing of the rest.
+  if (ctx.addedEpisodeNumbers !== undefined) return [];
   const video = [
     qualityText('resolution', ctx.to.resolution),
     qualityText('dynamicRange', ctx.to.dynamicRange),
@@ -125,7 +133,9 @@ async function mediaCard(
   return {
     kind: 'media',
     headline: mediaHeadline(ctx),
-    subtitle: mediaSubtitle(ctx) ?? `${ctx.libraryName} on ${ctx.serverName}`,
+    subtitle:
+      (ctx.addedEpisodeNumbers === undefined ? mediaSubtitle(ctx) : addedEpisodesLine(ctx)) ??
+      `${ctx.libraryName} on ${ctx.serverName}`,
     year: ctx.year,
     qualityLines: qualityLines(ctx),
     posterRef: poster ? `cid:${poster.cid}` : null,

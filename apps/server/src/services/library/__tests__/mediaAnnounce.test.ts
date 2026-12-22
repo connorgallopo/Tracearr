@@ -15,6 +15,13 @@ vi.mock('../../automations/events/producers.js', () => ({
   dispatchMediaUpgraded: (...args: unknown[]) => mockDispatchMediaUpgraded(...args),
 }));
 
+const mockSeasonRows = vi.fn();
+vi.mock('../../../db/client.js', () => ({
+  db: {
+    select: () => ({ from: () => ({ where: () => mockSeasonRows() as unknown }) }),
+  },
+}));
+
 import {
   MEDIA_ANNOUNCE_CAP,
   collapseMediaChanges,
@@ -23,6 +30,9 @@ import {
   createMediaAnnounce,
   diffMediaChanges,
   flushMediaAnnounceRun,
+  seasonRefsFor,
+  showKeyOf,
+  subjectOf,
   type CollectedChange,
   type MediaAnnounceRun,
   type PriorMediaRow,
@@ -438,5 +448,191 @@ describe('collapseMediaChanges', () => {
     expect(absorbed).toBe(0);
     expect(announced).toHaveLength(1);
     expect(announced[0]?.addedEpisodeCount).toBeUndefined();
+  });
+
+  it('merges episodes under a season the batch did not add into one change', () => {
+    const { announced, absorbed } = collapseMediaChanges(
+      collectedOf([episode(7), episode(5), episode(6)])
+    );
+
+    expect(absorbed).toBe(2);
+    expect(announced).toHaveLength(1);
+    expect(announced[0]?.collected.change.row.ratingKey).toBe('ep-rk-5');
+    expect(announced[0]?.addedEpisodeCount).toBe(3);
+    expect(announced[0]?.addedEpisodeNumbers).toEqual([5, 6, 7]);
+  });
+
+  it('keeps two seasons of one show apart', () => {
+    const s2 = { parentRatingKey: 'season-2-rk', parentIndex: 2 };
+
+    const { announced } = collapseMediaChanges(
+      collectedOf([
+        episode(1),
+        episode(2),
+        episode(1, { ...s2, id: 'x1', ratingKey: 'x1' }),
+        episode(2, { ...s2, id: 'x2', ratingKey: 'x2' }),
+      ])
+    );
+
+    expect(announced.map((a) => a.addedEpisodeNumbers)).toEqual([
+      [1, 2],
+      [1, 2],
+    ]);
+  });
+
+  it('drops duplicate and null episode numbers from the list and still counts every row', () => {
+    const { announced } = collapseMediaChanges(
+      collectedOf([
+        episode(2),
+        episode(2, { id: 'dup', ratingKey: 'dup' }),
+        episode(9, { itemIndex: null, id: 'n', ratingKey: 'n' }),
+      ])
+    );
+
+    expect(announced[0]?.addedEpisodeCount).toBe(3);
+    expect(announced[0]?.addedEpisodeNumbers).toEqual([2]);
+  });
+
+  it('leaves episodes unmerged when the season key is missing', () => {
+    const keyless = { parentRatingKey: null };
+
+    const { announced } = collapseMediaChanges(
+      collectedOf([episode(1, keyless), episode(2, keyless)])
+    );
+
+    expect(announced).toHaveLength(2);
+    expect(announced.map((change) => change.addedEpisodeNumbers)).toEqual([undefined, undefined]);
+  });
+
+  it('lets a new season absorb its episodes while an older season merges its own', () => {
+    const older = { parentRatingKey: 'season-0-rk', parentIndex: 0 };
+
+    const { announced, absorbed } = collapseMediaChanges(
+      collectedOf([
+        episode(1),
+        episode(4, { ...older, id: 'sp-4', ratingKey: 'sp-4' }),
+        episode(2),
+        episode(3, { ...older, id: 'sp-3', ratingKey: 'sp-3' }),
+        season(),
+      ])
+    );
+
+    expect(absorbed).toBe(3);
+    expect(announced).toEqual([
+      expect.objectContaining({ addedEpisodeCount: 2, addedEpisodeNumbers: [3, 4] }),
+      { collected: expect.anything(), addedEpisodeCount: 2 },
+    ]);
+    expect(announced[0]?.collected.change.row.ratingKey).toBe('sp-3');
+    expect(announced[1]?.collected.change.row.ratingKey).toBe('season-rk');
+  });
+});
+
+describe('showKeyOf', () => {
+  it('reads the show off an episode, a season and the show itself', () => {
+    const row = (overrides: Partial<SyncedMediaRow>) =>
+      synced({ ratingKey: 'own-rk', ...overrides });
+
+    expect(showKeyOf(row({ mediaType: 'episode', grandparentRatingKey: 'show-rk' }))).toBe(
+      'show-rk'
+    );
+    expect(showKeyOf(row({ mediaType: 'season', parentRatingKey: 'show-rk' }))).toBe('show-rk');
+    expect(showKeyOf(row({ mediaType: 'show' }))).toBe('own-rk');
+    expect(showKeyOf(row({ mediaType: 'episode', grandparentRatingKey: null }))).toBe('own-rk');
+  });
+});
+
+describe('a merged batch of episodes', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  const lycoris = (n: number) =>
+    synced({
+      id: `ep-${String(n)}`,
+      ratingKey: `ep-rk-${String(n)}`,
+      mediaId: `ep-media-${String(n)}`,
+      firstSeenAt: firstSeen,
+      title: `Episode ${String(n)}`,
+      mediaType: 'episode',
+      grandparentTitle: 'Lycoris Recoil',
+      parentTitle: 'Specials',
+      grandparentRatingKey: 'show-rk',
+      parentRatingKey: 'season-0-rk',
+      parentIndex: 0,
+      itemIndex: n,
+    });
+
+  it('reads no season when nothing merged', async () => {
+    const { announced } = collapseMediaChanges(collectedOf([lycoris(5)]));
+
+    expect(await seasonRefsFor('server-1', announced)).toEqual(new Map());
+    expect(mockSeasonRows).not.toHaveBeenCalled();
+  });
+
+  it("titles the subject with its season's title and carries the season's media id", async () => {
+    mockSeasonRows.mockResolvedValue([
+      { ratingKey: 'season-0-rk', title: 'Season 0', mediaId: 'season-media' },
+    ]);
+    const { announced } = collapseMediaChanges(collectedOf([lycoris(6), lycoris(5)]));
+    const [merged] = announced;
+    if (!merged) throw new Error('expected a merged change');
+
+    const seasons = await seasonRefsFor('server-1', announced);
+    const media = subjectOf(merged.collected, merged, seasons.get('season-0-rk'));
+
+    expect(media).toMatchObject({
+      libraryItemId: 'ep-5',
+      type: 'episode',
+      title: 'Season 0',
+      itemIndex: 5,
+      addedEpisodeCount: 2,
+      addedEpisodeNumbers: [5, 6],
+      seasonMediaId: 'season-media',
+    });
+  });
+
+  it('falls back to the parent title when the season row is gone', () => {
+    const { announced } = collapseMediaChanges(collectedOf([lycoris(5), lycoris(6)]));
+    const [merged] = announced;
+    if (!merged) throw new Error('expected a merged change');
+
+    expect(subjectOf(merged.collected, merged)).toMatchObject({
+      title: 'Specials',
+      seasonMediaId: null,
+    });
+  });
+
+  it('leaves a single episode with its own title and no merged fields', () => {
+    const { announced } = collapseMediaChanges(collectedOf([lycoris(5)]));
+    const [single] = announced;
+    if (!single) throw new Error('expected one change');
+
+    const media = subjectOf(single.collected, single);
+
+    expect(media.title).toBe('Episode 5');
+    expect(media).not.toHaveProperty('addedEpisodeNumbers');
+    expect(media).not.toHaveProperty('seasonMediaId');
+  });
+
+  it('dispatches the merged subject when a run flushes', async () => {
+    mockSeasonRows.mockResolvedValue([
+      { ratingKey: 'season-0-rk', title: 'Season 0', mediaId: 'season-media' },
+    ]);
+    const run = createAnnounceRun(server);
+    run.collected = collectedOf([lycoris(5), lycoris(6), lycoris(7)]);
+
+    await flushMediaAnnounceRun(run);
+
+    expect(mockDispatchMediaAdded).toHaveBeenCalledOnce();
+    expect(mockDispatchMediaAdded).toHaveBeenCalledWith({
+      server,
+      media: expect.objectContaining({
+        libraryItemId: 'ep-5',
+        title: 'Season 0',
+        addedEpisodeNumbers: [5, 6, 7],
+        seasonMediaId: 'season-media',
+      }),
+    });
+    expect(run.budget.remaining).toBe(MEDIA_ANNOUNCE_CAP - 1);
   });
 });

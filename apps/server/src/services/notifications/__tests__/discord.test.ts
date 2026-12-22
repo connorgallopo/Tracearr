@@ -12,7 +12,7 @@ vi.mock('../mediaLinks.js', () => ({
 
 import { createMockActiveSession } from '../../../test/fixtures.js';
 import { discordType, fitEmbed, type DiscordEmbed } from '../destinations/discord.js';
-import { KIDS, mediaUpgraded, session, violation } from './fixtures.js';
+import { KIDS, mediaUpgraded, mergedEpisodesAdded, session, violation } from './fixtures.js';
 import type { NotificationEvent } from '../events.js';
 import type { RenderContext } from '../destinations/types.js';
 
@@ -409,6 +409,12 @@ describe('discordType media embeds', () => {
       { name: 'Server', value: 'Guardian', inline: true },
       { name: 'Year', value: '2025', inline: true },
     ]);
+  });
+
+  it('lists the episode numbers of a merged batch under the season headline', async () => {
+    const { embed } = await discordType.render(mergedEpisodesAdded, config, systemCtx);
+
+    expect(embed.description).toBe('6 episodes added: E05-E10');
   });
 
   it('renders every link it was given, and titles the embed with the first', async () => {

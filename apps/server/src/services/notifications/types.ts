@@ -11,6 +11,7 @@ import {
   parentName,
   qualityText,
   episodeHeadline,
+  episodeNumbersText,
 } from './formatters/media.js';
 import { getUserDisplayName, nameWithProfile } from './destinations/sessionText.js';
 import type {
@@ -395,6 +396,14 @@ function sessionName(s: {
   return episodeHeadline(s.grandparentTitle, s.mediaTitle, s.seasonNumber, s.episodeNumber);
 }
 
+/** A merged batch prints every episode it carries, as `5-10`, rather than its lead's number. */
+function episodeVariable(payload: MediaEventPayload): string {
+  if (payload.addedEpisodeNumbers !== undefined) {
+    return episodeNumbersText(payload.addedEpisodeNumbers, '');
+  }
+  return payload.itemIndex === null ? '' : String(payload.itemIndex);
+}
+
 function mediaVariables(payload: MediaEventPayload): Record<string, string> {
   return {
     'media.title': payload.title,
@@ -402,7 +411,7 @@ function mediaVariables(payload: MediaEventPayload): Record<string, string> {
     'media.name': mediaHeadline(payload),
     'media.show': parentName(payload) ?? '',
     'media.season': payload.parentIndex === null ? '' : String(payload.parentIndex),
-    'media.episode': payload.itemIndex === null ? '' : String(payload.itemIndex),
+    'media.episode': episodeVariable(payload),
     'media.episodeCount':
       payload.addedEpisodeCount === undefined ? '' : String(payload.addedEpisodeCount),
     'media.type': payload.mediaType,

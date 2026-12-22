@@ -47,29 +47,49 @@ async function serverRow(serverId: string): Promise<ServerLinkRow | null> {
 }
 
 /**
+ * What the links open. A merged batch of episodes opens its season: each episode has a media
+ * id of its own, so its lead episode's links would open that one episode.
+ */
+function linkedItem(ctx: MediaEventPayload): {
+  mediaId: string | null;
+  ratingKey: string | null;
+  mediaType: string;
+  imdbId: string | null;
+} {
+  if (ctx.addedEpisodeNumbers === undefined) return ctx;
+  return {
+    mediaId: ctx.seasonMediaId ?? null,
+    ratingKey: ctx.parentRatingKey,
+    mediaType: 'season',
+    imdbId: null,
+  };
+}
+
+/**
  * A season carries no IMDb or TMDB id of its own - only the show does - so a season links
  * to Tracearr and the media server and nothing else.
  */
 export async function buildMediaLinks(ctx: MediaEventPayload): Promise<MediaLink[]> {
   const links: MediaLink[] = [];
+  const item = linkedItem(ctx);
 
   const { externalUrl } = await getNetworkSettings().catch(() => ({ externalUrl: null }));
-  if (externalUrl && ctx.mediaId !== null) {
+  if (externalUrl && item.mediaId !== null) {
     links.push({
       label: 'Tracearr',
-      url: `${externalUrl.replace(/\/$/, '')}/media/${ctx.mediaId}`,
+      url: `${externalUrl.replace(/\/$/, '')}/media/${item.mediaId}`,
     });
   }
 
-  if (isServerType(ctx.serverType)) {
+  if (isServerType(ctx.serverType) && item.ratingKey !== null) {
     const server = await serverRow(ctx.serverId).catch(() => null);
     const url =
       server &&
       buildMediaServerItemUrl({
         serverType: ctx.serverType,
         baseUrl: serverLinkBase(server),
-        ratingKey: ctx.ratingKey,
-        mediaType: ctx.mediaType,
+        ratingKey: item.ratingKey,
+        mediaType: item.mediaType,
         showRatingKey: ctx.mediaType === 'season' ? ctx.parentRatingKey : ctx.grandparentRatingKey,
         seasonNumber: ctx.parentIndex,
         episodeNumber: ctx.itemIndex,
@@ -78,8 +98,8 @@ export async function buildMediaLinks(ctx: MediaEventPayload): Promise<MediaLink
     if (url) links.push({ label: ctx.serverName, url });
   }
 
-  if (ctx.imdbId !== null) {
-    links.push({ label: 'IMDb', url: `https://www.imdb.com/title/${ctx.imdbId}/` });
+  if (item.imdbId !== null) {
+    links.push({ label: 'IMDb', url: `https://www.imdb.com/title/${item.imdbId}/` });
   }
 
   return links;

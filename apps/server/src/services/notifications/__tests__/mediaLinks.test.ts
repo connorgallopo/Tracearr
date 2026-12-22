@@ -23,6 +23,7 @@ vi.mock('../../../db/client.js', () => ({
 }));
 
 import { _resetMediaLinkCacheForTests, buildMediaLinks } from '../mediaLinks.js';
+import { mergedEpisodes } from './fixtures.js';
 import type { MediaEventPayload } from '../events.js';
 
 const payload = (overrides: Partial<MediaEventPayload> = {}): MediaEventPayload => ({
@@ -98,6 +99,29 @@ describe('buildMediaLinks', () => {
     const season = payload({ mediaType: 'season', imdbId: null, parentTitle: 'Ted Lasso' });
 
     expect((await buildMediaLinks(season)).map((l) => l.label)).toEqual(['Tracearr', 'Guardian']);
+  });
+
+  it('points a merged batch of episodes at its season, not its first episode', async () => {
+    expect(await buildMediaLinks(mergedEpisodes)).toEqual([
+      { label: 'Tracearr', url: 'https://tracearr.example/media/season-media' },
+      {
+        label: 'Basement',
+        url: 'https://app.plex.tv/desktop/#!/server/machine-1/details?key=%2Flibrary%2Fmetadata%2Fseason-0-rk',
+      },
+    ]);
+  });
+
+  it('opens a merged batch on tofa at the season, with no episode', async () => {
+    mockLimit.mockResolvedValue([{ url: 'http://192.168.1.122:33333', machineIdentifier: null }]);
+    const links = await buildMediaLinks({ ...mergedEpisodes, serverType: 'tofa' });
+
+    expect(links[1]?.url).toBe('https://app.tofa.tv/media/show-rk?season=0');
+  });
+
+  it('drops the Tracearr link when the season resolved to no canonical media', async () => {
+    const links = await buildMediaLinks({ ...mergedEpisodes, seasonMediaId: null });
+
+    expect(links.map((l) => l.label)).toEqual(['Basement']);
   });
 
   it('drops the server link when Plex never reported a machine identifier', async () => {

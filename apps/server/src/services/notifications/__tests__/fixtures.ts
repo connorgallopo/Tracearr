@@ -82,6 +82,33 @@ export const mediaUpgraded: NotificationEvent = {
 
 export const mediaAdded: NotificationEvent = { type: 'media_added', payload: media };
 
+/** Six specials that arrived together, sent as one episode event led by the lowest number. */
+export const mergedEpisodes: MediaEventPayload = {
+  ...media,
+  libraryItemId: 'episode-5',
+  ratingKey: 'episode-5-rk',
+  mediaId: 'episode-5-media',
+  title: 'Season 0',
+  grandparentTitle: 'Lycoris Recoil',
+  parentTitle: 'Specials',
+  grandparentRatingKey: 'show-rk',
+  parentRatingKey: 'season-0-rk',
+  parentIndex: 0,
+  itemIndex: 5,
+  mediaType: 'episode',
+  year: 2022,
+  imdbId: 'tt-episode-5',
+  libraryName: 'Anime',
+  addedEpisodeCount: 6,
+  addedEpisodeNumbers: [5, 6, 7, 8, 9, 10],
+  seasonMediaId: 'season-media',
+};
+
+export const mergedEpisodesAdded: NotificationEvent = {
+  type: 'media_added',
+  payload: mergedEpisodes,
+};
+
 export const severityEvents: NotificationEvent[] = [
   { type: 'violation', payload: violation },
   { type: 'session_started', payload: session },

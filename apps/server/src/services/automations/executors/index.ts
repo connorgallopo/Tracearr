@@ -371,6 +371,10 @@ function nativeEventFor(context: EvaluationContext): NotificationEvent | null {
         ...(media.addedEpisodeCount !== undefined && {
           addedEpisodeCount: media.addedEpisodeCount,
         }),
+        ...(media.addedEpisodeNumbers !== undefined && {
+          addedEpisodeNumbers: media.addedEpisodeNumbers,
+          seasonMediaId: media.seasonMediaId ?? null,
+        }),
       };
       return trigger.type === 'media.added'
         ? { type: 'media_added', payload }

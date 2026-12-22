@@ -9,7 +9,15 @@ vi.mock('../mediaLinks.js', () => ({
 import { createMockActiveSession } from '../../../test/fixtures.js';
 import { priorityOf, renderText, type TextMessage } from '../destinations/text.js';
 import { toNotificationPayload } from '../types.js';
-import { KIDS, kidsSession, mediaAdded, mediaUpgraded, session, violation } from './fixtures.js';
+import {
+  KIDS,
+  kidsSession,
+  mediaAdded,
+  mediaUpgraded,
+  mergedEpisodesAdded,
+  session,
+  violation,
+} from './fixtures.js';
 import type { NotificationEvent, NotificationSource } from '../events.js';
 
 mockBuildMediaLinks.mockResolvedValue([
@@ -138,6 +146,11 @@ describe('renderText text', () => {
       payload: { serverName: 'Plex Server', serverId: 's1' },
     });
     expect(text).toEqual({ title: 'Server Online', message: 'Plex Server is back online' });
+  });
+
+  it('counts a merged batch of episodes and names their numbers', async () => {
+    const text = await render(mergedEpisodesAdded);
+    expect(text.message).toMatch(/6 episodes added to Anime on Basement: E05-E10$/);
   });
 
   it('builds the plugin update message', async () => {

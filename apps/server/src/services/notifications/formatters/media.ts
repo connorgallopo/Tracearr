@@ -28,6 +28,11 @@ function seasonName(ctx: MediaEventPayload): string | null {
   return named;
 }
 
+/** A merged batch of episodes is named as the season they filled, not as its lead episode. */
+function readsAsSeason(ctx: MediaEventPayload): boolean {
+  return ctx.mediaType === 'season' || ctx.addedEpisodeNumbers !== undefined;
+}
+
 /** The show, artist, or album this item sits under; null when the item is the top level. */
 export function parentName(ctx: MediaEventPayload): string | null {
   return ctx.mediaType === 'season' ? ctx.parentTitle : ctx.grandparentTitle;
@@ -47,7 +52,7 @@ export function episodeHeadline(
 /** The headline: what a person would call this item out loud. */
 export function mediaHeadline(ctx: MediaEventPayload): string {
   const parent = parentName(ctx);
-  if (ctx.mediaType === 'season') {
+  if (readsAsSeason(ctx)) {
     return parent === null ? seasonLabel(ctx) : `${parent} — ${seasonLabel(ctx)}`;
   }
   if (ctx.mediaType === 'episode') {
@@ -63,8 +68,8 @@ export function mediaHeadlineWithYear(ctx: MediaEventPayload): string {
 
 /** The item's own title, when the headline named a parent instead of it. */
 export function mediaSubtitle(ctx: MediaEventPayload): string | null {
+  if (readsAsSeason(ctx)) return seasonName(ctx);
   if (ctx.mediaType === 'episode') return ctx.title;
-  if (ctx.mediaType === 'season') return seasonName(ctx);
   return null;
 }
 
@@ -72,12 +77,39 @@ function episodeCount(count: number): string {
   return `${String(count)} ${count === 1 ? 'episode' : 'episodes'}`;
 }
 
+/** Sorted episode numbers with each run collapsed: `E01-E03, E07`, or `1-3, 7` bare. */
+export function episodeNumbersText(numbers: readonly number[], prefix: '' | 'E'): string {
+  const label = (n: number) =>
+    prefix === '' ? String(n) : `${prefix}${String(n).padStart(2, '0')}`;
+  const runs: [number, number][] = [];
+  for (const n of numbers) {
+    const run = runs.at(-1);
+    if (run !== undefined && n === run[1] + 1) run[1] = n;
+    else runs.push([n, n]);
+  }
+  return runs
+    .map(([from, to]) => (from === to ? label(from) : `${label(from)}-${label(to)}`))
+    .join(', ');
+}
+
+/** The numbers a merged batch carries, as the end of its count line; empty for anything else. */
+function listedEpisodes(ctx: MediaEventPayload): string {
+  const numbers = ctx.addedEpisodeNumbers ?? [];
+  return numbers.length === 0 ? '' : `: ${episodeNumbersText(numbers, 'E')}`;
+}
+
+/** How many episodes came with a season or a merged batch, and which; null when none did. */
+export function addedEpisodesLine(ctx: MediaEventPayload): string | null {
+  if (ctx.addedEpisodeCount === undefined || ctx.addedEpisodeCount === 0) return null;
+  return `${episodeCount(ctx.addedEpisodeCount)} added${listedEpisodes(ctx)}`;
+}
+
 /** One line for the destinations that get a title and a body and nothing else. */
 export function formatMediaAddedMessage(ctx: MediaEventPayload): string {
   const where = `${ctx.libraryName} on ${ctx.serverName}`;
   // A season folder can appear before any of its episodes, and "0 episodes added" is a lie.
   if (ctx.addedEpisodeCount !== undefined && ctx.addedEpisodeCount > 0) {
-    return `${mediaHeadlineWithYear(ctx)} — ${episodeCount(ctx.addedEpisodeCount)} added to ${where}`;
+    return `${mediaHeadlineWithYear(ctx)} — ${episodeCount(ctx.addedEpisodeCount)} added to ${where}${listedEpisodes(ctx)}`;
   }
   const subtitle = ctx.mediaType === 'episode' ? ` "${ctx.title}"` : '';
   return `${mediaHeadlineWithYear(ctx)}${subtitle} was added to ${where}`;

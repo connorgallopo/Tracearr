@@ -4,7 +4,7 @@ import { createMockActiveSession } from '../../../test/fixtures.js';
 import { jsonWebhookType, type JsonWebhookBody } from '../destinations/jsonWebhook.js';
 import type { NotificationEvent } from '../events.js';
 import type { RenderContext } from '../destinations/types.js';
-import { KIDS, kidsSession } from './fixtures.js';
+import { KIDS, kidsSession, mergedEpisodesAdded } from './fixtures.js';
 
 const config = { url: 'https://example.com/webhook' };
 const destination = { id: 'dest-1', name: 'My Webhook' };
@@ -440,6 +440,16 @@ describe('jsonWebhookType.render with an automation source', () => {
 
     expect(body.event).toBe('media_upgraded');
     expect(body.data).toEqual(mediaUpgraded.payload);
+  });
+
+  it('carries the count, the numbers and the season title of a merged batch', async () => {
+    const body = await render(mergedEpisodesAdded, automationCtx());
+
+    expect(body.data).toMatchObject({
+      title: 'Season 0',
+      addedEpisodeCount: 6,
+      addedEpisodeNumbers: [5, 6, 7, 8, 9, 10],
+    });
   });
 
   it('names the automation with no overrides to carry', async () => {

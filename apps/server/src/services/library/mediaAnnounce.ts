@@ -5,6 +5,9 @@
  * episodes reach the upsert from different passes and only read as one drop together.
  */
 
+import { and, eq, inArray, isNull } from 'drizzle-orm';
+import { db } from '../../db/client.js';
+import { libraryItems } from '../../db/schema.js';
 import {
   dispatchMediaAdded,
   dispatchMediaUpgraded,
@@ -90,10 +93,20 @@ export interface CollectedChange {
   libraryName: string;
 }
 
-/** What survives the collapse: a change, and the episode count if a season absorbed any. */
+/**
+ * What survives the collapse: a change, and the episode count if a season absorbed any.
+ * A merged batch of episodes leads with its lowest-numbered one and lists every number.
+ */
 export interface AnnouncedChange {
   collected: CollectedChange;
   addedEpisodeCount?: number;
+  addedEpisodeNumbers?: number[];
+}
+
+/** The season a merged batch names, as its row holds it now. */
+export interface SeasonRef {
+  title: string;
+  mediaId: string | null;
 }
 
 export function createAnnounceRun(server: EvaluationServer): MediaAnnounceRun {
@@ -209,6 +222,28 @@ function belongsToSeason(episode: SyncedMediaRow, season: SyncedMediaRow): boole
   );
 }
 
+/** The show a row belongs to, or the row itself when it is the show or its parent is unknown. */
+export function showKeyOf(row: SyncedMediaRow): string {
+  if (row.mediaType === 'episode') return row.grandparentRatingKey ?? row.ratingKey;
+  if (row.mediaType === 'season') return row.parentRatingKey ?? row.ratingKey;
+  return row.ratingKey;
+}
+
+/**
+ * The season an episode sits under, for grouping. Null without a season key: a merged batch
+ * links to its season, so an episode that cannot name one sends alone with links of its own.
+ */
+function seasonGroupOf(entry: CollectedChange): string | null {
+  const { parentRatingKey } = entry.change.row;
+  return parentRatingKey === null ? null : JSON.stringify([entry.libraryId, parentRatingKey]);
+}
+
+/** The lowest-numbered episode; one with no number ranks last, and a tie keeps the earlier. */
+function lowestEpisode(first: CollectedChange, rest: readonly CollectedChange[]): CollectedChange {
+  const rank = (entry: CollectedChange) => entry.change.row.itemIndex ?? Infinity;
+  return rest.reduce((lead, entry) => (rank(entry) < rank(lead) ? entry : lead), first);
+}
+
 /** Whether a season sits under a show, so a new show does not announce alongside its seasons. */
 function belongsToShow(season: SyncedMediaRow, show: SyncedMediaRow): boolean {
   return season.parentRatingKey !== null && season.parentRatingKey === show.ratingKey;
@@ -217,7 +252,8 @@ function belongsToShow(season: SyncedMediaRow, show: SyncedMediaRow): boolean {
 /**
  * A whole season landing is one piece of news, not twenty. Episodes under a season this
  * run also added fold into it as a count, and a show whose seasons are already announcing
- * drops out, since those messages name it anyway.
+ * drops out, since those messages name it anyway. Two or more new episodes of a season that
+ * was already there merge into one change, at the place the first of them arrived.
  */
 export function collapseMediaChanges(collected: readonly CollectedChange[]): {
   announced: AnnouncedChange[];
@@ -244,9 +280,28 @@ export function collapseMediaChanges(collected: readonly CollectedChange[]): {
     if (seasons.some((s) => belongsToShow(s.change.row, show.change.row))) absorbed.add(show);
   }
 
+  const mergedAt = new Map<CollectedChange, AnnouncedChange>();
+  const loose = episodes.filter((episode) => !absorbed.has(episode));
+  for (const [key, group] of Map.groupBy(loose, seasonGroupOf)) {
+    const [first, ...rest] = group;
+    if (key === null || first === undefined || rest.length === 0) continue;
+    const numbers = new Set(group.flatMap((e) => e.change.row.itemIndex ?? []));
+    mergedAt.set(first, {
+      collected: lowestEpisode(first, rest),
+      addedEpisodeCount: group.length,
+      addedEpisodeNumbers: [...numbers].toSorted((a, b) => a - b),
+    });
+    for (const member of rest) absorbed.add(member);
+  }
+
   const announced: AnnouncedChange[] = [];
   for (const entry of collected) {
     if (absorbed.has(entry)) continue;
+    const merged = mergedAt.get(entry);
+    if (merged) {
+      announced.push(merged);
+      continue;
+    }
     const count =
       entry.change.kind === 'added' && entry.change.row.mediaType === 'season'
         ? countBySeason.get(entry.change.row.ratingKey)
@@ -259,13 +314,57 @@ export function collapseMediaChanges(collected: readonly CollectedChange[]): {
   return { announced, absorbed: absorbed.size };
 }
 
-function subjectOf(entry: CollectedChange, addedEpisodeCount: number | undefined): MediaSubject {
+/**
+ * The seasons the merged batches among these changes name, keyed by the season's rating key.
+ */
+export async function seasonRefsFor(
+  serverId: string,
+  announced: readonly AnnouncedChange[]
+): Promise<Map<string, SeasonRef>> {
+  const keys = new Set(
+    announced.flatMap(({ collected, addedEpisodeNumbers }) =>
+      addedEpisodeNumbers === undefined ? [] : (collected.change.row.parentRatingKey ?? [])
+    )
+  );
+  if (keys.size === 0) return new Map();
+
+  const rows = await db
+    .select({
+      ratingKey: libraryItems.ratingKey,
+      title: libraryItems.title,
+      mediaId: libraryItems.mediaId,
+    })
+    .from(libraryItems)
+    .where(
+      and(
+        eq(libraryItems.serverId, serverId),
+        inArray(libraryItems.ratingKey, [...keys]),
+        eq(libraryItems.mediaType, 'season'),
+        isNull(libraryItems.removedAt)
+      )
+    );
+  return new Map(rows.map((row) => [row.ratingKey, { title: row.title, mediaId: row.mediaId }]));
+}
+
+/**
+ * A merged batch keeps its lead episode as the subject, so rules on episodes still match and
+ * the send gate sees an item it has not announced, but it reads as the season it filled.
+ */
+export function subjectOf(
+  entry: CollectedChange,
+  announced: AnnouncedChange,
+  season?: SeasonRef
+): MediaSubject {
   const { row } = entry.change;
+  const { addedEpisodeCount, addedEpisodeNumbers } = announced;
   return {
     libraryItemId: row.id,
     ratingKey: row.ratingKey,
     mediaId: row.mediaId,
-    title: row.title,
+    title:
+      addedEpisodeNumbers === undefined
+        ? row.title
+        : (season?.title ?? row.parentTitle ?? row.title),
     grandparentTitle: row.grandparentTitle,
     parentTitle: row.parentTitle,
     grandparentRatingKey: row.grandparentRatingKey,
@@ -282,6 +381,10 @@ function subjectOf(entry: CollectedChange, addedEpisodeCount: number | undefined
     libraryName: entry.libraryName,
     quality: row.quality,
     ...(addedEpisodeCount !== undefined && { addedEpisodeCount }),
+    ...(addedEpisodeNumbers !== undefined && {
+      addedEpisodeNumbers,
+      seasonMediaId: season?.mediaId ?? null,
+    }),
   };
 }
 
@@ -295,8 +398,11 @@ export async function flushMediaAnnounceRun(run: MediaAnnounceRun): Promise<void
   run.budget.remaining -= sending.length;
   run.budget.suppressed += announced.length - sending.length;
 
-  for (const { collected: entry, addedEpisodeCount } of sending) {
-    const media = subjectOf(entry, addedEpisodeCount);
+  const seasons = await seasonRefsFor(run.server.id, sending);
+  for (const change of sending) {
+    const { collected: entry } = change;
+    const seasonKey = entry.change.row.parentRatingKey;
+    const media = subjectOf(entry, change, seasonKey === null ? undefined : seasons.get(seasonKey));
     if (entry.change.kind === 'added') {
       await dispatchMediaAdded({ server: run.server, media });
     } else {

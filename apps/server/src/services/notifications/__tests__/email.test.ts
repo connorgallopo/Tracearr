@@ -42,7 +42,7 @@ vi.mock('../emailBranding.js', () => ({
 import { createMockActiveSession } from '../../../test/fixtures.js';
 import { _resetTransportersForTests } from '../destinations/emailTransport.js';
 import { emailType, type EmailConfig, type EmailMessage } from '../destinations/email.js';
-import { kidsSession } from './fixtures.js';
+import { kidsSession, mergedEpisodesAdded } from './fixtures.js';
 import type { NotificationEvent } from '../events.js';
 import type { RenderContext } from '../destinations/types.js';
 
@@ -215,6 +215,13 @@ describe('emailType.render', () => {
       height: 540,
       fallback: 'poster',
     });
+  });
+
+  it('gives a merged batch the episode line as its subtitle and no quality lines', async () => {
+    const out = await render(mergedEpisodesAdded);
+    expect(out.html).toContain('6 episodes added: E05-E10');
+    expect(out.html).not.toContain('HEVC');
+    expect(out.html).not.toContain('TRUEHD 8ch');
   });
 
   it('drops the poster when the proxy answers with a placeholder svg or throws', async () => {

@@ -639,6 +639,68 @@ describe('Action Executor Registry', () => {
         });
       });
 
+      it('carries the episode numbers and season of a merged batch onto media_added', async () => {
+        const media = {
+          libraryItemId: 'episode-5',
+          ratingKey: 'episode-5-rk',
+          mediaId: 'episode-5-media',
+          parentTitle: 'Specials',
+          grandparentRatingKey: 'show-rk',
+          parentRatingKey: 'season-0-rk',
+          parentIndex: 0,
+          itemIndex: 5,
+          imdbId: null,
+          tmdbId: null,
+          tvdbId: null,
+          thumbPath: null,
+          title: 'Season 0',
+          grandparentTitle: 'Lycoris Recoil',
+          type: 'episode',
+          year: 2022,
+          libraryId: '1',
+          libraryName: 'Anime',
+          quality: {
+            resolution: '1080p',
+            dynamicRange: 'sdr',
+            videoCodec: 'H264',
+            audioCodec: 'AAC',
+            audioChannels: 2,
+            fileSize: 1_000_000_000,
+          },
+          addedEpisodeCount: 6,
+          addedEpisodeNumbers: [5, 6, 7, 8, 9, 10],
+          seasonMediaId: 'season-media',
+        };
+        const context: EvaluationContext = {
+          ...createMockContext({ rule: createMockRule({ kind: 'notification' }) }),
+          session: null,
+          serverUser: null,
+          media,
+          subjectKey: 'media:episode-5',
+          activeSessions: [],
+          recentSessions: [],
+          trigger: {
+            type: 'media.added',
+            at: new Date(),
+            server: { id: 'server-1', name: 'Test Server', type: 'plex' },
+            media,
+          },
+        };
+
+        await executeAction(context, { type: 'send', to: ['d1'] });
+
+        expect(enqueueCall().event).toEqual({
+          type: 'media_added',
+          payload: expect.objectContaining({
+            title: 'Season 0',
+            mediaType: 'episode',
+            addedEpisodeCount: 6,
+            addedEpisodeNumbers: [5, 6, 7, 8, 9, 10],
+            seasonMediaId: 'season-media',
+          }),
+        });
+      });
+
       it('keeps the violation shape for a policy run on a native trigger', async () => {
         const context = createMockContext({ rule: createMockRule({ kind: 'policy' }) });
         context.trigger = {
