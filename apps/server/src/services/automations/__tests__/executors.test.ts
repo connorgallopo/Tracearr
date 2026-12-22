@@ -315,7 +315,7 @@ describe('Action Executor Registry', () => {
                 severity: context.rule.severity,
                 acknowledgedAt: null,
                 rule: { id: context.rule.id, name: context.rule.name, type: null },
-                session: undefined,
+                session: expect.objectContaining({ id: context.session.id }),
                 user: expect.objectContaining({
                   id: context.serverUser.id,
                   username: context.serverUser.username,
@@ -723,6 +723,20 @@ describe('Action Executor Registry', () => {
 
         const payload = enqueueCall().event.payload as ViolationWithDetails;
         expect(payload.server).toEqual({ id: 'server-1', name: 'Test Server', type: 'plex' });
+      });
+
+      it('carries the stream on the violation shape so a webhook can name it', async () => {
+        const context = createMockContext();
+
+        await executeAction(context, { type: 'send', to: ['d1'] });
+
+        const payload = enqueueCall().event.payload as ViolationWithDetails;
+        expect(payload.session).toMatchObject({
+          id: 'session-1',
+          mediaTitle: 'Test Movie',
+          mediaType: 'movie',
+          year: 2024,
+        });
       });
 
       it('keeps the violation shape for a trigger with no native event', async () => {

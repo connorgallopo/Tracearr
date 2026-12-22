@@ -47,6 +47,10 @@
       "text": "the scale on the live Dashboard cards no longer jumps on every poll"
     },
     {
+      "type": "fix",
+      "text": "JSON webhooks for violations and automation alerts fill data.session with the stream, which was always null"
+    },
+    {
       "type": "note",
       "text": "the public API's /activity concurrent data and the mobile app get the same corrected Concurrent Streams numbers"
     },

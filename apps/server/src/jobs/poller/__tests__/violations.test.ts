@@ -81,6 +81,36 @@ describe('broadcastViolations', () => {
     });
   });
 
+  it('sends the stream with the notification and leaves it off the live event', async () => {
+    const stream = {
+      id: 'sess-1',
+      mediaTitle: 'Krull',
+      mediaType: 'movie',
+      year: 1983,
+      isLocal: null,
+      geoCountry: 'US',
+      geoCity: 'Seattle',
+      geoLat: 47.6,
+    };
+    mockLimit.mockResolvedValue([{ ...details, session: stream }]);
+
+    await broadcastViolations([result], session, pubSub);
+
+    expect(mockEnqueue).toHaveBeenCalledWith({
+      type: 'violation',
+      payload: expect.objectContaining({
+        session: expect.objectContaining({
+          id: 'sess-1',
+          mediaTitle: 'Krull',
+          year: 1983,
+          isLocal: false,
+          deviceId: null,
+        }),
+      }),
+    });
+    expect(pubSub.publish.mock.calls[0]?.[1]).not.toHaveProperty('session');
+  });
+
   it('follows the violations with one run event naming only the stale lists', async () => {
     await broadcastViolations([result], session, pubSub);
 

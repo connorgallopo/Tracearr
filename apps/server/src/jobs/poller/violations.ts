@@ -10,6 +10,7 @@ import { WS_EVENTS } from '@tracearr/shared';
 import { db } from '../../db/client.js';
 import { servers, serverUsers, sessions, users } from '../../db/schema.js';
 import { sessionRowById } from '../../db/sessions/row.js';
+import { violationSessionColumns, violationSessionOf } from '../../db/sessions/violationSession.js';
 import type { automationRuns } from '../../db/schema.js';
 import { personNameColumn } from '../../utils/representativeAccount.js';
 import { publishRunFinished, runFinishedOf } from '../../services/automations/runRecorder.js';
@@ -62,16 +63,20 @@ export async function broadcastViolations(
     serverName: servers.name,
     serverType: servers.type,
   };
-  const [details] =
+  const streamRows =
     'id' in subject
       ? await db
-          .select(detailFields)
+          .select({ ...detailFields, session: violationSessionColumns })
           .from(sessions)
           .innerJoin(serverUsers, eq(serverUsers.id, sessions.serverUserId))
           .innerJoin(users, eq(serverUsers.userId, users.id))
           .innerJoin(servers, eq(servers.id, sessions.serverId))
           .where(sessionRowById(subject))
           .limit(1)
+      : [];
+  const [details] =
+    'id' in subject
+      ? streamRows
       : await db
           .select(detailFields)
           .from(serverUsers)
@@ -81,6 +86,8 @@ export async function broadcastViolations(
           .limit(1);
 
   if (!details) return;
+  const stream = streamRows[0]?.session;
+  const session = stream && violationSessionOf(stream);
 
   const finished: RunFinishedEvent[] = [];
   for (const { violation, rule } of violationResults) {
@@ -119,7 +126,11 @@ export async function broadcastViolations(
     console.log(`[Poller] Violation broadcast: ${rule.name} for user ${details.username}`);
 
     // Enqueue notification for async dispatch (Discord, webhooks, push)
-    await enqueueNotification({ type: 'violation', payload: violationWithDetails });
+    // The live event keeps the shape clients know; only the notification names the stream.
+    await enqueueNotification({
+      type: 'violation',
+      payload: session ? { ...violationWithDetails, session } : violationWithDetails,
+    });
   }
 
   await publishRunFinished(finished, pubSubService);

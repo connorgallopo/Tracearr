@@ -13,6 +13,7 @@ import type {
   ServerUser,
   TrustAction,
 } from '@tracearr/shared';
+import { violationSessionOf } from '../../../db/sessions/violationSession.js';
 import { automationsLogger } from '../../../utils/logger.js';
 import { evaluateAllGroupsAsync } from '../engine.js';
 import { pauseMinutes } from '../wakes/crossings.js';
@@ -435,7 +436,7 @@ function violationEventFor(context: EvaluationContext): NotificationEvent | null
       },
       rule: { id: rule.id, name: rule.name, type: null },
       server: { id: server.id, name: server.name, type: server.type },
-      session: undefined,
+      session: session ? violationSessionOf(session) : undefined,
       user: {
         id: serverUser.id,
         username: serverUser.username,
