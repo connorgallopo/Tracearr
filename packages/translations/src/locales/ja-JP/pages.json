@@ -1231,6 +1231,11 @@
         "current": "",
         "total": ""
       },
+      "playedFor": {
+        "prefix": "",
+        "unit": "",
+        "pauseResets": ""
+      },
       "inactiveFor": {
         "prefix": "",
         "daysLabel": "",
@@ -1331,6 +1336,8 @@
         "sessionPaused": "",
         "sessionHeldFor": "",
         "sessionHeldForTotal": "",
+        "sessionPlayedFor": "",
+        "sessionPlayedForReset": "",
         "sessionWatched": "",
         "accountInactiveFor": "",
         "accountNewDevice": "",
@@ -1967,6 +1974,11 @@
         "description": "",
         "keywords": ""
       },
+      "stop-continuous-play": {
+        "name": "",
+        "description": "",
+        "keywords": ""
+      },
       "media-added": {
         "name": "",
         "description": "",
@@ -2097,6 +2109,11 @@
           "synonyms": ""
         },
         "sessionHeldFor": {
+          "label": "",
+          "description": "",
+          "synonyms": ""
+        },
+        "sessionPlayedFor": {
           "label": "",
           "description": "",
           "synonyms": ""
