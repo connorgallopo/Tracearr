@@ -1277,6 +1277,11 @@
         "current": "aquesta vegada",
         "total": "en total"
       },
+      "playedFor": {
+        "prefix": "",
+        "unit": "",
+        "pauseResets": ""
+      },
       "inactiveFor": {
         "prefix": "Un compte ha estat inactiu durant",
         "daysLabel": "Dies",
@@ -1382,6 +1387,8 @@
         "sessionPaused": "es posa en pausa una transmissió",
         "sessionHeldFor": "una transmissió ha estat en pausa durant {{duration}}",
         "sessionHeldForTotal": "una transmissió ha estat en pausa durant {{duration}} en total",
+        "sessionPlayedFor": "",
+        "sessionPlayedForReset": "",
         "sessionWatched": "es considera vista una transmissió",
         "accountInactiveFor": "un compte fa {{duration}} que està inactiu",
         "accountNewDevice": "un compte reprodueix des d'un dispositiu nou",
@@ -2020,6 +2027,11 @@
         "description": "Atura una transmissió que ha estat en pausa més minuts dels que permeteu.",
         "keywords": "pausa inactiu afk atura finalitza allibera"
       },
+      "stop-continuous-play": {
+        "name": "",
+        "description": "",
+        "keywords": ""
+      },
       "media-added": {
         "name": "Multimèdia nou afegit",
         "description": "Avisa una destinació quan un element de la biblioteca apareix per primera vegada.",
@@ -2153,6 +2165,11 @@
           "label": "Una transmissió es queda en pausa",
           "description": "Una transmissió ha estat en pausa més temps que el nombre de minuts establert.",
           "synonyms": "pausa, inactiu, abandonat, encallat, afk"
+        },
+        "sessionPlayedFor": {
+          "label": "",
+          "description": "",
+          "synonyms": ""
         },
         "sessionWatched": {
           "description": "Una transmissió supera el llindar per considerar-la vista que s'ha establert a Configuració per al seu tipus de contingut.",
