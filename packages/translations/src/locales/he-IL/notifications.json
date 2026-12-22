@@ -68,207 +68,207 @@
         "title": "המשימה הושלמה"
       },
       "automationCreated": {
-        "title": "",
-        "message": ""
+        "title": "האוטומציה נוצרה",
+        "message": "האוטומציה נוצרה בהצלחה"
       },
       "automationUpdated": {
-        "title": "",
-        "message": ""
+        "title": "האוטומציה עודכנה",
+        "message": "האוטומציה עודכנה בהצלחה"
       },
       "automationDeleted": {
-        "title": "",
-        "message": ""
+        "title": "האוטומציה נמחקה",
+        "message": "האוטומציה נמחקה בהצלחה"
       },
       "streamTerminated": {
-        "title": "",
-        "message": ""
+        "title": "ההזרמה נעצרה",
+        "message": "סשן הצפייה הופסק"
       },
       "serverUrlUpdated": {
-        "title": "",
-        "message": ""
+        "title": "כתובת השרת עודכנה",
+        "message": "כתובת השרת עודכנה בהצלחה"
       },
       "serverUpdated": {
-        "title": "",
-        "message": ""
+        "title": "השרת עודכן",
+        "message": "השרת עודכן בהצלחה"
       },
       "serverLocationSaved": {
-        "title": "",
-        "queued": "",
-        "waiting": ""
+        "title": "מיקום השרת נשמר",
+        "queued": "סשנים מקומיים קודמים מתעדכנים ברקע.",
+        "waiting": "סשנים מקומיים קודמים יתעדכנו בסיום המשימה הנוכחית."
       },
       "syncCompletedWithErrors": {
-        "title": ""
+        "title": "הסנכרון הסתיים עם שגיאות"
       },
       "sessionsDeleted": {
-        "title": "",
-        "message_one": "",
-        "message_two": "",
-        "message_other": ""
+        "title": "הסשנים נמחקו",
+        "message_one": "{{count}} סשן נמחק",
+        "message_two": "{{count}} סשנים נמחקו",
+        "message_other": "{{count}} סשנים נמחקו"
       },
       "violationsAcknowledged": {
-        "title": "",
-        "message_one": "",
-        "message_two": "",
-        "message_other": ""
+        "title": "ההפרות אושרו",
+        "message_one": "{{count}} הפרה אושרה",
+        "message_two": "{{count}} הפרות אושרו",
+        "message_other": "{{count}} הפרות אושרו"
       },
       "violationsDismissed": {
-        "title": "",
-        "message_one": "",
-        "message_two": "",
-        "message_other": ""
+        "title": "ההפרות נדחו",
+        "message_one": "{{count}} הפרה נדחתה",
+        "message_two": "{{count}} הפרות נדחו",
+        "message_other": "{{count}} הפרות נדחו"
       },
       "apiKeyGenerated": {
-        "title": "",
-        "message": ""
+        "title": "מפתח API נוצר",
+        "message": "מפתח ה-API החדש שלך מוכן לשימוש"
       },
       "mobileAccessEnabled": {
-        "title": "",
-        "message": ""
+        "title": "הגישה מהנייד הופעלה",
+        "message": "סרקו את קוד ה-QR באפליקציית Tracearr לנייד כדי להתחבר"
       },
       "mobileAccessDisabled": {
-        "title": "",
-        "message": ""
+        "title": "הגישה מהנייד הושבתה",
+        "message": "כל החיבורים מהנייד בוטלו"
       },
       "pairTokenGenerated": {
-        "title": "",
-        "message": ""
+        "title": "אסימון צימוד נוצר",
+        "message": "סרקו את קוד ה-QR במכשיר הנייד כדי לצמד"
       },
-      "identityUpdated": "",
+      "identityUpdated": "הפרופיל עודכן",
       "trustScoresReset": {
-        "title": "",
-        "message_one": "",
-        "message_two": "",
-        "message_other": ""
+        "title": "ציוני האמון אופסו",
+        "message_one": "{{count}} משתמש אופס ל-100",
+        "message_two": "{{count}} משתמשים אופסו ל-100",
+        "message_other": "{{count}} משתמשים אופסו ל-100"
       },
       "claimCodeValidated": {
-        "title": "",
-        "message": ""
+        "title": "קוד האימות אושר",
+        "message": "עכשיו אפשר להמשיך בהגדרה"
       },
       "usersMerged": {
-        "title": "",
-        "automationsKept": ""
+        "title": "המשתמשים מוזגו",
+        "automationsKept": "נשמרה הגרסה של משתמש היעד עבור: {{names}}"
       },
       "serverUserSplit": {
-        "title": ""
+        "title": "החשבון הופרד למשתמש נפרד"
       },
-      "mergeSuggestionDismissed": "",
-      "mergeSuggestionRestored": "",
-      "destinationSaved": "",
-      "destinationDeleted": "",
-      "destinationTestSent": "",
-      "destinationTestSentTo": "",
-      "newsletterSaved": "",
-      "newsletterDeleted": "",
-      "newsletterDuplicated": "",
-      "newsletterTestQueued": "",
-      "newsletterSendQueued": "",
-      "brandingSaved": "",
-      "suppressionAdded": "",
-      "suppressionRemoved": "",
-      "ownerAccountLinked": "",
-      "ownerAccountUnlinked": "",
-      "newsletterRetryQueued_one": "",
-      "newsletterRetryQueued_two": "",
-      "newsletterRetryQueued_other": ""
+      "mergeSuggestionDismissed": "סומן כלא אותו אדם",
+      "mergeSuggestionRestored": "ההצעה שוחזרה",
+      "destinationSaved": "היעד נשמר",
+      "destinationDeleted": "היעד נמחק",
+      "destinationTestSent": "התראת בדיקה נשלחה",
+      "destinationTestSentTo": "הבדיקה נשלחה אל {{address}}",
+      "newsletterSaved": "הניוזלטר נשמר",
+      "newsletterDeleted": "הניוזלטר נמחק",
+      "newsletterDuplicated": "הניוזלטר שוכפל",
+      "newsletterTestQueued": "הבדיקה נכנסה לתור לשליחה אל {{address}}",
+      "newsletterSendQueued": "השליחה נכנסה לתור",
+      "brandingSaved": "עיצוב הדוא\"ל נשמר",
+      "suppressionAdded": "הכתובת נוספה לרשימת החסומים",
+      "suppressionRemoved": "הכתובת הוסרה מרשימת החסומים",
+      "ownerAccountLinked": "החשבון קושר",
+      "ownerAccountUnlinked": "קישור החשבון בוטל",
+      "newsletterRetryQueued_one": "מנסה שוב לשלוח ל-{{count}} נמען",
+      "newsletterRetryQueued_two": "מנסה שוב לשלוח ל-{{count}} נמענים",
+      "newsletterRetryQueued_other": "מנסה שוב לשלוח ל-{{count}} נמענים"
     },
     "error": {
-      "serverAddFailed": "",
-      "serverRemoveFailed": "",
-      "serverSyncFailed": "",
-      "firstSyncFailed": "",
-      "serverHistoricalFailed": "",
-      "settingsUpdateFailed": "",
-      "copyManual": "",
-      "acknowledgeFailed": "",
-      "dismissFailed": "",
-      "authFailed": "",
-      "automationCreateFailed": "",
-      "automationUpdateFailed": "",
-      "automationDeleteFailed": "",
-      "streamTerminateFailed": "",
-      "serverUrlUpdateFailed": "",
-      "serverUpdateFailed": "",
-      "serverLocationSaveFailed": "",
-      "serverReorderFailed": "",
-      "sessionsDeleteFailed": "",
-      "apiKeyGenerateFailed": "",
-      "mobileAccessEnableFailed": "",
-      "mobileAccessDisableFailed": "",
-      "pairTokenGenerateFailed": "",
-      "deviceRemoveFailed": "",
-      "deviceRenameFailed": "",
-      "sessionsRevokeFailed": "",
-      "identityUpdateFailed": "",
-      "trustScoresResetFailed": "",
-      "plexUnlinkFailed": "",
-      "plexReauthorizeFailed": "",
-      "jobAlreadyRunning": "",
-      "jobStartFailed": "",
-      "jobLoadFailed": "",
-      "userMergeFailed": "",
-      "serverUserSplitFailed": "",
-      "mergeSuggestionDismissFailed": "",
-      "mergeSuggestionRestoreFailed": "",
+      "serverAddFailed": "הוספת השרת נכשלה",
+      "serverRemoveFailed": "הסרת השרת נכשלה",
+      "serverSyncFailed": "סנכרון השרת נכשל",
+      "firstSyncFailed": "סנכרון הספרייה הראשון של {{server}} נכשל",
+      "serverHistoricalFailed": "שינוי סטטוס השרת נכשל",
+      "settingsUpdateFailed": "עדכון ההגדרות נכשל",
+      "copyManual": "להעתקה, הקישו Ctrl+C או ⌘C",
+      "acknowledgeFailed": "אישור ההפרה נכשל",
+      "dismissFailed": "דחיית ההפרה נכשלה",
+      "authFailed": "האימות נכשל",
+      "automationCreateFailed": "יצירת האוטומציה נכשלה",
+      "automationUpdateFailed": "עדכון האוטומציה נכשל",
+      "automationDeleteFailed": "מחיקת האוטומציה נכשלה",
+      "streamTerminateFailed": "עצירת ההזרמה נכשלה",
+      "serverUrlUpdateFailed": "עדכון כתובת השרת נכשל",
+      "serverUpdateFailed": "עדכון השרת נכשל",
+      "serverLocationSaveFailed": "שמירת מיקום השרת נכשלה",
+      "serverReorderFailed": "שינוי סדר השרתים נכשל",
+      "sessionsDeleteFailed": "מחיקת הסשנים נכשלה",
+      "apiKeyGenerateFailed": "יצירת מפתח ה-API נכשלה",
+      "mobileAccessEnableFailed": "הפעלת הגישה מהנייד נכשלה",
+      "mobileAccessDisableFailed": "השבתת הגישה מהנייד נכשלה",
+      "pairTokenGenerateFailed": "יצירת אסימון הצימוד נכשלה",
+      "deviceRemoveFailed": "הסרת המכשיר נכשלה",
+      "deviceRenameFailed": "שינוי שם המכשיר נכשל",
+      "sessionsRevokeFailed": "ביטול החיבורים נכשל",
+      "identityUpdateFailed": "עדכון הפרופיל נכשל",
+      "trustScoresResetFailed": "איפוס ציוני האמון נכשל",
+      "plexUnlinkFailed": "ביטול קישור חשבון Plex נכשל",
+      "plexReauthorizeFailed": "אישור חשבון Plex מחדש נכשל",
+      "jobAlreadyRunning": "המשימה כבר פועלת",
+      "jobStartFailed": "הפעלת המשימה נכשלה",
+      "jobLoadFailed": "טעינת משימות התחזוקה נכשלה",
+      "userMergeFailed": "מיזוג המשתמשים נכשל",
+      "serverUserSplitFailed": "הפרדת החשבון נכשלה",
+      "mergeSuggestionDismissFailed": "דחיית ההצעה נכשלה",
+      "mergeSuggestionRestoreFailed": "שחזור ההצעה נכשל",
       "invalidClaimCode": {
-        "title": "",
-        "message": ""
+        "title": "קוד האימות שגוי",
+        "message": "בדקו את יומני השרת"
       },
-      "destinationSaveFailed": "",
-      "destinationDeleteFailed": "",
-      "destinationTestFailed": "",
-      "destinationInUse": "",
-      "destinationUsedByNewsletters": "",
-      "newsletterSaveFailed": "",
-      "newsletterDeleteFailed": "",
-      "newsletterDuplicateFailed": "",
-      "newsletterPreviewFailed": "",
-      "newsletterTestFailed": "",
-      "newsletterSendFailed": "",
-      "newsletterRetryFailed": "",
-      "newsletterSnapshotFailed": "",
-      "brandingSaveFailed": "",
-      "suppressionAddFailed": "",
-      "suppressionRemoveFailed": "",
-      "ownerAccountLinkFailed": "",
-      "ownerAccountUnlinkFailed": ""
+      "destinationSaveFailed": "שמירת היעד נכשלה: {{error}}",
+      "destinationDeleteFailed": "מחיקת היעד נכשלה: {{error}}",
+      "destinationTestFailed": "הבדיקה נכשלה: {{error}}",
+      "destinationInUse": "עדיין בשימוש על ידי: {{rules}}",
+      "destinationUsedByNewsletters": "עדיין בשימוש בניוזלטרים: {{names}}",
+      "newsletterSaveFailed": "שמירת הניוזלטר נכשלה: {{error}}",
+      "newsletterDeleteFailed": "מחיקת הניוזלטר נכשלה: {{error}}",
+      "newsletterDuplicateFailed": "שכפול הניוזלטר נכשל: {{error}}",
+      "newsletterPreviewFailed": "יצירת התצוגה המקדימה נכשלה: {{error}}",
+      "newsletterTestFailed": "הוספת הבדיקה לתור נכשלה: {{error}}",
+      "newsletterSendFailed": "הוספת השליחה לתור נכשלה: {{error}}",
+      "newsletterRetryFailed": "הניסיון החוזר לנמענים שנכשלו לא הצליח: {{error}}",
+      "newsletterSnapshotFailed": "טעינת העותק השמור נכשלה: {{error}}",
+      "brandingSaveFailed": "שמירת עיצוב הדוא\"ל נכשלה: {{error}}",
+      "suppressionAddFailed": "הוספת הכתובת נכשלה: {{error}}",
+      "suppressionRemoveFailed": "הסרת הכתובת נכשלה: {{error}}",
+      "ownerAccountLinkFailed": "קישור החשבון נכשל",
+      "ownerAccountUnlinkFailed": "ביטול קישור החשבון נכשל"
     },
     "warning": {
       "jobFailed": {
-        "title": ""
+        "title": "המשימה נכשלה"
       }
     },
     "info": {
       "updateAvailable": {
-        "title": "",
-        "message": ""
+        "title": "יש עדכון זמין",
+        "message": "גרסה {{version}} של Tracearr זמינה"
       },
       "violationDetected": {
-        "title": "",
-        "message": ""
+        "title": "הפרה חדשה: {{ruleName}}",
+        "message": "{{user}} הפעיל את הכלל {{ruleType}}"
       }
     }
   },
   "settings": {
-    "allSeverity": "",
-    "warningAndHigh": "",
-    "highOnly": "",
-    "rateLimit": "",
-    "perMinute": "",
-    "perHour": "",
-    "enablePushNotifications": "",
-    "notificationEvents": "",
-    "violationDetected": "",
-    "streamStarted": "",
-    "streamStopped": "",
-    "concurrentStreams": "",
-    "newDevice": "",
-    "trustScoreChanged": "",
-    "serverDown": "",
-    "serverUp": "",
-    "minimumSeverity": "",
-    "quietHours": "",
-    "enableQuietHours": "",
-    "overrideForCritical": "",
-    "rateLimiting": ""
+    "allSeverity": "הכול (נמוכה, אזהרה, גבוהה)",
+    "warningAndHigh": "אזהרה וגבוהה בלבד",
+    "highOnly": "חומרה גבוהה בלבד",
+    "rateLimit": "מצב הגבלת הקצב כרגע",
+    "perMinute": "לדקה",
+    "perHour": "לשעה",
+    "enablePushNotifications": "הפעל התראות פוש",
+    "notificationEvents": "אירועים להתראה",
+    "violationDetected": "זוהתה הפרה",
+    "streamStarted": "הזרמה התחילה",
+    "streamStopped": "הזרמה נעצרה",
+    "concurrentStreams": "הזרמות במקביל",
+    "newDevice": "מכשיר חדש",
+    "trustScoreChanged": "ציון האמון השתנה",
+    "serverDown": "השרת לא זמין",
+    "serverUp": "השרת חזר לפעול",
+    "minimumSeverity": "חומרה מינימלית",
+    "quietHours": "שעות שקטות",
+    "enableQuietHours": "הפעל שעות שקטות",
+    "overrideForCritical": "אפשר התראות קריטיות",
+    "rateLimiting": "הגבלת קצב"
   }
 }
