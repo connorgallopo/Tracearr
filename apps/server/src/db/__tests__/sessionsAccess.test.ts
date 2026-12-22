@@ -72,6 +72,7 @@ const ALLOWLIST: Record<string, string> = {
   'services/automations/aliasFilter.ts': ACCESS_HELPER,
   'services/automations/systemEventsMigration.ts': IMPORTS,
   'services/automations/wakes/pauseWakes.ts': OPEN_ROWS,
+  'services/automations/wakes/playRunReads.ts': OWN_FLOOR,
   'services/backup.ts': ADMIN,
   'services/dashboardStats.ts': STATS,
   'services/historicalServers.ts': OPEN_ROWS,
