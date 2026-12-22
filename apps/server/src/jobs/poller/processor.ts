@@ -71,6 +71,10 @@ import {
   registerPauseWakeSubscriptions,
   setPauseWakeDeps,
 } from '../../services/automations/wakes/pauseWakes.js';
+import {
+  registerPlayWakeSubscriptions,
+  setPlayWakeDeps,
+} from '../../services/automations/wakes/playWakes.js';
 import { registerService, unregisterService } from '../../services/serviceTracker.js';
 import { sseManager } from '../../services/sseManager.js';
 import { HttpClientError } from '../../utils/http.js';
@@ -2524,6 +2528,8 @@ export function initializePoller(cache: CacheService, pubSub: PubSubService): vo
   registerRuleSubscribers();
   setPauseWakeDeps({ pubSubService });
   registerPauseWakeSubscriptions();
+  setPlayWakeDeps({ pubSubService });
+  registerPlayWakeSubscriptions();
   registerProfileCacheInvalidation();
 }
 

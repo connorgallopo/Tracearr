@@ -7,32 +7,19 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
-import {
-  createTestAutomation,
-  createTestRun,
-  createTestServer,
-  createTestServerUser,
-  createTestSession,
-  createTestUser,
-} from '@tracearr/test-utils/factories';
+import { createTestAutomation, createTestSession } from '@tracearr/test-utils/factories';
 import { db } from '../../src/db/client.js';
-import { automationRuns, sessions, terminationLogs } from '../../src/db/schema.js';
+import { sessions } from '../../src/db/schema.js';
 import { firingKey } from '../../src/services/automations/wakes/playClock.js';
 import {
   loadLastFirings,
   loadRunStreams,
 } from '../../src/services/automations/wakes/playRunReads.js';
+import { logTermination, recordFiring, viewer } from './playRunFixtures.js';
 import type { MediaType, RunOutcome } from '@tracearr/shared';
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
-
-async function viewer() {
-  const server = await createTestServer();
-  const user = await createTestUser();
-  const serverUser = await createTestServerUser({ serverId: server.id, userId: user.id });
-  return { serverId: server.id, serverUserId: serverUser.id };
-}
 
 async function setMediaType(id: string, mediaType: MediaType) {
   await db.update(sessions).set({ mediaType }).where(eq(sessions.id, id));
@@ -113,18 +100,8 @@ describe('loadRunStreams', () => {
     const forceStopped = await stopped(20);
     const failedStop = await stopped(10);
     await db.update(sessions).set({ forceStopped: true }).where(eq(sessions.id, forceStopped.id));
-    await db.insert(terminationLogs).values(
-      [
-        { session: terminated, success: true },
-        { session: failedStop, success: false },
-      ].map(({ session, success }) => ({
-        ...base,
-        sessionId: session.id,
-        sessionStartedAt: session.startedAt,
-        trigger: 'rule' as const,
-        success,
-      }))
-    );
+    await logTermination(base, terminated);
+    await logTermination(base, failedStop, false);
 
     const streams = await loadRunStreams(base, new Date(now));
 
@@ -156,18 +133,14 @@ describe('loadLastFirings', () => {
       minutesAgo: number,
       outcome: RunOutcome = 'completed'
     ) {
-      const run = await createTestRun({
+      await recordFiring({
         automationId,
         sessionId,
         serverUserId: base.serverUserId,
-        kind: 'notification',
+        triggerId,
+        at: new Date(now - minutesAgo * MIN),
         outcome,
-        data: { triggerId },
       });
-      await db
-        .update(automationRuns)
-        .set({ createdAt: new Date(now - minutesAgo * MIN) })
-        .where(eq(automationRuns.id, run.id));
     }
 
     await fired(ruleA.id, first.id, 'n1', 50);
