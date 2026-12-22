@@ -1236,6 +1236,10 @@
         "daysLabel": "天数",
         "unit": "天"
       },
+      "mediaAdded": {
+        "prefix": "",
+        "unit": ""
+      },
       "rows": {
         "toggle": "包含 {{name}}",
         "remove": "移除 {{name}}",
@@ -1333,6 +1337,8 @@
         "accountTrustChanged": "账户信任分数发生变化",
         "accountMediaDownloaded": "账户下载媒体",
         "mediaAdded": "新增媒体",
+        "mediaAddedNoWait": "",
+        "mediaAddedWait": "",
         "mediaUpgraded": "媒体升级",
         "serverDown": "服务器宕机",
         "serverUp": "服务器恢复",
