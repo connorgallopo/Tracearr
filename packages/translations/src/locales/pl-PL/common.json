@@ -93,7 +93,7 @@
   "time": {
     "today": "Dzisiaj",
     "allTime": "Od początku",
-    "ago": ""
+    "ago": "{{age}} temu"
   },
   "periods": {
     "last7Days": "Ostatnie 7 dni",
@@ -114,7 +114,7 @@
     "platform": "Platforma",
     "location": "Lokalizacja",
     "local": "Lokalna",
-    "moreInfo": "",
+    "moreInfo": "Więcej informacji",
     "ipAddress": "Adres IP",
     "quality": "Jakość",
     "status": "Stan",
@@ -161,7 +161,7 @@
     "playback": "Odtwarzanie",
     "plays": "Odtworzenia",
     "weekOf": "Tydzień {{date}}",
-    "soFar": "",
+    "soFar": "jak dotąd",
     "viewers": "Widzowie",
     "watchHours": "Godziny oglądania",
     "completion": "Ukończenie",
