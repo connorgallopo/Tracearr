@@ -1277,6 +1277,11 @@
         "current": "",
         "total": ""
       },
+      "playedFor": {
+        "prefix": "",
+        "unit": "",
+        "pauseResets": ""
+      },
       "inactiveFor": {
         "prefix": "",
         "daysLabel": "",
@@ -1382,6 +1387,8 @@
         "sessionPaused": "een stream is gepauzeerd",
         "sessionHeldFor": "een stream is gepauzeerd voor {{duration}}",
         "sessionHeldForTotal": "een stream is in totaal gepauzeerd voor {{duration}}",
+        "sessionPlayedFor": "",
+        "sessionPlayedForReset": "",
         "sessionWatched": "",
         "accountInactiveFor": "een account is inactief voor {{duration}}",
         "accountNewDevice": "",
@@ -2020,6 +2027,11 @@
         "description": "",
         "keywords": ""
       },
+      "stop-continuous-play": {
+        "name": "",
+        "description": "",
+        "keywords": ""
+      },
       "media-added": {
         "name": "",
         "description": "",
@@ -2150,6 +2162,11 @@
           "synonyms": ""
         },
         "sessionHeldFor": {
+          "label": "",
+          "description": "",
+          "synonyms": ""
+        },
+        "sessionPlayedFor": {
           "label": "",
           "description": "",
           "synonyms": ""
