@@ -1369,6 +1369,11 @@
         "current": "в этот раз",
         "total": "в сумме"
       },
+      "playedFor": {
+        "prefix": "",
+        "unit": "",
+        "pauseResets": ""
+      },
       "inactiveFor": {
         "prefix": "Аккаунт неактивен уже",
         "daysLabel": "Дни",
@@ -1484,6 +1489,8 @@
         "sessionPaused": "поток приостановлен",
         "sessionHeldFor": "поток приостановлен уже {{duration}}",
         "sessionHeldForTotal": "поток приостановлен в сумме {{duration}}",
+        "sessionPlayedFor": "",
+        "sessionPlayedForReset": "",
         "sessionWatched": "поток засчитан как просмотренный",
         "accountInactiveFor": "аккаунт неактивен уже {{duration}}",
         "accountNewDevice": "аккаунт воспроизводит с нового устройства",
@@ -2126,6 +2133,11 @@
         "description": "Останавливать поток, который стоит на паузе дольше заданного числа минут.",
         "keywords": "пауза простой afk остановить завершить освободить"
       },
+      "stop-continuous-play": {
+        "name": "",
+        "description": "",
+        "keywords": ""
+      },
       "media-added": {
         "name": "Добавлено новое медиа",
         "description": "Сообщать в канал доставки, когда элемент библиотеки появляется впервые.",
@@ -2259,6 +2271,11 @@
           "label": "Поток стоит на паузе",
           "description": "Поток стоит на паузе дольше заданного числа минут.",
           "synonyms": "пауза, простой, брошен, завис, afk"
+        },
+        "sessionPlayedFor": {
+          "label": "",
+          "description": "",
+          "synonyms": ""
         },
         "sessionWatched": {
           "description": "Поток преодолевает порог просмотра, заданный в настройках для его типа медиа.",
