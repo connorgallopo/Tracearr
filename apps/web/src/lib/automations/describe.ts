@@ -105,6 +105,7 @@ export const TRIGGER_KEYS = {
   'session.transcode_changed': 'sessionTranscodeChanged',
   'session.paused': 'sessionPaused',
   'session.held_for': 'sessionHeldFor',
+  'session.played_for': 'sessionPlayedFor',
   'session.watched': 'sessionWatched',
   'account.inactive_for': 'accountInactiveFor',
   'account.new_device': 'accountNewDevice',
@@ -192,6 +193,13 @@ function describeTrigger(ctx: Describe, trigger: DescribableTrigger): string {
     return trigger.params.measure === 'total'
       ? t('automations.describe.triggers.sessionHeldForTotal', { duration })
       : t('automations.describe.triggers.sessionHeldFor', { duration });
+  }
+
+  if (trigger.type === 'session.played_for') {
+    const duration = durationText(ctx, trigger.params.minutes, 'minutes');
+    return trigger.params.pauseResets
+      ? t('automations.describe.triggers.sessionPlayedForReset', { duration })
+      : t('automations.describe.triggers.sessionPlayedFor', { duration });
   }
 
   if (trigger.type === 'account.inactive_for') {

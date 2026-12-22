@@ -43,10 +43,14 @@ export const isKnownTrigger = (type: string): type is TriggerType => type in TRI
 
 /**
  * Most triggers read in a picker exactly as they read in the sentence, so the label
- * is that clause capitalised. The two that carry a threshold name themselves.
+ * is that clause capitalized. The three that carry a threshold name themselves.
  */
 export function triggerLabel(t: Translate, type: TriggerType): string {
-  if (type === 'session.held_for' || type === 'account.inactive_for') {
+  if (
+    type === 'session.held_for' ||
+    type === 'session.played_for' ||
+    type === 'account.inactive_for'
+  ) {
     return t(`automations.catalog.triggers.${TRIGGER_KEYS[type]}.label`);
   }
   return capitalize(t(`automations.describe.triggers.${TRIGGER_KEYS[type]}`));

@@ -242,6 +242,28 @@ describe('describeAutomation', () => {
     );
   });
 
+  it('says how long and whether a pause restarts the count', () => {
+    const when = (pauseResets: boolean) =>
+      listed({
+        kind: 'notification',
+        triggers: [
+          {
+            id: 'trigger-played',
+            type: 'session.played_for',
+            enabled: true,
+            params: { minutes: 240, pauseResets },
+          },
+        ],
+        conditions: { groups: [] },
+        actions: { actions: [] },
+      });
+
+    expect(when(false)).toBe('When a viewer has played for 240 minutes without a break.');
+    expect(when(true)).toBe(
+      'When a viewer has played for 240 minutes without a break or a pause of a minute or more.'
+    );
+  });
+
   it('joins two conditions with the word for the way they match', () => {
     const text = sentence(
       {

@@ -76,6 +76,7 @@ const ACTION_ICONS = {
 /** The triggers a reader scans for by what they are rather than by their group. */
 const TRIGGER_ICONS: Partial<Record<TriggerType, LucideIcon>> = {
   'session.held_for': Pause,
+  'session.played_for': Clock,
   'account.inactive_for': UserRound,
   'account.new_device': Smartphone,
   'account.trust_changed': Shield,

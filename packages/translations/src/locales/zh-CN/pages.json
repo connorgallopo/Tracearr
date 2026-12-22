@@ -1231,6 +1231,11 @@
         "current": "本次",
         "total": "累计"
       },
+      "playedFor": {
+        "prefix": "",
+        "unit": "",
+        "pauseResets": ""
+      },
       "inactiveFor": {
         "prefix": "账户已不活跃",
         "daysLabel": "天数",
@@ -1331,6 +1336,8 @@
         "sessionPaused": "媒体流暂停",
         "sessionHeldFor": "媒体流已暂停 {{duration}}",
         "sessionHeldForTotal": "媒体流累计已暂停 {{duration}}",
+        "sessionPlayedFor": "",
+        "sessionPlayedForReset": "",
         "sessionWatched": "媒体流被判定为已观看",
         "accountInactiveFor": "账户已不活跃 {{duration}}",
         "accountNewDevice": "一个帐户从新设备播放",
@@ -2100,6 +2107,11 @@
           "label": "媒体流处于暂停状态",
           "description": "媒体流暂停的时间超过了设定分钟数。",
           "synonyms": "暂停、空闲、弃置、卡住、离开"
+        },
+        "sessionPlayedFor": {
+          "label": "",
+          "description": "",
+          "synonyms": ""
         },
         "sessionWatched": {
           "description": "媒体流超过在设置中为其媒体类型设定的观看阈值。",

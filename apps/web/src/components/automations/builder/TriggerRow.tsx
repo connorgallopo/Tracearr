@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { mediaAddedWaitMinutes, type TriggerNode } from '@tracearr/shared';
 import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from '@/components/ui/item';
 import { NumericInput } from '@/components/ui/numeric-input';
+import { Switch } from '@/components/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { triggerIcon, triggerLabel } from '@/lib/automations';
 import { cn } from '@/lib/utils';
@@ -53,6 +54,30 @@ function TriggerTitle({
           </ToggleGroupItem>
           <ToggleGroupItem value="total">{t('automations.builder.heldFor.total')}</ToggleGroupItem>
         </ToggleGroup>
+      </>
+    );
+  }
+
+  if (trigger.type === 'session.played_for') {
+    return (
+      <>
+        {t('automations.builder.playedFor.prefix')}
+        <NumericInput
+          aria-label={t('automations.builder.heldFor.minutesLabel')}
+          className="h-8 w-16"
+          value={trigger.params.minutes}
+          min={TRIGGER_PARAM_BOUNDS.minutes.min}
+          max={TRIGGER_PARAM_BOUNDS.minutes.max}
+          onChange={(minutes) => setParam({ minutes })}
+        />
+        {t('automations.builder.playedFor.unit')}
+        <label className="flex items-center gap-2 text-sm font-normal">
+          <Switch
+            checked={trigger.params.pauseResets}
+            onCheckedChange={(pauseResets) => setParam({ pauseResets })}
+          />
+          {t('automations.builder.playedFor.pauseResets')}
+        </label>
       </>
     );
   }

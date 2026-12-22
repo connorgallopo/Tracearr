@@ -94,6 +94,32 @@ describe('builderReducer triggers', () => {
   });
 });
 
+describe('builderReducer played for', () => {
+  it('starts a played_for trigger at 240 minutes with the pause reset on', () => {
+    const state = added('session.played_for');
+
+    expect(state.triggers[0]).toMatchObject({
+      type: 'session.played_for',
+      params: { minutes: 240, pauseResets: true },
+    });
+  });
+
+  it('patches one part of a played_for trigger and keeps the other', () => {
+    const state = added('session.played_for');
+    const id = state.triggers[0]?.id ?? '';
+
+    const off = builderReducer(state, {
+      type: 'setTriggerParam',
+      id,
+      patch: { pauseResets: false },
+    });
+    expect(off.triggers[0]).toMatchObject({ params: { minutes: 240, pauseResets: false } });
+
+    const shorter = builderReducer(off, { type: 'setTriggerParam', id, patch: { minutes: 90 } });
+    expect(shorter.triggers[0]).toMatchObject({ params: { minutes: 90, pauseResets: false } });
+  });
+});
+
 describe('builderReducer media added wait', () => {
   it('starts a media added trigger with no params so the default wait applies', () => {
     const state = added('media.added');

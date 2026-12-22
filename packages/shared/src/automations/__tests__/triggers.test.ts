@@ -1,8 +1,10 @@
+import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import {
   NOTIFICATION_ONLY_TRIGGERS,
   TRIGGERS,
   TRIGGER_GROUPS,
+  TRIGGER_INTRODUCED_IN,
   TRIGGER_TYPES,
   contextOf,
   contextSupplies,
@@ -76,6 +78,31 @@ describe('download trigger', () => {
     expect(TRIGGERS['account.media_downloaded'].group).toBe('accounts');
     expect(TRIGGERS['account.media_downloaded'].variables).toContain('download.last24h');
     expect(NOTIFICATION_ONLY_TRIGGERS).not.toContain('account.media_downloaded');
+  });
+});
+
+describe('played for trigger', () => {
+  const node = { id: randomUUID(), enabled: true, type: 'session.played_for' };
+
+  it('accepts a played_for node and bounds its minutes', () => {
+    expect(
+      triggerNodeSchema.safeParse({ ...node, params: { minutes: 240, pauseResets: true } }).success
+    ).toBe(true);
+    expect(
+      triggerNodeSchema.safeParse({ ...node, params: { minutes: 0, pauseResets: true } }).success
+    ).toBe(false);
+    expect(
+      triggerNodeSchema.safeParse({ ...node, params: { minutes: 1441, pauseResets: false } })
+        .success
+    ).toBe(false);
+    expect(triggerNodeSchema.safeParse({ ...node, params: { minutes: 240 } }).success).toBe(false);
+    expect(triggerNodeSchema.safeParse(node).success).toBe(false);
+  });
+
+  it('offers the stream variables and minutes, and dates the trigger to 3.4.0', () => {
+    expect(TRIGGERS['session.played_for'].variables).toContain('minutes');
+    expect(TRIGGERS['session.played_for'].context).toBe('session');
+    expect(TRIGGER_INTRODUCED_IN['session.played_for']).toBe('3.4.0');
   });
 });
 

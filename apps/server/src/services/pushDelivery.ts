@@ -48,6 +48,7 @@ const TRIGGER_PREFERENCE = {
   'session.transcode_changed': 'onViolationDetected',
   'session.paused': 'onViolationDetected',
   'session.held_for': 'onViolationDetected',
+  'session.played_for': 'onViolationDetected',
   'session.watched': 'onViolationDetected',
   'account.inactive_for': 'onViolationDetected',
   'account.new_device': 'onNewDevice',

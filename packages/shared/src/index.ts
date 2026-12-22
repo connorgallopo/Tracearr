@@ -446,6 +446,7 @@ export {
   RUN_SORT_FIELDS,
   triggerNodeSchema,
   heldForParamsSchema,
+  playedForParamsSchema,
   inactiveForParamsSchema,
   mediaAddedParamsSchema,
   mediaAddedWaitMinutes,

@@ -30,6 +30,13 @@ const held: TriggerNode = {
   params: { minutes: 30, measure: 'current' },
 };
 
+const played: TriggerNode = {
+  id: '55555555-5555-4555-8555-555555555555',
+  type: 'session.played_for',
+  enabled: true,
+  params: { minutes: 240, pauseResets: true },
+};
+
 const mediaAdded: TriggerNode = {
   id: '44444444-4444-4444-8444-444444444444',
   type: 'media.added',
@@ -146,6 +153,23 @@ describe('TriggersSection', () => {
       type: 'setTriggerParam',
       id: held.id,
       patch: { minutes: 90 },
+    });
+  });
+
+  it('holds the played-for minutes and the pause reset in the row itself', async () => {
+    const user = userEvent.setup();
+    const { dispatch } = renderSection([played]);
+
+    expect(screen.getByLabelText('Minutes')).toHaveValue('240');
+    const reset = screen.getByRole('switch', { name: /restarts the count/ });
+    expect(reset).toBeChecked();
+
+    await user.click(reset);
+
+    expect(dispatch).toHaveBeenLastCalledWith({
+      type: 'setTriggerParam',
+      id: played.id,
+      patch: { pauseResets: false },
     });
   });
 

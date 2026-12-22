@@ -163,6 +163,24 @@ describe('template triggers', () => {
     );
     expect(result.success).toBe(true);
   });
+
+  it('takes a played trigger whose minutes are a slot', () => {
+    const minutes = {
+      key: 'minutes',
+      kind: 'duration',
+      unit: 'minutes',
+      label: 'Minutes',
+      required: true,
+    };
+    const result = parseWith(
+      {
+        type: 'session.played_for',
+        params: { minutes: { $input: 'minutes' }, pauseResets: true },
+      },
+      [serverInput, toInput, minutes]
+    );
+    expect(result.success).toBe(true);
+  });
 });
 
 describe('materializeTemplate', () => {
@@ -349,6 +367,12 @@ describe('templateMinServerVersion', () => {
     expect(templateMinServerVersion({ inputs, definition: withTriggers('session.started') })).toBe(
       TEMPLATE_MIN_SERVER_VERSION
     );
+  });
+
+  it('is 3.4.0 for the session.played_for trigger', () => {
+    expect(
+      templateMinServerVersion({ inputs, definition: withTriggers('session.played_for') })
+    ).toBe('3.4.0');
   });
 
   it.each(['newsletter.failed', 'newsletter.sent', 'session.first_seen'])(

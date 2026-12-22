@@ -1279,6 +1279,11 @@
         "current": "this time",
         "total": "in total"
       },
+      "playedFor": {
+        "prefix": "A viewer has played for",
+        "unit": "minutes without a break",
+        "pauseResets": "A pause of a minute or more restarts the count"
+      },
       "inactiveFor": {
         "prefix": "An account has been inactive for",
         "daysLabel": "Days",
@@ -1386,6 +1391,8 @@
         "sessionPaused": "a stream is paused",
         "sessionHeldFor": "a stream has been paused for {{duration}}",
         "sessionHeldForTotal": "a stream has been paused for {{duration}} in total",
+        "sessionPlayedFor": "a viewer has played for {{duration}} without a break",
+        "sessionPlayedForReset": "a viewer has played for {{duration}} without a break or a pause of a minute or more",
         "sessionWatched": "a stream counts as watched",
         "accountInactiveFor": "an account has been inactive for {{duration}}",
         "accountNewDevice": "an account plays from a new device",
@@ -2155,6 +2162,11 @@
           "label": "A stream sits paused",
           "description": "A stream has been paused longer than the set number of minutes.",
           "synonyms": "pause, idle, abandoned, stuck, afk"
+        },
+        "sessionPlayedFor": {
+          "label": "A viewer plays without a break",
+          "description": "A viewer has played back to back on one device longer than the set number of minutes.",
+          "synonyms": "binge, marathon, asleep, still watching, left on, continuous"
         },
         "sessionWatched": {
           "description": "A stream passes the watched threshold set in Settings for its media type.",

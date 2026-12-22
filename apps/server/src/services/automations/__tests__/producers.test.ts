@@ -164,7 +164,10 @@ function automation(
   };
 }
 
-type ParamlessTrigger = Exclude<TriggerNode['type'], 'session.held_for' | 'account.inactive_for'>;
+type ParamlessTrigger = Exclude<
+  TriggerNode['type'],
+  'session.held_for' | 'session.played_for' | 'account.inactive_for'
+>;
 
 const node = (type: ParamlessTrigger): TriggerNode => ({ id: `${type}-node`, type, enabled: true });
 
