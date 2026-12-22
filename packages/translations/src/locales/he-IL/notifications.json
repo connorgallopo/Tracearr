@@ -2,70 +2,70 @@
   "toast": {
     "success": {
       "serverAdded": {
-        "title": "",
-        "message": ""
+        "title": "השרת נוסף",
+        "message": "{{name}} חובר בהצלחה"
       },
       "serverRemoved": {
-        "title": "",
-        "message": ""
+        "title": "השרת הוסר",
+        "message": "השרת הוסר בהצלחה"
       },
       "serverSynced": {
-        "title": ""
+        "title": "השרת סונכרן"
       },
       "serverMarkedHistorical": {
-        "title": "",
-        "message": ""
+        "title": "השרת סומן כהיסטורי",
+        "message": "Tracearr כבר לא מתחבר אל {{name}}. ההיסטוריה נשמרת."
       },
       "serverResumed": {
-        "title": "",
-        "message": ""
+        "title": "השרת חזר לפעילות",
+        "message": "Tracearr שוב מתחבר אל {{name}}."
       },
       "settingsUpdated": {
-        "title": "",
-        "message": ""
+        "title": "ההגדרות עודכנו",
+        "message": "ההגדרות שלך נשמרו"
       },
       "violationAcknowledged": {
-        "title": "",
-        "message": ""
+        "title": "ההפרה אושרה",
+        "message": "ההפרה סומנה כמאושרת"
       },
       "violationDismissed": {
-        "title": "",
-        "message": ""
+        "title": "ההפרה נדחתה",
+        "message": "ההפרה נדחתה בהצלחה"
       },
       "deviceRemoved": {
-        "title": "",
-        "message": ""
+        "title": "המכשיר הוסר",
+        "message": "המכשיר נותק"
       },
       "deviceRenamed": {
-        "title": "",
-        "message": ""
+        "title": "שם המכשיר שונה",
+        "message": "שם המכשיר עודכן"
       },
       "sessionsRevoked": {
-        "title": ""
+        "title": "החיבורים בוטלו"
       },
       "loggedIn": {
-        "title": "",
-        "message": ""
+        "title": "הצלחה",
+        "message": "התחברת בהצלחה"
       },
       "plexAccountLinked": {
-        "title": "",
-        "message": ""
+        "title": "חשבון Plex קושר",
+        "message": "עכשיו אפשר להוסיף שרתים מחשבון Plex שלך"
       },
       "plexAccountUnlinked": {
-        "title": "",
-        "message": ""
+        "title": "קישור חשבון Plex בוטל",
+        "message": "חשבון Plex שלך נותק"
       },
       "plexAccountReauthorized": {
-        "title": "",
-        "messageNoServers": "",
-        "partial": "",
-        "unmatched": "",
-        "message_one": "",
-        "message_two": "",
-        "message_other": ""
+        "title": "חשבון Plex אושר מחדש",
+        "messageNoServers": "אסימון החשבון עודכן",
+        "partial": "האסימון עודכן, אבל {{names}} עדיין דוחה אותו",
+        "unmatched": "האסימון עודכן, אבל לא ניתן לקשר מחדש את {{names}}",
+        "message_one": "{{count}} שרת חובר מחדש",
+        "message_two": "{{count}} שרתים חוברו מחדש",
+        "message_other": "{{count}} שרתים חוברו מחדש"
       },
       "jobCompleted": {
-        "title": ""
+        "title": "המשימה הושלמה"
       },
       "automationCreated": {
         "title": "",
