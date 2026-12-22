@@ -9,7 +9,7 @@
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { EngineAutomation, Session } from '@tracearr/shared';
+import type { EngineAutomation, Session, TriggerNode } from '@tracearr/shared';
 import type { ProcessedSession } from '../../../jobs/poller/types.js';
 import type {
   AccountInactiveForEvent,
@@ -19,6 +19,7 @@ import type {
   PauseData,
   SessionHeldForEvent,
   SessionPausedEvent,
+  SessionPlayedForEvent,
   SessionRow,
   SessionStartedEvent,
   SessionTranscodeChangedEvent,
@@ -375,6 +376,31 @@ function createTotalPauseRule(overrides: Partial<EngineAutomation> = {}): Engine
   );
 }
 
+function playedForNode({ id, minutes }: { id: string; minutes: number }): TriggerNode {
+  return { id, type: 'session.played_for', enabled: true, params: { minutes, pauseResets: true } };
+}
+
+function createPlayedForRule(overrides: Partial<EngineAutomation> = {}): EngineAutomation {
+  return migrated(
+    {
+      id: 'rule-played-for-1',
+      name: 'Stop After 4 Hours Of Play',
+      description: null,
+      serverId: null,
+      serverUserId: null,
+      userId: null,
+      enforceAcrossServers: false,
+      severity: 'warning',
+      isActive: true,
+      conditions: { groups: [] },
+      actions: { actions: [{ type: 'kill_stream' }] },
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    },
+    { triggers: [playedForNode({ id: 'node-played-for-1', minutes: 240 })], ...overrides }
+  );
+}
+
 function createInactivityRule(overrides: Partial<EngineAutomation> = {}): EngineAutomation {
   return migrated(
     {
@@ -517,6 +543,23 @@ function heldForEvent(input: PauseTriggerInput): SessionHeldForEvent {
   };
 }
 
+function playedForEvent(
+  input: TriggerInput,
+  fired: Pick<SessionPlayedForEvent, 'ruleId' | 'triggerNodeId'> &
+    Partial<Pick<SessionPlayedForEvent, 'playedMinutes' | 'countStartedAt'>>
+): SessionPlayedForEvent {
+  return {
+    type: 'session.played_for',
+    at: new Date(),
+    server: input.server,
+    serverUser: input.serverUser,
+    session: toRuleSession(input.existingSession, pickLiveSessionFields(input.processed)),
+    playedMinutes: 241,
+    countStartedAt: new Date(Date.now() - 241 * 60_000),
+    ...fired,
+  };
+}
+
 const idleFor = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 1000);
 
 function accountInactiveEvent(lastActivityAt: Date | null = idleFor(40)): AccountInactiveForEvent {
@@ -567,6 +610,19 @@ function runHeldFor(input: PauseTriggerInput, heldMinutes: number, triggerNodeId
     { heldFor: true }
   );
 }
+
+function runPlayedFor(event: SessionPlayedForEvent, activeAutomations: EngineAutomation[]) {
+  return runRulePipeline(
+    event,
+    { activeAutomations, activeSessions: [], recentSessions: [] },
+    {},
+    { kind: 'session', sessionId: event.session.id },
+    { playedFor: true }
+  );
+}
+
+const recordedRuleIds = () =>
+  mockRecordRun.mock.calls.map((call) => (call[0] as { automation: { id: string } }).automation.id);
 
 const recordedEdgeKeys = () =>
   mockRecordRun.mock.calls.map(
@@ -2006,6 +2062,31 @@ describe('registerRuleSubscribers', () => {
     expect(result.violations).toHaveLength(1);
     expect(result.violations[0]?.violation).toEqual(pauseViolation);
   });
+
+  it('records a dispatched session.played_for against the guarded scope', async () => {
+    mockEvaluateRulesAsync.mockResolvedValue([
+      {
+        ruleId: 'rule-played-for-1',
+        ruleName: 'Stop After 4 Hours Of Play',
+        matched: true,
+        matchedGroups: [],
+        actions: [],
+      },
+    ]);
+    const input = createTranscodeInput({ activeAutomations: [createPlayedForRule()] });
+
+    await dispatch(
+      playedForEvent(input, { ruleId: 'rule-played-for-1', triggerNodeId: 'node-played-for-1' }),
+      inputsOf(input)
+    );
+
+    expect(mockRecordRun).toHaveBeenCalledWith(
+      expect.objectContaining({
+        scope: { kind: 'session', sessionId: 'session-1' },
+        marker: { playedFor: true },
+      })
+    );
+  });
 });
 
 describe('trigger params gate the evaluation', () => {
@@ -2148,6 +2229,72 @@ describe('a rule with two held_for nodes', () => {
   });
 });
 
+describe('a played_for firing', () => {
+  it('evaluates only the rule that owns the named node and records no near miss for the rest', async () => {
+    mockEvaluateRulesAsync.mockImplementation(async (_context, rules: EngineAutomation[]) =>
+      rules.map((rule) => ({
+        ruleId: rule.id,
+        ruleName: rule.name,
+        matched: true,
+        matchedGroups: [],
+        actions: [],
+      }))
+    );
+    const owner = createPlayedForRule({
+      id: 'owner',
+      triggers: [playedForNode({ id: 'n1', minutes: 240 })],
+    });
+    const bystander = createPlayedForRule({
+      id: 'bystander',
+      triggers: [playedForNode({ id: 'n2', minutes: 120 })],
+    });
+
+    await runPlayedFor(
+      playedForEvent(createTranscodeInput(), {
+        ruleId: 'owner',
+        triggerNodeId: 'n1',
+        playedMinutes: 241,
+      }),
+      [owner, bystander]
+    );
+
+    expect(recordedRuleIds()).toEqual(['owner']);
+    expect(mockRecordNearMiss).not.toHaveBeenCalled();
+  });
+
+  it('evaluates only the named rule when another rule shares its node id', async () => {
+    mockEvaluateRulesAsync.mockImplementation(async (_context, rules: EngineAutomation[]) =>
+      rules.map((rule) => ({
+        ruleId: rule.id,
+        ruleName: rule.name,
+        matched: true,
+        matchedGroups: [],
+        actions: [],
+      }))
+    );
+    const owner = createPlayedForRule({
+      id: 'owner',
+      triggers: [playedForNode({ id: 'n1', minutes: 240 })],
+    });
+    const twin = createPlayedForRule({
+      id: 'twin',
+      triggers: [playedForNode({ id: 'n1', minutes: 120 })],
+    });
+
+    await runPlayedFor(
+      playedForEvent(createTranscodeInput(), {
+        ruleId: 'owner',
+        triggerNodeId: 'n1',
+        playedMinutes: 241,
+      }),
+      [owner, twin]
+    );
+
+    expect(recordedRuleIds()).toEqual(['owner']);
+    expect(mockRecordNearMiss).not.toHaveBeenCalled();
+  });
+});
+
 describe('edgeKeyOf', () => {
   const at = new Date('2026-08-21T09:30:00Z');
   const pausedAt = new Date('2026-08-21T09:00:00Z');
@@ -2175,6 +2322,16 @@ describe('edgeKeyOf', () => {
   it('a held_for edge is the node measure and minutes', () => {
     expect(keyFor(heldForEvent(pauseInput), createPauseRule())).toBe('current:15');
     expect(keyFor(heldForEvent(pauseInput), createTotalPauseRule())).toBe('total:30');
+  });
+
+  it('keys a played_for edge on the minutes and the start of the count', () => {
+    const node = playedForNode({ id: 'n1', minutes: 240 });
+    const event = playedForEvent(createTranscodeInput(), {
+      ruleId: 'r1',
+      triggerNodeId: 'n1',
+      countStartedAt: new Date('2026-12-22T01:00:00.000Z'),
+    });
+    expect(edgeKeyOf(event, node)).toBe('240:2026-12-22T01:00:00.000Z');
   });
 
   it('an inactivity edge is the node days', () => {

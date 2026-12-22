@@ -21,6 +21,7 @@ import type {
   SessionFirstSeenEvent,
   SessionHeldForEvent,
   SessionPausedEvent,
+  SessionPlayedForEvent,
   SessionStartedEvent,
   SessionStoppedEvent,
   SessionTranscodeChangedEvent,
@@ -36,6 +37,7 @@ export type SessionEvaluatingEvent =
   | SessionTranscodeChangedEvent
   | SessionPausedEvent
   | SessionHeldForEvent
+  | SessionPlayedForEvent
   | SessionWatchedEvent
   | AccountNewDeviceEvent;
 
@@ -87,8 +89,17 @@ function inactiveDays(lastActivityAt: Date | null, at: Date): number | null {
   return Math.floor((at.getTime() - lastActivityAt.getTime()) / TIME_MS.DAY);
 }
 
-/** Params are the trigger's own test: held_for and inactive_for fire only once the event clears the node. */
+/** Params are the trigger's own test: held_for, played_for and inactive_for fire only once the event clears the node. */
 export function paramsPass(node: TriggerNode, event: ContextEvaluatingEvent): boolean {
+  if (node.type === 'session.played_for') {
+    // Each node gets a firing of its own, so one whose minutes have passed but that this firing
+    // does not name waits for that one.
+    return (
+      event.type === node.type &&
+      event.triggerNodeId === node.id &&
+      event.playedMinutes >= node.params.minutes
+    );
+  }
   if (node.type === 'session.held_for') {
     if (event.type !== 'session.held_for' || !event.pauseData.lastPausedAt) return false;
     const minutes = pauseMinutes(node.params.measure, {
@@ -116,7 +127,8 @@ export function firingNodeFor(
 ): TriggerNode | null {
   const nodes = rule.triggers.filter((node) => node.enabled && node.type === event.type);
   const named =
-    event.type === 'session.held_for' && event.triggerNodeId
+    (event.type === 'session.held_for' || event.type === 'session.played_for') &&
+    event.triggerNodeId
       ? nodes.find((node) => node.id === event.triggerNodeId)
       : undefined;
   return named ?? nodes.find((node) => paramsPass(node, event)) ?? nodes[0] ?? null;
@@ -177,8 +189,10 @@ export function triggerCandidates(
   subjectKey: string
 ): TriggerCandidates {
   const baseContext = baseContextOf(event, inputs, subjectKey);
-  const rules = rulesForTrigger(event.type, inputs.activeAutomations).filter((rule) =>
-    ruleAppliesTo(rule, baseContext)
+  const rules = rulesForTrigger(event.type, inputs.activeAutomations).filter(
+    (rule) =>
+      (event.type !== 'session.played_for' || rule.id === event.ruleId) &&
+      ruleAppliesTo(rule, baseContext)
   );
   return { rules, baseContext };
 }

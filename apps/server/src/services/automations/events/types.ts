@@ -83,6 +83,17 @@ export interface SessionHeldForEvent extends SessionEventBase {
   triggerNodeId?: string;
 }
 
+export interface SessionPlayedForEvent extends SessionEventBase {
+  type: 'session.played_for';
+  /** The rule this firing is for, and the only one that evaluates: rules made from one template share node ids. */
+  ruleId: string;
+  /** The node this firing is for. */
+  triggerNodeId: string;
+  playedMinutes: number;
+  /** When the count that reached the node's minutes started. */
+  countStartedAt: Date;
+}
+
 /** The tick that crossed the watched threshold set for its media type; the row's flag keeps it to one per session. */
 export interface SessionWatchedEvent extends SessionEventBase {
   type: 'session.watched';
@@ -227,6 +238,7 @@ export type RuleEvent =
   | SessionTranscodeChangedEvent
   | SessionPausedEvent
   | SessionHeldForEvent
+  | SessionPlayedForEvent
   | SessionWatchedEvent
   | SessionStoppedEvent
   | SessionRefEvent

@@ -1903,6 +1903,33 @@ describe('Action Executor Registry', () => {
       expect(await minutesOf('total')).toBe(40);
     });
 
+    it('renders minutes as the minutes played when a played_for trigger fired', async () => {
+      const context: EvaluationContext = {
+        ...createAccountContext(createMockServerUser({ lastActivityAt: fortyFiveDaysAgo })),
+        triggerNode: {
+          id: 'node-1',
+          type: 'session.played_for',
+          enabled: true,
+          params: { minutes: 240, pauseResets: true },
+        },
+        trigger: {
+          type: 'session.played_for',
+          at: new Date('2026-12-22T05:01:24.000Z'),
+          server: { id: 'server-1', name: 'Test Server', type: 'plex' },
+          serverUser: evaluationServerUser(createMockServerUser()),
+          session: createMockSession(),
+          ruleId: 'rule-1',
+          triggerNodeId: 'node-1',
+          playedMinutes: 241.4,
+          countStartedAt: new Date('2026-12-22T01:00:00.000Z'),
+        },
+      };
+
+      await executeActions(context, [{ type: 'send', to: ['d1'] }]);
+
+      expect(enqueueCall().event.payload).toMatchObject({ data: { minutes: 241 } });
+    });
+
     it('names the trigger of a notification send that is not a violation, and not of a policy run', async () => {
       const context = inactivityContext(createMockServerUser({ lastActivityAt: fortyFiveDaysAgo }));
       const dataOf = async (kind: 'policy' | 'notification'): Promise<Record<string, unknown>> => {

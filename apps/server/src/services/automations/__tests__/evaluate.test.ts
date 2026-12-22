@@ -12,6 +12,7 @@ import type {
   ServerDownEvent,
   SessionHeldForEvent,
   SessionPausedEvent,
+  SessionPlayedForEvent,
   SessionStartedEvent,
   SessionTranscodeChangedEvent,
   TracearrUpdateEvent,
@@ -67,6 +68,30 @@ const serverUser = {
   identityServerUserIds: ['su1'],
 };
 const session = { id: 's1', serverId: 'srv1', serverUserId: 'su1', state: 'playing' } as Session;
+
+const playedForNode = ({ id, minutes }: { id: string; minutes: number }): TriggerNode => ({
+  id,
+  type: 'session.played_for',
+  enabled: true,
+  params: { minutes, pauseResets: true },
+});
+const playedForEvent = ({
+  triggerNodeId,
+  playedMinutes,
+}: {
+  triggerNodeId: string;
+  playedMinutes: number;
+}): SessionPlayedForEvent => ({
+  type: 'session.played_for',
+  at: new Date('2026-12-22T05:00:00Z'),
+  server,
+  serverUser,
+  session,
+  ruleId: 'r1',
+  triggerNodeId,
+  playedMinutes,
+  countStartedAt: new Date('2026-12-22T01:00:00Z'),
+});
 
 describe('rulesForTrigger', () => {
   it('session.started evaluates every rule except inactivity rules', () => {
@@ -419,6 +444,17 @@ describe('paramsPass', () => {
     expect(paramsPass(heldForNode(1, 'current'), inactiveEvent(null))).toBe(false);
     expect(paramsPass(inactiveForNode(1), heldFor(60))).toBe(false);
   });
+
+  it('passes a played_for node only when the event names it and the minutes are reached', () => {
+    const named = playedForNode({ id: 'n1', minutes: 60 });
+    const other = playedForNode({ id: 'n2', minutes: 30 });
+    const event = playedForEvent({ triggerNodeId: 'n1', playedMinutes: 61 });
+    expect(paramsPass(named, event)).toBe(true);
+    expect(paramsPass(other, event)).toBe(false);
+    expect(paramsPass(named, playedForEvent({ triggerNodeId: 'n1', playedMinutes: 59 }))).toBe(
+      false
+    );
+  });
 });
 
 describe('firingNodeFor', () => {
@@ -463,5 +499,17 @@ describe('firingNodeFor', () => {
   it('never picks a disabled node', () => {
     const disabled = triggers.map((node) => ({ ...node, enabled: false }));
     expect(firingNodeFor({ triggers: disabled }, heldFor(30, 'n-current'))).toBeNull();
+  });
+
+  it('picks the named played_for node over an earlier one in the rule', () => {
+    const rule = {
+      triggers: [
+        playedForNode({ id: 'n1', minutes: 30 }),
+        playedForNode({ id: 'n2', minutes: 60 }),
+      ],
+    };
+    expect(
+      firingNodeFor(rule, playedForEvent({ triggerNodeId: 'n2', playedMinutes: 61 }))?.id
+    ).toBe('n2');
   });
 });

@@ -194,6 +194,8 @@ function triggerValues(context: EvaluationContext): Record<string, number | stri
           : trigger.heldMinutes;
       return { minutes: Math.round(minutes) };
     }
+    case 'session.played_for':
+      return { minutes: Math.round(trigger.playedMinutes) };
     case 'session.stopped':
       return { durationMinutes: Math.round(trigger.durationMs / TIME_MS.MINUTE) };
     case 'account.inactive_for': {

@@ -108,6 +108,10 @@ export function edgeKeyOf(event: ContextEvaluatingEvent, node: TriggerNode | nul
       return node?.type === 'session.held_for'
         ? `${node.params.measure}:${String(node.params.minutes)}`
         : null;
+    case 'session.played_for':
+      return node?.type === 'session.played_for'
+        ? `${String(node.params.minutes)}:${event.countStartedAt.toISOString()}`
+        : null;
     case 'account.inactive_for':
       return node?.type === 'account.inactive_for' ? String(node.params.days) : null;
     // Each transition is news, so a repeated -5 walks a fresh edge and fires again.
@@ -329,6 +333,7 @@ export function registerRuleSubscribers(): void {
   subscribe('session.transcode_changed', 'session-rules', sessionRules({ transcodeReEval: true }));
   subscribe('session.paused', 'session-rules', sessionRules({ pauseReEval: true }));
   subscribe('session.held_for', 'session-rules', sessionRules({ heldFor: true }));
+  subscribe('session.played_for', 'session-rules', sessionRules({ playedFor: true }));
   subscribe('session.watched', 'session-rules', sessionRules());
   // Not fresh: the probe runs inside the insert transaction and the dispatch follows the commit.
   subscribe('account.new_device', 'session-rules', sessionRules());
