@@ -1282,6 +1282,10 @@
         "daysLabel": "Dies",
         "unit": "dies"
       },
+      "mediaAdded": {
+        "prefix": "",
+        "unit": ""
+      },
       "rows": {
         "toggle": "Inclou {{name}}",
         "remove": "Elimina {{name}}",
@@ -1384,6 +1388,8 @@
         "accountTrustChanged": "canvia la puntuació de confiança d'un compte",
         "accountMediaDownloaded": "un compte baixa contingut multimèdia",
         "mediaAdded": "s'afegeix contingut multimèdia",
+        "mediaAddedNoWait": "",
+        "mediaAddedWait": "",
         "mediaUpgraded": "es millora contingut multimèdia",
         "serverDown": "cau un servidor",
         "serverUp": "un servidor torna a estar en línia",
