@@ -17,6 +17,11 @@
       "text": "Plays Over Time draws a year and all time in months, and custom ranges in days, weeks or months by length"
     },
     {
+      "type": "improved",
+      "text": "new episodes of a show that arrive together send one media added message per season, not one per episode",
+      "refs": ["#1250"]
+    },
+    {
       "type": "fix",
       "text": "Concurrent Streams counts a stream in every hour it runs through and includes streams still playing"
     },
@@ -39,6 +44,10 @@
     {
       "type": "note",
       "text": "the public API's /activity concurrent data and the mobile app get the same corrected Concurrent Streams numbers"
+    },
+    {
+      "type": "note",
+      "text": "media added rules now wait 2 minutes for more episodes of a show; change it on the trigger, 0 sends at once"
     }
   ]
 }
