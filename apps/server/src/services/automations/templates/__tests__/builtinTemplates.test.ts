@@ -74,10 +74,11 @@ const TABLE: Array<[string, string, string]> = [
   ['download-burst', 'policies', 'policy'],
   ['no-4k-transcodes', 'policies', 'policy'],
   ['kill-paused-streams', 'housekeeping', 'notification'],
+  ['stop-continuous-play', 'housekeeping', 'notification'],
 ];
 
 describe('builtin template envelopes', () => {
-  it('bundles the twenty-three templates the design names, in its order', () => {
+  it('bundles the twenty-four templates, in the order of the table above', () => {
     expect(BUILTIN_ENVELOPES.map((envelope) => envelope.slug)).toEqual(TABLE.map(([slug]) => slug));
   });
 

@@ -2027,6 +2027,11 @@
         "description": "",
         "keywords": ""
       },
+      "stop-continuous-play": {
+        "name": "",
+        "description": "",
+        "keywords": ""
+      },
       "media-added": {
         "name": "Uutta mediaa lisätty",
         "description": "",

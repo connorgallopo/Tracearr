@@ -1974,6 +1974,11 @@
         "description": "허용된 시간(분)이 지나 일시 중지된 스트리밍을 중지하세요.",
         "keywords": "일시 중지 유휴 afk 중지 종료 종료 회수"
       },
+      "stop-continuous-play": {
+        "name": "",
+        "description": "",
+        "keywords": ""
+      },
       "media-added": {
         "name": "새로운 미디어가 추가되었습니다",
         "description": "라이브러리 항목이 처음으로 표시되면 대상에게 알립니다.",

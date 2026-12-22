@@ -2029,6 +2029,11 @@
         "description": "Stop a stream that has sat paused past the minutes you allow.",
         "keywords": "pause idle afk stop kill terminate reclaim"
       },
+      "stop-continuous-play": {
+        "name": "Stop streams left playing",
+        "description": "Stop a stream once its viewer has played past the minutes you allow without a break.",
+        "keywords": "binge marathon asleep still watching left on stop kill terminate"
+      },
       "media-added": {
         "name": "New media added",
         "description": "Tell a destination when a library item shows up for the first time.",

@@ -13,6 +13,11 @@
       "refs": ["#722"]
     },
     {
+      "type": "new",
+      "text": "automations can act when a viewer has played for hours without a break, with a template that stops the stream",
+      "refs": ["#484"]
+    },
+    {
       "type": "improved",
       "text": "Plays Over Time draws a year and all time in months, and custom ranges in days, weeks or months by length"
     },

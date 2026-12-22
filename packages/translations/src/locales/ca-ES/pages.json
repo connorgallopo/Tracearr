@@ -2027,6 +2027,11 @@
         "description": "Atura una transmissió que ha estat en pausa més minuts dels que permeteu.",
         "keywords": "pausa inactiu afk atura finalitza allibera"
       },
+      "stop-continuous-play": {
+        "name": "",
+        "description": "",
+        "keywords": ""
+      },
       "media-added": {
         "name": "Multimèdia nou afegit",
         "description": "Avisa una destinació quan un element de la biblioteca apareix per primera vegada.",

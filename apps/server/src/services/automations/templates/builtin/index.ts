@@ -17,6 +17,7 @@ import serverDown from './server-down.json' with { type: 'json' };
 import serverUp from './server-up.json' with { type: 'json' };
 import serverUpdate from './server-update.json' with { type: 'json' };
 import simultaneousLocations from './simultaneous-locations.json' with { type: 'json' };
+import stopContinuousPlay from './stop-continuous-play.json' with { type: 'json' };
 import streamEnded from './stream-ended.json' with { type: 'json' };
 import streamStarted from './stream-started.json' with { type: 'json' };
 import tracearrUpdate from './tracearr-update.json' with { type: 'json' };
@@ -51,4 +52,5 @@ export const BUILTIN_ENVELOPES: TemplateEnvelope[] = [
   downloadBurst,
   no4kTranscodes,
   killPausedStreams,
+  stopContinuousPlay,
 ].map((envelope) => templateEnvelopeSchema.parse(envelope));

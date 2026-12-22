@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "slug": "stop-continuous-play",
+  "name": "Stop streams left playing",
+  "description": "Stop a stream once its viewer has played past the minutes you allow without a break.",
+  "group": "housekeeping",
+  "kind": "notification",
+  "minServerVersion": "3.4.0",
+  "inputs": [
+    {
+      "key": "minutes",
+      "kind": "duration",
+      "unit": "minutes",
+      "label": "Played for",
+      "required": false,
+      "default": 240,
+      "min": 1,
+      "max": 1440
+    },
+    {
+      "key": "server",
+      "kind": "server",
+      "label": "Server",
+      "required": false
+    },
+    {
+      "key": "message",
+      "kind": "text",
+      "label": "Message shown to the viewer",
+      "required": false,
+      "default": "Your stream was stopped after playing for a long time without a break. Start it again to keep watching",
+      "maxLength": 500
+    }
+  ],
+  "definition": {
+    "kind": "notification",
+    "triggers": [
+      {
+        "id": "1f1c0b6e-9c1a-4b2e-8d7a-000000002401",
+        "type": "session.played_for",
+        "enabled": true,
+        "params": {
+          "minutes": {
+            "$input": "minutes"
+          },
+          "pauseResets": true
+        }
+      }
+    ],
+    "conditions": {
+      "groups": []
+    },
+    "actions": {
+      "actions": [
+        {
+          "id": "1f1c0b6e-9c1a-4b2e-8d7a-000000002402",
+          "type": "kill_stream",
+          "enabled": true,
+          "message": {
+            "$input": "message"
+          }
+        }
+      ]
+    },
+    "scope": {
+      "serverId": {
+        "$input": "server"
+      }
+    }
+  },
+  "fingerprint": "f45412c36217ef5bfc240522dc383f5f9c19f2424d82f11c15575307564e2c30"
+}

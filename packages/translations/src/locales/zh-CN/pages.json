@@ -1974,6 +1974,11 @@
         "description": "停止已暂停超过你允许分钟数的媒体流。",
         "keywords": "暂停 空闲 离开 停止 终止 回收"
       },
+      "stop-continuous-play": {
+        "name": "",
+        "description": "",
+        "keywords": ""
+      },
       "media-added": {
         "name": "新增媒体",
         "description": "当媒体库条目首次出现时通知目标。",

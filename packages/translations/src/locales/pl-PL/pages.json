@@ -2133,6 +2133,11 @@
         "description": "Zatrzymaj strumień, który jest wstrzymany dłużej, niż pozwalasz.",
         "keywords": "pauza wstrzymanie nieaktywność afk zatrzymanie"
       },
+      "stop-continuous-play": {
+        "name": "",
+        "description": "",
+        "keywords": ""
+      },
       "media-added": {
         "name": "Dodano nowe multimedia",
         "description": "Powiadom miejsce docelowe, gdy element biblioteki pojawi się po raz pierwszy.",
