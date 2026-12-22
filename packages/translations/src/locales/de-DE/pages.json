@@ -1282,6 +1282,10 @@
         "daysLabel": "Tage",
         "unit": "Tage"
       },
+      "mediaAdded": {
+        "prefix": "",
+        "unit": ""
+      },
       "rows": {
         "toggle": "",
         "remove": "",
@@ -1384,6 +1388,8 @@
         "accountTrustChanged": "",
         "accountMediaDownloaded": "",
         "mediaAdded": "",
+        "mediaAddedNoWait": "",
+        "mediaAddedWait": "",
         "mediaUpgraded": "",
         "serverDown": "",
         "serverUp": "",
