@@ -1374,6 +1374,10 @@
         "daysLabel": "Дни",
         "unit": "дн."
       },
+      "mediaAdded": {
+        "prefix": "",
+        "unit": ""
+      },
       "rows": {
         "toggle": "Включить {{name}}",
         "remove": "Удалить {{name}}",
@@ -1486,6 +1490,8 @@
         "accountTrustChanged": "меняется балл доверия аккаунта",
         "accountMediaDownloaded": "аккаунт скачивает медиа",
         "mediaAdded": "добавлено медиа",
+        "mediaAddedNoWait": "",
+        "mediaAddedWait": "",
         "mediaUpgraded": "медиа обновлено",
         "serverDown": "сервер отключается",
         "serverUp": "сервер снова работает",
