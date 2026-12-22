@@ -1231,6 +1231,11 @@
         "current": "이번에는",
         "total": "전체적으로"
       },
+      "playedFor": {
+        "prefix": "",
+        "unit": "",
+        "pauseResets": ""
+      },
       "inactiveFor": {
         "prefix": "일",
         "daysLabel": "일",
@@ -1331,6 +1336,8 @@
         "sessionPaused": "스트림이 일시중지되었습니다.",
         "sessionHeldFor": "스트림이 {{duration}} 동안 일시중지됨",
         "sessionHeldForTotal": "스트림이 총 {{duration}} 동안 일시중지됨",
+        "sessionPlayedFor": "",
+        "sessionPlayedForReset": "",
         "sessionWatched": "스트림이 시청 완료로 간주될 때",
         "accountInactiveFor": "계정이 {{duration}} 동안 비활성화되었습니다",
         "accountNewDevice": "계정이 새 기기에서 재생함",
@@ -1967,6 +1974,11 @@
         "description": "허용된 시간(분)이 지나 일시 중지된 스트리밍을 중지하세요.",
         "keywords": "일시 중지 유휴 afk 중지 종료 종료 회수"
       },
+      "stop-continuous-play": {
+        "name": "",
+        "description": "",
+        "keywords": ""
+      },
       "media-added": {
         "name": "새로운 미디어가 추가되었습니다",
         "description": "라이브러리 항목이 처음으로 표시되면 대상에게 알립니다.",
@@ -2100,6 +2112,11 @@
           "label": "설정된 시간(분)보다 오랫동안 스트림이 일시중지되었습니다.",
           "description": "계정은 설정된 일수 동안 아무것도 시청하지 않았습니다.",
           "synonyms": "일시중지, 유휴, 포기, 멈춤, afk"
+        },
+        "sessionPlayedFor": {
+          "label": "",
+          "description": "",
+          "synonyms": ""
         },
         "sessionWatched": {
           "description": "스트림이 설정에서 지정한 해당 미디어 유형의 시청 완료 기준을 넘습니다.",
