@@ -1,6 +1,7 @@
 import {
   TIME_MS,
   WS_EVENTS,
+  mediaAddedWaitMinutes,
   type EngineAutomation,
   type ServerDownReason,
   type Session,
@@ -21,7 +22,7 @@ import {
   toRuleSession,
 } from './contextAssembly.js';
 import { dispatch } from './dispatcher.js';
-import { matchesTrigger } from './evaluate.js';
+import { matchesTrigger, triggerNodeFor } from './evaluate.js';
 import type {
   AccountNewDeviceEvent,
   EvaluationInputs,
@@ -388,14 +389,38 @@ export async function dispatchServerUpdate(args: {
   });
 }
 
-// A media subject reads nothing from the session inputs, and a sync run dispatches per item.
-export async function dispatchMediaAdded(args: {
+export interface MediaAddedRule {
+  automationId: string;
+  waitMs: number;
+}
+
+/** Each rule a media add on this server reaches, with the wait of the node that fires for it. */
+export async function mediaAddedRules(serverId: string): Promise<MediaAddedRule[]> {
+  const rules = await serverListeningRules('media.added', serverId);
+  return (rules ?? []).flatMap((rule) => {
+    const node = triggerNodeFor(rule, 'media.added');
+    return node?.type === 'media.added'
+      ? [{ automationId: rule.id, waitMs: mediaAddedWaitMinutes(node) * TIME_MS.MINUTE }]
+      : [];
+  });
+}
+
+/**
+ * A media subject reads nothing from the session inputs, and a sync run dispatches per item.
+ * `only` names the rules the add goes to, for a batch held for one rule.
+ */
+export async function dispatchMediaAdded({
+  only,
+  ...args
+}: {
   server: EvaluationServer;
   media: MediaSubject;
+  only?: readonly string[];
 }): Promise<void> {
   await guarded('media.added', async () => {
-    const rules = await serverListeningRules('media.added', args.server.id);
-    if (!rules) return;
+    const listening = await serverListeningRules('media.added', args.server.id);
+    const rules = only ? listening?.filter((rule) => only.includes(rule.id)) : listening;
+    if (!rules?.length) return;
     await dispatch({ type: 'media.added', at: new Date(), ...args }, installInputs(rules));
   });
 }

@@ -122,7 +122,8 @@ import {
   _resetReconcileThrottleForTests,
   maybeEnqueueImportedHistoryLink,
 } from '../librarySync.js';
-import { MEDIA_BUFFER_CAP, flushMediaAnnounceRun } from '../library/mediaAnnounce.js';
+import { MEDIA_BUFFER_CAP } from '../library/mediaAnnounce.js';
+import { flushMediaAnnounceRun } from '../library/mediaAnnounceFlush.js';
 import { NOT_NEEDED, type MediaLibraryItem } from '../mediaServer/types.js';
 import { fakePlexClient } from '../../test/mediaServerFakes.js';
 import type { LibrarySyncProgress } from '@tracearr/shared';

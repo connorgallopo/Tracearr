@@ -180,12 +180,13 @@ describe('reconcileJobsOnBoot', () => {
     }
   });
 
-  it('does not touch notifications-v2, notifications-v2-dlq, imports-dlq, kill-stream or the newsletter queues', async () => {
+  it('does not touch notifications-v2, notifications-v2-dlq, imports-dlq, kill-stream, media-announce or the newsletter queues', async () => {
     const untouched = [
       'notifications-v2',
       'notifications-v2-dlq',
       'imports-dlq',
       'kill-stream',
+      'media-announce',
       'newsletters',
       'newsletter-deliveries',
       'newsletter-deliveries-dlq',

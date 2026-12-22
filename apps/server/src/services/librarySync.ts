@@ -37,15 +37,17 @@ import { parentArtFor, posterOf } from './library/posterArt.js';
 import {
   MEDIA_ANNOUNCE_CAP,
   MEDIA_BUFFER_CAP,
+  SYNCED_MEDIA_COLUMNS,
   collectMediaChanges,
   createAnnounceRun,
   createMediaAnnounce,
-  flushMediaAnnounceRun,
+  toSyncedMediaRow,
   type MediaAnnounce,
   type MediaAnnounceRun,
   type PriorMediaRow,
   type SyncedMediaRow,
 } from './library/mediaAnnounce.js';
+import { flushMediaAnnounceRun } from './library/mediaAnnounceFlush.js';
 import {
   backfillSessionIdentityBatch,
   fullScanFloors,
@@ -1981,62 +1983,10 @@ export class LibrarySyncService {
       // puts version-only changes among them. A run with nothing to announce ships
       // just the two columns the version reconcile needs.
       const changedRows = announcing
-        ? await upsert
-            .returning({
-              id: libraryItems.id,
-              ratingKey: libraryItems.ratingKey,
-              mediaId: libraryItems.mediaId,
-              firstSeenAt: libraryItems.firstSeenAt,
-              title: libraryItems.title,
-              grandparentTitle: libraryItems.grandparentTitle,
-              parentTitle: libraryItems.parentTitle,
-              grandparentRatingKey: libraryItems.grandparentRatingKey,
-              parentRatingKey: libraryItems.parentRatingKey,
-              parentIndex: libraryItems.parentIndex,
-              itemIndex: libraryItems.itemIndex,
-              mediaType: libraryItems.mediaType,
-              year: libraryItems.year,
-              imdbId: libraryItems.imdbId,
-              tmdbId: libraryItems.tmdbId,
-              tvdbId: libraryItems.tvdbId,
-              thumbPath: libraryItems.thumbPath,
-              resolution: libraryItems.videoResolution,
-              dynamicRange: libraryItems.videoDynamicRange,
-              videoCodec: libraryItems.videoCodec,
-              audioCodec: libraryItems.audioCodec,
-              audioChannels: libraryItems.audioChannels,
-              fileSize: libraryItems.fileSize,
-            })
-            .then((rows) => {
-              changed = rows.map((row) => ({
-                id: row.id,
-                ratingKey: row.ratingKey,
-                mediaId: row.mediaId,
-                firstSeenAt: row.firstSeenAt,
-                title: row.title,
-                grandparentTitle: row.grandparentTitle,
-                parentTitle: row.parentTitle,
-                grandparentRatingKey: row.grandparentRatingKey,
-                parentRatingKey: row.parentRatingKey,
-                parentIndex: row.parentIndex,
-                itemIndex: row.itemIndex,
-                mediaType: row.mediaType,
-                year: row.year,
-                imdbId: row.imdbId,
-                tmdbId: row.tmdbId,
-                tvdbId: row.tvdbId,
-                thumbPath: row.thumbPath,
-                quality: {
-                  resolution: row.resolution,
-                  dynamicRange: row.dynamicRange,
-                  videoCodec: row.videoCodec,
-                  audioCodec: row.audioCodec,
-                  audioChannels: row.audioChannels,
-                  fileSize: row.fileSize,
-                },
-              }));
-              return rows;
-            })
+        ? await upsert.returning(SYNCED_MEDIA_COLUMNS).then((rows) => {
+            changed = rows.map(toSyncedMediaRow);
+            return rows;
+          })
         : await upsert.returning({ id: libraryItems.id, ratingKey: libraryItems.ratingKey });
 
       if (changedRows.length > 0) {

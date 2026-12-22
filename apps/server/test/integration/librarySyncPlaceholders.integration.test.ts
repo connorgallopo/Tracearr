@@ -29,6 +29,7 @@ vi.mock('../../src/services/mediaServer/index.js', () => ({
 vi.mock('../../src/services/automations/events/producers.js', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../src/services/automations/events/producers.js')>()),
   mediaListeners: vi.fn().mockResolvedValue({ added: true, upgraded: true }),
+  mediaAddedRules: vi.fn().mockResolvedValue([{ automationId: 'announce', waitMs: 0 }]),
   dispatchMediaAdded: vi.fn(),
 }));
 

@@ -82,6 +82,48 @@ export interface SyncedMediaRow {
   quality: MediaQuality;
 }
 
+/** The columns a synced row is read from, its quality flat as the table stores it. */
+export const SYNCED_MEDIA_COLUMNS = {
+  id: libraryItems.id,
+  ratingKey: libraryItems.ratingKey,
+  mediaId: libraryItems.mediaId,
+  firstSeenAt: libraryItems.firstSeenAt,
+  title: libraryItems.title,
+  grandparentTitle: libraryItems.grandparentTitle,
+  parentTitle: libraryItems.parentTitle,
+  grandparentRatingKey: libraryItems.grandparentRatingKey,
+  parentRatingKey: libraryItems.parentRatingKey,
+  parentIndex: libraryItems.parentIndex,
+  itemIndex: libraryItems.itemIndex,
+  mediaType: libraryItems.mediaType,
+  year: libraryItems.year,
+  imdbId: libraryItems.imdbId,
+  tmdbId: libraryItems.tmdbId,
+  tvdbId: libraryItems.tvdbId,
+  thumbPath: libraryItems.thumbPath,
+  resolution: libraryItems.videoResolution,
+  dynamicRange: libraryItems.videoDynamicRange,
+  videoCodec: libraryItems.videoCodec,
+  audioCodec: libraryItems.audioCodec,
+  audioChannels: libraryItems.audioChannels,
+  fileSize: libraryItems.fileSize,
+};
+
+export function toSyncedMediaRow({
+  resolution,
+  dynamicRange,
+  videoCodec,
+  audioCodec,
+  audioChannels,
+  fileSize,
+  ...row
+}: Omit<SyncedMediaRow, 'quality'> & MediaQuality): SyncedMediaRow {
+  return {
+    ...row,
+    quality: { resolution, dynamicRange, videoCodec, audioCodec, audioChannels, fileSize },
+  };
+}
+
 export type MediaChange =
   | { kind: 'added'; row: SyncedMediaRow }
   | { kind: 'upgraded'; row: SyncedMediaRow; from: MediaQuality; changed: (keyof MediaQuality)[] };
@@ -388,26 +430,33 @@ export function subjectOf(
   };
 }
 
-/** Collapses everything the run collected and dispatches what survives the cap. */
-export async function flushMediaAnnounceRun(run: MediaAnnounceRun): Promise<void> {
-  if (run.collected.length === 0) return;
-  const { announced } = collapseMediaChanges(run.collected);
-  run.collected = [];
-
-  const sending = announced.slice(0, run.budget.remaining);
-  run.budget.remaining -= sending.length;
-  run.budget.suppressed += announced.length - sending.length;
-
-  const seasons = await seasonRefsFor(run.server.id, sending);
-  for (const change of sending) {
+/**
+ * Collapses the changes and dispatches each subject; `only` limits the adds to those rules.
+ * With `seasonsRequired` a failed season read throws, so a held send retries with its claim
+ * intact; without it the subjects go out naming themselves.
+ */
+export async function dispatchMediaChanges(args: {
+  server: EvaluationServer;
+  collected: readonly CollectedChange[];
+  only?: readonly string[];
+  seasonsRequired: boolean;
+}): Promise<void> {
+  const { server, only } = args;
+  const { announced } = collapseMediaChanges(args.collected);
+  const seasons = await seasonRefsFor(server.id, announced).catch((error: unknown) => {
+    if (args.seasonsRequired) throw error;
+    console.error('[MediaAnnounce] Could not read the seasons, sending without them:', error);
+    return new Map<string, SeasonRef>();
+  });
+  for (const change of announced) {
     const { collected: entry } = change;
     const seasonKey = entry.change.row.parentRatingKey;
     const media = subjectOf(entry, change, seasonKey === null ? undefined : seasons.get(seasonKey));
     if (entry.change.kind === 'added') {
-      await dispatchMediaAdded({ server: run.server, media });
+      await dispatchMediaAdded({ server, media, only });
     } else {
       await dispatchMediaUpgraded({
-        server: run.server,
+        server,
         media,
         from: entry.change.from,
         changed: entry.change.changed,

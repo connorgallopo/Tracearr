@@ -4,6 +4,7 @@
 
 import { randomUUID } from 'node:crypto';
 import { Readable } from 'node:stream';
+import { setTimeout as sleep } from 'node:timers/promises';
 import Fastify, { type FastifyInstance } from 'fastify';
 import jwt from '@fastify/jwt';
 import cookie from '@fastify/cookie';
@@ -106,6 +107,15 @@ export function renderedWheres(chains: any[]): string[] {
       (_call: unknown, index: number) => renderCall(chain, 'where', index).text
     )
   );
+}
+
+// Polls for what a background worker does, since nothing hands the test its result.
+export async function until(check: () => boolean, timeoutMs: number, what: string): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (!check()) {
+    if (Date.now() > deadline) throw new Error(`timed out waiting for ${what}`);
+    await sleep(25);
+  }
 }
 
 // Mock Redis client for testing

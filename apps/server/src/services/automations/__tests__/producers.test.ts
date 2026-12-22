@@ -119,6 +119,7 @@ import {
   dispatchSessionStopped,
   dispatchTracearrUpdate,
   dispatchTrustChanged,
+  mediaAddedRules,
   mediaListeners,
 } from '../events/producers.js';
 import { registerRuleSubscribers, resetRuleSubscribersForTests } from '../events/subscribers.js';
@@ -960,6 +961,54 @@ describe('media producers', () => {
     await dispatchMediaAdded({ server, media });
 
     expect(seen[0]?.event).toMatchObject({ type: 'media.added', server, media });
+  });
+
+  const ruleIdsOf = (inputs: unknown) =>
+    (inputs as { activeAutomations: EngineAutomation[] }).activeAutomations.map((rule) => rule.id);
+
+  it("reports each rule's wait from its first enabled media.added node", async () => {
+    const added = (id: string, enabled: boolean, waitMinutes?: number): TriggerNode => ({
+      id,
+      type: 'media.added',
+      enabled,
+      ...(waitMinutes !== undefined && { params: { waitMinutes } }),
+    });
+    mockGetActiveAutomations.mockResolvedValue([
+      automation([added('off', false, 1), added('first', true, 5), added('second', true, 0)]),
+      automation([added('plain', true)], { id: 'a2' }),
+    ]);
+
+    expect(await mediaAddedRules('server-1')).toEqual([
+      { automationId: 'a1', waitMs: 5 * 60_000 },
+      { automationId: 'a2', waitMs: 2 * 60_000 },
+    ]);
+  });
+
+  it('sends an add only to the rules it names', async () => {
+    mockGetActiveAutomations.mockResolvedValue([
+      automation([node('media.added')]),
+      automation([node('media.added')], { id: 'a2' }),
+    ]);
+    const seen = captureEvents('media.added');
+
+    await dispatchMediaAdded({ server, media, only: ['a2'] });
+    await dispatchMediaAdded({ server, media, only: ['gone'] });
+
+    expect(seen).toHaveLength(1);
+    expect(seen[0]?.event).not.toHaveProperty('only');
+    expect(ruleIdsOf(seen[0]?.inputs)).toEqual(['a2']);
+  });
+
+  it('sends an add to every listening rule when it names none', async () => {
+    mockGetActiveAutomations.mockResolvedValue([
+      automation([node('media.added')]),
+      automation([node('media.added')], { id: 'a2' }),
+    ]);
+    const seen = captureEvents('media.added');
+
+    await dispatchMediaAdded({ server, media });
+
+    expect(ruleIdsOf(seen[0]?.inputs)).toEqual(['a1', 'a2']);
   });
 
   it('leaves the active-session cache alone, once per item across a whole sync', async () => {

@@ -4,15 +4,12 @@
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { MediaQuality } from '../../automations/types.js';
 
 const mockMediaListeners = vi.fn();
 const mockDispatchMediaAdded = vi.fn();
-const mockDispatchMediaUpgraded = vi.fn();
 vi.mock('../../automations/events/producers.js', () => ({
   mediaListeners: (...args: unknown[]) => mockMediaListeners(...args),
   dispatchMediaAdded: (...args: unknown[]) => mockDispatchMediaAdded(...args),
-  dispatchMediaUpgraded: (...args: unknown[]) => mockDispatchMediaUpgraded(...args),
 }));
 
 const mockSeasonRows = vi.fn();
@@ -29,62 +26,23 @@ import {
   createAnnounceRun,
   createMediaAnnounce,
   diffMediaChanges,
-  flushMediaAnnounceRun,
+  dispatchMediaChanges,
   seasonRefsFor,
   showKeyOf,
   subjectOf,
-  type CollectedChange,
-  type MediaAnnounceRun,
-  type PriorMediaRow,
   type SyncedMediaRow,
 } from '../mediaAnnounce.js';
-
-const server = { id: 'server-1', name: 'Basement', type: 'plex' as const };
-const firstSeen = new Date('2026-08-21T12:00:00Z');
-const earlier = new Date('2026-01-01T00:00:00Z');
-
-const quality = (overrides: Partial<MediaQuality> = {}): MediaQuality => ({
-  resolution: '1080p',
-  dynamicRange: 'sdr',
-  videoCodec: 'H264',
-  audioCodec: 'AC3',
-  audioChannels: 6,
-  fileSize: 8_000_000_000,
-  ...overrides,
-});
-
-const synced = (overrides: Partial<SyncedMediaRow> = {}): SyncedMediaRow => ({
-  id: 'item-1',
-  ratingKey: 'rk-1',
-  mediaId: null,
-  firstSeenAt: earlier,
-  title: 'Cars',
-  grandparentTitle: null,
-  parentTitle: null,
-  grandparentRatingKey: null,
-  parentRatingKey: null,
-  parentIndex: null,
-  itemIndex: null,
-  mediaType: 'movie',
-  year: 2006,
-  imdbId: null,
-  tmdbId: null,
-  tvdbId: null,
-  thumbPath: null,
-  quality: quality(),
-  ...overrides,
-});
-
-const collectedOf = (rows: SyncedMediaRow[]): CollectedChange[] =>
-  rows.map((row) => ({
-    change: { kind: 'added' as const, row },
-    libraryId: '1',
-    libraryName: 'Shows',
-  }));
-
-const priorOf = (rows: Array<[string, PriorMediaRow]>) => new Map(rows);
-
-const both = { added: true, upgraded: true };
+import {
+  announceFor,
+  both,
+  collectedOf,
+  firstSeen,
+  priorOf,
+  quality,
+  runWithBudget,
+  server,
+  synced,
+} from './mediaAnnounceFixtures.js';
 
 describe('diffMediaChanges', () => {
   it('reads a row first seen in this call as an addition', () => {
@@ -210,27 +168,13 @@ describe('createMediaAnnounce', () => {
   });
 });
 
-describe('collectMediaChanges and flushMediaAnnounceRun', () => {
+describe('collectMediaChanges', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  const runWith = (remaining: number): MediaAnnounceRun => ({
-    server,
-    budget: { remaining, suppressed: 0 },
-    collected: [],
-  });
-
-  const announceFor = (run: MediaAnnounceRun, listening = both) => ({
-    server,
-    libraryName: 'Movies',
-    budget: run.budget,
-    run,
-    listening,
-  });
-
   it('holds changes until the run flushes', () => {
-    const run = runWith(2);
+    const run = runWithBudget(2);
 
     collectMediaChanges({
       announce: announceFor(run),
@@ -242,126 +186,6 @@ describe('collectMediaChanges and flushMediaAnnounceRun', () => {
 
     expect(mockDispatchMediaAdded).not.toHaveBeenCalled();
     expect(run.collected).toHaveLength(1);
-  });
-
-  it('dispatches one event per change and spends the run budget', async () => {
-    const run = runWith(2);
-    const rows = [
-      synced({ firstSeenAt: firstSeen }),
-      synced({ id: 'item-2', ratingKey: 'rk-2', quality: quality({ resolution: '4k' }) }),
-      synced({ id: 'item-3', ratingKey: 'rk-3', firstSeenAt: firstSeen }),
-    ];
-    const prior = priorOf([
-      ['rk-2', { quality: quality() }],
-      ['rk-3', { quality: quality() }],
-    ]);
-
-    collectMediaChanges({ announce: announceFor(run), libraryId: '1', rows, prior, firstSeen });
-    await flushMediaAnnounceRun(run);
-
-    expect(mockDispatchMediaAdded).toHaveBeenCalledWith({
-      server,
-      media: expect.objectContaining({
-        libraryItemId: 'item-1',
-        ratingKey: 'rk-1',
-        title: 'Cars',
-        type: 'movie',
-        year: 2006,
-        libraryId: '1',
-        libraryName: 'Movies',
-        quality: quality(),
-      }),
-    });
-    expect(mockDispatchMediaUpgraded).toHaveBeenCalledWith({
-      server,
-      media: expect.objectContaining({ libraryItemId: 'item-2' }),
-      from: quality(),
-      changed: ['resolution'],
-    });
-    expect(run.budget).toEqual({ remaining: 0, suppressed: 1 });
-  });
-
-  it('spends no slot on an upgrade nothing listens for', async () => {
-    const run = runWith(1);
-    const rows = [
-      synced({ quality: quality({ resolution: '4k' }) }),
-      synced({ id: 'item-2', ratingKey: 'rk-2', firstSeenAt: firstSeen }),
-    ];
-    const prior = priorOf([['rk-1', { quality: quality() }]]);
-
-    collectMediaChanges({
-      announce: announceFor(run, { added: true, upgraded: false }),
-      libraryId: '1',
-      rows,
-      prior,
-      firstSeen,
-    });
-    await flushMediaAnnounceRun(run);
-
-    expect(mockDispatchMediaUpgraded).not.toHaveBeenCalled();
-    expect(mockDispatchMediaAdded).toHaveBeenCalledWith(
-      expect.objectContaining({ media: expect.objectContaining({ libraryItemId: 'item-2' }) })
-    );
-    expect(run.budget).toEqual({ remaining: 0, suppressed: 0 });
-  });
-
-  it('dispatches nothing once the budget is spent', async () => {
-    const run = runWith(0);
-
-    collectMediaChanges({
-      announce: announceFor(run),
-      libraryId: '1',
-      rows: [synced({ firstSeenAt: firstSeen })],
-      prior: priorOf([]),
-      firstSeen,
-    });
-    await flushMediaAnnounceRun(run);
-
-    expect(mockDispatchMediaAdded).not.toHaveBeenCalled();
-    expect(run.budget).toEqual({ remaining: 0, suppressed: 1 });
-  });
-
-  it('carries the episode count a season absorbed onto the dispatched subject', async () => {
-    const run = runWith(MEDIA_ANNOUNCE_CAP);
-    const season = synced({
-      id: 'season-1',
-      ratingKey: 'season-rk',
-      firstSeenAt: firstSeen,
-      title: 'Season 1',
-      mediaType: 'season',
-      parentTitle: 'Murderbot',
-      parentRatingKey: 'show-rk',
-      parentIndex: 1,
-    });
-    const episodes = [1, 2].map((n) =>
-      synced({
-        id: `ep-${String(n)}`,
-        ratingKey: `ep-rk-${String(n)}`,
-        firstSeenAt: firstSeen,
-        title: `Episode ${String(n)}`,
-        mediaType: 'episode',
-        grandparentTitle: 'Murderbot',
-        grandparentRatingKey: 'show-rk',
-        parentRatingKey: 'season-rk',
-        parentIndex: 1,
-        itemIndex: n,
-      })
-    );
-
-    collectMediaChanges({
-      announce: announceFor(run),
-      libraryId: '1',
-      rows: [...episodes, season],
-      prior: priorOf([]),
-      firstSeen,
-    });
-    await flushMediaAnnounceRun(run);
-
-    expect(mockDispatchMediaAdded).toHaveBeenCalledOnce();
-    expect(mockDispatchMediaAdded).toHaveBeenCalledWith({
-      server,
-      media: expect.objectContaining({ ratingKey: 'season-rk', addedEpisodeCount: 2 }),
-    });
   });
 });
 
@@ -614,25 +438,17 @@ describe('a merged batch of episodes', () => {
     expect(media).not.toHaveProperty('seasonMediaId');
   });
 
-  it('dispatches the merged subject when a run flushes', async () => {
-    mockSeasonRows.mockResolvedValue([
-      { ratingKey: 'season-0-rk', title: 'Season 0', mediaId: 'season-media' },
-    ]);
-    const run = createAnnounceRun(server);
-    run.collected = collectedOf([lycoris(5), lycoris(6), lycoris(7)]);
+  it('throws on a failed season read when the send needs the seasons, before dispatching', async () => {
+    mockSeasonRows.mockRejectedValue(new Error('db down'));
 
-    await flushMediaAnnounceRun(run);
-
-    expect(mockDispatchMediaAdded).toHaveBeenCalledOnce();
-    expect(mockDispatchMediaAdded).toHaveBeenCalledWith({
-      server,
-      media: expect.objectContaining({
-        libraryItemId: 'ep-5',
-        title: 'Season 0',
-        addedEpisodeNumbers: [5, 6, 7],
-        seasonMediaId: 'season-media',
-      }),
-    });
-    expect(run.budget.remaining).toBe(MEDIA_ANNOUNCE_CAP - 1);
+    await expect(
+      dispatchMediaChanges({
+        server,
+        collected: collectedOf([lycoris(5), lycoris(6)]),
+        only: ['a'],
+        seasonsRequired: true,
+      })
+    ).rejects.toThrow('db down');
+    expect(mockDispatchMediaAdded).not.toHaveBeenCalled();
   });
 });

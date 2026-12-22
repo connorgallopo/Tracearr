@@ -273,6 +273,11 @@ export const REDIS_KEYS = {
   // A library change arrived while a sync of the server ran; holds the delay of the sync it earns
   LIBRARY_SYNC_CHANGED_DURING_RUN: (serverId: string) =>
     `${_redisPrefix}tracearr:library:sync:changed-during-run:${serverId}`,
+  // Show key last: a rating key may contain a colon
+  MEDIA_HOLD: (serverId: string, automationId: string, showKey: string) =>
+    `${_redisPrefix}tracearr:library:media-hold:${serverId}:${automationId}:${showKey}`,
+  MEDIA_HOLD_CLAIM: (serverId: string, automationId: string, showKey: string) =>
+    `${_redisPrefix}tracearr:library:media-hold-claim:${serverId}:${automationId}:${showKey}`,
   // A server was just added and its first sync is not queued yet
   LIBRARY_FIRST_SYNC_OWED: (serverId: string) =>
     `${_redisPrefix}tracearr:library:sync:first-sync-owed:${serverId}`,

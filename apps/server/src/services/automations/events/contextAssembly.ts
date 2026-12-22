@@ -138,7 +138,7 @@ export async function loadEvaluationContext(
 }
 
 /** The three columns every trigger context names a server by; null when the row is gone. */
-async function readEvaluationServer(serverId: string): Promise<EvaluationServer | null> {
+export async function readEvaluationServer(serverId: string): Promise<EvaluationServer | null> {
   const [srv] = await db.select().from(servers).where(eq(servers.id, serverId)).limit(1);
   return srv ? { id: srv.id, name: srv.name, type: srv.type } : null;
 }
