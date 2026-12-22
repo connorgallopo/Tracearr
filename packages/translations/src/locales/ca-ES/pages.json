@@ -152,7 +152,7 @@
       "system": "Sistema",
       "perServer": "per servidor",
       "average": "Mtj:",
-      "total": ""
+      "total": "Total"
     },
     "unknownLocation": "Ubicació desconeguda",
     "unknownQuality": "Qualitat desconeguda",
@@ -795,9 +795,9 @@
   },
   "activity": {
     "playsOverTime": "Reproduccions al llarg del temps",
-    "hoursOverTime": "",
-    "totalHours": "",
-    "perPlay": "",
+    "hoursOverTime": "Hores al llarg del temps",
+    "totalHours": "{{value}} en total",
+    "perPlay": "{{value}} per reproducció",
     "concurrentStreams": "Transmissions simultànies",
     "engagementBreakdown": "Desglossament de la interacció",
     "howUsersEngage": "Com interactuen els usuaris amb el contingut",
@@ -2532,16 +2532,16 @@
     "noData": "No hi ha dades d'amplada de banda disponibles",
     "topPeopleTitle": "Persones per dades",
     "topPeopleCaption": "Les cinc primeres en aquest interval",
-    "peakCombined": "",
-    "peakCombinedDesc": "",
-    "hoursByBitrate": "",
-    "streamScope": "",
-    "remoteStreams": "",
-    "allStreams": "",
-    "shareOfStreaming": "",
-    "bandRange": "",
-    "streamsAtPeak_one": "",
-    "streamsAtPeak_other": ""
+    "peakCombined": "Taxa de bits combinada màxima",
+    "peakCombinedDesc": "La suma més alta de les taxes de bits de les transmissions que es reprodueixen alhora, per al conjunt dels servidors seleccionats. Fa servir la taxa de bits que informa cada transmissió durant el temps que s'ha reproduït; el temps en pausa no es compta.",
+    "hoursByBitrate": "Hores per taxa de bits",
+    "streamScope": "Transmissions comptades",
+    "remoteStreams": "Remotes",
+    "allStreams": "Totes les transmissions",
+    "shareOfStreaming": "{{value}}% del temps de transmissió",
+    "bandRange": "De {{from}} a {{to}}",
+    "streamsAtPeak_one": "{{count}} transmissió",
+    "streamsAtPeak_other": "{{count}} transmissions"
   },
   "statsUsers": {
     "noActivity": "Encara no hi ha activitat",
