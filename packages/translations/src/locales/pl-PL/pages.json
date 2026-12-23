@@ -1370,9 +1370,9 @@
         "total": "łącznie"
       },
       "playedFor": {
-        "prefix": "",
-        "unit": "",
-        "pauseResets": "Przerwa trwająca minutę lub więcej restartuje ten licznik"
+        "prefix": "Widz oglądał przez",
+        "unit": "minut bez przerwy",
+        "pauseResets": "Pauza trwająca co najmniej minutę zeruje licznik"
       },
       "inactiveFor": {
         "prefix": "Konto jest nieaktywne od",
@@ -1381,7 +1381,7 @@
       },
       "mediaAdded": {
         "prefix": "Media zostały dodane. Poczekaj",
-        "unit": ""
+        "unit": "min na kolejne odcinki tego samego serialu"
       },
       "rows": {
         "toggle": "Uwzględnij: {{name}}",
@@ -1489,16 +1489,16 @@
         "sessionPaused": "strumień zostaje wstrzymany",
         "sessionHeldFor": "strumień pozostaje wstrzymany przez {{duration}}",
         "sessionHeldForTotal": "strumień był wstrzymany łącznie przez {{duration}}",
-        "sessionPlayedFor": "",
-        "sessionPlayedForReset": "",
+        "sessionPlayedFor": "widz oglądał przez {{duration}} bez przerwy",
+        "sessionPlayedForReset": "widz oglądał przez {{duration}} bez przerwy ani pauzy trwającej co najmniej minutę",
         "sessionWatched": "strumień liczy się jako obejrzany",
         "accountInactiveFor": "konto pozostaje nieaktywne przez {{duration}}",
         "accountNewDevice": "konto odtwarza z nowego urządzenia",
         "accountTrustChanged": "zmienia się wynik zaufania konta",
         "accountMediaDownloaded": "konto pobiera multimedia",
         "mediaAdded": "multimedia zostają dodane",
-        "mediaAddedNoWait": "",
-        "mediaAddedWait": "",
+        "mediaAddedNoWait": "multimedia zostają dodane, bez opóźniania wiadomości",
+        "mediaAddedWait": "multimedia zostają dodane, po oczekiwaniu przez {{duration}} na kolejne odcinki tego samego serialu",
         "mediaUpgraded": "multimedia zostają ulepszone",
         "serverDown": "serwer staje się nieaktywny",
         "serverUp": "serwer znów jest aktywny",
@@ -2134,9 +2134,9 @@
         "keywords": "pauza wstrzymanie nieaktywność afk zatrzymanie"
       },
       "stop-continuous-play": {
-        "name": "",
-        "description": "",
-        "keywords": ""
+        "name": "Zatrzymaj strumienie odtwarzane bez przerwy",
+        "description": "Zatrzymaj strumień, gdy widz ogląda bez przerwy dłużej, niż pozwalasz.",
+        "keywords": "maraton binge zaśnięcie sen nadal oglądasz pozostawiony włączony zatrzymanie przerwanie"
       },
       "media-added": {
         "name": "Dodano nowe multimedia",
@@ -2273,9 +2273,9 @@
           "synonyms": "pauza, bezczynny, porzucony, zawieszony, afk"
         },
         "sessionPlayedFor": {
-          "label": "",
-          "description": "",
-          "synonyms": ""
+          "label": "Widz ogląda bez przerwy",
+          "description": "Widz ogląda bez przerwy na jednym urządzeniu dłużej niż ustawiona liczba minut.",
+          "synonyms": "maraton, binge, zaśnięcie, sen, nadal oglądasz, pozostawiony, włączony, ciągłe"
         },
         "sessionWatched": {
           "description": "Strumień osiąga próg obejrzenia zdefiniowany w Ustawieniach dla typu multimediów.",
