@@ -563,7 +563,7 @@
       "growthRate": "קצב גידול",
       "duplicates": "כפולים",
       "staleContent": "תוכן שלא נצפה לאחרונה",
-      "staleContentDesc": "",
+      "staleContentDesc": "תוכן שאולי כדאי להסיר.",
       "storageTrend": "מגמת האחסון",
       "confidence": "ודאות",
       "confidenceHigh": "רמה גבוהה של",
@@ -571,9 +571,9 @@
       "confidenceLow": "רמה נמוכה של",
       "zeroGrowth": "0 GB לחודש",
       "predictions": "תחזיות",
-      "contentROI": "",
-      "contentROIDesc": "",
-      "avgHoursPerGB": "",
+      "contentROI": "תמורה לאחסון",
+      "contentROIDesc": "כמה צופים בתוכן ביחס למקום שהוא תופס.",
+      "avgHoursPerGB": "שעות ל-GB בממוצע",
       "insufficientData": "אין מספיק נתונים",
       "failedToLoad": "טעינת נתוני האחסון נכשלה",
       "failedToLoadDesc": "קבלת נתוני האחסון נכשלה. נסו שוב.",
@@ -603,34 +603,34 @@
       },
       "stale": {
         "tabs": {
-          "neverWatched": "",
-          "stale": ""
+          "neverWatched": "לא נצפה אף פעם ({{count}})",
+          "stale": "לא נצפה לאחרונה ({{count}})"
         },
         "empty": {
-          "title": "",
-          "description": ""
+          "title": "אין תוכן שלא נצפה לאחרונה",
+          "description": "כל התוכן בספרייה נצפה לאחרונה."
         },
         "columns": {
-          "staleFor": ""
+          "staleFor": "זמן בלי צפייה"
         },
-        "allTypes": "",
+        "allTypes": "כל הסוגים",
         "threshold": {
-          "months3": "",
-          "months6": "",
-          "year1": "",
-          "years2": ""
+          "months3": "לא נצפה 3 חודשים ומעלה",
+          "months6": "לא נצפה 6 חודשים ומעלה",
+          "year1": "לא נצפה שנה ומעלה",
+          "years2": "לא נצפה שנתיים ומעלה"
         },
         "age": {
-          "yearsMonths": "",
-          "days_one": "",
-          "days_two": "",
-          "days_other": "",
-          "months_one": "",
-          "months_two": "",
-          "months_other": "",
-          "years_one": "",
-          "years_two": "",
-          "years_other": ""
+          "yearsMonths": "{{years}} שנ' {{months}} חוד'",
+          "days_one": "{{count}} יום",
+          "days_two": "{{count}} ימים",
+          "days_other": "{{count}} ימים",
+          "months_one": "{{count}} חודש",
+          "months_two": "{{count}} חודשים",
+          "months_other": "{{count}} חודשים",
+          "years_one": "{{count}} שנה",
+          "years_two": "{{count}} שנים",
+          "years_other": "{{count}} שנים"
         }
       },
       "growthPerMonth": "+{{size}} לחודש",
@@ -639,12 +639,12 @@
       "unusedSize": "{{size}} בלי שימוש",
       "roi": {
         "empty": {
-          "title": "",
-          "description": ""
+          "title": "אין נתוני תמורה",
+          "description": "כדי לחשב את התמורה צריך נתונים מהיסטוריית הצפייה."
         },
         "columns": {
-          "hoursPerGb": "",
-          "lastWatched": ""
+          "hoursPerGb": "שעות ל-GB",
+          "lastWatched": "צפייה אחרונה"
         }
       },
       "matchBadge": {
@@ -663,50 +663,50 @@
       "itemCount_other": "{{count}} פריטים"
     },
     "watch": {
-      "watched": "",
-      "totalWatchTime": "",
-      "completed": "",
-      "peakHour": "",
-      "viewingHours": "",
-      "peak": "",
-      "viewingTrend": "",
-      "busiest": "",
-      "quietest": "",
-      "bingeHighlights": "",
-      "bingeHighlightsDesc": "",
-      "consecutivePlays": "",
-      "noData": "",
-      "noDataDesc": "",
-      "failedToLoad": "",
-      "failedToLoadDesc": "",
-      "mostWatched": "",
+      "watched": "נצפו",
+      "totalWatchTime": "סה\"כ זמן צפייה",
+      "completed": "הושלמו",
+      "peakHour": "שעת שיא",
+      "viewingHours": "שעות הצפייה",
+      "peak": "שיא:",
+      "viewingTrend": "מגמת הצפייה",
+      "busiest": "הכי עמוס:",
+      "quietest": "הכי שקט:",
+      "bingeHighlights": "הבינג'ים הבולטים",
+      "bingeHighlightsDesc": "הסדרות שנצפו בקצב הכי אינטנסיבי.",
+      "consecutivePlays": "צפיות ברצף",
+      "noData": "אין עדיין נתוני צפייה",
+      "noDataDesc": "נתוני הצפייה יופיעו כאן אחרי שיצפו בתוכן. חזרו לכאן אחרי שתהיה פעילות.",
+      "failedToLoad": "טעינת נתוני הצפייה נכשלה",
+      "failedToLoadDesc": "קבלת נתוני הצפייה נכשלה.",
+      "mostWatched": "הנצפים ביותר",
       "binge": {
         "columns": {
-          "show": "",
-          "servers": "",
-          "consecutive": "",
-          "people": "",
-          "episodesPerViewer": "",
-          "maxPerDay": ""
+          "show": "סדרה",
+          "servers": "שרתים",
+          "consecutive": "ברצף",
+          "people": "משתמשים",
+          "episodesPerViewer": "פרקים לצופה",
+          "maxPerDay": "שיא ביום"
         },
         "empty": {
-          "title": "",
-          "description": ""
+          "title": "לא זוהו בינג'ים",
+          "description": "בינג'ים יופיעו כאן אחרי צפייה בכמה פרקים ברצף."
         }
       },
-      "percentWatchedValue": "",
-      "avgPerItemValue": "",
+      "percentWatchedValue": "{{pct}}% נצפו",
+      "avgPerItemValue": "{{value}} צפיות לפריט בממוצע",
       "top": {
         "movies": {
           "empty": {
-            "title": "",
-            "description": ""
+            "title": "אין נתוני צפייה בסרטים",
+            "description": "נתוני הצפייה בסרטים יופיעו כאן אחרי שיצפו בתוכן."
           }
         },
         "shows": {
           "empty": {
-            "title": "",
-            "description": ""
+            "title": "אין נתוני צפייה בסדרות",
+            "description": "נתוני הצפייה בסדרות יופיעו כאן אחרי שיצפו בפרקים."
           }
         }
       }
