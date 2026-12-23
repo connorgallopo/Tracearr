@@ -559,47 +559,47 @@
       }
     },
     "storage": {
-      "totalStorage": "",
-      "growthRate": "",
-      "duplicates": "",
-      "staleContent": "",
+      "totalStorage": "סה\"כ אחסון",
+      "growthRate": "קצב גידול",
+      "duplicates": "כפולים",
+      "staleContent": "תוכן שלא נצפה לאחרונה",
       "staleContentDesc": "",
-      "storageTrend": "",
-      "confidence": "",
-      "confidenceHigh": "",
-      "confidenceMedium": "",
-      "confidenceLow": "",
-      "zeroGrowth": "",
-      "predictions": "",
+      "storageTrend": "מגמת האחסון",
+      "confidence": "ודאות",
+      "confidenceHigh": "רמה גבוהה של",
+      "confidenceMedium": "רמה בינונית של",
+      "confidenceLow": "רמה נמוכה של",
+      "zeroGrowth": "0 GB לחודש",
+      "predictions": "תחזיות",
       "contentROI": "",
       "contentROIDesc": "",
       "avgHoursPerGB": "",
-      "insufficientData": "",
-      "failedToLoad": "",
-      "failedToLoadDesc": "",
-      "duplicatesTitle": "",
-      "duplicatesSubtitle": "",
-      "growthPreChangeover": "",
-      "loadingDuplicates": "",
-      "duplicatesFailed": "",
-      "noDuplicatesTitle": "",
-      "noDuplicatesDesc": "",
-      "colTitle": "",
-      "colMatchType": "",
-      "colCopies": "",
-      "colRecoverable": "",
-      "sameServer": "",
-      "mirror": "",
-      "missingOnServer": "",
-      "missingOnServerHint": "",
-      "copyPath": "",
+      "insufficientData": "אין מספיק נתונים",
+      "failedToLoad": "טעינת נתוני האחסון נכשלה",
+      "failedToLoadDesc": "קבלת נתוני האחסון נכשלה. נסו שוב.",
+      "duplicatesTitle": "כפולים",
+      "duplicatesSubtitle": "כותרים ששמורים ביותר מקובץ אחד, בכל השרתים, הספריות והגרסאות.",
+      "growthPreChangeover": "לפי נתונים מלפני העדכון",
+      "loadingDuplicates": "טוען כפולים...",
+      "duplicatesFailed": "טעינת הכפולים נכשלה",
+      "noDuplicatesTitle": "לא נמצאו כפולים",
+      "noDuplicatesDesc": "לא נמצאו כותרים עם יותר מקובץ אחד.",
+      "colTitle": "כותר",
+      "colMatchType": "סוג ההתאמה",
+      "colCopies": "עותקים",
+      "colRecoverable": "מקום שאפשר לפנות",
+      "sameServer": "אותו שרת",
+      "mirror": "אותו קובץ",
+      "missingOnServer": "חסר בשרת",
+      "missingOnServerHint": "הקובץ עדיין רשום בשרת, אבל השרת לא מוצא אותו בדיסק. ב-Plex, רוקנו את פח האשפה של הספרייה כדי להסיר אותו.",
+      "copyPath": "העתק את נתיב הקובץ",
       "libraries": {
-        "title": "",
+        "title": "ספריות",
         "columns": {
-          "library": "",
-          "share": ""
+          "library": "ספרייה",
+          "share": "חלק יחסי"
         },
-        "serverFailed": ""
+        "serverFailed": "טעינת הספריות מ-{{servers}} נכשלה"
       },
       "stale": {
         "tabs": {
@@ -633,10 +633,10 @@
           "years_other": ""
         }
       },
-      "growthPerMonth": "",
-      "dataDaysProgress": "",
-      "recoverableSize": "",
-      "unusedSize": "",
+      "growthPerMonth": "+{{size}} לחודש",
+      "dataDaysProgress": "{{days}} מתוך {{min}} ימים",
+      "recoverableSize": "אפשר לפנות {{size}}",
+      "unusedSize": "{{size}} בלי שימוש",
       "roi": {
         "empty": {
           "title": "",
@@ -648,19 +648,19 @@
         }
       },
       "matchBadge": {
-        "exact": "",
-        "likely": "",
-        "possible": "",
-        "fuzzy": "",
-        "versions": "",
-        "label": ""
+        "exact": "מדויקת",
+        "likely": "סבירה",
+        "possible": "אפשרית",
+        "fuzzy": "משוערת",
+        "versions": "גרסאות",
+        "label": "{{confidence}} ({{match}})"
       },
-      "groupCount_one": "",
-      "groupCount_two": "",
-      "groupCount_other": "",
-      "itemCount_one": "",
-      "itemCount_two": "",
-      "itemCount_other": ""
+      "groupCount_one": "{{count}} קבוצה",
+      "groupCount_two": "{{count}} קבוצות",
+      "groupCount_other": "{{count}} קבוצות",
+      "itemCount_one": "{{count}} פריט",
+      "itemCount_two": "{{count}} פריטים",
+      "itemCount_other": "{{count}} פריטים"
     },
     "watch": {
       "watched": "",
@@ -768,12 +768,12 @@
       }
     },
     "versionsBackfill": {
-      "banner": "",
-      "action": "",
-      "syncStarted": "",
-      "syncFailed_one": "",
-      "syncFailed_two": "",
-      "syncFailed_other": ""
+      "banner": "נתוני גרסאות הקבצים של השרת הזה עדיין נאספים. הפעילו סנכרון ספרייה כדי להשלים.",
+      "action": "סנכרן עכשיו",
+      "syncStarted": "סנכרון הספרייה התחיל.",
+      "syncFailed_one": "הפעלת הסנכרון נכשלה ב-{{count}} שרת. בדקו את ההרשאות ואת מצב השרת.",
+      "syncFailed_two": "הפעלת הסנכרון נכשלה ב-{{count}} שרתים. בדקו את ההרשאות ואת מצב השרתים.",
+      "syncFailed_other": "הפעלת הסנכרון נכשלה ב-{{count}} שרתים. בדקו את ההרשאות ואת מצב השרתים."
     },
     "charts": {
       "storage": {
