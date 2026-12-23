@@ -156,7 +156,7 @@
       "system": "Система",
       "perServer": "по серверам",
       "average": "Сред.:",
-      "total": ""
+      "total": "Всего"
     },
     "unknownLocation": "Неизвестное местоположение",
     "unknownQuality": "Неизвестное качество",
@@ -873,9 +873,9 @@
   },
   "activity": {
     "playsOverTime": "Просмотры с течением времени",
-    "hoursOverTime": "",
-    "totalHours": "",
-    "perPlay": "",
+    "hoursOverTime": "Часы просмотра с течением времени",
+    "totalHours": "всего {{value}}",
+    "perPlay": "{{value}} на просмотр",
     "concurrentStreams": "Одновременные потоки",
     "engagementBreakdown": "Разбивка участия",
     "howUsersEngage": "Как пользователи взаимодействуют с контентом",
@@ -1370,9 +1370,9 @@
         "total": "в сумме"
       },
       "playedFor": {
-        "prefix": "",
-        "unit": "",
-        "pauseResets": ""
+        "prefix": "Зритель смотрит уже",
+        "unit": "мин. без перерыва",
+        "pauseResets": "Пауза от минуты и дольше начинает отсчёт заново"
       },
       "inactiveFor": {
         "prefix": "Аккаунт неактивен уже",
@@ -1380,8 +1380,8 @@
         "unit": "дн."
       },
       "mediaAdded": {
-        "prefix": "",
-        "unit": ""
+        "prefix": "Добавлено медиа. Ждать",
+        "unit": "мин., пока добавляются другие серии того же сериала"
       },
       "rows": {
         "toggle": "Включить {{name}}",
@@ -1489,16 +1489,16 @@
         "sessionPaused": "поток приостановлен",
         "sessionHeldFor": "поток приостановлен уже {{duration}}",
         "sessionHeldForTotal": "поток приостановлен в сумме {{duration}}",
-        "sessionPlayedFor": "",
-        "sessionPlayedForReset": "",
+        "sessionPlayedFor": "зритель смотрит без перерыва уже {{duration}}",
+        "sessionPlayedForReset": "зритель смотрит уже {{duration}} без перерыва и без пауз от минуты",
         "sessionWatched": "поток засчитан как просмотренный",
         "accountInactiveFor": "аккаунт неактивен уже {{duration}}",
         "accountNewDevice": "аккаунт воспроизводит с нового устройства",
         "accountTrustChanged": "меняется балл доверия аккаунта",
         "accountMediaDownloaded": "аккаунт скачивает медиа",
         "mediaAdded": "добавлено медиа",
-        "mediaAddedNoWait": "",
-        "mediaAddedWait": "",
+        "mediaAddedNoWait": "добавлено медиа, сообщения не задерживаются",
+        "mediaAddedWait": "добавлено медиа, с ожиданием других серий того же сериала: {{duration}}",
         "mediaUpgraded": "медиа обновлено",
         "serverDown": "сервер отключается",
         "serverUp": "сервер снова работает",
@@ -2134,9 +2134,9 @@
         "keywords": "пауза простой afk остановить завершить освободить"
       },
       "stop-continuous-play": {
-        "name": "",
-        "description": "",
-        "keywords": ""
+        "name": "Останавливать забытые потоки",
+        "description": "Останавливать поток, когда зритель смотрит без перерыва дольше заданного числа минут.",
+        "keywords": "марафон уснул всё ещё смотрите оставлен включённым остановить завершить binge"
       },
       "media-added": {
         "name": "Добавлено новое медиа",
@@ -2273,9 +2273,9 @@
           "synonyms": "пауза, простой, брошен, завис, afk"
         },
         "sessionPlayedFor": {
-          "label": "",
-          "description": "",
-          "synonyms": ""
+          "label": "Зритель смотрит без перерыва",
+          "description": "Зритель смотрит подряд на одном устройстве дольше заданного числа минут.",
+          "synonyms": "binge, марафон, уснул, всё ещё смотрите, оставлен включённым, непрерывно"
         },
         "sessionWatched": {
           "description": "Поток преодолевает порог просмотра, заданный в настройках для его типа медиа.",
@@ -2689,18 +2689,18 @@
     "noData": "Нет доступных данных о пропускной способности",
     "topPeopleTitle": "Люди по объёму данных",
     "topPeopleCaption": "Первые пять за этот период",
-    "peakCombined": "",
-    "peakCombinedDesc": "",
-    "hoursByBitrate": "",
-    "streamScope": "",
-    "remoteStreams": "",
-    "allStreams": "",
-    "shareOfStreaming": "",
-    "bandRange": "",
-    "streamsAtPeak_one": "",
-    "streamsAtPeak_few": "",
-    "streamsAtPeak_many": "",
-    "streamsAtPeak_other": ""
+    "peakCombined": "Пиковый суммарный битрейт",
+    "peakCombinedDesc": "Наибольший суммарный битрейт потоков, которые воспроизводились одновременно, по всем выбранным серверам вместе. Для каждого потока берётся заявленный им битрейт за время воспроизведения; время на паузе не учитывается.",
+    "hoursByBitrate": "Часы по битрейту",
+    "streamScope": "Учитываемые потоки",
+    "remoteStreams": "Удалённые",
+    "allStreams": "Все потоки",
+    "shareOfStreaming": "{{value}}% времени воспроизведения",
+    "bandRange": "{{from}}–{{to}}",
+    "streamsAtPeak_one": "{{count}} поток",
+    "streamsAtPeak_few": "{{count}} потока",
+    "streamsAtPeak_many": "{{count}} потоков",
+    "streamsAtPeak_other": "{{count}} потока"
   },
   "statsUsers": {
     "noActivity": "Нет активности",
