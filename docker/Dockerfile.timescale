@@ -8,7 +8,7 @@ FROM postgres:15-bookworm@sha256:b395c9b05a57a43c079691104bc8468ea336a42e6148f44
 # .github/renovate.json holds this pin to it. Bumping past 2.28.x means a PG major
 # upgrade (dump/restore) first. Dockerfile.supervised carries the same pin.
 # renovate: datasource=deb depName=timescaledb-2-postgresql-15
-ARG TIMESCALEDB_VERSION=2.28.3~debian12-1518
+ARG TIMESCALEDB_VERSION=2.28.5~debian12-1520
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         curl \

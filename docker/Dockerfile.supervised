@@ -70,14 +70,19 @@ RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-reco
 # .github/renovate.json holds this pin to it. Bumping past 2.28.x means a PG major
 # upgrade (dump/restore) first. Dockerfile.timescale carries the same pin.
 # renovate: datasource=deb depName=timescaledb-2-postgresql-15
-ARG TIMESCALEDB_VERSION=2.28.3~debian12-1518
+ARG TIMESCALEDB_VERSION=2.28.5~debian12-1520
+# A PostgreSQL minor can break the TimescaleDB build beside it: 15.20 fails every
+# scheduled job on anything before 2.28.5. Move the two together.
+# renovate: datasource=deb depName=postgresql-15
+ARG POSTGRESQL_VERSION=15.20-1.pgdg12+1
 RUN curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | gpg --dearmor -o /usr/share/keyrings/postgresql-keyring.gpg \
     && echo "deb [signed-by=/usr/share/keyrings/postgresql-keyring.gpg] http://apt.postgresql.org/pub/repos/apt bookworm-pgdg main" > /etc/apt/sources.list.d/pgdg.list \
     && curl -fsSL https://packagecloud.io/timescale/timescaledb/gpgkey | gpg --dearmor -o /usr/share/keyrings/timescaledb-keyring.gpg \
     && echo "deb [signed-by=/usr/share/keyrings/timescaledb-keyring.gpg] https://packagecloud.io/timescale/timescaledb/debian/ bookworm main" > /etc/apt/sources.list.d/timescaledb.list \
     && apt-get update \
     && apt-get install -y --no-install-recommends \
-        postgresql-15 \
+        "postgresql-15=${POSTGRESQL_VERSION}" \
+        "postgresql-client-15=${POSTGRESQL_VERSION}" \
         "timescaledb-2-postgresql-15=${TIMESCALEDB_VERSION}" \
         "timescaledb-2-loader-postgresql-15=${TIMESCALEDB_VERSION}" \
         timescaledb-tools \

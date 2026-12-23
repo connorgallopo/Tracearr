@@ -264,6 +264,19 @@
       "labels": ["dep-docker", "dep-database"]
     },
 
+    // The supervised image's PostgreSQL moves with the TimescaleDB pin above.
+    {
+      "matchDatasources": ["deb"],
+      "matchPackageNames": ["postgresql-15"],
+      "registryUrls": [
+        "https://apt.postgresql.org/pub/repos/apt?suite=bookworm-pgdg&components=main&binaryArch=amd64"
+      ],
+      "allowedVersions": "/^15\\./",
+      "dependencyDashboardApproval": true,
+      "groupName": "Postgres and TimescaleDB images",
+      "labels": ["dep-docker", "dep-database"]
+    },
+
     // Redis 8 only, matching the redis:8-alpine image in compose and helm.
     {
       "matchDatasources": ["deb"],

@@ -51,6 +51,10 @@
       "text": "JSON webhooks for violations and automation alerts fill data.session with the stream, which was always null"
     },
     {
+      "type": "fix",
+      "text": "supervised installs no longer log every database maintenance job as failed and put off the next one"
+    },
+    {
       "type": "note",
       "text": "the public API's /activity concurrent data and the mobile app get the same corrected Concurrent Streams numbers"
     },
