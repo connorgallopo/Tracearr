@@ -1,6 +1,28 @@
 {
   "version": "3.4.0",
-  "date": "2026-12-22",
+  "date": "2026-12-23",
+  "headline": "Hours Over Time, peak bitrate, and stopping streams left playing",
+  "upgradeWarning": "Supervised image: back up before upgrading. It updates TimescaleDB inside your database, so going back to 3.3 needs that backup",
+  "highlights": [
+    {
+      "title": "Hours Over Time",
+      "body": "Activity shows hours watched next to Plays Over Time, both split by media type. Hover one chart and the other marks the same point. A year and all time now draw in months, and custom ranges in days, weeks or months by length."
+    },
+    {
+      "title": "Peak bitrate",
+      "body": "Bandwidth has two new charts. Peak Combined Bitrate shows the highest total of everything playing at once, and Hours by Bitrate shows how long that total sat at each level. Both start on remote streams, with a switch for all streams. They use the bitrate reported for each stream and leave out paused time."
+    },
+    {
+      "title": "Streams left playing",
+      "body": "A new automation trigger, A viewer plays without a break, fires once someone has played back to back on one device for longer than the minutes you set. The Stop streams left playing template uses it to end the stream, after 4 hours unless you change it. Tracearr can't tell whether anyone is in the room, so it can stop someone who is still watching.",
+      "docs": "https://docs.tracearr.com/configuration/automations#stop-streams-left-playing"
+    },
+    {
+      "title": "One message per season",
+      "body": "New episodes of a show that arrive together go out as one media added message per season. To gather them, a rule waits until the show has been quiet for 2 minutes, and never more than 10 minutes from the first episode. Rules you already have get this wait too. Change it on the trigger, from 0 to 5 minutes.",
+      "docs": "https://docs.tracearr.com/configuration/automations#340-media-added-waits-for-more-episodes"
+    }
+  ],
   "changes": [
     {
       "type": "new",
@@ -19,7 +41,7 @@
     },
     {
       "type": "improved",
-      "text": "Plays Over Time draws a year and all time in months, and custom ranges in days, weeks or months by length"
+      "text": "Activity's Plays Over Time draws a year and all time in months, and custom ranges in days, weeks or months by length"
     },
     {
       "type": "improved",
@@ -28,23 +50,23 @@
     },
     {
       "type": "fix",
-      "text": "Concurrent Streams counts a stream in every hour it runs through and includes streams still playing"
+      "text": "Concurrent Streams counts a stream in every part of the chart it runs through, and includes streams still playing"
     },
     {
       "type": "fix",
-      "text": "Concurrent Streams cuts days in your timezone and shows hours with no streams as zero"
+      "text": "Concurrent Streams cuts days in your timezone and shows times with no streams as zero"
     },
     {
       "type": "fix",
-      "text": "a session left open or paused for days counts as a stream for 24 hours at most"
+      "text": "Concurrent Streams counts a stream paused for days for its first 24 hours only"
     },
     {
       "type": "fix",
-      "text": "live Dashboard cards keep their averages inside the card with five or more servers"
+      "text": "averages under the live Dashboard cards no longer spill out of the card"
     },
     {
       "type": "fix",
-      "text": "the scale on the live Dashboard cards no longer jumps on every poll"
+      "text": "the scale on narrow live Dashboard cards no longer jumps on every poll"
     },
     {
       "type": "fix",
@@ -60,7 +82,12 @@
     },
     {
       "type": "note",
-      "text": "media added rules now wait 2 minutes for more episodes of a show; change it on the trigger, 0 sends at once"
+      "text": "media added rules now wait 2 minutes for more episodes of a show; change it on the trigger, 0 sends after each sync"
+    },
+    {
+      "type": "note",
+      "text": "in merged media added messages, {{media.title}} is the season and {{media.episode}} is a range like 5-10",
+      "docs": "https://docs.tracearr.com/configuration/automations#library"
     }
   ]
 }
