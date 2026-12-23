@@ -54,26 +54,26 @@
   },
   "setup": {
     "serverTitle": "",
-    "connectTitle": "",
+    "connectTitle": "Verbinde dein {{server}} Server",
     "connectDescription": "",
-    "linkPlexTitle": "",
+    "linkPlexTitle": "Verbinde dein Plex Konto",
     "linkPlexDescription": "",
     "stepsLabel": "",
     "stepOfNamed": "",
     "steps": {
       "server": "",
-      "account": "",
+      "account": "Besitzer Konto",
       "connect": "",
       "import": ""
     },
     "stepStatus": {
-      "done": "",
+      "done": "Abgeschlossen",
       "current": "",
-      "upcoming": ""
+      "upcoming": "nicht gestartet"
     },
     "signedInAs": "",
     "serverHint": "",
-    "ownerTitle": "",
+    "ownerTitle": "Erstelle den Besitzer Konto",
     "ownerDescription": "",
     "ownerDescriptionSignIn": "",
     "plexWaitingDescription": "",
