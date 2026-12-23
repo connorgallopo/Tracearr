@@ -1372,7 +1372,7 @@
       "playedFor": {
         "prefix": "",
         "unit": "",
-        "pauseResets": ""
+        "pauseResets": "Przerwa trwająca minutę lub więcej restartuje ten licznik"
       },
       "inactiveFor": {
         "prefix": "Konto jest nieaktywne od",
@@ -1380,7 +1380,7 @@
         "unit": "dni"
       },
       "mediaAdded": {
-        "prefix": "",
+        "prefix": "Media zostały dodane. Poczekaj",
         "unit": ""
       },
       "rows": {
