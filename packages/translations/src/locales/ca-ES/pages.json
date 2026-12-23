@@ -1278,9 +1278,9 @@
         "total": "en total"
       },
       "playedFor": {
-        "prefix": "",
-        "unit": "",
-        "pauseResets": ""
+        "prefix": "Un espectador ha reproduït contingut durant",
+        "unit": "minuts sense fer cap descans",
+        "pauseResets": "Una pausa d'un minut o més reinicia el recompte"
       },
       "inactiveFor": {
         "prefix": "Un compte ha estat inactiu durant",
@@ -1288,8 +1288,8 @@
         "unit": "dies"
       },
       "mediaAdded": {
-        "prefix": "",
-        "unit": ""
+        "prefix": "S'afegeix contingut multimèdia. Espera",
+        "unit": "minuts per si s'afegeixen més episodis de la mateixa sèrie"
       },
       "rows": {
         "toggle": "Inclou {{name}}",
@@ -1387,16 +1387,16 @@
         "sessionPaused": "es posa en pausa una transmissió",
         "sessionHeldFor": "una transmissió ha estat en pausa durant {{duration}}",
         "sessionHeldForTotal": "una transmissió ha estat en pausa durant {{duration}} en total",
-        "sessionPlayedFor": "",
-        "sessionPlayedForReset": "",
+        "sessionPlayedFor": "un espectador ha reproduït contingut durant {{duration}} sense fer cap descans",
+        "sessionPlayedForReset": "un espectador ha reproduït contingut durant {{duration}} sense fer cap descans ni cap pausa d'un minut o més",
         "sessionWatched": "es considera vista una transmissió",
         "accountInactiveFor": "un compte fa {{duration}} que està inactiu",
         "accountNewDevice": "un compte reprodueix des d'un dispositiu nou",
         "accountTrustChanged": "canvia la puntuació de confiança d'un compte",
         "accountMediaDownloaded": "un compte baixa contingut multimèdia",
         "mediaAdded": "s'afegeix contingut multimèdia",
-        "mediaAddedNoWait": "",
-        "mediaAddedWait": "",
+        "mediaAddedNoWait": "s'afegeix contingut multimèdia, sense retenir els missatges",
+        "mediaAddedWait": "s'afegeix contingut multimèdia, després d'esperar {{duration}} per si s'afegeixen més episodis de la mateixa sèrie",
         "mediaUpgraded": "es millora contingut multimèdia",
         "serverDown": "cau un servidor",
         "serverUp": "un servidor torna a estar en línia",
@@ -2028,9 +2028,9 @@
         "keywords": "pausa inactiu afk atura finalitza allibera"
       },
       "stop-continuous-play": {
-        "name": "",
-        "description": "",
-        "keywords": ""
+        "name": "Atura les transmissions que es deixen en marxa",
+        "description": "Atura la transmissió quan l'espectador supera el límit de minuts de reproducció seguida que heu establert.",
+        "keywords": "marató episodis seguits adormit encara mires en marxa atura finalitza"
       },
       "media-added": {
         "name": "Multimèdia nou afegit",
@@ -2167,9 +2167,9 @@
           "synonyms": "pausa, inactiu, abandonat, encallat, afk"
         },
         "sessionPlayedFor": {
-          "label": "",
-          "description": "",
-          "synonyms": ""
+          "label": "Un espectador reprodueix contingut sense fer cap descans",
+          "description": "Un espectador ha encadenat reproduccions en un mateix dispositiu durant més minuts dels establerts.",
+          "synonyms": "marató, episodis seguits, adormit, encara mires, en marxa, continu"
         },
         "sessionWatched": {
           "description": "Una transmissió supera el llindar per considerar-la vista que s'ha establert a Configuració per al seu tipus de contingut.",
