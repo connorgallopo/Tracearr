@@ -574,53 +574,53 @@
     "displayName": "שם תצוגה"
   },
   "update": {
-    "title": "",
-    "releaseNotes": "",
-    "updateCommand": "",
-    "pullInstructions": "",
-    "stableRelease": "",
-    "betaUpdate": "",
-    "newVersion": "",
-    "versionAvailable": "",
-    "beforeUpdating": ""
+    "title": "עדכון זמין",
+    "releaseNotes": "הערות גרסה",
+    "updateCommand": "פקודת העדכון",
+    "pullInstructions": "אחרי ההורדה, הפעילו מחדש את הקונטיינר כדי להחיל את העדכון.",
+    "stableRelease": "גרסה יציבה",
+    "betaUpdate": "עדכון בטא",
+    "newVersion": "גרסה חדשה",
+    "versionAvailable": "{{version}} זמינה",
+    "beforeUpdating": "לפני העדכון"
   },
   "whatsNew": {
-    "title": "",
-    "installed": "",
-    "installedSince": "",
-    "reopenDescription": "",
-    "openNotes": "",
-    "gotIt": "",
-    "allReleases": "",
-    "since": "",
-    "earlier": "",
-    "installedBadge": "",
-    "latestBadge": "",
-    "series": "",
-    "docs": "",
-    "source": "",
-    "empty": "",
+    "title": "מה חדש",
+    "installed": "Tracearr {{version}} מותקן. הנה מה שהשתנה.",
+    "installedSince": "Tracearr {{version}} מותקן. הנה מה שהשתנה מאז {{since}}.",
+    "reopenDescription": "הערות הגרסה של Tracearr {{version}}.",
+    "openNotes": "הערות גרסה",
+    "gotIt": "הבנתי",
+    "allReleases": "כל הגרסאות ב-GitHub",
+    "since": "מאז {{version}}",
+    "earlier": "גרסאות קודמות",
+    "installedBadge": "מותקנת",
+    "latestBadge": "האחרונה",
+    "series": "Tracearr {{series}}",
+    "docs": "תיעוד",
+    "source": "GitHub",
+    "empty": "לגרסה הזו לא מצורפות הערות גרסה.",
     "types": {
-      "new": "",
-      "improved": "",
-      "fix": "",
-      "security": "",
-      "note": ""
+      "new": "חדש",
+      "improved": "שיפור",
+      "fix": "תיקון",
+      "security": "אבטחה",
+      "note": "הערה"
     },
-    "changeCount_one": "",
-    "changeCount_two": "",
-    "changeCount_other": ""
+    "changeCount_one": "{{count}} שינוי",
+    "changeCount_two": "{{count}} שינויים",
+    "changeCount_other": "{{count}} שינויים"
   },
   "serverHealth": {
-    "unreachable": "",
-    "tokenRejected": "",
-    "multipleUnreachable_one": "",
-    "multipleUnreachable_two": "",
-    "multipleUnreachable_other": ""
+    "unreachable": "אין גישה ל-{{serverName}}",
+    "tokenRejected": "{{serverName}} דחה את האסימון של Tracearr",
+    "multipleUnreachable_one": "אין גישה ל-{{count}} שרת: {{serverNames}}",
+    "multipleUnreachable_two": "אין גישה ל-{{count}} שרתים: {{serverNames}}",
+    "multipleUnreachable_other": "אין גישה ל-{{count}} שרתים: {{serverNames}}"
   },
   "ipWarning": {
-    "message": "",
-    "acknowledge": ""
+    "message": "נראה שכל המשתמשים מגיעים מאותה כתובת IP או מכתובות ברשת המקומית. זה עלול להשפיע על כללים שמתבססים על מיקום או על כתובת IP.",
+    "acknowledge": "הבנתי"
   },
   "storageWarning": {
     "bannerDatabase": "",
@@ -1206,10 +1206,10 @@
   },
   "shared": {
     "timezone": {
-      "placeholder": "",
-      "search": "",
-      "empty": "",
-      "other": ""
+      "placeholder": "בחרו אזור זמן",
+      "search": "חיפוש אזורי זמן",
+      "empty": "לא נמצא אזור זמן מתאים",
+      "other": "אחר"
     }
   },
   "requests": {
