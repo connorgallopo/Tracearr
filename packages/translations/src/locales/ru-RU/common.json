@@ -93,7 +93,7 @@
   "time": {
     "today": "Сегодня",
     "allTime": "За всё время",
-    "ago": ""
+    "ago": "{{age}} назад"
   },
   "periods": {
     "last7Days": "Последние 7 дней",
@@ -114,7 +114,7 @@
     "platform": "Платформа",
     "location": "Местоположение",
     "local": "Локальная сеть",
-    "moreInfo": "",
+    "moreInfo": "Подробнее",
     "ipAddress": "IP-адрес",
     "quality": "Качество",
     "status": "Статус",
@@ -161,7 +161,7 @@
     "playback": "Воспроизведение",
     "plays": "Просмотры",
     "weekOf": "Неделя с {{date}}",
-    "soFar": "",
+    "soFar": "(на сегодня)",
     "viewers": "Зрители",
     "watchHours": "Часы просмотра",
     "completion": "Досмотрено",
