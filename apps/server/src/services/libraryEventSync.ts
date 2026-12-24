@@ -16,7 +16,7 @@
  */
 
 import { librarySyncService } from './librarySync.js';
-import { enqueueLibrarySyncFromEvent } from '../jobs/librarySyncQueue.js';
+import { enqueueLibrarySyncForChange } from '../jobs/librarySyncQueue.js';
 
 export interface LibraryChangeEvent {
   serverId: string;
@@ -187,7 +187,8 @@ function openSyncWindow(event: LibraryChangeEvent): void {
 
   const timer = setTimeout(() => {
     pendingWindows.delete(event.serverId);
-    void enqueueLibrarySyncFromEvent(event.serverId).catch((err: unknown) => {
+    // The window above was the delay
+    void enqueueLibrarySyncForChange(event.serverId, 0).catch((err: unknown) => {
       console.warn(
         `[LibraryEvents] Failed to enqueue event-triggered sync for ${event.serverName}:`,
         err

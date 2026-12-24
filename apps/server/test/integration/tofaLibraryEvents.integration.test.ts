@@ -19,7 +19,11 @@ import {
   shutdownLibrarySyncQueue,
   startLibrarySyncWorker,
 } from '../../src/jobs/librarySyncQueue.js';
-import { librarySyncService, SYNC_STATE_TTL } from '../../src/services/librarySync.js';
+import {
+  LibrariesFailedError,
+  librarySyncService,
+  SYNC_STATE_TTL,
+} from '../../src/services/librarySync.js';
 
 vi.mock('../../src/jobs/precachePassPolicy.js', () => ({
   resolvePrecachePass: vi.fn().mockResolvedValue(null),
@@ -127,6 +131,29 @@ describe('library changes reported on the tofa socket', () => {
 
     expect((await syncsOf(server.id)).map((sync) => sync.state)).toEqual(['delayed']);
     expect(await redis.exists(REDIS_KEYS.LIBRARY_SYNC_CHANGED_DURING_RUN(server.id))).toBe(0);
+  });
+
+  it('owe one more sync for a change while a partly finished sync waits to retry', async () => {
+    const server = await createTestServer({ type: 'tofa' });
+    // The retry skips the library this attempt finished, so it would not read the change
+    vi.spyOn(librarySyncService, 'syncServer').mockImplementationOnce(
+      async (_serverId, _onProgress, _triggeredBy, resume) => {
+        await resume?.onLibraryComplete('movies');
+        throw new LibrariesFailedError([], [{ libraryName: 'Shows', error: new Error('busy') }]);
+      }
+    );
+    await enqueueLibrarySync(server.id, 'event');
+    await until(
+      async () => (await syncsOf(server.id)).some((sync) => sync.attemptsMade === 1),
+      'the first attempt to fail'
+    );
+
+    await enqueueLibrarySyncForChange(server.id, DELAY_MS);
+
+    expect(await redis.get(REDIS_KEYS.LIBRARY_SYNC_CHANGED_DURING_RUN(server.id))).toBe(
+      String(DELAY_MS)
+    );
+    expect(await syncsOf(server.id)).toHaveLength(1);
   });
 
   it('mark a change during a running sync to expire with the other sync state', async () => {

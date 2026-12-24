@@ -129,7 +129,6 @@ import { resolvePrecachePass } from '../precachePassPolicy.js';
 import {
   initLibrarySyncQueue,
   enqueueLibrarySync,
-  enqueueLibrarySyncFromEvent,
   getAllActiveLibrarySyncs,
   getLibrarySyncStatus,
   hasPendingLibrarySync,
@@ -242,7 +241,7 @@ describe('enqueueLibrarySync', () => {
       .mockResolvedValueOnce({ id: 'someone-else' })
       .mockResolvedValueOnce({ id: 'someone-else' });
 
-    await expect(enqueueLibrarySyncFromEvent('srv-1')).resolves.toBeUndefined();
+    await expect(enqueueLibrarySync('srv-1', 'event')).resolves.toBe('someone-else');
     await expect(enqueueLibrarySync('srv-1', 'boot')).resolves.toBe('someone-else');
 
     expect(mockQueueAdd).toHaveBeenNthCalledWith(
