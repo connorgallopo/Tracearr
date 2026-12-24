@@ -4,6 +4,10 @@
   "changes": [
     {
       "type": "improved",
+      "text": "full library scans write only what changed, for about a third less CPU"
+    },
+    {
+      "type": "improved",
       "text": "deleting many items at once no longer runs a heavy database query for each one"
     },
     {

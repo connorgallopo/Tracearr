@@ -38,6 +38,15 @@ vi.mock('../../jobs/sessionIdentityBackfill.js', () => ({
   hasConfirmedAbsentTrackedRows: vi.fn().mockResolvedValue(false),
 }));
 
+// The comparison with stored rows runs on real Postgres in librarySyncUnchangedRows
+vi.mock('../library/changedItems.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../library/changedItems.js')>()),
+  ratingKeysToWrite: vi.fn(
+    async (_serverId: string, rows: { ratingKey: string }[]) =>
+      new Set(rows.map((row) => row.ratingKey))
+  ),
+}));
+
 vi.mock('../library/mediaResolutionService.js', () => ({
   resolveMediaBatch: vi.fn().mockResolvedValue(new Map()),
   reconcileMediaDuplicates: vi.fn().mockResolvedValue(0),
@@ -135,7 +144,9 @@ function setupDbSelectMocks(mockServer: {
     const tx = {
       insert: vi.fn().mockReturnValue({
         values: vi.fn().mockReturnValue({
-          onConflictDoUpdate: vi.fn().mockResolvedValue(undefined),
+          onConflictDoUpdate: vi.fn().mockReturnValue({
+            returning: vi.fn().mockResolvedValue([]),
+          }),
         }),
       }),
       delete: vi.fn().mockReturnValue({

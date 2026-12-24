@@ -33,6 +33,7 @@ import {
   type SyncCursor,
 } from './mediaServer/types.js';
 import { resolveMediaBatch, reconcileMediaDuplicates } from './library/mediaResolutionService.js';
+import { fromExcluded, outdatedByExcluded, ratingKeysToWrite } from './library/changedItems.js';
 import { parentArtFor, posterOf } from './library/posterArt.js';
 import {
   MEDIA_ANNOUNCE_CAP,
@@ -381,6 +382,8 @@ export function _resetReconcileThrottleForTests(): void {
   lastReconcileAt = 0;
   reconcilePending = false;
 }
+
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 let redisClient: Redis | null = null;
 
@@ -1820,179 +1823,118 @@ export class LibrarySyncService {
     );
 
     const parentArt = await parentArtFor(serverId, uniqueItems);
+    const firstSeen = new Date();
+    const rows = uniqueItems.map((item) => {
+      // Defensive: ensure addedAt is a valid Date before passing to Drizzle.
+      // An Invalid Date object (from malformed API data) would crash toISOString()
+      let createdAt = item.addedAt;
+      if (!(createdAt instanceof Date) || isNaN(createdAt.getTime())) {
+        console.warn(
+          `[LibrarySync] Invalid addedAt for item "${item.title}" (${item.ratingKey}), using current time`
+        );
+        createdAt = new Date();
+      }
+
+      return scrubStringFields({
+        serverId,
+        libraryId,
+        ratingKey: item.ratingKey,
+        title: item.title,
+        mediaType: item.mediaType,
+        year: item.year ?? null,
+        imdbId: item.imdbId ?? null,
+        tmdbId: item.tmdbId ?? null,
+        tvdbId: item.tvdbId ?? null,
+        plexGuid: item.plexGuid ?? null,
+        videoResolution: item.videoResolution ?? null,
+        videoCodec: item.videoCodec ?? null,
+        videoDynamicRange: item.videoDynamicRange ?? null,
+        audioCodec: item.audioCodec ?? null,
+        audioChannels: item.audioChannels ?? null,
+        fileSize: item.fileSize ?? null,
+        versionCount: item.versions?.length ?? 0,
+        versionsFingerprint: item.versionsFingerprint ?? null,
+        filePath: item.filePath ?? null,
+        // Hierarchy fields (for episodes and tracks)
+        grandparentTitle: item.grandparentTitle ?? null,
+        grandparentRatingKey: item.grandparentRatingKey ?? null,
+        parentTitle: item.parentTitle ?? null,
+        parentRatingKey: item.parentRatingKey ?? null,
+        parentIndex: item.parentIndex ?? null,
+        itemIndex: item.itemIndex ?? null,
+        mediaId: mediaIdByRatingKey.get(item.ratingKey) ?? null,
+        genres: item.genres ?? null,
+        ...posterOf(item, parentArt),
+        removedAt: null,
+        // insert-only: the conflict update never touches it
+        firstSeenAt: firstSeenFromAdded ? createdAt : firstSeen,
+        createdAt,
+      });
+    });
+    const keysToWrite = await ratingKeysToWrite(serverId, rows);
+    const rowsToWrite = rows.filter((row) => keysToWrite.has(row.ratingKey));
 
     // Past the cap the run announces nothing more, so it stops reading and diffing too;
     // the suppressed count then reports the batch that hit the cap, not every later one.
     // The cap is spent at flush, so what gates the prior-quality read here is buffer room.
     const announcing =
-      announce && announce.run.collected.length < MEDIA_BUFFER_CAP ? announce : null;
+      rowsToWrite.length > 0 && announce && announce.run.collected.length < MEDIA_BUFFER_CAP
+        ? announce
+        : null;
     // Read before the upsert overwrites it; without a listener the diff costs nothing.
-    const prior = announcing
-      ? await this.readPriorQuality(
-          serverId,
-          uniqueItems.map((item) => item.ratingKey)
-        )
-      : null;
+    const prior = announcing ? await this.readPriorQuality(serverId, [...keysToWrite]) : null;
 
     const truncatedGenreKeys = uniqueItems
-      .filter((item) => item.genresTruncated)
+      .filter((item) => item.genresTruncated && keysToWrite.has(item.ratingKey))
       .map((item) => item.ratingKey);
 
     // Bulk upsert with transaction for atomicity
-    const firstSeen = new Date();
     let changed: SyncedMediaRow[] = [];
-    await db.transaction(async (tx) => {
-      const upsert = tx
-        .insert(libraryItems)
-        .values(
-          uniqueItems.map((item) => {
-            // Defensive: ensure addedAt is a valid Date before passing to Drizzle.
-            // An Invalid Date object (from malformed API data) would crash toISOString()
-            let createdAt = item.addedAt;
-            if (!(createdAt instanceof Date) || isNaN(createdAt.getTime())) {
-              console.warn(
-                `[LibrarySync] Invalid addedAt for item "${item.title}" (${item.ratingKey}), using current time`
-              );
-              createdAt = new Date();
-            }
-
-            return scrubStringFields({
-              serverId,
-              libraryId,
-              ratingKey: item.ratingKey,
-              title: item.title,
-              mediaType: item.mediaType,
-              year: item.year ?? null,
-              imdbId: item.imdbId ?? null,
-              tmdbId: item.tmdbId ?? null,
-              tvdbId: item.tvdbId ?? null,
-              plexGuid: item.plexGuid ?? null,
-              videoResolution: item.videoResolution ?? null,
-              videoCodec: item.videoCodec ?? null,
-              videoDynamicRange: item.videoDynamicRange ?? null,
-              audioCodec: item.audioCodec ?? null,
-              audioChannels: item.audioChannels ?? null,
-              fileSize: item.fileSize ?? null,
-              versionCount: item.versions?.length ?? 0,
-              versionsFingerprint: item.versionsFingerprint ?? null,
-              filePath: item.filePath ?? null,
-              // Hierarchy fields (for episodes and tracks)
-              grandparentTitle: item.grandparentTitle ?? null,
-              grandparentRatingKey: item.grandparentRatingKey ?? null,
-              parentTitle: item.parentTitle ?? null,
-              parentRatingKey: item.parentRatingKey ?? null,
-              parentIndex: item.parentIndex ?? null,
-              itemIndex: item.itemIndex ?? null,
-              mediaId: mediaIdByRatingKey.get(item.ratingKey) ?? null,
-              genres: item.genres ?? null,
-              ...posterOf(item, parentArt),
-              removedAt: null,
-              // insert-only: the conflict update never touches it
-              firstSeenAt: firstSeenFromAdded ? createdAt : firstSeen,
-              createdAt,
-            });
-          })
-        )
-        .onConflictDoUpdate({
-          target: [libraryItems.serverId, libraryItems.ratingKey],
-          set: {
-            libraryId,
-            title: sql`excluded.title`,
-            mediaType: sql`excluded.media_type`,
-            year: sql`excluded.year`,
-            imdbId: sql`excluded.imdb_id`,
-            tmdbId: sql`excluded.tmdb_id`,
-            tvdbId: sql`excluded.tvdb_id`,
-            plexGuid: sql`excluded.plex_guid`,
-            videoResolution: sql`excluded.video_resolution`,
-            videoCodec: sql`excluded.video_codec`,
-            videoDynamicRange: sql`excluded.video_dynamic_range`,
-            audioCodec: sql`excluded.audio_codec`,
-            audioChannels: sql`excluded.audio_channels`,
-            fileSize: sql`excluded.file_size`,
-            versionCount: sql`excluded.version_count`,
-            versionsFingerprint: sql`excluded.versions_fingerprint`,
-            filePath: sql`excluded.file_path`,
-            // Hierarchy fields (for episodes and tracks)
-            grandparentTitle: sql`excluded.grandparent_title`,
-            grandparentRatingKey: sql`excluded.grandparent_rating_key`,
-            parentTitle: sql`excluded.parent_title`,
-            parentRatingKey: sql`excluded.parent_rating_key`,
-            parentIndex: sql`excluded.parent_index`,
-            itemIndex: sql`excluded.item_index`,
-            mediaId: sql`excluded.media_id`,
-            // A row whose full genre list could not be read keeps the one it has.
-            genres: truncatedGenreKeys.length
-              ? sql`CASE WHEN excluded.rating_key IN (SELECT jsonb_array_elements_text(${JSON.stringify(truncatedGenreKeys)}::jsonb)) THEN ${libraryItems.genres} ELSE excluded.genres END`
-              : sql`excluded.genres`,
-            // Re-synced posters must update. dominant_color is write-once by the image
-            // pipeline, except on rows that move onto their parent's art (see posterArt.ts).
-            thumbPath: sql`excluded.thumb_path`,
-            dominantColor: sql`CASE
+    if (rowsToWrite.length > 0) {
+      await db.transaction(async (tx) => {
+        const upsert = tx
+          .insert(libraryItems)
+          .values(rowsToWrite)
+          .onConflictDoUpdate({
+            target: [libraryItems.serverId, libraryItems.ratingKey],
+            set: {
+              ...fromExcluded,
+              versionCount: sql`excluded.version_count`,
+              // A row whose full genre list could not be read keeps the one it has.
+              ...(truncatedGenreKeys.length > 0 && {
+                genres: sql`CASE WHEN excluded.rating_key IN (SELECT jsonb_array_elements_text(${JSON.stringify(truncatedGenreKeys)}::jsonb)) THEN ${libraryItems.genres} ELSE excluded.genres END`,
+              }),
+              // dominant_color is write-once by the image pipeline, except on rows that
+              // move onto their parent's art (see posterArt.ts).
+              dominantColor: sql`CASE
               WHEN excluded.media_type IN ('episode', 'track')
                 AND ${libraryItems.thumbPath} IS DISTINCT FROM excluded.thumb_path
               THEN excluded.dominant_color
               ELSE ${libraryItems.dominantColor}
             END`,
-            removedAt: null,
-            removedSource: null,
-            // Fix created_at with Plex's addedAt (for existing items with wrong dates)
-            createdAt: sql`excluded.created_at`,
-            updatedAt: new Date(),
-          },
-          // A full scan revisits every item every cycle even when nothing on the
-          // server changed - without this guard that rewrites all ~40k rows every
-          // time (dead tuples, WAL, index churn) just like the m.genres guard
-          // below. Only fire the update when a tracked column would actually
-          // change, or when reviving a tombstoned row (removed_at was set).
-          // No consumer reads library_items.updated_at as a change signal, so
-          // leaving it un-bumped on a no-op conflict is safe. dominant_color only
-          // changes with thumb_path, so it needs no clause of its own.
-          setWhere: sql`
-            ${libraryItems.libraryId} IS DISTINCT FROM excluded.library_id OR
-            ${libraryItems.title} IS DISTINCT FROM excluded.title OR
-            ${libraryItems.mediaType} IS DISTINCT FROM excluded.media_type OR
-            ${libraryItems.year} IS DISTINCT FROM excluded.year OR
-            ${libraryItems.imdbId} IS DISTINCT FROM excluded.imdb_id OR
-            ${libraryItems.tmdbId} IS DISTINCT FROM excluded.tmdb_id OR
-            ${libraryItems.tvdbId} IS DISTINCT FROM excluded.tvdb_id OR
-            ${libraryItems.plexGuid} IS DISTINCT FROM excluded.plex_guid OR
-            ${libraryItems.videoResolution} IS DISTINCT FROM excluded.video_resolution OR
-            ${libraryItems.videoCodec} IS DISTINCT FROM excluded.video_codec OR
-            ${libraryItems.videoDynamicRange} IS DISTINCT FROM excluded.video_dynamic_range OR
-            ${libraryItems.audioCodec} IS DISTINCT FROM excluded.audio_codec OR
-            ${libraryItems.audioChannels} IS DISTINCT FROM excluded.audio_channels OR
-            ${libraryItems.fileSize} IS DISTINCT FROM excluded.file_size OR
-            ${libraryItems.versionsFingerprint} IS DISTINCT FROM excluded.versions_fingerprint OR
-            ${libraryItems.filePath} IS DISTINCT FROM excluded.file_path OR
-            ${libraryItems.grandparentTitle} IS DISTINCT FROM excluded.grandparent_title OR
-            ${libraryItems.grandparentRatingKey} IS DISTINCT FROM excluded.grandparent_rating_key OR
-            ${libraryItems.parentTitle} IS DISTINCT FROM excluded.parent_title OR
-            ${libraryItems.parentRatingKey} IS DISTINCT FROM excluded.parent_rating_key OR
-            ${libraryItems.parentIndex} IS DISTINCT FROM excluded.parent_index OR
-            ${libraryItems.itemIndex} IS DISTINCT FROM excluded.item_index OR
-            ${libraryItems.mediaId} IS DISTINCT FROM excluded.media_id OR
-            ${libraryItems.genres} IS DISTINCT FROM excluded.genres OR
-            ${libraryItems.thumbPath} IS DISTINCT FROM excluded.thumb_path OR
-            ${libraryItems.createdAt} IS DISTINCT FROM excluded.created_at OR
-            ${libraryItems.removedAt} IS NOT NULL
-          `,
-        });
+              removedAt: null,
+              removedSource: null,
+              updatedAt: new Date(),
+            },
+            // The rows were compared outside this transaction; another writer may have been here since
+            setWhere: outdatedByExcluded,
+          });
 
-      // Only inserted/updated rows return, and the versions_fingerprint clause above
-      // puts version-only changes among them. A run with nothing to announce ships
-      // just the two columns the version reconcile needs.
-      const changedRows = announcing
-        ? await upsert.returning(SYNCED_MEDIA_COLUMNS).then((rows) => {
-            changed = rows.map(toSyncedMediaRow);
-            return rows;
-          })
-        : await upsert.returning({ id: libraryItems.id, ratingKey: libraryItems.ratingKey });
+        // Only inserted/updated rows return, and the versions_fingerprint clause above
+        // puts version-only changes among them. A run with nothing to announce ships
+        // just the two columns the version reconcile needs.
+        const changedRows = announcing
+          ? await upsert.returning(SYNCED_MEDIA_COLUMNS).then((written) => {
+              changed = written.map(toSyncedMediaRow);
+              return written;
+            })
+          : await upsert.returning({ id: libraryItems.id, ratingKey: libraryItems.ratingKey });
 
-      if (changedRows.length > 0) {
-        await this.reconcileItemVersions(tx, changedRows, deduped);
-      }
-    });
+        if (changedRows.length > 0) {
+          await this.reconcileItemVersions(tx, changedRows, deduped);
+        }
+      });
+    }
 
     // After the commit: an automation acting on a row the transaction rolled back would be a lie.
     if (announcing && prior) {
@@ -2089,7 +2031,7 @@ export class LibrarySyncService {
    * deleted, so upgrade and deletion history survives.
    */
   private async reconcileItemVersions(
-    tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+    tx: Transaction,
     changedRows: Array<{ id: string; ratingKey: string }>,
     itemsByRatingKey: Map<string, MediaLibraryItem>
   ): Promise<void> {
@@ -2185,7 +2127,8 @@ export class LibrarySyncService {
    */
   private async recomputeLatestAddedAt(mediaIds: Array<string | null | undefined>): Promise<void> {
     const uniqueIds = Array.from(new Set(mediaIds.filter((id): id is string => !!id)));
-    const CHUNK = 10000;
+    // On a large library Postgres reads all live items once per chunk, so few large ones
+    const CHUNK = 100_000;
     for (let i = 0; i < uniqueIds.length; i += CHUNK) {
       const chunk = `{${uniqueIds.slice(i, i + CHUNK).join(',')}}`;
       await db.execute(sql`
@@ -2782,10 +2725,7 @@ export class LibrarySyncService {
    * versions - and since revival clears the fingerprint trigger, nothing
    * would ever repair it.
    */
-  private async tombstoneVersionsForItems(
-    tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
-    itemIds: string[]
-  ): Promise<void> {
+  private async tombstoneVersionsForItems(tx: Transaction, itemIds: string[]): Promise<void> {
     if (itemIds.length === 0) return;
     const idList = sql.join(
       itemIds.map((id) => sql`${id}::uuid`),

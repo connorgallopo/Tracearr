@@ -32,6 +32,15 @@ vi.mock('../mediaServer/index.js', () => ({
   createMediaServerClient: vi.fn(),
 }));
 
+// The comparison with stored rows runs on real Postgres in librarySyncUnchangedRows
+vi.mock('../library/changedItems.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../library/changedItems.js')>()),
+  ratingKeysToWrite: vi.fn(
+    async (_serverId: string, rows: { ratingKey: string }[]) =>
+      new Set(rows.map((row) => row.ratingKey))
+  ),
+}));
+
 vi.mock('../library/mediaResolutionService.js', () => ({
   resolveMediaBatch: vi.fn().mockResolvedValue(new Map()),
   reconcileMediaDuplicates: vi.fn().mockResolvedValue(0),
