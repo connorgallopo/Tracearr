@@ -1572,6 +1572,16 @@ export async function safeFullRefreshAggregate(
 }
 
 /**
+ * Older days of the library aggregates outlive their raw rows, and a refresh would empty them.
+ * Asked right before each one, as the retention policy can drop a day while the others refresh.
+ */
+async function libraryRefreshStart(earliest: Date, latest: Date): Promise<Date> {
+  const result = await db.execute(sql`SELECT MIN(snapshot_time) AS oldest FROM library_snapshots`);
+  const oldest = (result.rows[0] as { oldest: string | null } | undefined)?.oldest;
+  return oldest ? new Date(Math.max(earliest.getTime(), new Date(oldest).getTime())) : latest;
+}
+
+/**
  * Safely refresh ALL aggregates using batched processing.
  * This is the safe alternative to fullRefresh: true for full history rebuilds.
  *
@@ -1621,7 +1631,9 @@ export async function safeFullRefreshAllAggregates(
 
     const failedBatches = await safeFullRefreshAggregate(
       aggregate,
-      dateRange.earliest,
+      LIBRARY_AGGREGATES.includes(aggregate)
+        ? await libraryRefreshStart(dateRange.earliest, dateRange.latest)
+        : dateRange.earliest,
       dateRange.latest,
       {
         ...options,

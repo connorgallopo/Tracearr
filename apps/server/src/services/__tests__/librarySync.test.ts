@@ -99,7 +99,7 @@ vi.mock('../../db/timescale.js', async (importOriginal) => ({
 // Import after mocking
 import { db } from '../../db/client.js';
 import { renderSql } from '../../test/helpers.js';
-import { libraries as librariesTable } from '../../db/schema.js';
+import { libraries as librariesTable, libraryItems } from '../../db/schema.js';
 import { createMediaServerClient } from '../mediaServer/index.js';
 import { reconcileMediaDuplicates, resolveMediaBatch } from '../library/mediaResolutionService.js';
 import {
@@ -2799,7 +2799,6 @@ describe('LibrarySyncService', () => {
       libraries: ReturnType<typeof createMockLibrary>[];
       items: MediaLibraryItem[];
       itemLibraryIds: { libraryId: string }[];
-      snapshotLibraryIds: { libraryId: string }[];
       orphanReturningRows?: unknown[];
     }) {
       let selectCallCount = 0;
@@ -2827,7 +2826,7 @@ describe('LibrarySyncService', () => {
         return chain as never;
       });
 
-      mockSelectDistinctChain([options.itemLibraryIds, options.snapshotLibraryIds]);
+      mockSelectDistinctChain([options.itemLibraryIds]);
       mockInsertChain([{ id: randomUUID() }]);
       mockDeleteChain(options.orphanReturningRows ?? []);
       mockTransaction();
@@ -2836,15 +2835,6 @@ describe('LibrarySyncService', () => {
         items: options.items,
         totalCount: options.items.length,
       });
-    }
-
-    /** Filters out the per-library shortfall COUNT query so these tests only count aggregate-refresh calls. */
-    function countAggregateRefreshCalls(): number {
-      return vi
-        .mocked(db.execute)
-        .mock.calls.filter(([query]) =>
-          renderSql(query as never).sql.includes('refresh_continuous_aggregate')
-        ).length;
     }
 
     it('should not clean up when no orphaned libraries exist', async () => {
@@ -2860,17 +2850,15 @@ describe('LibrarySyncService', () => {
         items: [createMockLibraryItem()],
         // DB has same libraries as server
         itemLibraryIds: [{ libraryId: 'lib-1' }, { libraryId: 'lib-2' }],
-        snapshotLibraryIds: [{ libraryId: 'lib-1' }, { libraryId: 'lib-2' }],
       });
 
       const service = new LibrarySyncService();
       await service.syncServer(mockServer.id);
 
-      // Delete should only be called for normal syncLibrary operations, not for orphan cleanup
-      expect(countAggregateRefreshCalls()).toBe(0);
+      expect(db.delete).not.toHaveBeenCalledWith(libraryItems);
     });
 
-    it('should clean up orphaned library items and snapshots', async () => {
+    it('removes the items of a deleted library without recomputing the history of every library', async () => {
       const mockServer = createMockServer();
       const libraries = [createMockLibrary({ id: 'lib-2', name: 'New Movies' })];
 
@@ -2879,16 +2867,16 @@ describe('LibrarySyncService', () => {
         libraries,
         items: [createMockLibraryItem()],
         itemLibraryIds: [{ libraryId: 'lib-1' }, { libraryId: 'lib-2' }],
-        snapshotLibraryIds: [{ libraryId: 'lib-1' }, { libraryId: 'lib-2' }],
       });
 
       const service = new LibrarySyncService();
       await service.syncServer(mockServer.id);
 
-      const deleteCalls = vi.mocked(db.delete).mock.calls;
-      expect(deleteCalls.length).toBeGreaterThanOrEqual(2);
-
-      expect(countAggregateRefreshCalls()).toBe(2);
+      expect(db.delete).toHaveBeenCalledWith(libraryItems);
+      const queries = vi
+        .mocked(db.execute)
+        .mock.calls.map(([query]) => renderSql(query as never).sql);
+      expect(queries.join()).not.toContain('refresh_continuous_aggregate');
     });
 
     it('surfaces orphan-cleanup removals as a synthetic result so removal-only syncs still invalidate caches', async () => {
@@ -2900,7 +2888,6 @@ describe('LibrarySyncService', () => {
         libraries,
         items: [createMockLibraryItem()],
         itemLibraryIds: [{ libraryId: 'lib-1' }, { libraryId: 'lib-2' }],
-        snapshotLibraryIds: [{ libraryId: 'lib-1' }, { libraryId: 'lib-2' }],
         orphanReturningRows: [{ id: 'orphan-item-1' }, { id: 'orphan-item-2' }],
       });
 
@@ -2923,76 +2910,15 @@ describe('LibrarySyncService', () => {
         items: [createMockLibraryItem()],
         // DB has lib-1, lib-2 (orphaned) and lib-3 (current)
         itemLibraryIds: [{ libraryId: 'lib-1' }, { libraryId: 'lib-2' }, { libraryId: 'lib-3' }],
-        snapshotLibraryIds: [
-          { libraryId: 'lib-1' },
-          { libraryId: 'lib-2' },
-          { libraryId: 'lib-3' },
-        ],
       });
 
       const service = new LibrarySyncService();
       await service.syncServer(mockServer.id);
 
-      // Should delete for both orphaned libraries (2 deletes each: items + snapshots)
-      const deleteCalls = vi.mocked(db.delete).mock.calls;
-      expect(deleteCalls.length).toBeGreaterThanOrEqual(4);
-
-      // Aggregate refresh should be called
-      expect(countAggregateRefreshCalls()).toBe(2);
-    });
-
-    it('should skip aggregate refresh when only items are orphaned (no snapshots)', async () => {
-      const mockServer = createMockServer();
-      const libraries = [createMockLibrary({ id: 'lib-2', name: 'Current' })];
-
-      setupSyncWithOrphans({
-        server: mockServer,
-        libraries,
-        items: [createMockLibraryItem()],
-        // Orphaned lib-1 only in items, not in snapshots
-        itemLibraryIds: [{ libraryId: 'lib-1' }, { libraryId: 'lib-2' }],
-        snapshotLibraryIds: [{ libraryId: 'lib-2' }],
-      });
-
-      const service = new LibrarySyncService();
-      await service.syncServer(mockServer.id);
-
-      // Delete should be called for orphan cleanup
-      expect(db.delete).toHaveBeenCalled();
-
-      // No orphaned snapshots = no aggregate refresh
-      expect(countAggregateRefreshCalls()).toBe(0);
-    });
-
-    it('should not fail sync when aggregate refresh throws', async () => {
-      const mockServer = createMockServer();
-      const libraries = [createMockLibrary({ id: 'lib-2', name: 'Current' })];
-
-      setupSyncWithOrphans({
-        server: mockServer,
-        libraries,
-        items: [createMockLibraryItem()],
-        itemLibraryIds: [{ libraryId: 'lib-1' }, { libraryId: 'lib-2' }],
-        snapshotLibraryIds: [{ libraryId: 'lib-1' }, { libraryId: 'lib-2' }],
-      });
-
-      // Make aggregate refresh fail
-      vi.mocked(db.execute).mockRejectedValue(new Error('TimescaleDB not available'));
-      // eslint-disable-next-line @typescript-eslint/no-empty-function
-      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-
-      const service = new LibrarySyncService();
-
-      // Sync should complete without throwing
-      await expect(service.syncServer(mockServer.id)).resolves.not.toThrow();
-
-      // Warning should be logged
-      expect(warnSpy).toHaveBeenCalledWith(
-        expect.stringContaining('Failed to refresh aggregates'),
-        expect.any(Error)
-      );
-
-      warnSpy.mockRestore();
+      const deletedItems = vi
+        .mocked(db.delete)
+        .mock.calls.filter(([table]) => table === libraryItems);
+      expect(deletedItems).toHaveLength(2);
     });
 
     it('should not delete all data when server returns 0 libraries', async () => {
@@ -3004,7 +2930,6 @@ describe('LibrarySyncService', () => {
         items: [],
         // DB has existing data that should NOT be deleted
         itemLibraryIds: [{ libraryId: 'lib-1' }, { libraryId: 'lib-2' }],
-        snapshotLibraryIds: [{ libraryId: 'lib-1' }, { libraryId: 'lib-2' }],
       });
 
       const service = new LibrarySyncService();
@@ -3025,11 +2950,6 @@ describe('LibrarySyncService', () => {
         items: [createMockLibraryItem()],
         // Two orphaned libraries
         itemLibraryIds: [{ libraryId: 'lib-1' }, { libraryId: 'lib-2' }, { libraryId: 'lib-3' }],
-        snapshotLibraryIds: [
-          { libraryId: 'lib-1' },
-          { libraryId: 'lib-2' },
-          { libraryId: 'lib-3' },
-        ],
       });
 
       // Make delete throw on the first call (simulating compressed chunk error)

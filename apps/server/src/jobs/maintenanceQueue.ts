@@ -64,6 +64,7 @@ import {
   scheduleLibrarySnapshotRetention,
   trimPreFloorLibraryHistory,
 } from '../db/librarySnapshotChunks.js';
+import { restoreExpiredSnapshots } from '../db/librarySnapshots.js';
 import { getCacheService, getPubSubService } from '../services/cache.js';
 import { getSetting, getSettings, setSetting } from '../services/settings.js';
 import { recomputeAllIdentityDates } from '../services/userService.js';
@@ -1453,6 +1454,12 @@ export async function processBackfillLibrarySnapshotsJob(
   const BATCH_SIZE_DAYS = 90;
   const HIGH_QUALITY_RANK = RESOLUTION_TIERS['1080p'];
 
+  // Refreshing the days this fills needs the raw rows of every library, which the retention policy
+  // must not drop meanwhile. The normalization regenerates the old days on purpose.
+  const keepsHistory =
+    job.data.type === 'backfill_library_snapshots' &&
+    (await getTimescaleStatus()).extensionInstalled;
+
   // Initialize progress
   activeJobProgress = {
     type: 'backfill_library_snapshots',
@@ -1475,8 +1482,18 @@ export async function processBackfillLibrarySnapshotsJob(
   try {
     await publishProgress();
 
+    const restoreFrom = async (day: string) => {
+      if (!keepsHistory) return;
+      await restoreExpiredSnapshots(new Date(day), async () => {
+        await extendJobLock(job);
+        await extendHeavyOpsLock(job.id!);
+      });
+    };
+    if (keepsHistory) await scheduleLibrarySnapshotRetention(false);
+
     const resume = job.data.backfillResume;
     if (resume) {
+      await restoreFrom(resume.refreshFrom);
       return await refreshBackfilledSnapshots(job, resume, resume, startTime, publishProgress);
     }
 
@@ -1513,11 +1530,17 @@ export async function processBackfillLibrarySnapshotsJob(
     await extendJobLock(job);
     await extendHeavyOpsLock(job.id!);
 
+    const [earliest] = libraries.map((lib) => lib.start_date).sort();
+    if (earliest) await restoreFrom(earliest);
+
     let totalProcessed = 0;
     let totalSnapshotsCreated = 0;
     let totalErrors = 0;
 
     for (const lib of libraries) {
+      const heldByServer = libraries
+        .filter((other) => other.server_id === lib.server_id)
+        .map((other) => other.library_id);
       try {
         // Calculate date range for this library
         const libStartDate = new Date(lib.start_date);
@@ -1685,8 +1708,18 @@ export async function processBackfillLibrarySnapshotsJob(
             await extendJobLock(job);
             await extendHeavyOpsLock(job.id!);
 
-            // Simple INSERT from pre-computed data
+            // Only days nobody saw: a day this library already has, or one the server has
+            // for a library deleted since, which may be this one under its old id. Timestamp
+            // bounds, as dates would have every chunk of every year planned for each batch
             const result = await tx.execute(sql`
+              WITH seen_days AS (
+                SELECT DISTINCT (snapshot_time AT TIME ZONE 'UTC')::date AS day
+                FROM library_snapshots
+                WHERE server_id = ${lib.server_id}::uuid
+                  AND snapshot_time >= ${`${batchStartStr}T00:00:00Z`}::timestamptz
+                  AND snapshot_time < ${`${batchEndStr}T00:00:00Z`}::timestamptz + INTERVAL '1 day'
+                  AND (library_id = ${lib.library_id} OR library_id NOT IN ${heldByServer})
+              )
               INSERT INTO library_snapshots (
                 server_id, library_id, snapshot_time,
                 item_count, total_size,
@@ -1698,7 +1731,7 @@ export async function processBackfillLibrarySnapshotsJob(
               SELECT
                 ${lib.server_id}::uuid,
                 ${lib.library_id},
-                (bc.day + INTERVAL '23 hours 59 minutes 59 seconds')::timestamptz,
+                (bc.day + INTERVAL '23 hours 59 minutes 59 seconds') AT TIME ZONE 'UTC',
                 bc.item_count,
                 bc.total_size,
                 bc.movie_count,
@@ -1715,6 +1748,7 @@ export async function processBackfillLibrarySnapshotsJob(
               FROM backfill_cumulative bc
               WHERE bc.day >= ${batchStartStr}::date
                 AND bc.day <= ${batchEndStr}::date
+                AND bc.day NOT IN (SELECT day FROM seen_days)
               -- Idempotent and safe under concurrent runs: the unique index on
               -- (server_id, library_id, snapshot_time) makes this atomic at the
               -- database level, unlike the old WHERE NOT EXISTS check/insert
@@ -1836,6 +1870,8 @@ export async function processBackfillLibrarySnapshotsJob(
       activeJobProgress = null;
     }
     throw error;
+  } finally {
+    if (keepsHistory) await scheduleLibrarySnapshotRetention(true);
   }
 }
 

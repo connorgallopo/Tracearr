@@ -712,7 +712,7 @@ export class LibrarySyncService {
       );
     }
 
-    // Clean up items and snapshots for libraries that no longer exist on the server.
+    // Clean up items of libraries that no longer exist on the server.
     // Skip when server reports 0 libraries (e.g., during restart) to avoid deleting all data.
     if (libraries.length > 0) {
       const currentLibraryIds = new Set(libraries.map((lib) => lib.id));
@@ -2754,39 +2754,23 @@ export class LibrarySyncService {
   }
 
   /**
-   * Detect and remove items/snapshots for libraries that no longer exist on the media server.
-   *
-   * When users move content between libraries or delete/recreate libraries,
-   * items get new IDs and the old libraryId entries become orphans.
+   * Removes the items of libraries that no longer exist on the server. Their snapshots stay, so the
+   * storage and growth charts keep the days the library was there. Today's drops to zero, as a library
+   * that was deleted and added again is counted under its new id today.
    */
   private async cleanupOrphanedLibraries(
     serverId: string,
     currentLibraryIds: Set<string>
   ): Promise<{ removedLibraryIds: string[]; removedItemCount: number }> {
-    // Find distinct library IDs that exist in the DB for this server
-    const itemLibraryRows = await db
+    const libraryRows = await db
       .selectDistinct({ libraryId: libraryItems.libraryId })
       .from(libraryItems)
       .where(eq(libraryItems.serverId, serverId));
+    const orphanedIds = libraryRows
+      .map((row) => row.libraryId)
+      .filter((id) => !currentLibraryIds.has(id));
 
-    const snapshotLibraryRows = await db
-      .selectDistinct({ libraryId: librarySnapshots.libraryId })
-      .from(librarySnapshots)
-      .where(eq(librarySnapshots.serverId, serverId));
-
-    // Combine and subtract current library IDs to find orphans
-    const allDbLibraryIds = new Set<string>();
-    for (const row of itemLibraryRows) allDbLibraryIds.add(row.libraryId);
-    for (const row of snapshotLibraryRows) allDbLibraryIds.add(row.libraryId);
-
-    const orphanedIds = [...allDbLibraryIds].filter((id) => !currentLibraryIds.has(id));
-    if (orphanedIds.length === 0) {
-      return { removedLibraryIds: [], removedItemCount: 0 };
-    }
-
-    // Delete orphaned items and snapshots per library.
     const cleanedIds: string[] = [];
-    let deletedSnapshots = false;
     let removedItemCount = 0;
     const touchedMediaIds: Array<string | null> = [];
 
@@ -2796,39 +2780,17 @@ export class LibrarySyncService {
         const deletedItems = await db
           .delete(libraryItems)
           .where(and(eq(libraryItems.serverId, serverId), eq(libraryItems.libraryId, libraryId)))
-          .returning({ id: libraryItems.id, mediaId: libraryItems.mediaId });
+          .returning({ mediaId: libraryItems.mediaId });
         removedItemCount += deletedItems.length;
         touchedMediaIds.push(...deletedItems.map((i) => i.mediaId));
-
-        await db
-          .delete(librarySnapshots)
-          .where(
-            and(eq(librarySnapshots.serverId, serverId), eq(librarySnapshots.libraryId, libraryId))
-          );
-
         cleanedIds.push(libraryId);
-        if (snapshotLibraryRows.some((row) => row.libraryId === libraryId)) {
-          deletedSnapshots = true;
-        }
+        await this.rebuildSnapshotFromDb(serverId, libraryId);
       } catch (err) {
         console.warn(`[LibrarySync] Failed to clean up orphaned library ${libraryId}:`, err);
       }
     }
 
     await this.recomputeLatestAddedAt(touchedMediaIds);
-
-    if (deletedSnapshots) {
-      try {
-        await db.execute(
-          sql`CALL refresh_continuous_aggregate('library_stats_daily'::regclass, NULL, NULL)`
-        );
-        await db.execute(
-          sql`CALL refresh_continuous_aggregate('content_quality_daily'::regclass, NULL, NULL)`
-        );
-      } catch (err) {
-        console.warn('[LibrarySync] Failed to refresh aggregates after orphan cleanup:', err);
-      }
-    }
 
     return { removedLibraryIds: cleanedIds, removedItemCount };
   }
