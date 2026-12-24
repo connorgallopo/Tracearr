@@ -7,8 +7,9 @@
  * - never_watched: Content added but never played (no sessions)
  * - stale: Content watched but not revisited in N days
  *
- * Sessions are aggregated once per server and rating key, then joined to the items,
- * with configurable staleness threshold (default 90 days).
+ * Sessions are aggregated once per server, rating key and title, then joined to the items by
+ * rating key, or by title where the server has since given the key to another item. The
+ * staleness threshold is configurable (default 90 days).
  */
 
 import type { FastifyPluginAsync } from 'fastify';
@@ -21,6 +22,7 @@ import {
 } from '@tracearr/shared';
 import { countedSessionSql } from '../../db/sessions/rules.js';
 import { db } from '../../db/client.js';
+import { keyReusingServerTypesSql } from '../../services/import/keyRuleSql.js';
 import { resolveServerIds, buildMultiServerFragment } from '../../utils/serverFiltering.js';
 import { resolutionRankSql } from '../../utils/resolutionBuckets.js';
 import { buildLibraryCacheKey } from './utils.js';
@@ -176,7 +178,7 @@ export const libraryStaleRoute: FastifyPluginAsync = async (app) => {
           -- across libraries or servers has several entries sharing one
           -- ident, a merged loser folds to its winner, and unmatched items
           -- fall back to their own id.
-          SELECT li.id, li.server_id, li.library_id, li.rating_key, li.title,
+          SELECT li.id, li.server_id, li.library_id, li.rating_key, li.media_id, li.title,
                  li.media_type, li.year, li.video_resolution, li.created_at,
                  COALESCE(m.sort_title, lower(li.title)) AS sort_key,
                  COALESCE(m.merged_into_id::text, li.media_id::text, li.id::text) AS ident
@@ -212,12 +214,13 @@ export const libraryStaleRoute: FastifyPluginAsync = async (app) => {
           -- own key, or its children's for shows/artists. Tombstoned entries
           -- of the same title are included, so plays recorded under a
           -- re-added title's old key still count.
-          SELECT e.ident, e.server_id, COALESCE(child.rating_key, e.rating_key) AS rating_key
+          SELECT e.ident, e.server_id, COALESCE(child.rating_key, e.rating_key) AS rating_key,
+                 CASE WHEN child.id IS NULL THEN e.media_id ELSE child.media_id END AS media_id
           FROM (
-            SELECT ident, server_id, rating_key, media_type, false AS removed FROM top_items
+            SELECT ident, server_id, rating_key, media_id, media_type, false AS removed FROM top_items
             UNION ALL
             SELECT COALESCE(m.merged_into_id::text, li.media_id::text), li.server_id,
-                   li.rating_key, li.media_type, true
+                   li.rating_key, li.media_id, li.media_type, true
             FROM library_items li
             JOIN media m ON m.id = li.media_id
             WHERE li.removed_at IS NOT NULL
@@ -230,23 +233,83 @@ export const libraryStaleRoute: FastifyPluginAsync = async (app) => {
             AND child.server_id = e.server_id
             AND (child.removed_at IS NULL OR e.removed)
         ),
-        key_watch AS MATERIALIZED (
-          SELECT sess.server_id, sess.rating_key,
-                 MAX(sess.stopped_at) AS last_watched,
-                 COUNT(DISTINCT COALESCE(sess.reference_id, sess.id))::int AS watch_count
+        title_plays AS MATERIALIZED (
+          SELECT sess.server_id, sess.rating_key, sess.media_id, sess.show_media_id,
+                 MAX(sess.started_at) AS last_started, MAX(sess.stopped_at) AS last_watched,
+                 ARRAY_AGG(COALESCE(sess.reference_id, sess.id)) AS plays
           FROM sessions sess
           WHERE sess.rating_key IS NOT NULL AND ${countedSessionSql('sess')}
             ${sessionServerFilter}
-          GROUP BY sess.server_id, sess.rating_key
+          GROUP BY sess.server_id, sess.rating_key, sess.media_id, sess.show_media_id
+        ),
+        key_plays AS MATERIALIZED (
+          -- certain: the plays are of the item that holds their key. An unlinked play has only its
+          -- key to go by, and where keys are never reused the key alone settles it.
+          SELECT tp.*, ik.ident, s.type = ANY(${keyReusingServerTypesSql()}) AS keys_reused,
+                 ik.ident IS NOT NULL AND (
+                   tp.media_id IS NULL OR tp.media_id IS NOT DISTINCT FROM ik.media_id
+                   OR s.type <> ALL(${keyReusingServerTypesSql()})
+                 ) AS certain
+          FROM title_plays tp
+          JOIN servers s ON s.id = tp.server_id
+          LEFT JOIN ident_keys ik ON ik.server_id = tp.server_id AND ik.rating_key = tp.rating_key
+        ),
+        moved_plays AS MATERIALIZED (
+          -- Plays of another title than the item that holds their key now, or whose key nothing
+          -- holds: a rebuilt Plex database hands its keys out afresh. holders_own: the item gets
+          -- them all the same, as its title merged with theirs, or no item holds theirs any more,
+          -- which a match corrected since leaves behind.
+          SELECT t.*, COALESCE(t.same_title OR (t.holder_was_there AND NOT EXISTS (
+              SELECT 1 FROM library_items other
+              WHERE other.server_id = t.server_id AND other.removed_at IS NULL
+                AND other.media_id IN (t.media_id, t.title_id, t.show_title_id)
+            )), false) AS holders_own
+          FROM (
+            SELECT kp.server_id, kp.media_id, kp.ident, kp.last_watched, kp.plays,
+                   COALESCE(show.merged_into_id, show.id) AS show_title_id,
+                   COALESCE(played.merged_into_id, played.id) AS title_id,
+                   COALESCE(played.merged_into_id, played.id)
+                     = COALESCE(held.merged_into_id, held.id) AS same_title,
+                   holder.removed_at IS NULL
+                     AND kp.last_started >= holder.created_at AS holder_was_there
+            FROM key_plays kp
+            LEFT JOIN library_items holder
+              ON holder.server_id = kp.server_id AND holder.rating_key = kp.rating_key
+            LEFT JOIN media held ON held.id = holder.media_id
+            LEFT JOIN media played ON played.id = kp.media_id
+            LEFT JOIN media show ON show.id = COALESCE(kp.show_media_id, played.show_media_id)
+            WHERE NOT kp.certain AND kp.media_id IS NOT NULL
+              AND kp.media_id IS DISTINCT FROM holder.media_id
+              AND (kp.keys_reused OR holder.id IS NULL)
+          ) t
+        ),
+        title_credits AS (
+          SELECT ident, last_watched, plays FROM key_plays WHERE certain
+          UNION ALL
+          SELECT ident, last_watched, plays FROM moved_plays WHERE holders_own AND ident IS NOT NULL
+          UNION ALL
+          SELECT i.ident, mp.last_watched, mp.plays
+          FROM moved_plays mp
+          JOIN (SELECT DISTINCT ident FROM top_items) i
+            ON i.ident = COALESCE(mp.show_title_id, mp.title_id)::text
+          WHERE NOT mp.holders_own
+          UNION ALL
+          -- A track names no artist, so its artist is found through the track's item
+          SELECT ik.ident, mp.last_watched, mp.plays
+          FROM moved_plays mp
+          JOIN library_items track ON track.server_id = mp.server_id
+            AND track.media_id = mp.title_id AND track.media_type = 'track'
+          JOIN ident_keys ik ON ik.server_id = track.server_id AND ik.rating_key = track.rating_key
+          WHERE NOT mp.holders_own
         ),
         ident_watch AS MATERIALIZED (
-          -- Resume linking only chains sessions with the same rating key, so
-          -- per-key sums equal one count per play
-          SELECT ik.ident, MAX(kw.last_watched) AS last_watched,
-                 COALESCE(SUM(kw.watch_count), 0)::int AS watch_count
-          FROM ident_keys ik
-          LEFT JOIN key_watch kw ON kw.server_id = ik.server_id AND kw.rating_key = ik.rating_key
-          GROUP BY ik.ident
+          -- Counted by play: a resumed one can span two titles, and an artist can hold a track twice
+          -- Grouping on the C collation sorts the ids as bytes, at a fraction of the cost
+          SELECT tc.ident COLLATE "C" AS ident, MAX(tc.last_watched) AS last_watched,
+                 COUNT(DISTINCT play.id)::int AS watch_count
+          FROM title_credits tc
+          CROSS JOIN LATERAL unnest(tc.plays) AS play(id)
+          GROUP BY tc.ident COLLATE "C"
         )
       `;
 
@@ -254,14 +317,6 @@ export const libraryStaleRoute: FastifyPluginAsync = async (app) => {
       // Uses window functions for summary aggregation alongside item results
       const combinedResult = await db.execute(sql`
         WITH ${identCtes},
-        child_resolutions AS MATERIALIZED (
-          SELECT grandparent_rating_key, server_id,
-            (ARRAY_AGG(video_resolution ORDER BY ${resolutionRankSql('video_resolution')} DESC))[1]
-              AS best_resolution
-          FROM library_items
-          WHERE media_type IN ('episode', 'track') AND grandparent_rating_key IS NOT NULL AND removed_at IS NULL
-          GROUP BY grandparent_rating_key, server_id
-        ),
         ident_reps AS (
           -- One representative entry per identity for display fields
           SELECT DISTINCT ON (ident) ident, id, server_id, library_id, rating_key,
@@ -274,30 +329,26 @@ export const libraryStaleRoute: FastifyPluginAsync = async (app) => {
             r.id,
             r.server_id,
             r.library_id,
+            r.rating_key,
             r.title,
             r.sort_key,
             r.media_type,
             r.year,
             isz.file_size,
-            CASE
-              WHEN r.media_type IN ('show', 'artist') THEN COALESCE(cr.best_resolution, r.video_resolution)
-              ELSE r.video_resolution
-            END AS video_resolution,
+            r.video_resolution,
             r.created_at AS added_at,
             iw.last_watched,
             COALESCE(iw.watch_count, 0) AS watch_count
           FROM ident_reps r
           LEFT JOIN ident_sizes isz ON isz.ident = r.ident
           LEFT JOIN ident_watch iw ON iw.ident = r.ident
-          LEFT JOIN child_resolutions cr ON r.media_type IN ('show', 'artist')
-            AND cr.grandparent_rating_key = r.rating_key
-            AND cr.server_id = r.server_id
         ),
         stale_items AS (
           SELECT
             id,
             server_id,
             library_id,
+            rating_key,
             title,
             sort_key,
             media_type,
@@ -355,7 +406,12 @@ export const libraryStaleRoute: FastifyPluginAsync = async (app) => {
           pi.media_type,
           pi.year,
           pi.file_size::text AS file_size,
-          pi.video_resolution,
+          CASE WHEN pi.media_type IN ('show', 'artist') THEN COALESCE((
+            SELECT (ARRAY_AGG(child.video_resolution ORDER BY ${resolutionRankSql('child.video_resolution')} DESC))[1]
+            FROM library_items child
+            WHERE child.server_id = pi.server_id AND child.grandparent_rating_key = pi.rating_key
+              AND child.media_type IN ('episode', 'track') AND child.removed_at IS NULL
+          ), pi.video_resolution) ELSE pi.video_resolution END AS video_resolution,
           pi.added_at::text AS added_at,
           pi.last_watched::text AS last_watched,
           pi.watch_count::text AS watch_count,
