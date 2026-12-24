@@ -183,6 +183,9 @@ let maintenanceWorker: Worker<MaintenanceJobData> | null = null;
 // Track active job state
 let activeJobProgress: MaintenanceJobProgress | null = null;
 
+// Snapshot backfills under way: two while the first run of a stalled job winds down beside its retry
+let backfillsKeepingHistory = 0;
+
 // Throttled lock checks must run more often than the lock can expire.
 const LOCK_EXTENSION_INTERVAL = DEFAULT_LOCK_DURATION_MS / 2;
 
@@ -1459,6 +1462,7 @@ export async function processBackfillLibrarySnapshotsJob(
   const keepsHistory =
     job.data.type === 'backfill_library_snapshots' &&
     (await getTimescaleStatus()).extensionInstalled;
+  if (keepsHistory) backfillsKeepingHistory++;
 
   // Initialize progress
   activeJobProgress = {
@@ -1504,11 +1508,13 @@ export async function processBackfillLibrarySnapshotsJob(
     const libraries = await libraryBackfillSpans();
 
     if (libraries.length === 0) {
-      activeJobProgress.status = 'complete';
-      activeJobProgress.message = 'No libraries with valid items found to backfill';
-      activeJobProgress.completedAt = new Date().toISOString();
-      await publishProgress();
-      activeJobProgress = null;
+      if (activeJobProgress) {
+        activeJobProgress.status = 'complete';
+        activeJobProgress.message = 'No libraries with valid items found to backfill';
+        activeJobProgress.completedAt = new Date().toISOString();
+        await publishProgress();
+        activeJobProgress = null;
+      }
 
       return {
         success: true,
@@ -1522,9 +1528,12 @@ export async function processBackfillLibrarySnapshotsJob(
       };
     }
 
-    activeJobProgress.totalRecords = libraries.length;
-    activeJobProgress.message = `Processing ${libraries.length} libraries...`;
-    await publishProgress();
+    // Null check: activeJobProgress can be null if job stalled and retry completed
+    if (activeJobProgress) {
+      activeJobProgress.totalRecords = libraries.length;
+      activeJobProgress.message = `Processing ${libraries.length} libraries...`;
+      await publishProgress();
+    }
 
     // Extend locks before starting the long processing loop
     await extendJobLock(job);
@@ -1871,7 +1880,9 @@ export async function processBackfillLibrarySnapshotsJob(
     }
     throw error;
   } finally {
-    if (keepsHistory) await scheduleLibrarySnapshotRetention(true);
+    if (keepsHistory && --backfillsKeepingHistory === 0) {
+      await scheduleLibrarySnapshotRetention(true);
+    }
   }
 }
 
