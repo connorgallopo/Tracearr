@@ -9,9 +9,20 @@
  * 5. Report progress via callback for real-time updates
  */
 
-import { eq, and, inArray, notInArray, or, sql, gte, lt, isNull } from 'drizzle-orm';
+import {
+  eq,
+  and,
+  desc,
+  inArray,
+  notInArray,
+  or,
+  sql,
+  gte,
+  lt,
+  isNull,
+  type SQL,
+} from 'drizzle-orm';
 import { db } from '../db/client.js';
-import { latestSnapshotFor } from '../db/librarySnapshots.js';
 import {
   servers,
   libraryItems,
@@ -469,6 +480,23 @@ export class LibrariesFailedError extends Error {
  * Progress callback for real-time updates
  */
 export type OnProgressCallback = (progress: LibrarySyncProgress) => void;
+
+/**
+ * The library's snapshots of the current day, in UTC as library_stats_daily and the chunks have
+ * their days, whatever the time zone of the server.
+ */
+function snapshotsOfToday(serverId: string, libraryId: string): SQL | undefined {
+  const today = new Date();
+  today.setUTCHours(0, 0, 0, 0);
+  const tomorrow = new Date(today);
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+  return and(
+    eq(librarySnapshots.serverId, serverId),
+    eq(librarySnapshots.libraryId, libraryId),
+    gte(librarySnapshots.snapshotTime, today),
+    lt(librarySnapshots.snapshotTime, tomorrow)
+  );
+}
 
 /**
  * Library Sync Service
@@ -990,7 +1018,7 @@ export class LibrarySyncService {
             throw new Error('UNDERCOUNT_MISMATCH');
           }
           console.log(`[LibrarySync] ${libraryName}: no changes since last sync, skipping`);
-          const snapshot = await this.copyLastSnapshot(serverId, libraryId);
+          const snapshot = await this.ensureTodaysSnapshot(serverId, libraryId);
           await this.saveSyncState(
             serverId,
             libraryId,
@@ -2140,26 +2168,26 @@ export class LibrarySyncService {
   /**
    * Upsert today's snapshot row from precomputed stats (fed by
    * rebuildSnapshotFromDb for both full and incremental syncs). Rows are only
-   * written when valid (has storage size) - see snapshotValidation.ts.
+   * written when valid (has storage size) - see snapshotValidation.ts - but for the
+   * one that ends the history of a library that no longer holds anything.
    */
   private async writeSnapshot(
     serverId: string,
     libraryId: string,
     stats: SnapshotStats
   ): Promise<{ id: string } | null> {
-    // Don't create snapshots with no storage size (invalid per snapshotValidation.ts)
-    if (stats.totalSize === 0) {
+    // The charts carry the last value forward, so it has to be a zero once the files are gone
+    if (stats.totalSize === 0 && !(await this.lastSnapshotHasFiles(serverId, libraryId))) {
       return null;
     }
 
-    // Check for existing snapshot today for this library
-    // Update it if exists (better data), otherwise insert new
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
-
-    const [existing] = await db
+    // One state per day: the sync's own row and any the history backfill wrote for today move
+    // together, since library_stats_daily takes the day's highest. A lower count is as good as a
+    // higher one: the stats come from stored rows, which go only once their removal is confirmed
+    // or the server reports it.
+    // snapshotTime is never updated: TimescaleDB refuses to move a row to a different chunk
+    const ofToday = snapshotsOfToday(serverId, libraryId);
+    const existing = await db
       .select({
         id: librarySnapshots.id,
         itemCount: librarySnapshots.itemCount,
@@ -2183,43 +2211,16 @@ export class LibrarySyncService {
         versionCount: librarySnapshots.versionCount,
       })
       .from(librarySnapshots)
-      .where(
-        and(
-          eq(librarySnapshots.serverId, serverId),
-          eq(librarySnapshots.libraryId, libraryId),
-          gte(librarySnapshots.snapshotTime, today),
-          lt(librarySnapshots.snapshotTime, tomorrow)
-        )
-      )
-      .limit(1);
-
-    // Update existing snapshot if this one has more/better data, otherwise insert
-    // Note: Don't update snapshotTime - TimescaleDB doesn't allow updates that
-    // would move a row to a different chunk (causes constraint_1 violation)
-    if (existing && stats.itemCount >= existing.itemCount) {
+      .where(ofToday);
+    const [first] = existing;
+    if (first) {
       // Identical stats rewrite nothing - mirrors the upsertItems setWhere
       // guard, so unchanged libraries stop leaving a dead tuple per sync
       const keys = Object.keys(stats) as (keyof SnapshotStats)[];
-      if (keys.every((k) => existing[k] === stats[k])) {
-        return { id: existing.id };
+      if (!existing.every((row) => keys.every((k) => row[k] === stats[k]))) {
+        await db.update(librarySnapshots).set(stats).where(ofToday);
       }
-      // The day window it was found in, so only that chunk is opened
-      await db
-        .update(librarySnapshots)
-        .set(stats)
-        .where(
-          and(
-            eq(librarySnapshots.id, existing.id),
-            gte(librarySnapshots.snapshotTime, today),
-            lt(librarySnapshots.snapshotTime, tomorrow)
-          )
-        );
-      return { id: existing.id };
-    }
-
-    // No existing snapshot today, or existing has more items (don't overwrite with partial data)
-    if (existing) {
-      return { id: existing.id };
+      return { id: first.id };
     }
 
     const [snapshot] = await db
@@ -2235,10 +2236,21 @@ export class LibrarySyncService {
     return { id: snapshot!.id };
   }
 
+  private async lastSnapshotHasFiles(serverId: string, libraryId: string): Promise<boolean> {
+    const [last] = await db
+      .select({ totalSize: librarySnapshots.totalSize })
+      .from(librarySnapshots)
+      .where(
+        and(eq(librarySnapshots.serverId, serverId), eq(librarySnapshots.libraryId, libraryId))
+      )
+      .orderBy(desc(librarySnapshots.snapshotTime))
+      .limit(1);
+    return last !== undefined && last.totalSize > 0;
+  }
+
   /**
-   * Rebuild a snapshot from current library_items in the database.
-   * Used after incremental syncs that added items — the DB has accurate
-   * totals after upserts, so we aggregate directly from it.
+   * Rebuild today's snapshot from current library_items in the database, which
+   * has accurate totals once a sync has stored what it read.
    */
   private async rebuildSnapshotFromDb(
     serverId: string,
@@ -2328,69 +2340,22 @@ export class LibrarySyncService {
   }
 
   /**
-   * Copy the most recent snapshot to today if one doesn't already exist.
-   * Used during incremental syncs when nothing changed — the library stats
-   * are identical, but the growth timeline needs a data point for today.
+   * A day without changes still needs its row, or the growth timeline has a gap. It is counted
+   * from the stored rows, not copied from the last one, so a snapshot that was ever off is right
+   * again the next day.
    */
-  private async copyLastSnapshot(
+  private async ensureTodaysSnapshot(
     serverId: string,
     libraryId: string
   ): Promise<{ id: string } | null> {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
-
-    // Already have a snapshot today? Nothing to do.
     const [existing] = await db
       .select({ id: librarySnapshots.id })
       .from(librarySnapshots)
-      .where(
-        and(
-          eq(librarySnapshots.serverId, serverId),
-          eq(librarySnapshots.libraryId, libraryId),
-          gte(librarySnapshots.snapshotTime, today),
-          lt(librarySnapshots.snapshotTime, tomorrow)
-        )
-      )
+      .where(snapshotsOfToday(serverId, libraryId))
       .limit(1);
-
-    if (existing) return { id: existing.id };
-
-    const latest = await latestSnapshotFor(serverId, libraryId);
-
-    if (!latest) return null;
-
-    // Insert a copy with today's timestamp
-    const [copy] = await db
-      .insert(librarySnapshots)
-      .values({
-        serverId,
-        libraryId,
-        snapshotTime: new Date(),
-        itemCount: latest.itemCount,
-        totalSize: latest.totalSize,
-        movieCount: latest.movieCount,
-        episodeCount: latest.episodeCount,
-        seasonCount: latest.seasonCount,
-        showCount: latest.showCount,
-        musicCount: latest.musicCount,
-        count8k: latest.count8k,
-        count4k: latest.count4k,
-        count1440p: latest.count1440p,
-        count1080p: latest.count1080p,
-        count720p: latest.count720p,
-        count480p: latest.count480p,
-        countSd: latest.countSd,
-        hevcCount: latest.hevcCount,
-        h264Count: latest.h264Count,
-        av1Count: latest.av1Count,
-        countHighQuality: latest.countHighQuality,
-        versionCount: latest.versionCount,
-      })
-      .returning({ id: librarySnapshots.id });
-
-    return { id: copy!.id };
+    if (existing) return existing;
+    if (await getHeavyOpsStatus()) return null;
+    return this.rebuildSnapshotFromDb(serverId, libraryId);
   }
 
   /**
@@ -2611,6 +2576,7 @@ export class LibrarySyncService {
 
     const BATCH_SIZE = 100;
     const touchedMediaIds: Array<string | null> = [];
+    const touchedLibraryIds = new Set<string>();
     for (let i = 0; i < ratingKeys.length; i += BATCH_SIZE) {
       const batch = ratingKeys.slice(i, i + BATCH_SIZE);
       const rows = await db.transaction(async (tx) => {
@@ -2625,7 +2591,11 @@ export class LibrarySyncService {
               isNull(libraryItems.removedAt)
             )
           )
-          .returning({ id: libraryItems.id, mediaId: libraryItems.mediaId });
+          .returning({
+            id: libraryItems.id,
+            mediaId: libraryItems.mediaId,
+            libraryId: libraryItems.libraryId,
+          });
         await this.tombstoneVersionsForItems(
           tx,
           updated.map((r) => r.id)
@@ -2633,9 +2603,19 @@ export class LibrarySyncService {
         return updated;
       });
       touchedMediaIds.push(...rows.map((r) => r.mediaId));
+      for (const row of rows) touchedLibraryIds.add(row.libraryId);
     }
 
     await this.recomputeLatestAddedAt(touchedMediaIds);
+    // The sync that follows finds these already gone, and may have nothing else to recount for
+    for (const libraryId of touchedLibraryIds) {
+      this.armTrailingSnapshotRebuild(
+        `${serverId}:${libraryId}`,
+        serverId,
+        libraryId,
+        SNAPSHOT_REBUILD_MIN_INTERVAL_MS
+      );
+    }
 
     try {
       await this.linkEventReplacements(serverId, new Date(Date.now() - REPLACEMENT_LINK_WINDOW_MS));

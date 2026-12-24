@@ -461,10 +461,6 @@ function setupSelectForIncrementalTest(mockServer: ReturnType<typeof createMockS
             if (selectCallCount === 1) return Promise.resolve([mockServer]);
             return Promise.resolve([]);
           });
-        // copyLastSnapshot's "find the most recent snapshot" query chains .orderBy().limit() instead.
-        (whereResult as typeof whereResult & { orderBy: typeof vi.fn }).orderBy = vi
-          .fn()
-          .mockReturnValue({ limit: vi.fn().mockResolvedValue([]) });
         return whereResult;
       }),
       limit: vi.fn().mockImplementation(() => {
@@ -1821,6 +1817,32 @@ describe('LibrarySyncService', () => {
       expect(updateChain.where).toHaveBeenCalled();
     });
 
+    it('recounts the snapshots of the libraries it removed from, for a sync that finds nothing else', async () => {
+      vi.useFakeTimers();
+      try {
+        const service = new LibrarySyncService();
+        const rebuild = vi
+          .spyOn(
+            service as unknown as {
+              rebuildSnapshotFromDb: (serverId: string, libraryId: string) => Promise<null>;
+            },
+            'rebuildSnapshotFromDb'
+          )
+          .mockResolvedValue(null);
+        mockTombstoneTransaction([
+          { id: 'item-1', mediaId: null, libraryId: 'tv' },
+          { id: 'item-2', mediaId: null, libraryId: 'tv' },
+        ]);
+
+        await service.tombstoneItemsByRatingKey('srv-1', ['rk-1', 'rk-2']);
+        await vi.advanceTimersByTimeAsync(5 * 60_000);
+
+        expect(rebuild.mock.calls).toEqual([['srv-1', 'tv']]);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
     it('handles an empty ratingKeys array as a no-op', async () => {
       const service = new LibrarySyncService();
       await service.tombstoneItemsByRatingKey(randomUUID(), []);
@@ -2380,45 +2402,7 @@ describe('LibrarySyncService', () => {
       });
       initLibrarySyncRedis(mockRedis);
 
-      // Select mock: getServer → items from DB → no existing snapshot today
-      let selectCallCount = 0;
-      vi.mocked(db.select).mockImplementation(() => {
-        selectCallCount++;
-        const chain = {
-          from: vi.fn().mockReturnThis(),
-          innerJoin: vi.fn().mockReturnThis(),
-          where: vi.fn().mockImplementation(() => {
-            if (selectCallCount === 2) {
-              const itemsResult = Promise.resolve([
-                createMockDbItem({
-                  fileSize: 5_000_000_000,
-                  videoResolution: '1080p',
-                  videoCodec: 'h264',
-                  mediaType: 'movie',
-                }),
-              ]);
-              (itemsResult as typeof itemsResult & { limit: typeof vi.fn }).limit = vi
-                .fn()
-                .mockResolvedValue([]);
-              return itemsResult;
-            }
-            const whereResult = Promise.resolve([]);
-            (whereResult as typeof whereResult & { limit: typeof vi.fn }).limit = vi
-              .fn()
-              .mockImplementation(() => {
-                if (selectCallCount === 1) return Promise.resolve([mockServer]);
-                return Promise.resolve([]);
-              });
-            return whereResult;
-          }),
-          limit: vi.fn().mockImplementation(() => {
-            if (selectCallCount === 1) return Promise.resolve([mockServer]);
-            return Promise.resolve([]);
-          }),
-          returning: vi.fn().mockResolvedValue([]),
-        };
-        return chain as never;
-      });
+      setupSelectForIncrementalTest(mockServer);
 
       const insertChain = {
         values: vi.fn().mockReturnThis(),

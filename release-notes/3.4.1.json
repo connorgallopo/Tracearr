@@ -19,6 +19,10 @@
       "text": "rebuilding a Plex database no longer leaves movies and shows counted twice and scanned in full on every sync"
     },
     {
+      "type": "fix",
+      "text": "library size and growth stats no longer stay too high after you delete things"
+    },
+    {
       "type": "note",
       "text": "library counts can drop after updating if you ever rebuilt a Plex database, as the leftover copies are removed"
     }

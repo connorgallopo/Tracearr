@@ -1,7 +1,6 @@
-import { and, desc, eq, gte, sql, type SQL } from 'drizzle-orm';
+import { sql, type SQL } from 'drizzle-orm';
 import type { ResolutionBucket } from '@tracearr/shared';
 import { db } from './client.js';
-import { librarySnapshots } from './schema.js';
 import { perResolutionBucket } from '../utils/resolutionBuckets.js';
 
 const RECENT_SNAPSHOT_MS = 7 * 24 * 60 * 60 * 1000;
@@ -69,27 +68,4 @@ export async function latestSnapshotPerLibrary(filters: {
     sql`, `
   );
   return [...recent, ...(await latestPerLibrary(sql`(ls.server_id, ls.library_id) IN (${pairs})`))];
-}
-
-/** The library's latest snapshot: the last 7 days first, then the whole history on a miss. */
-export async function latestSnapshotFor(
-  serverId: string,
-  libraryId: string
-): Promise<typeof librarySnapshots.$inferSelect | undefined> {
-  const read = async (floor?: Date) => {
-    const [row] = await db
-      .select()
-      .from(librarySnapshots)
-      .where(
-        and(
-          eq(librarySnapshots.serverId, serverId),
-          eq(librarySnapshots.libraryId, libraryId),
-          floor ? gte(librarySnapshots.snapshotTime, floor) : undefined
-        )
-      )
-      .orderBy(desc(librarySnapshots.snapshotTime))
-      .limit(1);
-    return row;
-  };
-  return (await read(recentSnapshotFloor())) ?? read();
 }

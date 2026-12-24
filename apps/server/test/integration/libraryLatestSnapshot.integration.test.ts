@@ -16,7 +16,6 @@ import { sql } from 'drizzle-orm';
 import { createTestServer } from '@tracearr/test-utils/factories';
 import { createMockRedis } from '@tracearr/test-utils/mocks';
 import { db } from '../../src/db/client.js';
-import { latestSnapshotFor } from '../../src/db/librarySnapshots.js';
 import { libraryStatsRoute } from '../../src/routes/library/stats.js';
 import { permissionGuard } from '../../src/lib/scope.js';
 
@@ -63,9 +62,5 @@ describe('latest library snapshot reads', () => {
     } finally {
       await app.close();
     }
-
-    expect((await latestSnapshotFor(server.id, 'gone'))?.itemCount).toBe(5);
-    expect((await latestSnapshotFor(server.id, 'recent'))?.itemCount).toBe(10);
-    expect(await latestSnapshotFor(server.id, 'none')).toBeUndefined();
   });
 });

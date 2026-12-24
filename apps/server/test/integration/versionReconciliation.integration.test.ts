@@ -249,6 +249,44 @@ describe('rebuildSnapshotFromDb aggregates in SQL', () => {
     });
   });
 
+  it('lowers every snapshot of the day when an item is removed, and the daily stats with it', async () => {
+    const server = await createTestServer({ type: 'plex' });
+    const service = new LibrarySyncService();
+    const libraryId = `lib-${randomUUID().slice(0, 8)}`;
+    const rebuild = () =>
+      (
+        service as unknown as {
+          rebuildSnapshotFromDb: (s: string, l: string) => Promise<{ id: string } | null>;
+        }
+      ).rebuildSnapshotFromDb(server.id, libraryId);
+    await service.upsertItems(server.id, libraryId, [
+      buildItem('kept', [V_1080]),
+      buildItem('removed', [V_4K]),
+    ]);
+    await rebuild();
+    // The history backfill writes a row of its own for the day
+    await db.execute(sql`
+      INSERT INTO library_snapshots (server_id, library_id, snapshot_time, item_count, total_size, movie_count)
+      SELECT server_id, library_id, snapshot_time + interval '1 second', item_count, total_size, movie_count
+      FROM library_snapshots WHERE library_id = ${libraryId}
+    `);
+
+    await service.markItemsRemoved(server.id, libraryId, ['removed']);
+    await rebuild();
+
+    const snapshots = await db.execute(sql`
+      SELECT movie_count, total_size::text, count_4k FROM library_snapshots
+      WHERE library_id = ${libraryId}
+    `);
+    const lowered = { movie_count: 1, total_size: '4100000000', count_4k: 0 };
+    expect(snapshots.rows).toEqual([lowered, lowered]);
+    const daily = await db.execute(sql`
+      SELECT movie_count, total_size_bytes::text AS total_size, count_4k FROM library_stats_daily
+      WHERE library_id = ${libraryId}
+    `);
+    expect(daily.rows).toEqual([lowered]);
+  });
+
   it('buckets 480p on its own, tallies media types, and excludes size-less items', async () => {
     // The full-scan path aggregates snapshots from these rows too, so this
     // pins the scenarios the old in-memory builder's unit tests covered
