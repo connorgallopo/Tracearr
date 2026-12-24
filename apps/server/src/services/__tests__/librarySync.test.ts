@@ -1369,10 +1369,13 @@ describe('LibrarySyncService', () => {
           libraries: [createMockLibrary({ id: '1', name: 'Movies' })],
           totalCount: 300,
         });
+        let firstAnsweredAt = 0;
+        let restMs = 0;
         client.getLibraryItems = vi.fn().mockImplementation(async (_id: string, opts?: unknown) => {
           const { offset } = (opts ?? {}) as { offset?: number };
-          if (offset === undefined) return { items: [], totalCount: 300 };
+          if (offset !== 0) restMs = Date.now() - firstAnsweredAt;
           if (pageMs > 0) await new Promise((resolve) => setTimeout(resolve, pageMs));
+          if (offset === 0) firstAnsweredAt = Date.now();
           return {
             items: [createMockLibraryItem({ ratingKey: `item-${offset}` })],
             totalCount: 300,
@@ -1380,25 +1383,18 @@ describe('LibrarySyncService', () => {
           };
         });
 
-        const setTimeoutSpy = vi.spyOn(globalThis, 'setTimeout');
         await service.syncServer(mockServer.id);
         expect(client.getLibraryItems).toHaveBeenCalledTimes(3);
-        return setTimeoutSpy.mock.calls
-          .map(([, ms]) => ms)
-          .filter((ms): ms is number => typeof ms === 'number' && ms > 0 && ms <= 150);
+        return restMs;
       }
 
-      it('waits the full pause after a page the server answered instantly', async () => {
-        const pauses = await runTwoPageScan(0);
-
-        expect(pauses).toHaveLength(1);
-        expect(pauses[0]).toBeGreaterThan(0);
+      // Timers can fire a millisecond or two short of Date.now()
+      it('rests at least the full pause after a page the server answered instantly', async () => {
+        expect(await runTwoPageScan(0)).toBeGreaterThanOrEqual(145);
       });
 
-      it('adds no pause after a page that took longer than the pause', async () => {
-        const pauses = await runTwoPageScan(200);
-
-        expect(pauses).toEqual([]);
+      it('rests as long as a slow page took to answer', async () => {
+        expect(await runTwoPageScan(400)).toBeGreaterThanOrEqual(395);
       });
     });
 

@@ -79,6 +79,7 @@ import {
   resolutionRankSql,
 } from '../utils/resolutionBuckets.js';
 import { getHeavyOpsStatus } from '../jobs/heavyOpsLock.js';
+import { paceAfter, restAfterAnswer } from '../utils/pacing.js';
 import { sanitizeText, scrubStringFields } from '../utils/sanitizeText.js';
 import {
   getImportedHistoryLinkState,
@@ -468,17 +469,6 @@ export class LibrariesFailedError extends Error {
  * Progress callback for real-time updates
  */
 export type OnProgressCallback = (progress: LibrarySyncProgress) => void;
-
-/**
- * Rate limit between pages. The page's own fetch and write count toward the
- * pause, so a server slower than the pause is not made to wait twice.
- */
-function paceAfter(pageStartedAt: number, pauseMs: number): Promise<void> {
-  const remainingMs = pauseMs - (Date.now() - pageStartedAt);
-  return remainingMs > 0
-    ? new Promise((resolve) => setTimeout(resolve, remainingMs))
-    : Promise.resolve();
-}
 
 /**
  * Library Sync Service
@@ -1164,12 +1154,13 @@ export class LibrarySyncService {
     let processedItems = 0;
 
     while (offset < totalCount) {
-      const pageStartedAt = Date.now();
+      const requestedAt = Date.now();
       const { items, rawCount } = await client.getLibraryItems(libraryId, {
         offset,
         limit: BATCH_SIZE,
         libraryType,
       });
+      const answeredAt = Date.now();
 
       // A page that's all extras parses to zero items even though the server page
       // was full, so the empty check must use rawCount, not the filtered items
@@ -1213,7 +1204,7 @@ export class LibrarySyncService {
       }
 
       if (offset < totalCount) {
-        await paceAfter(pageStartedAt, BATCH_DELAY_MS);
+        await restAfterAnswer(requestedAt, answeredAt, BATCH_DELAY_MS);
       }
     }
 
@@ -1252,11 +1243,12 @@ export class LibrarySyncService {
       let listingProcessed = 0;
 
       while (listingOffset < listingCount) {
-        const pageStartedAt = Date.now();
+        const requestedAt = Date.now();
         const page = await fetchPage({
           offset: listingOffset,
           limit: BATCH_SIZE,
         });
+        const answeredAt = Date.now();
         if (page === NOT_NEEDED || (page.rawCount ?? page.items.length) === 0) break;
         const pageItems = page.items;
 
@@ -1295,7 +1287,7 @@ export class LibrarySyncService {
         }
 
         if (listingOffset < listingCount) {
-          await paceAfter(pageStartedAt, BATCH_DELAY_MS);
+          await restAfterAnswer(requestedAt, answeredAt, BATCH_DELAY_MS);
         }
       }
 

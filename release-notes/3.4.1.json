@@ -4,6 +4,10 @@
   "changes": [
     {
       "type": "improved",
+      "text": "library scans now rest for as long as a slow media server took to answer, so scans of a busy server take longer"
+    },
+    {
+      "type": "improved",
       "text": "full library scans write only what changed, for about a third less CPU"
     },
     {
