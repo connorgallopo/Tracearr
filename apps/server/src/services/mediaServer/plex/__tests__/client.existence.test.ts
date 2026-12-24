@@ -47,6 +47,48 @@ describe('PlexClient findExistingRatingKeys', () => {
     );
   });
 
+  it('counts an episode in the trash as gone, but not the season and show marked along with it', async () => {
+    const trashed = (ratingKey: string, type: string) => ({
+      ratingKey,
+      type,
+      librarySectionID: 2,
+      deletedAt: 1_798_000_000,
+    });
+    mockFetchJson.mockResolvedValue({
+      MediaContainer: {
+        Metadata: [trashed('1', 'show'), trashed('2', 'season'), trashed('3', 'episode')],
+      },
+    });
+
+    const existing = await makeClient().findExistingRatingKeys(['1', '2', '3'], {
+      id: '2',
+      type: 'show',
+    });
+
+    expect([...existing]).toEqual(['1', '2']);
+  });
+
+  // A rebuilt Plex database hands out its ids afresh, so a movie's old id can be a trailer's now
+  it('counts an item as gone when its id now belongs to a trailer or a collection', async () => {
+    mockFetchJson.mockResolvedValue({
+      MediaContainer: {
+        Metadata: [
+          { ratingKey: '36671', type: 'clip', subtype: 'trailer', extraType: 1 },
+          { ratingKey: '36672', type: 'collection', librarySectionID: 1 },
+          { ratingKey: '36673', type: 'movie', librarySectionID: 1 },
+          { ratingKey: '36674', type: 'clip', librarySectionID: 1 },
+        ],
+      },
+    });
+
+    const existing = await makeClient().findExistingRatingKeys(
+      ['36671', '36672', '36673', '36674'],
+      { id: '1', type: 'movie' }
+    );
+
+    expect([...existing]).toEqual(['36673', '36674']);
+  });
+
   it('treats a 404 as a batch with no survivors and keeps going', async () => {
     mockFetchJson.mockRejectedValue(notFound());
 

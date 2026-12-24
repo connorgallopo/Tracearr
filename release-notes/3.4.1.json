@@ -1,0 +1,14 @@
+{
+  "version": "3.4.1",
+  "date": "2026-12-24",
+  "changes": [
+    {
+      "type": "fix",
+      "text": "rebuilding a Plex database no longer leaves movies and shows counted twice and scanned in full on every sync"
+    },
+    {
+      "type": "note",
+      "text": "library counts can drop after updating if you ever rebuilt a Plex database, as the leftover copies are removed"
+    }
+  ]
+}
