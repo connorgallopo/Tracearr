@@ -7,7 +7,7 @@
  * import can fire hundreds in seconds), events are collected per server for
  * a debounce window and a single targeted sync is enqueued once the window
  * closes. Removals with a resolvable item id are additionally tombstoned
- * immediately, ahead of that sync, so reads stop showing them right away.
+ * within a moment, ahead of that sync, so reads stop showing them right away.
  *
  * Failure stance: this is a latency optimization only. If events never
  * arrive, are malformed, or any step here throws, the scheduled sync cadence
@@ -31,6 +31,23 @@ export interface LibraryChangeEvent {
 const DEBOUNCE_WINDOW_MS = 30_000;
 
 const pendingWindows = new Map<string, NodeJS.Timeout>();
+
+// Emptying the trash or deleting a show sends one removal event per item, thousands in minutes.
+// Removing them together costs the database one pass per batch instead of one per item.
+const REMOVAL_BATCH_MS = 2_000;
+const MAX_REMOVAL_ATTEMPTS = 3;
+
+interface PendingRemovals {
+  serverName: string;
+  itemIds: Set<string>;
+  timer: NodeJS.Timeout | null;
+  /** The batch being removed; the next one waits for it however long it takes */
+  running: Promise<void> | null;
+  /** Batches that failed in a row */
+  failures: number;
+}
+
+const pendingRemovals = new Map<string, PendingRemovals>();
 
 // A playing item the library does not hold yet is offered to the sync once per cooldown,
 // not once per poll tick: a play sits on the same unknown key for its whole length, and an
@@ -74,14 +91,7 @@ export function requestSyncForUnknownKeys(
 
 export function recordLibraryEvent(event: LibraryChangeEvent): void {
   if (event.type === 'removed' && event.itemId) {
-    void librarySyncService
-      .tombstoneItemsByRatingKey(event.serverId, [event.itemId])
-      .catch((err: unknown) => {
-        console.warn(
-          `[LibraryEvents] Failed to tombstone item ${event.itemId} for ${event.serverName}:`,
-          err
-        );
-      });
+    queueRemoval(event.serverId, event.serverName, event.itemId);
   }
 
   // Plex's timeline fires its "added" terminal state (5) for ANY item that
@@ -111,6 +121,63 @@ export function recordLibraryEvent(event: LibraryChangeEvent): void {
   }
 
   openSyncWindow(event);
+}
+
+function queueRemoval(serverId: string, serverName: string, itemId: string): void {
+  let pending = pendingRemovals.get(serverId);
+  if (!pending) {
+    pending = { serverName, itemIds: new Set(), timer: null, running: null, failures: 0 };
+    pendingRemovals.set(serverId, pending);
+  }
+  pending.itemIds.add(itemId);
+  scheduleRemovals(serverId, pending);
+}
+
+function scheduleRemovals(serverId: string, pending: PendingRemovals): void {
+  if (pending.timer || pending.running) return;
+  pending.timer = setTimeout(() => void removeWaiting(serverId, pending), REMOVAL_BATCH_MS);
+}
+
+async function removeWaiting(serverId: string, pending: PendingRemovals): Promise<void> {
+  if (pending.timer) clearTimeout(pending.timer);
+  pending.timer = null;
+  const itemIds = [...pending.itemIds];
+  pending.itemIds.clear();
+  pending.running = librarySyncService.tombstoneItemsByRatingKey(serverId, itemIds).then(
+    () => {
+      pending.failures = 0;
+    },
+    (err: unknown) => {
+      pending.failures++;
+      const retrying = pending.failures < MAX_REMOVAL_ATTEMPTS;
+      if (retrying) for (const itemId of itemIds) pending.itemIds.add(itemId);
+      else pending.failures = 0;
+      console.warn(
+        `[LibraryEvents] Failed to tombstone ${itemIds.length} item(s) for ${pending.serverName}${retrying ? ', trying again' : ''}:`,
+        err
+      );
+    }
+  );
+  await pending.running;
+  pending.running = null;
+  if (pending.itemIds.size > 0) scheduleRemovals(serverId, pending);
+  else pendingRemovals.delete(serverId);
+}
+
+/**
+ * Removes what is still waiting right away, for one server or all. The server does not repeat a
+ * removal event, so what a closing process dropped would stay in the library until a full scan.
+ */
+export async function flushPendingRemovals(serverId?: string): Promise<void> {
+  const servers = serverId === undefined ? [...pendingRemovals.keys()] : [serverId];
+  await Promise.all(
+    servers.map(async (id) => {
+      const pending = pendingRemovals.get(id);
+      if (!pending) return;
+      await pending.running;
+      if (pending.itemIds.size > 0) await removeWaiting(id, pending);
+    })
+  );
 }
 
 function openSyncWindow(event: LibraryChangeEvent): void {

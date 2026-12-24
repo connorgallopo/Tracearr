@@ -128,6 +128,8 @@ import { SiloEventSource } from '../mediaServer/silo/eventSource.js';
 import { enqueueLibrarySyncForChange } from '../../jobs/librarySyncQueue.js';
 import { triggerServerPoll } from '../../jobs/poller/index.js';
 import { pollDownloadsOf } from '../downloads/activityLogPoll.js';
+import { recordLibraryEvent } from '../libraryEventSync.js';
+import { librarySyncService } from '../librarySync.js';
 import type { CacheService, PubSubService } from '../cache.js';
 
 interface PrivateManager {
@@ -373,6 +375,23 @@ describe('SSEManager.removeServer', () => {
     await manager.removeServer('jf-1');
 
     expect(internals.lastNudgeAt.has('jf-1')).toBe(false);
+  });
+
+  it.each([
+    ['a server goes', () => manager.removeServer('jf-1')],
+    ['it shuts down', () => manager.stop()],
+  ])('removes the items an event just named before %s', async (_name, close) => {
+    const tombstone = vi
+      .spyOn(librarySyncService, 'tombstoneItemsByRatingKey')
+      .mockResolvedValue(undefined);
+    await manager.initialize(cache, makePubSubService());
+    await manager.addServer('jf-1', 'Jellyfin Server', 'jellyfin', 'http://jf.local', 'token');
+    recordLibraryEvent({ serverId: 'jf-1', serverName: 'JF', type: 'removed', itemId: 'gone' });
+
+    await close();
+
+    expect(tombstone.mock.calls).toEqual([['jf-1', ['gone']]]);
+    tombstone.mockRestore();
   });
 });
 

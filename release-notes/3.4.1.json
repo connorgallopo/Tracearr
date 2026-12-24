@@ -3,6 +3,10 @@
   "date": "2026-12-24",
   "changes": [
     {
+      "type": "improved",
+      "text": "deleting many items at once no longer runs a heavy database query for each one"
+    },
+    {
       "type": "fix",
       "text": "rebuilding a Plex database no longer leaves movies and shows counted twice and scanned in full on every sync"
     },

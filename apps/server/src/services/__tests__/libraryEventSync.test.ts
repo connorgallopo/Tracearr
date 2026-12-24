@@ -18,6 +18,7 @@ import { enqueueLibrarySyncFromEvent } from '../../jobs/librarySyncQueue.js';
 import {
   recordLibraryEvent,
   clearPendingLibraryEventSyncs,
+  flushPendingRemovals,
   requestSyncForUnknownKeys,
   UNKNOWN_KEY_COOLDOWN_MS,
 } from '../libraryEventSync.js';
@@ -31,8 +32,9 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-afterEach(() => {
+afterEach(async () => {
   clearPendingLibraryEventSyncs();
+  await flushPendingRemovals();
   vi.useRealTimers();
 });
 
@@ -171,15 +173,84 @@ describe('recordLibraryEvent metadata-refresh filtering', () => {
 });
 
 describe('recordLibraryEvent tombstoning', () => {
-  it('tombstones immediately on a removal event with an item id', () => {
-    recordLibraryEvent({
-      serverId: 'srv-1',
-      serverName: 'Server 1',
-      type: 'removed',
-      itemId: 'rk-123',
-    });
+  const removed = (itemId: string, serverId = 'srv-1') =>
+    recordLibraryEvent({ serverId, serverName: serverId, type: 'removed', itemId });
 
-    expect(tombstoneMock).toHaveBeenCalledWith('srv-1', ['rk-123']);
+  it('removes the items of a burst together, a moment after the first', async () => {
+    for (const itemId of ['rk-1', 'rk-2', 'rk-2', 'rk-3']) removed(itemId);
+    removed('rk-9', 'srv-2');
+    expect(tombstoneMock).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(2_000);
+
+    expect(tombstoneMock.mock.calls).toEqual([
+      ['srv-1', ['rk-1', 'rk-2', 'rk-3']],
+      ['srv-2', ['rk-9']],
+    ]);
+  });
+
+  it('removes one batch at a time while a long burst goes on', async () => {
+    let finish = () => {};
+    tombstoneMock.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+    removed('rk-1');
+    await vi.advanceTimersByTimeAsync(2_000);
+
+    removed('rk-2');
+    await vi.advanceTimersByTimeAsync(10_000);
+    removed('rk-3');
+    expect(tombstoneMock).toHaveBeenCalledTimes(1);
+
+    finish();
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(tombstoneMock).toHaveBeenCalledTimes(2);
+    expect(tombstoneMock).toHaveBeenLastCalledWith('srv-1', ['rk-2', 'rk-3']);
+  });
+
+  it('tries a failed batch again with the next one, and gives up on it after three attempts', async () => {
+    for (let i = 0; i < 3; i++) tombstoneMock.mockRejectedValueOnce(new Error('db unavailable'));
+    removed('rk-1');
+    await vi.advanceTimersByTimeAsync(2_000);
+    removed('rk-2');
+    await vi.advanceTimersByTimeAsync(20_000);
+
+    expect(tombstoneMock.mock.calls.map(([, itemIds]) => [...itemIds].sort())).toEqual([
+      ['rk-1'],
+      ['rk-1', 'rk-2'],
+      ['rk-1', 'rk-2'],
+    ]);
+
+    removed('rk-3');
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(tombstoneMock).toHaveBeenLastCalledWith('srv-1', ['rk-3']);
+  });
+
+  it('does not lose what is waiting when the event stream stops', async () => {
+    removed('rk-1');
+    removed('rk-2', 'srv-2');
+
+    await flushPendingRemovals('srv-1');
+    expect(tombstoneMock.mock.calls).toEqual([['srv-1', ['rk-1']]]);
+
+    await flushPendingRemovals();
+    expect(tombstoneMock).toHaveBeenLastCalledWith('srv-2', ['rk-2']);
+
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(tombstoneMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('waits for the batch being removed when the event stream stops', async () => {
+    let finish = () => {};
+    tombstoneMock.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+    removed('rk-1');
+    await vi.advanceTimersByTimeAsync(2_000);
+
+    const stopped = vi.fn();
+    const stopping = flushPendingRemovals().then(stopped);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(stopped).not.toHaveBeenCalled();
+
+    finish();
+    await stopping;
   });
 
   it('does not tombstone on an added event', () => {

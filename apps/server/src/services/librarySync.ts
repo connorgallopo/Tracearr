@@ -2734,6 +2734,10 @@ export class LibrarySyncService {
           AND act.replaces_library_item_id IS NULL
           AND act.media_id IS NOT NULL
           AND act.first_seen_at >= ${newRowsSince}
+          -- both follow from the window, in the form idx_library_items_seen_active and
+          -- idx_library_items_removed can answer
+          AND COALESCE(act.first_seen_at, act.created_at) >= ${newRowsSince}
+          AND old.removed_at >= ${new Date(newRowsSince.getTime() - REPLACEMENT_LINK_WINDOW_MS)}
           AND old.removed_at IS NOT NULL
           AND old.removed_source = 'event'
           AND old.removed_at BETWEEN act.first_seen_at - ${REPLACEMENT_LINK_WINDOW_MS / 1000} * interval '1 second'
