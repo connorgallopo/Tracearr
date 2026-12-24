@@ -4,6 +4,14 @@
   "changes": [
     {
       "type": "improved",
+      "text": "Plex syncs count what changed before downloading anything, so a sync with nothing new costs almost nothing"
+    },
+    {
+      "type": "improved",
+      "text": "deleting something on Plex no longer sets off a full library scan"
+    },
+    {
+      "type": "improved",
       "text": "library scans now rest for as long as a slow media server took to answer, so scans of a busy server take longer"
     },
     {
@@ -20,7 +28,19 @@
     },
     {
       "type": "fix",
+      "text": "a missed or deleted Plex episode is noticed within 12 hours, not up to 3.5 days later"
+    },
+    {
+      "type": "fix",
       "text": "library size and growth stats no longer stay too high after you delete things"
+    },
+    {
+      "type": "fix",
+      "text": "items added while a library sync was running no longer wait for the next full scan"
+    },
+    {
+      "type": "fix",
+      "text": "a Plex server that times out during a quick sync is asked again later instead of scanned in full"
     },
     {
       "type": "note",

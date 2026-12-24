@@ -718,6 +718,11 @@ describe('library sync worker - cache invalidation gating', () => {
     expect(mockRedisScan).toHaveBeenCalled();
   });
 
+  it('invalidates the cache when a removal event took rows out before the sync', async () => {
+    await runSyncJob([fakeSyncResult({ itemsProcessed: 0, rowCountChanged: true })]);
+    expect(mockRedisScan).toHaveBeenCalled();
+  });
+
   it('invalidates the cache when orphan cleanup removed items (surfaced as a synthetic result)', async () => {
     await runSyncJob([
       fakeSyncResult({ itemsProcessed: 0, itemsRemoved: 0 }),

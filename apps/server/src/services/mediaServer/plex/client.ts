@@ -5,7 +5,7 @@
  * Provides a unified interface for session tracking, user management, and library access.
  */
 
-import { REDIS_KEYS } from '@tracearr/shared';
+import { REDIS_KEYS, assertNever } from '@tracearr/shared';
 import { getRedis } from '../../../lib/redisShared.js';
 import {
   fetchJson,
@@ -13,15 +13,21 @@ import {
   plexHeaders,
   getPlexClientIdentifier,
   HttpClientError,
+  isHttpStatus,
 } from '../../../utils/http.js';
 import { normalizeClient } from '../../../utils/platformNormalizer.js';
 import { probeRefusal } from '../../../utils/ssrf.js';
 import { mapWithConcurrency } from '../../../utils/concurrency.js';
+import { restAfterAnswer } from '../../../utils/pacing.js';
 import {
+  FullSyncRequiredError,
+  LIBRARY_LEVELS,
   NOT_NEEDED,
   cursorDate,
   type IMediaServerClient,
   type IMediaServerClientWithHistory,
+  type LibraryCounts,
+  type LibraryLevel,
   type MediaSession,
   type MediaUser,
   type MediaLibrary,
@@ -48,6 +54,8 @@ import {
   parseLibraryItemsResponse,
   parseFileExistence,
   parseGenresByRatingKey,
+  parseListedKeys,
+  parseLookedUpItems,
   parseRatingKeys,
   parsePartDetails,
   parseDevicesResponse,
@@ -82,6 +90,95 @@ const GENRE_LOOKUP_PARAMS = new URLSearchParams({
     'Media,Role,Director,Writer,Producer,Country,Guid,Rating,Image,UltraBlurColors,Location,Similar,Field',
   excludeFields: 'summary,tagline',
 });
+
+/** Leaves out what parseLibraryItem does not read */
+const ITEM_LOOKUP_PARAMS = new URLSearchParams({
+  includeGuids: '1',
+  excludeElements:
+    'Role,Director,Writer,Producer,Country,Rating,Image,UltraBlurColors,Location,Similar,Field',
+  excludeFields: 'summary,tagline',
+});
+
+/**
+ * Leaves out most of an item where only its key is read; includeFields does nothing here, and
+ * Plex sends Image whatever is excluded. On a real server this cut 1,000 episodes from about
+ * 2.6 MB to 0.9 MB.
+ */
+const KEYS_ONLY_PARAMS = {
+  excludeElements:
+    'Media,Genre,Role,Director,Writer,Producer,Country,Guid,Rating,Image,UltraBlurColors,Collection,Label,Mood,Style,Similar,Location,Field',
+  excludeFields:
+    'summary,tagline,file,key,guid,parentGuid,grandparentGuid,slug,grandparentSlug,parentKey,grandparentKey,studio,title,titleSort,originalTitle,parentTitle,grandparentTitle,librarySectionTitle,librarySectionKey,contentRating,thumb,art,theme,parentThumb,grandparentThumb,grandparentArt,grandparentTheme,chapterSource,primaryExtraKey',
+};
+/** LIBRARY_SYNC_PAGE_SIZE is set for a server that struggles with large pages, so it holds here too */
+const KEYS_PAGE_SIZE = Math.min(
+  1000,
+  Math.max(50, Number(process.env.LIBRARY_SYNC_PAGE_SIZE) || 1000)
+);
+const SINCE_PAGE_SIZE = 100;
+/** Bounds the walk on a server that ignores the filter, where a full scan holds far less in memory */
+const SINCE_MAX_PAGES = 500;
+
+/** Least time between two requests of one listing or lookup */
+const REQUEST_REST_MS = 50;
+
+/** Plex reads updatedAt>>=N as updated after second N */
+const UPDATED_AFTER = 'updatedAt>>';
+const LAST_UNIX_SECOND = 2 ** 31 - 1;
+
+function updatedSince(date: Date): Record<string, string> {
+  return { [UPDATED_AFTER]: String(Math.floor(date.getTime() / 1000) - 1) };
+}
+
+interface SectionListing {
+  path: string;
+  params: Record<string, string>;
+}
+
+function sectionItems(libraryId: string, type?: string): SectionListing {
+  return { path: `/library/sections/${libraryId}/all`, params: type ? { type } : {} };
+}
+
+function sectionLeaves(libraryId: string): SectionListing {
+  return { path: `/library/sections/${libraryId}/allLeaves`, params: {} };
+}
+
+const SEASON_TYPE = '3';
+const ALBUM_TYPE = '9';
+
+/** The listing that holds a library's rows at the level, null where its type has none there */
+function listingAt(
+  library: { id: string; type: string },
+  level: LibraryLevel
+): SectionListing | null {
+  const containerType = { show: SEASON_TYPE, artist: ALBUM_TYPE }[library.type.toLowerCase()];
+  switch (level) {
+    case 'items':
+      return sectionItems(library.id);
+    case 'containers':
+      return containerType ? sectionItems(library.id, containerType) : null;
+    case 'leaves':
+      return containerType ? sectionLeaves(library.id) : null;
+    default:
+      return assertNever(level);
+  }
+}
+
+function totalSizeOf(data: unknown): number | undefined {
+  return (data as { MediaContainer?: { totalSize?: number } }).MediaContainer?.totalSize;
+}
+
+function rowsOn(data: unknown): number {
+  const container = data as { MediaContainer?: { Metadata?: unknown[] } };
+  return container.MediaContainer?.Metadata?.length ?? 0;
+}
+
+/** Whether a listing goes on after the page. Without a total, a full page means it may. */
+function hasMoreAfter(data: unknown, offset: number, limit: number): boolean {
+  const rows = rowsOn(data);
+  const total = totalSizeOf(data);
+  return rows > 0 && (total === undefined ? rows >= limit : offset + rows < total);
+}
 
 /**
  * Each server's program guide: its DVR guides and the entry, or none, found for each program.
@@ -449,25 +546,15 @@ export class PlexClient implements IMediaServerClient, IMediaServerClientWithHis
     return { items, totalCount };
   }
 
-  /**
-   * Get library items updated since the given date.
-   * Sorts by updatedAt:desc and paginates until items fall below the cutoff.
-   */
+  /** Get movies, shows or artists updated since the given date. */
   async getLibraryItemsSince(
     libraryId: string,
     since: SyncCursor,
     _options?: { offset?: number; limit?: number }
   ): Promise<{ items: MediaLibraryItem[]; totalCount: number; feed: NotNeeded }> {
-    const sinceUnix = Math.floor(cursorDate(since).getTime() / 1000);
-    const result = await this.fetchItemsSortedByUpdatedAt(
-      `/library/sections/${libraryId}/all`,
-      sinceUnix
-    );
-    return {
-      ...result,
-      items: await this.fillTruncatedGenres(result.items),
-      feed: NOT_NEEDED,
-    };
+    const listing = sectionItems(libraryId);
+    const result = await this.listUpdatedSince(listing, since, { fullGenres: true });
+    return { ...result, feed: NOT_NEEDED };
   }
 
   // Changes are listed after a date, which the sync takes when it saves
@@ -521,28 +608,106 @@ export class PlexClient implements IMediaServerClient, IMediaServerClientWithHis
   }
 
   /**
-   * Which of the given rating keys the section still has, from batched
-   * /library/metadata/{keys} lookups. A batch with no survivors answers 404.
+   * Which of the given rating keys the section still has. One moved to another section counts as
+   * gone, and so does a movie, episode or track in the trash.
    */
   async findExistingRatingKeys(
     ratingKeys: string[],
     library: { id: string; type: string }
   ): Promise<Set<string>> {
     const existing = new Set<string>();
-    for (let start = 0; start < ratingKeys.length; start += METADATA_BATCH_SIZE) {
-      const batch = ratingKeys.slice(start, start + METADATA_BATCH_SIZE);
-      try {
-        const data = await fetchJson<unknown>(
-          `${this.baseUrl}/library/metadata/${batch.join(',')}`,
-          { headers: this.buildHeaders(), service: 'plex', timeout: 30000 }
-        );
-        for (const key of parseRatingKeys(data, library.id)) existing.add(key);
-      } catch (err) {
-        if (err instanceof HttpClientError && err.statusCode === 404) continue;
-        throw err;
-      }
+    for await (const data of this.lookUpInBatches(ratingKeys)) {
+      for (const key of parseRatingKeys(data, library.id)) existing.add(key);
     }
     return existing;
+  }
+
+  async getItemsByRatingKey(ratingKeys: string[]): Promise<MediaLibraryItem[]> {
+    const items: MediaLibraryItem[] = [];
+    for await (const data of this.lookUpInBatches(ratingKeys, ITEM_LOOKUP_PARAMS)) {
+      items.push(...parseLookedUpItems(data));
+    }
+    return items;
+  }
+
+  /** Batched /library/metadata/{keys} answers. A batch with no survivors answers 404 and is skipped. */
+  private async *lookUpInBatches(
+    ratingKeys: string[],
+    params?: URLSearchParams
+  ): AsyncGenerator<unknown> {
+    const suffix = params ? `?${params}` : '';
+    for (let start = 0; start < ratingKeys.length; start += METADATA_BATCH_SIZE) {
+      const batch = ratingKeys.slice(start, start + METADATA_BATCH_SIZE);
+      const requestedAt = Date.now();
+      let data: unknown = null;
+      try {
+        data = await fetchJson<unknown>(
+          `${this.baseUrl}/library/metadata/${batch.join(',')}${suffix}`,
+          { headers: this.buildHeaders(), service: 'plex', timeout: 30000 }
+        );
+      } catch (err) {
+        if (!isHttpStatus(err, 404)) throw err;
+      }
+      const answeredAt = Date.now();
+      if (data !== null) yield data;
+      if (start + METADATA_BATCH_SIZE < ratingKeys.length) {
+        await restAfterAnswer(requestedAt, answeredAt, REQUEST_REST_MS);
+      }
+    }
+  }
+
+  async countLibrary(
+    library: { id: string; type: string },
+    since?: SyncCursor
+  ): Promise<LibraryCounts | NotNeeded> {
+    const counts: LibraryCounts = { items: 0, containers: 0, leaves: 0 };
+    const filter = since ? updatedSince(cursorDate(since)) : {};
+    for (const level of LIBRARY_LEVELS) {
+      const listing = listingAt(library, level);
+      if (!listing) continue;
+      const count = await this.countListing(listing, filter);
+      if (count === undefined) return NOT_NEEDED;
+      counts[level] = count;
+      // A listing that ignores the filter counts everything, even with a date nothing can be after
+      const control = { [UPDATED_AFTER]: String(LAST_UNIX_SECOND) };
+      if (since && count > 0 && (await this.countListing(listing, control)) !== 0) {
+        return NOT_NEEDED;
+      }
+    }
+    return counts;
+  }
+
+  /** Undefined when the server does not state a total */
+  private async countListing(
+    listing: SectionListing,
+    filter: Record<string, string>
+  ): Promise<number | undefined> {
+    return totalSizeOf(await this.fetchListingPage(listing, 0, 0, filter));
+  }
+
+  async listRatingKeys(
+    library: { id: string; type: string },
+    level: LibraryLevel
+  ): Promise<Set<string>> {
+    const keys = new Set<string>();
+    const listing = listingAt(library, level);
+    if (!listing) return keys;
+
+    for (let offset = 0, more = true; more;) {
+      const requestedAt = Date.now();
+      const data = await this.fetchListingPage(listing, offset, KEYS_PAGE_SIZE, KEYS_ONLY_PARAMS);
+      const answeredAt = Date.now();
+      const page = parseListedKeys(data);
+      const total = totalSizeOf(data);
+      if (page.length === 0 && total !== undefined && offset < total) {
+        throw new Error(`Plex listed ${offset} of ${total} items on ${listing.path}`);
+      }
+      for (const key of page) keys.add(key);
+      more = hasMoreAfter(data, offset, KEYS_PAGE_SIZE);
+      offset += page.length;
+      if (more) await restAfterAnswer(requestedAt, answeredAt, REQUEST_REST_MS);
+    }
+    return keys;
   }
 
   /**
@@ -614,21 +779,19 @@ export class PlexClient implements IMediaServerClient, IMediaServerClientWithHis
     since: SyncCursor,
     _options?: { offset?: number; limit?: number }
   ): Promise<{ items: MediaLibraryItem[]; totalCount: number }> {
-    const sinceUnix = Math.floor(cursorDate(since).getTime() / 1000);
-    return this.fetchItemsSortedByUpdatedAt(`/library/sections/${libraryId}/allLeaves`, sinceUnix);
+    return this.listUpdatedSince(sectionLeaves(libraryId), since);
   }
 
   /**
    * Get all seasons in a TV library section (type=3), with pagination.
    * Separate from getLibraryItems/getLibraryLeaves since Plex has no combined
-   * shows+seasons+episodes endpoint. Paginates via headers - see
-   * fetchItemsSortedByUpdatedAt's doc for why type-filtered requests need that.
+   * shows+seasons+episodes endpoint.
    */
   async getLibrarySeasons(
     libraryId: string,
     options?: { offset?: number; limit?: number }
   ): Promise<{ items: MediaLibraryItem[]; totalCount: number }> {
-    return this.getLibraryItemsOfType(libraryId, '3', options);
+    return this.getLibraryItemsOfType(libraryId, SEASON_TYPE, options);
   }
 
   /** Get seasons updated since the given date. */
@@ -637,7 +800,7 @@ export class PlexClient implements IMediaServerClient, IMediaServerClientWithHis
     since: SyncCursor,
     _options?: { offset?: number; limit?: number }
   ): Promise<{ items: MediaLibraryItem[]; totalCount: number }> {
-    return this.getLibraryItemsOfTypeSince(libraryId, '3', cursorDate(since));
+    return this.listUpdatedSince(sectionItems(libraryId, SEASON_TYPE), since);
   }
 
   /**
@@ -648,7 +811,7 @@ export class PlexClient implements IMediaServerClient, IMediaServerClientWithHis
     libraryId: string,
     options?: { offset?: number; limit?: number }
   ): Promise<{ items: MediaLibraryItem[]; totalCount: number }> {
-    const result = await this.getLibraryItemsOfType(libraryId, '9', options);
+    const result = await this.getLibraryItemsOfType(libraryId, ALBUM_TYPE, options);
     return { ...result, items: await this.fillTruncatedGenres(result.items) };
   }
 
@@ -658,8 +821,7 @@ export class PlexClient implements IMediaServerClient, IMediaServerClientWithHis
     since: SyncCursor,
     _options?: { offset?: number; limit?: number }
   ): Promise<{ items: MediaLibraryItem[]; totalCount: number }> {
-    const result = await this.getLibraryItemsOfTypeSince(libraryId, '9', cursorDate(since));
-    return { ...result, items: await this.fillTruncatedGenres(result.items) };
+    return this.listUpdatedSince(sectionItems(libraryId, ALBUM_TYPE), since, { fullGenres: true });
   }
 
   private async getLibraryItemsOfType(
@@ -667,117 +829,69 @@ export class PlexClient implements IMediaServerClient, IMediaServerClientWithHis
     type: string,
     options?: { offset?: number; limit?: number }
   ): Promise<{ items: MediaLibraryItem[]; totalCount: number }> {
-    const offset = options?.offset ?? 0;
-    const limit = options?.limit ?? 100;
-
-    const params = new URLSearchParams({ type, includeGuids: '1' });
-
-    const data = await fetchJson<unknown>(
-      `${this.baseUrl}/library/sections/${libraryId}/all?${params}`,
-      {
-        headers: {
-          ...this.buildHeaders(),
-          'X-Plex-Container-Start': String(offset),
-          'X-Plex-Container-Size': String(limit),
-        },
-        service: 'plex',
-        timeout: 30000,
-      }
+    const data = await this.fetchListingPage(
+      sectionItems(libraryId, type),
+      options?.offset ?? 0,
+      options?.limit ?? 100,
+      { includeGuids: '1' }
     );
-
-    const container = data as { MediaContainer?: { totalSize?: number } };
-    const totalCount = container?.MediaContainer?.totalSize ?? 0;
-    const items = parseLibraryItemsResponse(data);
-
-    return { items, totalCount };
-  }
-
-  private async getLibraryItemsOfTypeSince(
-    libraryId: string,
-    type: string,
-    since: Date
-  ): Promise<{ items: MediaLibraryItem[]; totalCount: number }> {
-    const sinceUnix = Math.floor(since.getTime() / 1000);
-    return this.fetchItemsSortedByUpdatedAt(`/library/sections/${libraryId}/all`, sinceUnix, {
-      extraParams: { type },
-      paginateViaHeaders: true,
-    });
+    return { items: parseLibraryItemsResponse(data), totalCount: totalSizeOf(data) ?? 0 };
   }
 
   /**
-   * Fetch items sorted by updatedAt:desc, collecting items until one falls
-   * below sinceUnix. Replaces the broken addedAt>>= filter which is silently
-   * ignored on Plex 1.43.x+.
-   *
-   * @param extraParams - Extra query params merged in (e.g. type=3 for seasons)
-   * @param paginateViaHeaders - Plex ignores X-Plex-Container-Start/Size as query
-   *   params on type-filtered requests (always returns the full result set) but
-   *   honors them as HTTP headers; set true for any type=N request.
+   * Items updated since the date, newest first. The sort is what keeps this right on a server
+   * that ignores the filter: the walk ends at the first item older than the date. Genres are
+   * filled page by page, so those lookups are rested after too.
    */
-  private async fetchItemsSortedByUpdatedAt(
-    path: string,
-    sinceUnix: number,
-    options?: { extraParams?: Record<string, string>; paginateViaHeaders?: boolean }
+  private async listUpdatedSince(
+    listing: SectionListing,
+    since: SyncCursor,
+    options?: { fullGenres?: boolean }
   ): Promise<{ items: MediaLibraryItem[]; totalCount: number }> {
-    const PAGE_SIZE = 100;
-    const MAX_PAGES = 500;
-    const paginateViaHeaders = options?.paginateViaHeaders ?? false;
-    const allItems: MediaLibraryItem[] = [];
-    let offset = 0;
-    let pageCount = 0;
-
-    while (true) {
-      if (++pageCount > MAX_PAGES) {
-        console.warn(
-          `[PlexClient] Sort-based fetch hit ${MAX_PAGES} page limit on ${path}, returning partial results`
-        );
-        break;
+    const date = cursorDate(since);
+    const sinceUnix = Math.floor(date.getTime() / 1000);
+    const changed: MediaLibraryItem[] = [];
+    const params = { includeGuids: '1', sort: 'updatedAt:desc', ...updatedSince(date) };
+    for (let offset = 0; ;) {
+      if (offset >= SINCE_PAGE_SIZE * SINCE_MAX_PAGES) {
+        throw new FullSyncRequiredError(`More than ${offset} items changed on ${listing.path}`);
       }
-      const paramsObj: Record<string, string> = {
-        includeGuids: '1',
-        sort: 'updatedAt:desc',
-        ...options?.extraParams,
-      };
-      if (!paginateViaHeaders) {
-        paramsObj['X-Plex-Container-Start'] = String(offset);
-        paramsObj['X-Plex-Container-Size'] = String(PAGE_SIZE);
-      }
-      const params = new URLSearchParams(paramsObj);
+      const requestedAt = Date.now();
+      const data = await this.fetchListingPage(listing, offset, SINCE_PAGE_SIZE, params);
+      const page = parseLibraryItemsResponse(data);
+      const fresh = page.filter(
+        (item) => item.updatedAt && Math.floor(item.updatedAt.getTime() / 1000) >= sinceUnix
+      );
+      changed.push(...(options?.fullGenres ? await this.fillTruncatedGenres(fresh) : fresh));
 
-      const data = await fetchJson<unknown>(`${this.baseUrl}${path}?${params}`, {
-        headers: {
-          ...this.buildHeaders(),
-          ...(paginateViaHeaders
-            ? {
-                'X-Plex-Container-Start': String(offset),
-                'X-Plex-Container-Size': String(PAGE_SIZE),
-              }
-            : {}),
-        },
-        service: 'plex',
-        timeout: 30000,
-      });
-
-      const items = parseLibraryItemsResponse(data);
-      if (items.length === 0) break;
-
-      let hitCutoff = false;
-      for (const item of items) {
-        const itemUpdatedAt = item.updatedAt ? Math.floor(item.updatedAt.getTime() / 1000) : 0;
-
-        if (itemUpdatedAt >= sinceUnix) {
-          allItems.push(item);
-        } else {
-          hitCutoff = true;
-          break;
-        }
-      }
-
-      if (hitCutoff) break;
-      offset += items.length;
+      if (fresh.length < page.length || !hasMoreAfter(data, offset, SINCE_PAGE_SIZE)) break;
+      offset += rowsOn(data);
+      await restAfterAnswer(requestedAt, Date.now(), REQUEST_REST_MS);
     }
+    return { items: changed, totalCount: changed.length };
+  }
 
-    return { items: allItems, totalCount: allItems.length };
+  /**
+   * One page of a section listing. The paging goes in headers: on a request narrowed to a type
+   * Plex ignores it in the query string and returns everything.
+   */
+  private fetchListingPage(
+    listing: SectionListing,
+    offset: number,
+    limit: number,
+    params: Record<string, string> = {}
+  ): Promise<unknown> {
+    const query = new URLSearchParams({ ...params, ...listing.params });
+    const suffix = query.size > 0 ? `?${query}` : '';
+    return fetchJson<unknown>(`${this.baseUrl}${listing.path}${suffix}`, {
+      headers: {
+        ...this.buildHeaders(),
+        'X-Plex-Container-Start': String(offset),
+        'X-Plex-Container-Size': String(limit),
+      },
+      service: 'plex',
+      timeout: 30000,
+    });
   }
 
   // ==========================================================================

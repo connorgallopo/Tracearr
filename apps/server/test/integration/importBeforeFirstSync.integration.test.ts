@@ -226,6 +226,7 @@ function stubJellyfin() {
     getLibrarySeasons: (id: string, options?: { offset?: number }) =>
       page(id === 'tv' ? TV_SEASONS : [], options),
     findExistingRatingKeys: () => Promise.resolve(new Set<string>()),
+    countLibrary: () => Promise.resolve(NOT_NEEDED),
     getLibraryRevision: () => Promise.resolve(NOT_NEEDED),
     getItems: (ids: string[]) =>
       Promise.resolve(JELLYFIN_ITEMS.filter((item) => ids.includes(item.Id))),

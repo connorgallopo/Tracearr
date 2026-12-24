@@ -518,6 +518,19 @@ export abstract class BaseMediaServerClient
     return { items: allItems, totalCount: allItems.length };
   }
 
+  // The sync finds removals with a full scan when the count drops
+  async countLibrary(): Promise<NotNeeded> {
+    return NOT_NEEDED;
+  }
+
+  async listRatingKeys(): Promise<NotNeeded> {
+    return NOT_NEEDED;
+  }
+
+  async getItemsByRatingKey(): Promise<NotNeeded> {
+    return NOT_NEEDED;
+  }
+
   // Changes are listed after a date, which the sync takes when it saves
   async getLibraryRevision(): Promise<NotNeeded> {
     return NOT_NEEDED;

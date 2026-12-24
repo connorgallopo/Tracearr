@@ -13,11 +13,11 @@ vi.mock('../../db/client.js', () => ({
     insert: vi.fn(),
     delete: vi.fn(),
     transaction: vi.fn(),
-    // getActiveItemCount's count-mismatch check reads this. Every test here
+    // countStoredItems reads this. Every test here
     // uses totalCount: 100, so match it - otherwise the (correct) bidirectional
     // mismatch check reads a local count of 0 against a server total of 100 and
     // forces a full scan the incremental-path tests don't expect.
-    execute: vi.fn().mockResolvedValue({ rows: [{ count: 100 }] }),
+    execute: vi.fn().mockResolvedValue({ rows: [{ items: 100 }] }),
   },
 }));
 
@@ -63,9 +63,10 @@ import type { Redis } from 'ioredis';
 import type { ServerType } from '@tracearr/shared';
 import { LibrarySyncService, initLibrarySyncRedis } from '../librarySync.js';
 import { createMediaServerClient } from '../mediaServer/index.js';
-import { NOT_NEEDED } from '../mediaServer/types.js';
+import { NOT_NEEDED, type SyncCursor } from '../mediaServer/types.js';
 import { fakeEmbyClient, fakeJellyfinClient, fakePlexClient } from '../../test/mediaServerFakes.js';
 import { db } from '../../db/client.js';
+import { getHeavyOpsStatus } from '../../jobs/heavyOpsLock.js';
 
 const mockCreateClient = vi.mocked(createMediaServerClient);
 
@@ -163,6 +164,7 @@ function makeMockClient(
   opts: {
     totalCount?: number;
     itemsSinceCount?: number;
+    leavesSinceCount?: number;
     libraryType?: string;
     serverType?: keyof typeof fakeClients;
   } = {}
@@ -171,7 +173,15 @@ function makeMockClient(
   const itemsSinceCount = opts.itemsSinceCount ?? 0;
   const libraryType = opts.libraryType ?? 'movie';
 
-  return fakeClients[opts.serverType ?? 'plex']({
+  const serverType = opts.serverType ?? 'plex';
+  return fakeClients[serverType]({
+    ...(serverType === 'plex' && {
+      countLibrary: vi.fn(async (_library: unknown, since?: SyncCursor) =>
+        since
+          ? { items: itemsSinceCount, containers: 0, leaves: opts.leavesSinceCount ?? 0 }
+          : { items: totalCount, containers: 0, leaves: 0 }
+      ),
+    }),
     getLibraries: vi.fn().mockResolvedValue([{ id: '1', name: 'Movies', type: libraryType }]),
     getLibraryItems: vi.fn().mockResolvedValue({ items: [], totalCount }),
     getLibraryItemsSince: vi.fn().mockResolvedValue({
@@ -196,6 +206,8 @@ const TEST_SERVER = {
   url: 'http://plex:32400',
   token: 'tok',
 };
+
+const JELLYFIN_SERVER = { ...TEST_SERVER, type: 'jellyfin' as const };
 
 describe('LibrarySyncService full-scan cycle', () => {
   let service: LibrarySyncService;
@@ -240,7 +252,12 @@ describe('LibrarySyncService full-scan cycle', () => {
   ])(
     'incremental sync of a $libraryType library makes $leafCalls leaf fetch(es)',
     async ({ libraryType, leafCalls }) => {
-      const client = makeMockClient({ totalCount: 100, itemsSinceCount: 5, libraryType });
+      const client = makeMockClient({
+        totalCount: 100,
+        itemsSinceCount: 5,
+        leavesSinceCount: 1,
+        libraryType,
+      });
       mockCreateClient.mockReturnValue(client);
 
       const lastSyncedAt = new Date(Date.now() - 3600000);
@@ -353,7 +370,7 @@ describe('LibrarySyncService full-scan cycle', () => {
 
     await service.syncServer('srv-1', undefined, 'scheduled');
 
-    expect(client.getLibraryItemsSince).toHaveBeenCalled();
+    expect(client.getLibraryItems).not.toHaveBeenCalled();
     expect(await mockRedis.get('tracearr:library:sync:fullscan:srv-1:1')).not.toBeNull();
     expect(await mockRedis.get('tracearr:library:sync:fullscan-done:srv-1:1')).toBeNull();
 
@@ -390,6 +407,64 @@ describe('LibrarySyncService full-scan cycle', () => {
     }
   });
 
+  it('does not scan in full again right after a scan that outlasted the count check cooldown', async () => {
+    setupDbSelectMocks(JELLYFIN_SERVER);
+    // The listing leaves out 10 items the server still has, so no scan brings the counts together
+    vi.mocked(db.execute).mockResolvedValue({ rows: [{ items: 110 }] } as never);
+    const client = makeMockClient({ totalCount: 100, serverType: 'jellyfin' });
+    mockCreateClient.mockReturnValue(client);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.mocked(client.getLibraryItems).mockImplementation(async () => {
+        vi.setSystemTime(Date.now() + 20 * 60_000);
+        return { items: [], totalCount: 100 };
+      });
+      await service.syncServer('srv-1', undefined, 'manual');
+      vi.mocked(client.getLibraryItems).mockResolvedValue({ items: [], totalCount: 100 });
+
+      setupDbSelectMocks(JELLYFIN_SERVER);
+      await service.syncServer('srv-1', undefined, 'scheduled');
+      expect(client.getLibraryItemsSince).toHaveBeenCalledTimes(1);
+
+      vi.setSystemTime(Date.now() + 10 * 60_000);
+      setupDbSelectMocks(JELLYFIN_SERVER);
+      await service.syncServer('srv-1', undefined, 'scheduled');
+      expect(client.getLibraryItemsSince).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+      vi.mocked(db.execute).mockResolvedValue({ rows: [{ items: 100 }] } as never);
+    }
+  });
+
+  it("leaves a quiet day's first snapshot to a later sync while an import or maintenance job runs", async () => {
+    const rebuild = vi.spyOn(
+      service as unknown as { rebuildSnapshotFromDb: () => Promise<null> },
+      'rebuildSnapshotFromDb'
+    );
+    rebuild.mockResolvedValue(null);
+    mockCreateClient.mockReturnValue(makeMockClient());
+    const hourAgo = new Date(Date.now() - 3600000).toISOString();
+    await mockRedis.set('tracearr:library:sync:last:srv-1:1', hourAgo);
+    await mockRedis.set('tracearr:library:sync:count:srv-1:1', '100');
+    await mockRedis.set('tracearr:library:sync:scanversion:srv-1:1', '4');
+    await mockRedis.set('tracearr:library:sync:fullscan:srv-1:1', hourAgo);
+    vi.mocked(getHeavyOpsStatus).mockResolvedValue({
+      jobType: 'maintenance',
+      jobId: 'maintenance-1',
+      description: 'Backfilling media identity',
+      startedAt: new Date().toISOString(),
+      runToken: 'token',
+    });
+
+    await service.syncServer('srv-1');
+    expect(rebuild).not.toHaveBeenCalled();
+
+    vi.mocked(getHeavyOpsStatus).mockResolvedValue(null);
+    setupDbSelectMocks(TEST_SERVER);
+    await service.syncServer('srv-1');
+    expect(rebuild).toHaveBeenCalledTimes(1);
+  });
+
   it('always forces full scan for manual triggers', async () => {
     const client = makeMockClient({ totalCount: 100 });
     mockCreateClient.mockReturnValue(client);
@@ -420,11 +495,15 @@ describe('undercount escalation memory (accepted shortfall)', () => {
     service = new LibrarySyncService();
     mockRedis = makeMockRedis();
     initLibrarySyncRedis(mockRedis);
-    setupDbSelectMocks(TEST_SERVER);
+    setupDbSelectMocks(JELLYFIN_SERVER);
   });
 
   it('escalates once for a structural gap, records the shortfall, then stays incremental on the same gap', async () => {
-    const client1 = makeMockClient({ totalCount: 100, itemsSinceCount: 0 });
+    const client1 = makeMockClient({
+      totalCount: 100,
+      itemsSinceCount: 0,
+      serverType: 'jellyfin',
+    });
     mockCreateClient.mockReturnValue(client1);
 
     await mockRedis.set(
@@ -439,7 +518,7 @@ describe('undercount escalation memory (accepted shortfall)', () => {
     );
 
     // Structural gap: local active count sits 5 below the server total, before and after the sync.
-    vi.mocked(db.execute).mockResolvedValue({ rows: [{ count: 95 }] } as never);
+    vi.mocked(db.execute).mockResolvedValue({ rows: [{ items: 95 }] } as never);
 
     await service.syncServer('srv-1', undefined, 'scheduled');
 
@@ -451,14 +530,18 @@ describe('undercount escalation memory (accepted shortfall)', () => {
     });
 
     // Second sync: same structural gap, nothing new - must stay incremental.
-    // Re-arm lastSyncedAt outside the drift-check cooldown, as if the
+    // Put the last sync outside the drift-check cooldown, as if the
     // scheduled cadence had passed, so the check actually runs.
-    setupDbSelectMocks(TEST_SERVER);
+    setupDbSelectMocks(JELLYFIN_SERVER);
     await mockRedis.set(
-      'tracearr:library:sync:last:srv-1:1',
+      'tracearr:library:sync:finished:srv-1:1',
       new Date(Date.now() - 3600000).toISOString()
     );
-    const client2 = makeMockClient({ totalCount: 100, itemsSinceCount: 0 });
+    const client2 = makeMockClient({
+      totalCount: 100,
+      itemsSinceCount: 0,
+      serverType: 'jellyfin',
+    });
     mockCreateClient.mockReturnValue(client2);
 
     await service.syncServer('srv-1', undefined, 'scheduled');
@@ -472,7 +555,11 @@ describe('undercount escalation memory (accepted shortfall)', () => {
   });
 
   it('still escalates when a new wrong tombstone widens the gap beyond the accepted shortfall', async () => {
-    const client1 = makeMockClient({ totalCount: 100, itemsSinceCount: 0 });
+    const client1 = makeMockClient({
+      totalCount: 100,
+      itemsSinceCount: 0,
+      serverType: 'jellyfin',
+    });
     mockCreateClient.mockReturnValue(client1);
 
     await mockRedis.set(
@@ -486,7 +573,7 @@ describe('undercount escalation memory (accepted shortfall)', () => {
       new Date(Date.now() - 3600000).toISOString()
     );
 
-    vi.mocked(db.execute).mockResolvedValue({ rows: [{ count: 95 }] } as never);
+    vi.mocked(db.execute).mockResolvedValue({ rows: [{ items: 95 }] } as never);
     await service.syncServer('srv-1', undefined, 'scheduled');
     expect(client1.getLibraryItems).toHaveBeenCalledWith('1', {
       offset: 0,
@@ -495,15 +582,19 @@ describe('undercount escalation memory (accepted shortfall)', () => {
     });
 
     // Second sync: a NEW wrong tombstone widens the gap to 10 - beyond the accepted shortfall (5) plus tolerance.
-    // Re-arm lastSyncedAt outside the drift-check cooldown so the check runs.
-    setupDbSelectMocks(TEST_SERVER);
+    // Put the last sync outside the drift-check cooldown so the check runs.
+    setupDbSelectMocks(JELLYFIN_SERVER);
     await mockRedis.set(
-      'tracearr:library:sync:last:srv-1:1',
+      'tracearr:library:sync:finished:srv-1:1',
       new Date(Date.now() - 3600000).toISOString()
     );
-    const client2 = makeMockClient({ totalCount: 100, itemsSinceCount: 0 });
+    const client2 = makeMockClient({
+      totalCount: 100,
+      itemsSinceCount: 0,
+      serverType: 'jellyfin',
+    });
     mockCreateClient.mockReturnValue(client2);
-    vi.mocked(db.execute).mockResolvedValue({ rows: [{ count: 90 }] } as never);
+    vi.mocked(db.execute).mockResolvedValue({ rows: [{ items: 90 }] } as never);
 
     await service.syncServer('srv-1', undefined, 'scheduled');
 
@@ -516,7 +607,11 @@ describe('undercount escalation memory (accepted shortfall)', () => {
   });
 
   it('forces a full scan when the stored scan version is behind the current listing query', async () => {
-    const client = makeMockClient({ totalCount: 100, itemsSinceCount: 5 });
+    const client = makeMockClient({
+      totalCount: 100,
+      itemsSinceCount: 5,
+      serverType: 'jellyfin',
+    });
     mockCreateClient.mockReturnValue(client);
 
     await mockRedis.set(

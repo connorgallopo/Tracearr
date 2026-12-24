@@ -68,6 +68,17 @@ export function isHttpStatus(error: unknown, ...statuses: number[]): error is Ht
 }
 
 /**
+ * Whether a request failed because the service was down or too busy to answer, rather than
+ * refusing it: it timed out, never connected, or got an answer that says so. fetch reports a
+ * lost connection as a TypeError with a cause.
+ */
+export function isUnavailable(error: unknown): boolean {
+  if (error instanceof DOMException) return error.name === 'TimeoutError';
+  if (error instanceof TypeError) return error.cause !== undefined;
+  return isHttpStatus(error, 429, 502, 503, 504);
+}
+
+/**
  * Options for HTTP requests
  */
 export interface HttpRequestOptions extends Omit<RequestInit, 'signal'> {

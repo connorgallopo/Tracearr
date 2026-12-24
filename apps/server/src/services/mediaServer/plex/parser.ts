@@ -1886,6 +1886,19 @@ function isNoLibraryItem(item: Record<string, unknown>): boolean {
   return item.extraType != null || item.type === 'collection' || item.type === 'playlist';
 }
 
+/** Items from a batched /library/metadata/{keys} response, less any in Plex's trash. */
+export function parseLookedUpItems(data: unknown): MediaLibraryItem[] {
+  const container = data as { MediaContainer?: { Metadata?: Array<Record<string, unknown>> } };
+  const kept = container.MediaContainer?.Metadata?.filter((item) => !isTrashed(item));
+  return parseLibraryItemsResponse({ MediaContainer: { Metadata: kept } });
+}
+
+/** Every rating key on a listing page, items in Plex's trash included, as the listing counts them. */
+export function parseListedKeys(data: unknown): string[] {
+  const container = data as { MediaContainer?: { Metadata?: Array<{ ratingKey?: unknown }> } };
+  return (container.MediaContainer?.Metadata ?? []).map((item) => parseString(item.ratingKey));
+}
+
 /**
  * Rating keys from a batched /library/metadata/{keys} response that still
  * belong to the section. An item in Plex's trash or moved to another section,

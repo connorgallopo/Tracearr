@@ -5,7 +5,7 @@
  */
 
 import { vi } from 'vitest';
-import type { JellyfinEmbyServerType } from '@tracearr/shared';
+import { assertNever, type JellyfinEmbyServerType } from '@tracearr/shared';
 import * as plexParser from '../services/mediaServer/plex/parser.js';
 import { parseSessionsResponse as parseJellyfinSessions } from '../services/mediaServer/jellyfin/parser.js';
 import { parseSessionsResponse as parseEmbySessions } from '../services/mediaServer/emby/parser.js';
@@ -25,6 +25,7 @@ import {
   NOT_NEEDED,
   cursorDate,
   type IMediaServerClient,
+  type LibraryLevel,
   type MediaLibraryItem,
   type MediaSession,
   type NotNeeded,
@@ -50,6 +51,19 @@ const plexListings: Record<string, Record<string, PlexListing>> = {
   seasons: plex.seasons,
   albums: plex.albums,
 };
+
+function plexLevel(libraryId: string, level: LibraryLevel): PlexListing | undefined {
+  switch (level) {
+    case 'items':
+      return plexListings.items?.[libraryId];
+    case 'containers':
+      return plexListings.seasons?.[libraryId] ?? plexListings.albums?.[libraryId];
+    case 'leaves':
+      return plexListings.leaves?.[libraryId];
+    default:
+      return assertNever(level);
+  }
+}
 
 function plexPage(listing: PlexListing | undefined, paging?: Paging) {
   if (!listing) return { items: [], totalCount: 0 };
@@ -126,6 +140,23 @@ export function fakePlexClient(overrides: Overrides = {}): IMediaServerClient {
         ...plexSince(plexListings.items?.[libraryId], since),
         feed: NOT_NEEDED,
       })
+    ),
+    countLibrary: vi.fn(async (library: { id: string }, since?: SyncCursor) => {
+      const count = (level: LibraryLevel) => {
+        const listing = plexLevel(library.id, level);
+        return (since ? plexSince(listing, since) : plexPage(listing)).totalCount;
+      };
+      return { items: count('items'), containers: count('containers'), leaves: count('leaves') };
+    }),
+    listRatingKeys: vi.fn(async (library: { id: string }, level: LibraryLevel) => {
+      const { items } = plexPage(plexLevel(library.id, level), { limit: Infinity });
+      return new Set(items.map((item) => item.ratingKey));
+    }),
+    getItemsByRatingKey: vi.fn(async (ratingKeys: string[]) =>
+      Object.values(plexListings)
+        .flatMap((listings) => Object.values(listings))
+        .flatMap((listing) => plexPage(listing, { limit: Infinity }).items)
+        .filter((item) => ratingKeys.includes(item.ratingKey))
     ),
     getLibraryRevision: vi.fn(async (): Promise<NotNeeded> => NOT_NEEDED),
     getLibraryLeavesSince: vi.fn(async (libraryId: string, since: SyncCursor) =>
@@ -233,6 +264,9 @@ function fakeJellyfinEmbyClient(
         feed: NOT_NEEDED,
       })
     ),
+    countLibrary: vi.fn(async (): Promise<NotNeeded> => NOT_NEEDED),
+    listRatingKeys: vi.fn(async (): Promise<NotNeeded> => NOT_NEEDED),
+    getItemsByRatingKey: vi.fn(async (): Promise<NotNeeded> => NOT_NEEDED),
     getLibraryRevision: vi.fn(async (): Promise<NotNeeded> => NOT_NEEDED),
     getLibraryLeavesSince: vi.fn(async (libraryId: string, since: SyncCursor) =>
       addedSince(responses.leaves[libraryId], since)
@@ -345,6 +379,9 @@ export function fakeTofaClient(overrides: Overrides = {}): IMediaServerClient {
         },
       };
     }),
+    countLibrary: vi.fn(async (): Promise<NotNeeded> => NOT_NEEDED),
+    listRatingKeys: vi.fn(async (): Promise<NotNeeded> => NOT_NEEDED),
+    getItemsByRatingKey: vi.fn(async (): Promise<NotNeeded> => NOT_NEEDED),
     getLibraryRevision: vi.fn(async () => tofa.mediaChanges.latest_revision),
     getLibraryLeavesSince: vi.fn(async (): Promise<NotNeeded> => NOT_NEEDED),
     getLibrarySeasons: vi.fn(async (): Promise<NotNeeded> => NOT_NEEDED),
@@ -445,6 +482,9 @@ export function fakeSiloClient(overrides: Overrides = {}): IMediaServerClient {
       const { seasons } = siloListing(libraryId, since);
       return { items: seasons, totalCount: seasons.length };
     }),
+    countLibrary: vi.fn(async (): Promise<NotNeeded> => NOT_NEEDED),
+    listRatingKeys: vi.fn(async (): Promise<NotNeeded> => NOT_NEEDED),
+    getItemsByRatingKey: vi.fn(async (): Promise<NotNeeded> => NOT_NEEDED),
     getLibraryRevision: vi.fn(async (): Promise<NotNeeded> => NOT_NEEDED),
     getLibraryAlbums: vi.fn(async (): Promise<NotNeeded> => NOT_NEEDED),
     getLibraryAlbumsSince: vi.fn(async (): Promise<NotNeeded> => NOT_NEEDED),

@@ -265,6 +265,10 @@ export const REDIS_KEYS = {
   // Library sync state
   LIBRARY_SYNC_LAST: (serverId: string, libraryId: string) =>
     `${_redisPrefix}tracearr:library:sync:last:${serverId}:${libraryId}`,
+  // When the last sync of the library finished. LIBRARY_SYNC_LAST is where the next one picks up,
+  // which is from before this one started
+  LIBRARY_SYNC_FINISHED_AT: (serverId: string, libraryId: string) =>
+    `${_redisPrefix}tracearr:library:sync:finished:${serverId}:${libraryId}`,
   LIBRARY_SYNC_COUNT: (serverId: string, libraryId: string) =>
     `${_redisPrefix}tracearr:library:sync:count:${serverId}:${libraryId}`,
   // tofa's change revision the last sync read up to; its incremental sync lists changes after it
@@ -297,6 +301,12 @@ export const REDIS_KEYS = {
   // Accepted structural shortfall from the last full scan - see COUNT_MISMATCH_* in librarySync.ts
   LIBRARY_SYNC_SHORTFALL: (serverId: string, libraryId: string) =>
     `${_redisPrefix}tracearr:library:sync:shortfall:${serverId}:${libraryId}`,
+  // The server's counts and ours at each level of the library when a sync last settled them
+  LIBRARY_SYNC_SETTLED_COUNTS: (serverId: string, libraryId: string) =>
+    `${_redisPrefix}tracearr:library:sync:settled-counts:${serverId}:${libraryId}`,
+  // Set while a sync should not list every key of the library again to settle a difference in counts
+  LIBRARY_SYNC_KEYS_LISTED: (serverId: string, libraryId: string) =>
+    `${_redisPrefix}tracearr:library:sync:keys-listed:${serverId}:${libraryId}`,
   // Shape of the listing query the last full scan used - see LIBRARY_SCAN_VERSION in librarySync.ts
   LIBRARY_SYNC_SCAN_VERSION: (serverId: string, libraryId: string) =>
     `${_redisPrefix}tracearr:library:sync:scanversion:${serverId}:${libraryId}`,

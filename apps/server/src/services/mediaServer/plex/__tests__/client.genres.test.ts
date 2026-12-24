@@ -118,7 +118,6 @@ describe('PlexClient genre fill', () => {
   it('fills incremental results too', async () => {
     mockFetchJson
       .mockResolvedValueOnce(container([movie('9', ['Drama', 'War'])]))
-      .mockResolvedValueOnce(container([]))
       .mockResolvedValueOnce(
         container([
           { ratingKey: '9', Genre: [{ tag: 'Drama' }, { tag: 'War' }, { tag: 'History' }] },

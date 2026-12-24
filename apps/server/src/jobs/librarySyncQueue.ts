@@ -307,7 +307,9 @@ export function startLibrarySyncWorker(): void {
       // only fires when the sync actually touched an item.
       // itemsRemoved also catches a full-tombstone scan and orphan-cleanup deletes (itemsProcessed stays 0 for both).
       // A resumed run carries no results for the libraries its earlier attempt changed.
-      const hadChanges = resumed || results.some((r) => r.itemsProcessed > 0 || r.itemsRemoved > 0);
+      const hadChanges =
+        resumed ||
+        results.some((r) => r.itemsProcessed > 0 || r.itemsRemoved > 0 || r.rowCountChanged);
       if (hadChanges) {
         await invalidateLibraryCaches(serverId);
       }

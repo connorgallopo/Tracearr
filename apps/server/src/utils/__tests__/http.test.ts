@@ -27,6 +27,7 @@ import {
   jellyfinEmbyHeaders,
   setPlexClientIdentifier,
   getPlexClientIdentifier,
+  isUnavailable,
 } from '../http.js';
 
 // Mock fetch globally
@@ -273,6 +274,22 @@ describe('fetchJson', () => {
     expect((error as DOMException).message).toBe(
       'plex request to /library/sections/1/all timed out after 30s'
     );
+  });
+});
+
+describe('isUnavailable', () => {
+  const answered = (statusCode: number) =>
+    new HttpClientError({ service: 'plex', statusCode, statusText: '', url: 'http://plex.local' });
+
+  it.each([
+    ['a timeout', new DOMException('timed out', 'TimeoutError'), true],
+    ['a lost connection', new TypeError('fetch failed', { cause: new Error('ECONNRESET') }), true],
+    ['a server that says it is overloaded', answered(503), true],
+    ['a refused request', answered(400), false],
+    ['a failure on the server', answered(500), false],
+    ['a bug of our own', new TypeError('x is not a function'), false],
+  ])('answers for %s', (_name, error, expected) => {
+    expect(isUnavailable(error)).toBe(expected);
   });
 });
 

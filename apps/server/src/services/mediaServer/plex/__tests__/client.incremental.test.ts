@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { PlexClient } from '../client.js';
+import { FullSyncRequiredError } from '../../types.js';
 
 vi.mock('../../../../utils/http.js', () => ({
   fetchJson: vi.fn(),
@@ -71,14 +72,16 @@ describe('PlexClient sort-based incremental sync', () => {
       expect(url).toContain('/library/sections/42/all');
     });
 
-    it('does NOT include addedAt>>= in the query', async () => {
+    it('asks only for items updated from the cursor second on', async () => {
       mockFetchJson.mockResolvedValue(emptyResponse());
-      const client = makeClient();
+      const since = new Date('2024-06-01T00:00:00Z');
 
-      await client.getLibraryItemsSince('3', { kind: 'date', since: new Date() });
+      await makeClient().getLibraryItemsSince('3', { kind: 'date', since });
 
-      const url = mockFetchJson.mock.calls[0]?.[0] as string;
-      expect(url).not.toContain('addedAt');
+      // Plex reads updatedAt>>= as strictly after, and needs both > signs encoded
+      expect(mockFetchJson.mock.calls[0]?.[0]).toContain(
+        `updatedAt%3E%3E=${since.getTime() / 1000 - 1}`
+      );
     });
 
     it('includes includeGuids=1', async () => {
@@ -111,22 +114,28 @@ describe('PlexClient sort-based incremental sync', () => {
       expect(result.items.map((i) => i.title)).toEqual(['New', 'Exactly At']);
     });
 
-    it('stops paginating when cutoff is reached', async () => {
+    it('stops at the cutoff on a server that ignores the filter', async () => {
       const since = new Date('2024-06-01T00:00:00Z');
       const sinceUnix = Math.floor(since.getTime() / 1000);
 
       mockFetchJson
         .mockResolvedValueOnce(
-          makeItemsResponse([
-            { ratingKey: '1', title: 'A', updatedAt: sinceUnix + 7200 },
-            { ratingKey: '2', title: 'B', updatedAt: sinceUnix + 3600 },
-          ])
+          makeItemsResponse(
+            [
+              { ratingKey: '1', title: 'A', updatedAt: sinceUnix + 7200 },
+              { ratingKey: '2', title: 'B', updatedAt: sinceUnix + 3600 },
+            ],
+            500
+          )
         )
         .mockResolvedValueOnce(
-          makeItemsResponse([
-            { ratingKey: '3', title: 'C', updatedAt: sinceUnix - 100 },
-            { ratingKey: '4', title: 'D', updatedAt: sinceUnix - 200 },
-          ])
+          makeItemsResponse(
+            [
+              { ratingKey: '3', title: 'C', updatedAt: sinceUnix - 100 },
+              { ratingKey: '4', title: 'D', updatedAt: sinceUnix - 200 },
+            ],
+            500
+          )
         );
 
       const client = makeClient();
@@ -195,7 +204,8 @@ describe('PlexClient sort-based incremental sync', () => {
             ratingKey: String(startKey + i),
             title: `Item ${startKey + i}`,
             updatedAt,
-          }))
+          })),
+          301
         );
 
       mockFetchJson
@@ -203,10 +213,10 @@ describe('PlexClient sort-based incremental sync', () => {
         .mockResolvedValueOnce(makePage(101, sinceUnix + 20000))
         .mockResolvedValueOnce(makePage(201, sinceUnix + 10000))
         .mockResolvedValueOnce(
-          makeItemsResponse([
-            { ratingKey: '301', title: 'Last New', updatedAt: sinceUnix + 100 },
-            { ratingKey: '302', title: 'First Old', updatedAt: sinceUnix - 100 },
-          ])
+          makeItemsResponse(
+            [{ ratingKey: '301', title: 'Last New', updatedAt: sinceUnix + 100 }],
+            301
+          )
         );
 
       const client = makeClient();
@@ -215,11 +225,86 @@ describe('PlexClient sort-based incremental sync', () => {
       expect(result.items).toHaveLength(301);
       expect(mockFetchJson).toHaveBeenCalledTimes(4);
 
-      const urls = mockFetchJson.mock.calls.map((c) => String(c[0]));
-      expect(urls[0]).toContain('X-Plex-Container-Start=0');
-      expect(urls[1]).toContain('X-Plex-Container-Start=100');
-      expect(urls[2]).toContain('X-Plex-Container-Start=200');
-      expect(urls[3]).toContain('X-Plex-Container-Start=300');
+      const starts = mockFetchJson.mock.calls.map(
+        ([, options]) =>
+          (options as { headers: Record<string, string> }).headers['X-Plex-Container-Start']
+      );
+      expect(starts).toEqual(['0', '100', '200', '300']);
+    });
+
+    it('goes on from the last row it was given when a page comes back short', async () => {
+      const updatedAt = Math.floor(Date.now() / 1000);
+      const rows = Array.from({ length: 150 }, (_, i) => ({
+        ratingKey: String(i),
+        title: 'New',
+        updatedAt,
+      }));
+      mockFetchJson.mockImplementation(async (_url, options) => {
+        const { headers } = options as { headers: Record<string, string> };
+        const start = Number(headers['X-Plex-Container-Start']);
+        return makeItemsResponse(rows.slice(start, start + 60), rows.length);
+      });
+
+      const since = new Date((updatedAt - 60) * 1000);
+      const { items } = await makeClient().getLibraryItemsSince('3', { kind: 'date', since });
+
+      expect(new Set(items.map((item) => item.ratingKey)).size).toBe(150);
+    });
+
+    it('keeps paging full pages when the server leaves out the total', async () => {
+      const updatedAt = Math.floor(Date.now() / 1000);
+      const page = (count: number, from: number) => ({
+        MediaContainer: {
+          Metadata: Array.from({ length: count }, (_, i) => ({
+            ratingKey: String(from + i),
+            title: 'New',
+            type: 'movie',
+            updatedAt,
+          })),
+        },
+      });
+      mockFetchJson.mockResolvedValueOnce(page(100, 1)).mockResolvedValueOnce(page(30, 101));
+
+      const since = new Date((updatedAt - 60) * 1000);
+      const { items } = await makeClient().getLibraryItemsSince('3', { kind: 'date', since });
+
+      expect(items).toHaveLength(130);
+    });
+
+    it('asks for a full scan instead of walking a huge listing the server did not filter', async () => {
+      vi.useFakeTimers();
+      try {
+        const updatedAt = Math.floor(Date.now() / 1000);
+        const items = Array.from({ length: 100 }, (_, i) => ({
+          ratingKey: String(i),
+          title: 'New',
+          updatedAt,
+        }));
+        mockFetchJson.mockResolvedValue(makeItemsResponse(items, 70_000));
+
+        const since = new Date((updatedAt - 60) * 1000);
+        const walk = expect(
+          makeClient().getLibraryLeavesSince('3', { kind: 'date', since })
+        ).rejects.toThrow(FullSyncRequiredError);
+        await vi.runAllTimersAsync();
+        await walk;
+
+        expect(mockFetchJson).toHaveBeenCalledTimes(500);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('makes one request when the changes fit on a page', async () => {
+      const updatedAt = Math.floor(Date.now() / 1000);
+      mockFetchJson.mockResolvedValue(
+        makeItemsResponse([{ ratingKey: '1', title: 'New', updatedAt }])
+      );
+
+      const since = new Date((updatedAt - 60) * 1000);
+      await makeClient().getLibraryItemsSince('3', { kind: 'date', since });
+
+      expect(mockFetchJson).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -233,16 +318,6 @@ describe('PlexClient sort-based incremental sync', () => {
       const url = mockFetchJson.mock.calls[0]?.[0] as string;
       expect(url).toContain('/library/sections/7/allLeaves');
       expect(url).toContain('sort=updatedAt%3Adesc');
-    });
-
-    it('does NOT include addedAt>>= in the query', async () => {
-      mockFetchJson.mockResolvedValue(emptyResponse());
-      const client = makeClient();
-
-      await client.getLibraryLeavesSince('7', { kind: 'date', since: new Date() });
-
-      const url = mockFetchJson.mock.calls[0]?.[0] as string;
-      expect(url).not.toContain('addedAt');
     });
 
     it('applies the same cutoff logic as getLibraryItemsSince', async () => {
@@ -314,13 +389,11 @@ describe('PlexClient sort-based incremental sync', () => {
       const since = new Date('2024-06-01T00:00:00Z');
       const sinceUnix = Math.floor(since.getTime() / 1000);
 
-      mockFetchJson
-        .mockResolvedValueOnce(
-          makeItemsResponse([
-            { ratingKey: 'season-1', title: 'Season 1', updatedAt: sinceUnix + 100 },
-          ])
-        )
-        .mockResolvedValueOnce(emptyResponse());
+      mockFetchJson.mockResolvedValue(
+        makeItemsResponse([
+          { ratingKey: 'season-1', title: 'Season 1', updatedAt: sinceUnix + 100 },
+        ])
+      );
 
       const client = makeClient();
       await client.getLibrarySeasonsSince('5', { kind: 'date', since });
@@ -417,7 +490,7 @@ describe('PlexClient sort-based incremental sync', () => {
 describe('PlexClient sync cursor', () => {
   const cursor = { kind: 'date', since: new Date('2024-06-01T00:00:00Z') } as const;
 
-  it('reads a date cursor with the requests a date always made', async () => {
+  it('sends a date cursor as the updatedAt filter for every level', async () => {
     mockFetchJson.mockResolvedValue(emptyResponse());
     const client = makeClient();
 
@@ -426,11 +499,12 @@ describe('PlexClient sync cursor', () => {
     await client.getLibrarySeasonsSince('7', cursor);
     await client.getLibraryAlbumsSince('7', cursor);
 
+    const query = `includeGuids=1&sort=updatedAt%3Adesc&updatedAt%3E%3E=${cursor.since.getTime() / 1000 - 1}`;
     expect(mockFetchJson.mock.calls.map(([url]) => url)).toEqual([
-      'http://plex.local:32400/library/sections/7/all?includeGuids=1&sort=updatedAt%3Adesc&X-Plex-Container-Start=0&X-Plex-Container-Size=100',
-      'http://plex.local:32400/library/sections/7/allLeaves?includeGuids=1&sort=updatedAt%3Adesc&X-Plex-Container-Start=0&X-Plex-Container-Size=100',
-      'http://plex.local:32400/library/sections/7/all?includeGuids=1&sort=updatedAt%3Adesc&type=3',
-      'http://plex.local:32400/library/sections/7/all?includeGuids=1&sort=updatedAt%3Adesc&type=9',
+      `http://plex.local:32400/library/sections/7/all?${query}`,
+      `http://plex.local:32400/library/sections/7/allLeaves?${query}`,
+      `http://plex.local:32400/library/sections/7/all?${query}&type=3`,
+      `http://plex.local:32400/library/sections/7/all?${query}&type=9`,
     ]);
   });
 

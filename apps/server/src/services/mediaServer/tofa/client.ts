@@ -669,6 +669,19 @@ export class TofaClient implements IMediaServerClient {
     };
   }
 
+  // The change feed reports removals
+  async countLibrary(): Promise<NotNeeded> {
+    return NOT_NEEDED;
+  }
+
+  async listRatingKeys(): Promise<NotNeeded> {
+    return NOT_NEEDED;
+  }
+
+  async getItemsByRatingKey(): Promise<NotNeeded> {
+    return NOT_NEEDED;
+  }
+
   async getLibraryRevision(): Promise<number> {
     return (await this.request<TofaMediaChanges>('/media/changes')).latest_revision;
   }

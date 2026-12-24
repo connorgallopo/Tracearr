@@ -75,6 +75,8 @@ function stubPlexClient(albums: MediaLibraryItem[]) {
     getLibraryLeaves: (_id: string, options?: { offset?: number }) => page(tracks, options),
     getLibraryAlbums: (_id: string, options?: { offset?: number }) => page(albums, options),
     findExistingRatingKeys: () => Promise.resolve(new Set<string>()),
+    countLibrary: () =>
+      Promise.resolve({ items: 1, containers: albums.length, leaves: tracks.length }),
     getLibraryRevision: () => Promise.resolve(NOT_NEEDED),
   } as never);
 }

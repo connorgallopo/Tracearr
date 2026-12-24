@@ -77,6 +77,12 @@ function stubPlexClient(library: {
     getLibrarySeasons: (_id: string, options?: { offset?: number }) =>
       page(library.seasons ?? [], options),
     findExistingRatingKeys: () => Promise.resolve(new Set<string>()),
+    countLibrary: () =>
+      Promise.resolve({
+        items: library.items.length,
+        containers: library.seasons?.length ?? 0,
+        leaves: library.leaves?.length ?? 0,
+      }),
     getLibraryRevision: () => Promise.resolve(NOT_NEEDED),
   } as never);
 }

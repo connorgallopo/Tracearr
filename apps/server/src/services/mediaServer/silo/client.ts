@@ -604,6 +604,19 @@ export class SiloClient implements IMediaServerClient {
     return { items: added, totalCount: added.length };
   }
 
+  // The sync finds removals with a full scan when the count drops
+  async countLibrary(): Promise<NotNeeded> {
+    return NOT_NEEDED;
+  }
+
+  async listRatingKeys(): Promise<NotNeeded> {
+    return NOT_NEEDED;
+  }
+
+  async getItemsByRatingKey(): Promise<NotNeeded> {
+    return NOT_NEEDED;
+  }
+
   // Silo lists changes by date
   async getLibraryRevision(): Promise<NotNeeded> {
     return NOT_NEEDED;
