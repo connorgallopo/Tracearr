@@ -61,7 +61,7 @@
   "playback": {
     "playing": "Відтворюється",
     "paused": "Призупинено",
-    "buffering": "",
+    "buffering": "Буферизація",
     "endsAt": "",
     "stopped": "Зупинено",
     "directPlay": "Пряме відтворення",
