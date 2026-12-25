@@ -1,0 +1,280 @@
+{
+  "toast": {
+    "success": {
+      "serverAdded": {
+        "title": "",
+        "message": ""
+      },
+      "serverRemoved": {
+        "title": "",
+        "message": ""
+      },
+      "serverSynced": {
+        "title": ""
+      },
+      "serverMarkedHistorical": {
+        "title": "",
+        "message": ""
+      },
+      "serverResumed": {
+        "title": "",
+        "message": ""
+      },
+      "settingsUpdated": {
+        "title": "",
+        "message": ""
+      },
+      "violationAcknowledged": {
+        "title": "",
+        "message": ""
+      },
+      "violationDismissed": {
+        "title": "",
+        "message": ""
+      },
+      "deviceRemoved": {
+        "title": "",
+        "message": ""
+      },
+      "deviceRenamed": {
+        "title": "",
+        "message": ""
+      },
+      "sessionsRevoked": {
+        "title": ""
+      },
+      "loggedIn": {
+        "title": "",
+        "message": ""
+      },
+      "plexAccountLinked": {
+        "title": "",
+        "message": ""
+      },
+      "plexAccountUnlinked": {
+        "title": "",
+        "message": ""
+      },
+      "plexAccountReauthorized": {
+        "title": "",
+        "messageNoServers": "",
+        "partial": "",
+        "unmatched": "",
+        "message_one": "",
+        "message_few": "",
+        "message_many": "",
+        "message_other": ""
+      },
+      "jobCompleted": {
+        "title": ""
+      },
+      "automationCreated": {
+        "title": "",
+        "message": ""
+      },
+      "automationUpdated": {
+        "title": "",
+        "message": ""
+      },
+      "automationDeleted": {
+        "title": "",
+        "message": ""
+      },
+      "streamTerminated": {
+        "title": "",
+        "message": ""
+      },
+      "serverUrlUpdated": {
+        "title": "",
+        "message": ""
+      },
+      "serverUpdated": {
+        "title": "",
+        "message": ""
+      },
+      "serverLocationSaved": {
+        "title": "",
+        "queued": "",
+        "waiting": ""
+      },
+      "syncCompletedWithErrors": {
+        "title": ""
+      },
+      "sessionsDeleted": {
+        "title": "",
+        "message_one": "",
+        "message_few": "",
+        "message_many": "",
+        "message_other": ""
+      },
+      "violationsAcknowledged": {
+        "title": "",
+        "message_one": "",
+        "message_few": "",
+        "message_many": "",
+        "message_other": ""
+      },
+      "violationsDismissed": {
+        "title": "",
+        "message_one": "",
+        "message_few": "",
+        "message_many": "",
+        "message_other": ""
+      },
+      "apiKeyGenerated": {
+        "title": "",
+        "message": ""
+      },
+      "mobileAccessEnabled": {
+        "title": "",
+        "message": ""
+      },
+      "mobileAccessDisabled": {
+        "title": "",
+        "message": ""
+      },
+      "pairTokenGenerated": {
+        "title": "",
+        "message": ""
+      },
+      "identityUpdated": "",
+      "trustScoresReset": {
+        "title": "",
+        "message_one": "",
+        "message_few": "",
+        "message_many": "",
+        "message_other": ""
+      },
+      "claimCodeValidated": {
+        "title": "",
+        "message": ""
+      },
+      "usersMerged": {
+        "title": "",
+        "automationsKept": ""
+      },
+      "serverUserSplit": {
+        "title": ""
+      },
+      "mergeSuggestionDismissed": "",
+      "mergeSuggestionRestored": "",
+      "destinationSaved": "",
+      "destinationDeleted": "",
+      "destinationTestSent": "",
+      "destinationTestSentTo": "",
+      "newsletterSaved": "",
+      "newsletterDeleted": "",
+      "newsletterDuplicated": "",
+      "newsletterTestQueued": "",
+      "newsletterSendQueued": "",
+      "brandingSaved": "",
+      "suppressionAdded": "",
+      "suppressionRemoved": "",
+      "ownerAccountLinked": "",
+      "ownerAccountUnlinked": "",
+      "newsletterRetryQueued_one": "",
+      "newsletterRetryQueued_few": "",
+      "newsletterRetryQueued_many": "",
+      "newsletterRetryQueued_other": ""
+    },
+    "error": {
+      "serverAddFailed": "",
+      "serverRemoveFailed": "",
+      "serverSyncFailed": "",
+      "firstSyncFailed": "",
+      "serverHistoricalFailed": "",
+      "settingsUpdateFailed": "",
+      "copyManual": "",
+      "acknowledgeFailed": "",
+      "dismissFailed": "",
+      "authFailed": "",
+      "automationCreateFailed": "",
+      "automationUpdateFailed": "",
+      "automationDeleteFailed": "",
+      "streamTerminateFailed": "",
+      "serverUrlUpdateFailed": "",
+      "serverUpdateFailed": "",
+      "serverLocationSaveFailed": "",
+      "serverReorderFailed": "",
+      "sessionsDeleteFailed": "",
+      "apiKeyGenerateFailed": "",
+      "mobileAccessEnableFailed": "",
+      "mobileAccessDisableFailed": "",
+      "pairTokenGenerateFailed": "",
+      "deviceRemoveFailed": "",
+      "deviceRenameFailed": "",
+      "sessionsRevokeFailed": "",
+      "identityUpdateFailed": "",
+      "trustScoresResetFailed": "",
+      "plexUnlinkFailed": "",
+      "plexReauthorizeFailed": "",
+      "jobAlreadyRunning": "",
+      "jobStartFailed": "",
+      "jobLoadFailed": "",
+      "userMergeFailed": "",
+      "serverUserSplitFailed": "",
+      "mergeSuggestionDismissFailed": "",
+      "mergeSuggestionRestoreFailed": "",
+      "invalidClaimCode": {
+        "title": "",
+        "message": ""
+      },
+      "destinationSaveFailed": "",
+      "destinationDeleteFailed": "",
+      "destinationTestFailed": "",
+      "destinationInUse": "",
+      "destinationUsedByNewsletters": "",
+      "newsletterSaveFailed": "",
+      "newsletterDeleteFailed": "",
+      "newsletterDuplicateFailed": "",
+      "newsletterPreviewFailed": "",
+      "newsletterTestFailed": "",
+      "newsletterSendFailed": "",
+      "newsletterRetryFailed": "",
+      "newsletterSnapshotFailed": "",
+      "brandingSaveFailed": "",
+      "suppressionAddFailed": "",
+      "suppressionRemoveFailed": "",
+      "ownerAccountLinkFailed": "",
+      "ownerAccountUnlinkFailed": ""
+    },
+    "warning": {
+      "jobFailed": {
+        "title": ""
+      }
+    },
+    "info": {
+      "updateAvailable": {
+        "title": "",
+        "message": ""
+      },
+      "violationDetected": {
+        "title": "",
+        "message": ""
+      }
+    }
+  },
+  "settings": {
+    "allSeverity": "",
+    "warningAndHigh": "",
+    "highOnly": "",
+    "rateLimit": "",
+    "perMinute": "",
+    "perHour": "",
+    "enablePushNotifications": "",
+    "notificationEvents": "",
+    "violationDetected": "",
+    "streamStarted": "",
+    "streamStopped": "",
+    "concurrentStreams": "",
+    "newDevice": "",
+    "trustScoreChanged": "",
+    "serverDown": "",
+    "serverUp": "",
+    "minimumSeverity": "",
+    "quietHours": "",
+    "enableQuietHours": "",
+    "overrideForCritical": "",
+    "rateLimiting": ""
+  }
+}
