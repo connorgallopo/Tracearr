@@ -150,7 +150,7 @@
       "system": "系统",
       "perServer": "每台服务器",
       "average": "平均：",
-      "total": ""
+      "total": "总计"
     },
     "unknownLocation": "未知位置",
     "unknownQuality": "未知画质",
@@ -756,9 +756,9 @@
   },
   "activity": {
     "playsOverTime": "播放次数趋势",
-    "hoursOverTime": "",
-    "totalHours": "",
-    "perPlay": "",
+    "hoursOverTime": "观看时长趋势",
+    "totalHours": "总计 {{value}}",
+    "perPlay": "按播放次数平均 {{value}}",
     "concurrentStreams": "并发流",
     "engagementBreakdown": "参与度分析",
     "howUsersEngage": "用户如何参与内容",
@@ -1232,9 +1232,9 @@
         "total": "累计"
       },
       "playedFor": {
-        "prefix": "",
-        "unit": "",
-        "pauseResets": ""
+        "prefix": "观众已播放",
+        "unit": "分钟未中断",
+        "pauseResets": "暂停一分钟或更久将重新计时"
       },
       "inactiveFor": {
         "prefix": "账户已不活跃",
@@ -1242,8 +1242,8 @@
         "unit": "天"
       },
       "mediaAdded": {
-        "prefix": "",
-        "unit": ""
+        "prefix": "媒体添加后，等待",
+        "unit": "分钟以收集同一剧集的更多单集"
       },
       "rows": {
         "toggle": "包含 {{name}}",
@@ -1336,16 +1336,16 @@
         "sessionPaused": "媒体流暂停",
         "sessionHeldFor": "媒体流已暂停 {{duration}}",
         "sessionHeldForTotal": "媒体流累计已暂停 {{duration}}",
-        "sessionPlayedFor": "",
-        "sessionPlayedForReset": "",
+        "sessionPlayedFor": "观众已连续播放 {{duration}}",
+        "sessionPlayedForReset": "观众已连续播放 {{duration}}，暂停一分钟或更久将重新计时",
         "sessionWatched": "媒体流被判定为已观看",
         "accountInactiveFor": "账户已不活跃 {{duration}}",
         "accountNewDevice": "一个帐户从新设备播放",
         "accountTrustChanged": "账户信任分数发生变化",
         "accountMediaDownloaded": "账户下载媒体",
         "mediaAdded": "新增媒体",
-        "mediaAddedNoWait": "",
-        "mediaAddedWait": "",
+        "mediaAddedNoWait": "新增媒体，不暂缓消息",
+        "mediaAddedWait": "新增媒体，等待 {{duration}} 以收集同一剧集的更多单集",
         "mediaUpgraded": "媒体升级",
         "serverDown": "服务器宕机",
         "serverUp": "服务器恢复",
@@ -1975,9 +1975,9 @@
         "keywords": "暂停 空闲 离开 停止 终止 回收"
       },
       "stop-continuous-play": {
-        "name": "",
-        "description": "",
-        "keywords": ""
+        "name": "停止持续播放的媒体流",
+        "description": "当观众的连续播放时长超过你允许的分钟数时，停止该媒体流。",
+        "keywords": "追剧 刷剧 睡着 仍在观看 忘记关 停止 终止 关闭"
       },
       "media-added": {
         "name": "新增媒体",
@@ -2114,9 +2114,9 @@
           "synonyms": "暂停、空闲、弃置、卡住、离开"
         },
         "sessionPlayedFor": {
-          "label": "",
-          "description": "",
-          "synonyms": ""
+          "label": "观众连续播放不中断",
+          "description": "观众在同一台设备上连续播放的时间超过了设定的分钟数。",
+          "synonyms": "追剧, 刷剧, 睡着, 仍在观看, 忘记关, 连续播放"
         },
         "sessionWatched": {
           "description": "媒体流超过在设置中为其媒体类型设定的观看阈值。",
@@ -2488,15 +2488,15 @@
     "noData": "没有可用的带宽数据",
     "topPeopleTitle": "按数据量排名的人",
     "topPeopleCaption": "此范围内的前五名",
-    "peakCombined": "",
-    "peakCombinedDesc": "",
-    "hoursByBitrate": "",
-    "streamScope": "",
-    "remoteStreams": "",
-    "allStreams": "",
-    "shareOfStreaming": "",
-    "bandRange": "",
-    "streamsAtPeak_other": ""
+    "peakCombined": "峰值总比特率",
+    "peakCombinedDesc": "所选服务器同时播放的所有流比特率合计的最高值。按每条流播放期间报告的比特率计算；不含暂停时间。",
+    "hoursByBitrate": "按比特率统计的时长",
+    "streamScope": "统计的流",
+    "remoteStreams": "远程",
+    "allStreams": "所有流",
+    "shareOfStreaming": "占播放时间的 {{value}}%",
+    "bandRange": "{{from}} 至 {{to}}",
+    "streamsAtPeak_other": "{{count}} 条流"
   },
   "statsUsers": {
     "noActivity": "尚无活动",

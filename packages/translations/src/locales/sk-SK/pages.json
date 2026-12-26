@@ -1,0 +1,3293 @@
+{
+  "login": {
+    "title": "Tracearr",
+    "tagline": "Tracearr - Správa prístupu k streamom",
+    "signInHeading": "Prihláste sa do svojho účtu",
+    "signInDescription": "Prihláste sa pre prístup k ovládaciemu panelu",
+    "selectPlexServer": "Vyberte svoj server Plex",
+    "waitingForPlex": "Čaká sa na autorizáciu cez Plex...",
+    "completeInPopup": "Dokončite prihlásenie vo vyskakovacom okne",
+    "reopenPlexLogin": "Znova otvoriť prihlásenie cez Plex",
+    "continueWith": "Pokračovať cez {{provider}}",
+    "usernameOrEmail": "Používateľské meno alebo e-mail",
+    "identifierPlaceholder": "Používateľské meno alebo e-mailová adresa",
+    "username": "Používateľské meno",
+    "usernamePlaceholder": "pouzivatelskemeno",
+    "emailPlaceholder": "vas@email.com",
+    "displayNamePlaceholder": "Zvoľte si zobrazované meno",
+    "passwordPlaceholder": "Aspoň 8 znakov",
+    "yourPasswordPlaceholder": "Vaše heslo",
+    "localDisabledHint": "Lokálne prihlásenie je pre túto inštanciu vypnuté. Požiadajte správcu, aby ho znova zapol spustením `enable-local-login` v Tracearr CLI.",
+    "oidcError": "Jednotné prihlásenie zlyhalo. Skúste to znova alebo použite iný spôsob prihlásenia.",
+    "accountCreated": "Účet bol úspešne vytvorený!",
+    "connectedTo": "Pripojené k {{name}}",
+    "plexAuthFailed": "Overenie cez Plex zlyhalo",
+    "plexStartFailed": "Nepodarilo sa spustiť prihlásenie cez Plex",
+    "plexExpired": "Platnosť tohto prihlásenia cez Plex vypršala. Spustite ho znova.",
+    "serverConnectFailed": "Nepodarilo sa pripojiť k serveru",
+    "createAccountFailed": "Nepodarilo sa vytvoriť účet",
+    "invalidCredentials": "Neplatné používateľské meno, e-mail alebo heslo",
+    "claimCodeRequired": "Prvé nastavenie vyžaduje kód na prevzatie",
+    "enterClaimCode": "Zadajte kód na prevzatie",
+    "claimCodeDescription": "Pre pokračovanie v nastavení vyhľadajte kód na prevzatie v logoch servera",
+    "claimCodeLabel": "Kód na prevzatie",
+    "claimCodeHint": "Kód na prevzatie sa vypíše v logoch servera pri spustení kontajnera",
+    "validateClaimCode": "Overiť kód na prevzatie",
+    "claimCodeSecurityNote": "Toto bezpečnostné opatrenie zaisťuje, že prvé nastavenie môžu dokončiť len oprávnení používatelia",
+    "member": {
+      "tabLocal": "Účet Tracearr",
+      "tabMember": "Mediálny server",
+      "server": "Server",
+      "signingInTo": "Prihlasovanie do {{name}}",
+      "passwordHint": "Použite používateľské meno a heslo pre {{name}}.",
+      "quickConnectHint": "Otvorte Jellyfin, prejdite do sekcie Quick Connect a zadajte tento kód.",
+      "waiting": "Čaká sa na schválenie",
+      "copyCode": "Kopírovať kód",
+      "usePassword": "Použiť radšej heslo",
+      "useQuickConnect": "Použiť radšej Quick Connect",
+      "codeExpired": "Platnosť tohto kódu vypršala.",
+      "newCode": "Nový kód",
+      "refused": "Prihlásenie pre tento účet nie je dostupné.",
+      "signInUnavailable": "Prihlásenie na tento server momentálne nie je dostupné.",
+      "notPermitted": "Nemáte oprávnenie na prihlásenie. Kontaktujte vlastníka servera."
+    }
+  },
+  "setup": {
+    "serverTitle": "Aký mediálny server používate?",
+    "connectTitle": "Pripojte svoj server {{server}}",
+    "connectDescription": "Tracearr sleduje aktivitu na tomto serveri. Ďalšie servery môžete pridať neskôr v Nastaveniach.",
+    "linkPlexTitle": "Prepojte svoj účet Plex",
+    "linkPlexDescription": "Tracearr vyhľadá vaše servery Plex prostredníctvom vášho účtu Plex.",
+    "stepsLabel": "Kroky nastavenia",
+    "stepOfNamed": "Krok {{step}} z {{total}}: {{name}}",
+    "steps": {
+      "server": "Mediálny server",
+      "account": "Účet vlastníka",
+      "connect": "Pripojiť server",
+      "import": "Importovať históriu"
+    },
+    "stepStatus": {
+      "done": "dokončené",
+      "current": "aktuálny krok",
+      "upcoming": "nezačaté"
+    },
+    "signedInAs": "Prihlásený ako {{username}}",
+    "serverHint": "Toto je prvý server, ktorý pripájate. Ďalšie môžete pridať v Nastaveniach.",
+    "ownerTitle": "Vytvorte účet vlastníka",
+    "ownerDescription": "Účet vlastníka spravuje Tracearr a všetky pripojené servery.",
+    "ownerDescriptionSignIn": "Pokračujte cez {{server}} pre vytvorenie účtu vlastníka a pripojenie servera, alebo použite používateľské meno a heslo.",
+    "plexWaitingDescription": "Dokončite prihlásenie do služby Plex v otvorenom okne.",
+    "pickerTitle": "Vyberte svoj server {{server}}",
+    "pickerDescription": "Prihlásený ako {{username}}.",
+    "connectHint": "Tracearr číta aktivitu z tohto servera.",
+    "connectedTitle": "Server {{name}} je pripojený",
+    "connectedDescription": "Tracearr sleduje aktivitu z tohto servera.",
+    "importTitle": "Importovať históriu sledovania",
+    "importDescription": "Preneste prehrávania z obdobia pred spustením služby Tracearr. Importy bežia na pozadí, takže po ich spustení môžete odísť.",
+    "goToDashboard": "Prejsť na prehľad",
+    "codeExpired": "Platnosť prihlasovacieho kódu vypršala.",
+    "signInAgain": "Prihlásiť sa znova",
+    "timedOut": "Časový limit prihlásenia cez {{server}} vypršal",
+    "checkAgain": "Skontrolovať znova"
+  },
+  "tofa": {
+    "signIn": "Prihlásiť sa cez tofa",
+    "waiting": "Čaká sa na vaše schválenie aplikácie Tracearr v tofa",
+    "waitingHint": "Prihláste sa do tofa v otvorenom okne a zvoľte Schváliť.",
+    "waitingDescription": "Po schválení si vyberiete server a Tracearr vytvorí účet vlastníka.",
+    "openAgain": "Znova otvoriť tofa",
+    "expiresIn": "Vyprší o {{time}}",
+    "codeFallback": "Ak si tofa vyžiada kód, zadajte <code>{{code}}</code>.",
+    "pickerNote": "Zobrazujú sa len servery, ktoré vlastníte. Tracearr si vytvorí vlastný API kľúč s oprávnením čítať aktivitu a zastavovať streamy.",
+    "unreachable": "Tracearr sa nemôže spojiť so serverom {{name}} na adrese {{address}}.",
+    "noAddress": "tofa neuvádza žiadnu lokálnu adresu pre {{name}}.",
+    "noServersTitle": "Žiadne servery tofa na pripojenie",
+    "noServers": "Používateľ {{username}} nevlastní žiadne servery tofa. Pripojiť server môže len jeho vlastník.",
+    "noServersPassword": "Používateľ {{username}} nevlastní žiadne servery tofa, takže zatiaľ nie je čo pripojiť. Vytvorte účet vlastníka pomocou používateľského mena a hesla.",
+    "manual": "Zadať radšej URL a API kľúč"
+  },
+  "dashboard": {
+    "alerts": "Upozornenia",
+    "plays": "Prehrania",
+    "watchTime": "Čas sledovania",
+    "activeUsers": "Aktívni používatelia",
+    "nowPlaying": "Práve sa prehráva",
+    "streamLocations": "Lokality streamov",
+    "serverResources": "Zdroje servera",
+    "bandwidth": "Šírka pásma",
+    "noActiveStreams": "Žiadne aktívne streamy",
+    "streamsAppearHere": "Aktívne streamy sa zobrazia tu, keď používatelia začnú sledovať",
+    "dayStreak": "Denná séria",
+    "noServers": "Pripojte server Plex, Jellyfin, Emby, tofa alebo Silo, aby ste tu videli jeho streamy, históriu a knižnice.",
+    "view": {
+      "label": "Zobrazenie prehľadu",
+      "admin": "Server",
+      "me": "Osobné"
+    },
+    "me": {
+      "last30": "Posledných 30 dní",
+      "streakDetail": "dní po sebe s prehratím",
+      "topTitles": "Vaše top tituly",
+      "welcome": {
+        "title": "Váš prehľad sa priebežne dopĺňa počas sledovania",
+        "description": "Prehratia, série sledovania a vaše top tituly sa tu zobrazia niekoľko minút po tom, čo si niečo pozriete.",
+        "browse": "Prehliadať knižnicu"
+      },
+      "requests": {
+        "title": "Vaše požiadavky",
+        "requestedAgo": "Vyžiadané pred {{age}}",
+        "seeAll": "Zobraziť všetko",
+        "availableThisWeek_one": "{{count}} sa tento týždeň stala dostupnou",
+        "availableThisWeek_few": "{{count}} sa tento týždeň stali dostupnými",
+        "availableThisWeek_many": "{{count}} sa tento týždeň stalo dostupnou",
+        "availableThisWeek_other": "{{count}} sa tento týždeň stalo dostupných"
+      },
+      "link": {
+        "title": "Váš vlastný účet ešte nie je prepojený",
+        "description": "Prehratia na vašom účte Jellyfin alebo Emby sa zaznamenávajú pod samostatnou osobou, kým ho neprepojíte v riadku daného servera v Nastaveniach.",
+        "action": "Otvoriť nastavenia servera"
+      },
+      "episodes_one": "{{count}} epizóda",
+      "episodes_few": "{{count}} epizódy",
+      "episodes_many": "{{count}} epizódy",
+      "episodes_other": "{{count}} epizód"
+    },
+    "resources": {
+      "system": "Systém",
+      "perServer": "na server",
+      "average": "Priem.:",
+      "total": "Celkom"
+    },
+    "unknownLocation": "Neznáma poloha",
+    "unknownQuality": "Neznáma kvalita",
+    "othersStreaming_one": "Prehráva sa {{count}} ďalší stream",
+    "othersStreaming_few": "Prehrávajú sa {{count}} ďalšie streamy",
+    "othersStreaming_many": "Prehráva sa {{count}} ďalšieho streamu",
+    "othersStreaming_other": "Prehráva sa {{count}} ďalších streamov"
+  },
+  "yourStats": {
+    "titles": "Tituly",
+    "howYouWatch": "Ako sledujete",
+    "viewerType": {
+      "completionist": {
+        "label": "Dokončovateľ",
+        "desc": "Dokončíte {{rate}} % z toho, čo začnete."
+      },
+      "rewatcher": {
+        "label": "Verný divák",
+        "desc": "Vraciate sa k svojim obľúbeným titulom."
+      },
+      "sampler": {
+        "label": "Prieskumník",
+        "desc": "Vyskúšate veľa titulov, kým si vyberiete jeden."
+      },
+      "casual": {
+        "label": "Príležitostný divák",
+        "desc": "Sledujete vtedy, keď máte náladu."
+      }
+    },
+    "habits": "Váš najaktívnejší deň je {{day}} a najaktívnejšia hodina je {{hour}}.",
+    "seeActivity": "Zobraziť aktivitu",
+    "allTime": "Celé obdobie",
+    "watchTime": "Čas sledovania",
+    "span": {
+      "minutes_one": "{{count}} minúta",
+      "minutes_few": "{{count}} minúty",
+      "minutes_many": "{{count}} minúty",
+      "minutes_other": "{{count}} minút",
+      "hours_one": "{{count}} hodina",
+      "hours_few": "{{count}} hodiny",
+      "hours_many": "{{count}} hodiny",
+      "hours_other": "{{count}} hodín",
+      "days_one": "{{count}} deň",
+      "days_few": "{{count}} dni",
+      "days_many": "{{count}} dňa",
+      "days_other": "{{count}} dní",
+      "weeks_one": "{{count}} týždeň",
+      "weeks_few": "{{count}} týždne",
+      "weeks_many": "{{count}} týždňa",
+      "weeks_other": "{{count}} týždňov"
+    },
+    "longestStreak": "Najdlhšia séria",
+    "firstPlay": "Prvé prehratie",
+    "biggestBinge": "Najväčší maratón",
+    "topGenres": "Top žánre",
+    "allTimeCaption": "za celé obdobie",
+    "tier": {
+      "watched": "Pozreté",
+      "engaged": "Aktívne sledované",
+      "sampled": "Vyskúšané",
+      "abandoned": "Nedopozerané",
+      "rewatched": "Pozreté znova"
+    },
+    "days_one": "{{count}} deň",
+    "days_few": "{{count}} dni",
+    "days_many": "{{count}} dňa",
+    "days_other": "{{count}} dní",
+    "bingeValue_one": "{{count}} epizóda seriálu {{show}}",
+    "bingeValue_few": "{{count}} epizódy seriálu {{show}}",
+    "bingeValue_many": "{{count}} epizódy seriálu {{show}}",
+    "bingeValue_other": "{{count}} epizód seriálu {{show}}"
+  },
+  "users": {
+    "title": "Používatelia",
+    "showRemoved": "Zobraziť odstránených",
+    "noUsersFound": "Nenašli sa žiadni používatelia.",
+    "resetTrustScore": "Obnoviť skóre dôvery",
+    "resetTrustScoreConfirm": "Naozaj chcete obnoviť skóre dôvery na hodnotu 100? Túto akciu nie je možné vrátiť späť.",
+    "mergeUsers": "Zlúčiť používateľov",
+    "mergeTitleSuggestion": "Ide o tú istú osobu?",
+    "mergeTitleBulk": "Zlúčiť týchto používateľov?",
+    "mergeReasonEmail": "Obaja majú na svojich serverových účtoch e-mail {{value}}.",
+    "mergeReasonEmailUsername": "Obaja používajú {{value}} ako používateľské meno alebo e-mail účtu.",
+    "mergeReasonLinked": "Jeden server uvádza účet {{value}} na druhom serveri ako vlastný účet tejto osoby.",
+    "mergeReasonUsername": "Obaja používajú používateľské meno {{value}}.",
+    "mergeKeep": "Ponechať",
+    "mergeFoldIn": "Zlúčiť a odstrániť",
+    "mergeSwap": "Vymeniť, ktorý sa ponechá",
+    "mergeRequired": "{{name}} sa môže prihlásiť do Tracearr, preto sa {{name}} ponechá.",
+    "mergeLastActive": "Naposledy aktívny {{relative}}",
+    "mergeNeverActive": "Nikdy neaktívny",
+    "mergeMoreServers": "+{{count}}",
+    "mergeWhatHappens": "Čo sa stane",
+    "mergeMovesNoCount": "Serverové účty a relácie používateľa {{foldName}} sa presunú k používateľovi {{keepName}}.",
+    "mergeCarriesOver": "Prenesú sa kontaktný e-mail, vylúčenia z newslettera a požiadavky v Seerr.",
+    "mergeDeleted": "Používateľ {{foldName}} sa odstráni. Účet môžete neskôr znova oddeliť na stránke používateľa {{keepName}}.",
+    "mergeRulesKept": "Pravidlá pre jednotlivé servery s rovnakým názvom si zachovajú verziu používateľa {{keepName}}.",
+    "mergeIrreversibleTitle": "Túto akciu nie je možné vrátiť späť",
+    "mergeIrreversibleBody": "Obaja majú účet na tom istom serveri. Tieto dva účty sa spoja do jedného, pričom sa zlúčia ich relácie, porušenia pravidiel a skóre dôvery. Neskoršie rozdelenie už druhý účet nevráti späť.",
+    "mergeServerLabel": "Server",
+    "mergeServerUnknown": "Neznámy server",
+    "mergeIrreversibleAcknowledge": "Rozumiem, že tieto dva účty na tomto serveri už nebude možné znova oddeliť",
+    "mergeServerAccountRemoved": "Odstránený",
+    "mergeConfirmInto": "Zlúčiť do {{keepName}}",
+    "mergeSelectTwo": "Vyberte presne dvoch používateľov na zlúčenie",
+    "mergeSameIdentity": "Tieto účty už patria tomu istému používateľovi",
+    "mergeSelectAllActive": "Zrušte výber všetkých a vyberte presne dvoch používateľov na zlúčenie",
+    "suggestionsTitle": "Možní duplicitní používatelia",
+    "suggestionsPairEmail": "{{first}} a {{second}} zdieľajú rovnaký e-mail",
+    "suggestionsPairEmailUsername": "{{first}} a {{second}} používajú rovnakú adresu ako používateľské meno alebo e-mail účtu",
+    "suggestionsPairLinked": "{{first}} a {{second}} sú prepojení na svojich serveroch",
+    "suggestionsPairUsername": "{{first}} a {{second}} zdieľajú používateľské meno",
+    "suggestionsSheetDescription": "Zlúčením sa ponechá jeden používateľ a druhý sa odstráni. Dvojica označená ako rôzne osoby sa prestane zobrazovať, kým ju neobnovíte.",
+    "suggestionsReview": "Skontrolovať",
+    "suggestionsNotSame": "Nie je to tá istá osoba",
+    "suggestionsMatchEmail": "Rovnaký e-mail",
+    "suggestionsMatchEmailUsername": "Obaja používajú {{value}} ako používateľské meno alebo e-mail účtu",
+    "suggestionsMatchLinked": "Prepojený účet",
+    "suggestionsMatchUsername": "Rovnaké používateľské meno",
+    "suggestionsEmpty": "Nie je nič ďalšie na kontrolu.",
+    "suggestionsDismissed": "Zamietnuté ({{count}})",
+    "suggestionsDismissedPair": "{{first}} a {{second}}",
+    "suggestionsDismissedAt": "Zamietnuté {{relative}}",
+    "suggestionsRestore": "Obnoviť",
+    "suggestionsError": "Nepodarilo sa načítať návrhy na zlúčenie",
+    "filterHasAccessTo": "Má prístup k",
+    "filterHasAccessToPlaceholder": "Ľubovoľný server",
+    "filterHasAccessToHint": "Zobrazí osoby s aktívnym účtom na každom vybranom serveri.",
+    "merged": "Zlúčené",
+    "filterRoleAll": "Ľubovoľná rola",
+    "filterSignInAll": "Ľubovoľné prihlásenie",
+    "filterPendingOnly": "Má čakajúce porušenia",
+    "rowActions": "Akcie pre {{name}}",
+    "menuOpenViolations": "Otvoriť v sekcii Porušenia",
+    "signInOn": "Zapnuté",
+    "signInOff": "Vypnuté",
+    "signedInAgo": "prihlásený {{relative}}",
+    "neverSignedIn": "nikdy neprihlásený",
+    "selectAllUsers_one": "Vybrať {{count}} používateľa",
+    "selectAllUsers_few": "Vybrať všetkých {{count}} používateľov",
+    "selectAllUsers_many": "Vybrať {{count}} používateľa",
+    "selectAllUsers_other": "Vybrať všetkých {{count}} používateľov",
+    "resetTrustScoreTitle_one": "Obnoviť skóre dôvery pre {{count}} používateľa",
+    "resetTrustScoreTitle_few": "Obnoviť skóre dôvery pre {{count}} používateľov",
+    "resetTrustScoreTitle_many": "Obnoviť skóre dôvery pre {{count}} používateľa",
+    "resetTrustScoreTitle_other": "Obnoviť skóre dôvery pre {{count}} používateľov",
+    "mergeMoves_one": "Serverové účty používateľa {{foldName}} a {{count}} relácia sa presunú k používateľovi {{keepName}}.",
+    "mergeMoves_few": "Serverové účty používateľa {{foldName}} a {{count}} relácie sa presunú k používateľovi {{keepName}}.",
+    "mergeMoves_many": "Serverové účty používateľa {{foldName}} a {{count}} relácie sa presunú k používateľovi {{keepName}}.",
+    "mergeMoves_other": "Serverové účty používateľa {{foldName}} a {{count}} relácií sa presunú k používateľovi {{keepName}}.",
+    "suggestionsCount_one": "{{count}} možný duplicitný používateľ",
+    "suggestionsCount_few": "{{count}} možní duplicitní používatelia",
+    "suggestionsCount_many": "{{count}} možného duplicitného používateľa",
+    "suggestionsCount_other": "{{count}} možných duplicitných používateľov",
+    "suggestionsPairEmailMore_one": "{{first}} a {{second}} zdieľajú rovnaký e-mail, plus {{count}} ďalší",
+    "suggestionsPairEmailMore_few": "{{first}} a {{second}} zdieľajú rovnaký e-mail, plus {{count}} ďalší",
+    "suggestionsPairEmailMore_many": "{{first}} a {{second}} zdieľajú rovnaký e-mail, plus {{count}} ďalšieho",
+    "suggestionsPairEmailMore_other": "{{first}} a {{second}} zdieľajú rovnaký e-mail, plus {{count}} ďalších",
+    "suggestionsPairEmailUsernameMore_one": "{{first}} a {{second}} používajú rovnakú adresu ako používateľské meno alebo e-mail účtu, plus {{count}} ďalší",
+    "suggestionsPairEmailUsernameMore_few": "{{first}} a {{second}} používajú rovnakú adresu ako používateľské meno alebo e-mail účtu, plus {{count}} ďalší",
+    "suggestionsPairEmailUsernameMore_many": "{{first}} a {{second}} používajú rovnakú adresu ako používateľské meno alebo e-mail účtu, plus {{count}} ďalšieho",
+    "suggestionsPairEmailUsernameMore_other": "{{first}} a {{second}} používajú rovnakú adresu ako používateľské meno alebo e-mail účtu, plus {{count}} ďalších",
+    "suggestionsPairLinkedMore_one": "{{first}} a {{second}} sú prepojení na svojich serveroch, plus {{count}} ďalší",
+    "suggestionsPairLinkedMore_few": "{{first}} a {{second}} sú prepojení na svojich serveroch, plus {{count}} ďalší",
+    "suggestionsPairLinkedMore_many": "{{first}} a {{second}} sú prepojení na svojich serveroch, plus {{count}} ďalšieho",
+    "suggestionsPairLinkedMore_other": "{{first}} a {{second}} sú prepojení na svojich serveroch, plus {{count}} ďalších",
+    "suggestionsPairUsernameMore_one": "{{first}} a {{second}} zdieľajú používateľské meno, plus {{count}} ďalší",
+    "suggestionsPairUsernameMore_few": "{{first}} a {{second}} zdieľajú používateľské meno, plus {{count}} ďalší",
+    "suggestionsPairUsernameMore_many": "{{first}} a {{second}} zdieľajú používateľské meno, plus {{count}} ďalšieho",
+    "suggestionsPairUsernameMore_other": "{{first}} a {{second}} zdieľajú používateľské meno, plus {{count}} ďalších",
+    "pendingLink_one": "{{count}} čakajúce",
+    "pendingLink_few": "{{count}} čakajúce",
+    "pendingLink_many": "{{count}} čakajúceho",
+    "pendingLink_other": "{{count}} čakajúcich"
+  },
+  "userDetail": {
+    "backToUsers": "Späť na používateľov",
+    "userNotFound": "Používateľ sa nenašiel",
+    "sessions": "Relácie",
+    "violations": "Porušenia",
+    "terminationHistory": "História ukončení",
+    "noViolationsFound": "Pre tohto používateľa sa nenašli žiadne porušenia.",
+    "noTerminationsFound": "Pre tohto používateľa sa nenašli žiadne ukončenia streamov.",
+    "byRule": "Kto / Pravidlo",
+    "manual": "Manuálne",
+    "unknownRule": "Neznáme pravidlo",
+    "adjustTrustScore": "Upraviť skóre dôvery",
+    "linkedAccounts": "Prepojené účty",
+    "splitAccount": "Rozdeliť na samostatného používateľa",
+    "splitConfirmTitle": "Rozdeliť serverový účet",
+    "splitConfirmDescription": "Odpojí tento serverový účet do samostatného používateľa. História sledovania a porušenia sa presunú spolu s ním.",
+    "splitConfirmLoading": "Rozdeľuje sa...",
+    "acrossAllServers": "Naprieč všetkými prepojenými účtami:",
+    "overallTrust": "Celková dôvera",
+    "serverScope": "Server",
+    "allServers": "Všetky servery",
+    "allProfiles": "Všetky profily",
+    "title": "Podrobnosti o používateľovi",
+    "editIdentity": "Upraviť meno a kontaktný e-mail",
+    "editIdentityDescription": "Oba údaje platia pre túto osobu všade. Ak meno necháte prázdne, zobrazí sa @{{username}}.",
+    "displayName": "Zobrazované meno",
+    "contactEmail": "Kontaktný e-mail",
+    "contactEmailHelp": "Sem sa posielajú newslettre. Neudeľuje prístup na prihlásenie a nikdy sa nespáruje so synchronizovaným účtom.",
+    "contactEmailLabel": "Adresa pre newslettre:",
+    "contactEmailNone": "nenastavená",
+    "contactEmailNoLogin": "Neumožňuje prihlásenie.",
+    "locations": "Lokality",
+    "access": {
+      "title": "Prístup na prihlásenie",
+      "signIn": "Prihlásenie",
+      "signInAllow": "Povoliť",
+      "signInDefault": "Predvolené",
+      "signInBlock": "Blokovať",
+      "signInDefaultOn": "Predvolené nastavenie sa riadi globálnym prepínačom, ktorý je zapnutý.",
+      "signInDefaultOff": "Predvolené nastavenie sa riadi globálnym prepínačom, ktorý je vypnutý.",
+      "signInDefaultUnknown": "Predvolené nastavenie sa riadi globálnym prepínačom.",
+      "role": "Rola",
+      "roleAdmin": "Správca",
+      "roleMember": "Člen",
+      "roleHint": "Členovia vidia len svoju vlastnú aktivitu. Správcovia vidia aktivitu všetkých.",
+      "disabled": "Tento účet sa nemôže prihlásiť, kým je zakázaný.",
+      "pending": "Tento účet sa nemôže prihlásiť, kým čaká na schválenie.",
+      "signIns": "Prihlásenia",
+      "lastSignIn": "Posledné prihlásenie",
+      "never": "Nikdy",
+      "viewAs": "Zobraziť ako",
+      "viewAsLabel": "Zobraziť Tracearr ako {{name}}",
+      "viewAsHint": "Zobrazte si Tracearr tak, ako ho vidí tento používateľ. Režim je len na čítanie."
+    },
+    "tabs": {
+      "access": "Prístup",
+      "downloads": "Stiahnutia"
+    },
+    "cards": {
+      "vsPrior": "oproti predchádzajúcemu",
+      "perActiveDay": "{{value}} za aktívny deň",
+      "finished": "Dokončené",
+      "abandoned": "{{value}} % nedokončených",
+      "avgBitrate": "{{value}} priemerne",
+      "daysActive": "Aktívne dni",
+      "ofDays": "z {{count}}",
+      "streak": "{{count}}-dňová séria",
+      "transcodes_one": "{{count}} transkódovanie",
+      "transcodes_few": "{{count}} transkódovania",
+      "transcodes_many": "{{count}} transkódovania",
+      "transcodes_other": "{{count}} transkódovaní"
+    },
+    "overview": {
+      "playsOverTime": "Prehratia v čase",
+      "priorRange": "Predchádzajúce obdobie",
+      "serverAverage": "Priemer servera na osobu",
+      "byHour": "Prehratia podľa hodiny dňa",
+      "peak": "špička {{hour}}",
+      "serverPeak": "špička servera {{hour}}",
+      "what": "Čo",
+      "otherMedia": "Ostatné",
+      "mostFinished": "Najčastejšie dokončené",
+      "where": "Kde a na čom",
+      "directPlayShare": "{{value}} % priame prehrávanie",
+      "localShare": "{{value}} % relácií v lokálnej sieti",
+      "viewAllDevices": "Zobraziť všetky zariadenia a lokality",
+      "allSessions": "Všetky relácie",
+      "finishedCount_one": "{{count}} dokončené",
+      "finishedCount_few": "{{count}} dokončené",
+      "finishedCount_many": "{{count}} dokončeného",
+      "finishedCount_other": "{{count}} dokončených"
+    },
+    "uniqueCount": "{{count}} unikátnych",
+    "unknownCity": "Neznáme mesto",
+    "unknownDevice": "Neznáme zariadenie",
+    "viewAllMore": "Zobraziť všetko (ďalších {{count}})",
+    "adjustTrustScoreDesc": "Nastavte skóre dôveryhodnosti pre @{{username}}. Rozsah: 0–100.",
+    "ipCount_one": "{{count}} IP",
+    "ipCount_few": "{{count}} IP adresy",
+    "ipCount_many": "{{count}} IP adresy",
+    "ipCount_other": "{{count}} IP adries"
+  },
+  "history": {
+    "title": "História",
+    "totalPlays": "Celkový počet prehratí",
+    "uniqueTitles": "Unikátne tituly",
+    "uniqueUsers": "Unikátni používatelia",
+    "searchPlaceholder": "Hľadať tituly, používateľov, lokality, IP adresy...",
+    "columns": {
+      "duration": "Trvanie",
+      "progress": "Priebeh"
+    },
+    "location": {
+      "city": "Mesto",
+      "region": "Región",
+      "country": "Krajina",
+      "continent": "Kontinent",
+      "postalCode": "PSČ",
+      "coordinates": "Súradnice",
+      "asn": "ASN",
+      "asnOrg": "ASN organizácia"
+    },
+    "trailer": "Upútavka",
+    "filters": {
+      "columns": "Stĺpce",
+      "countries": "Krajiny",
+      "mediaType": "Typ média",
+      "types": "Typy",
+      "network": "Sieť",
+      "remote": "Vzdialené",
+      "trailers": "Upútavky",
+      "clearUsers": "Vymazať všetkých používateľov",
+      "clearPlatforms": "Vymazať všetky platformy",
+      "clearCountries": "Vymazať všetky krajiny",
+      "clearProfiles": "Vymazať všetky profily",
+      "clearFilters": "Vymazať všetky filtre",
+      "selected_one": "{{count}} vybrané",
+      "selected_few": "{{count}} vybrané",
+      "selected_many": "{{count}} vybraného",
+      "selected_other": "{{count}} vybraných"
+    },
+    "detail": {
+      "watch": "Sledovanie",
+      "summary": "Súhrn",
+      "segmentsShown_one": "Zobrazuje sa {{shown}} z {{count}} segmentu",
+      "segmentsShown_few": "Zobrazuje sa {{shown}} z {{count}} segmentov",
+      "segmentsShown_many": "Zobrazuje sa {{shown}} z {{count}} segmentu",
+      "segmentsShown_other": "Zobrazuje sa {{shown}} z {{count}} segmentov"
+    },
+    "stream": {
+      "notAvailable": "Nedostupné",
+      "bitrateUnavailable": "Jellyfin, Emby, tofa a Silo počas transkódovania neposkytujú samostatné dátové toky videa a zvuku. K dispozícii je iba celkový dátový tok streamu.",
+      "rebuffers": "Opätovné načítania",
+      "droppedFrames": "Zahodené snímky",
+      "stereo": "Stereo",
+      "mono": "Mono",
+      "noDetails": "Nie sú k dispozícii žiadne podrobné informácie o streame",
+      "source": "Zdroj",
+      "stream": "Stream",
+      "container": "Kontajner",
+      "bitrate": "Dátový tok",
+      "video": "Video",
+      "audio": "Zvuk",
+      "subtitles": "Titulky",
+      "codec": "Kodek",
+      "framerate": "Snímková frekvencia",
+      "hdr": "HDR",
+      "profile": "Profil",
+      "color": "Farba",
+      "channels": "Kanály",
+      "language": "Jazyk",
+      "sampleRate": "Vzorkovacia frekvencia",
+      "format": "Formát",
+      "forced": "Vynútené",
+      "transcodeDetails": "Podrobnosti transkódovania",
+      "hwDecode": "HW dekódovanie",
+      "hwEncode": "HW kódovanie",
+      "speed": "Rýchlosť",
+      "throttled": "(obmedzené)",
+      "channelCount_one": "{{count}} kan.",
+      "channelCount_few": "{{count}} kan.",
+      "channelCount_many": "{{count}} kan.",
+      "channelCount_other": "{{count}} kan."
+    }
+  },
+  "library": {
+    "title": "Knižnica",
+    "overview": {
+      "lastUpdated": "Naposledy aktualizované:",
+      "totalItems": "Celkovo položiek",
+      "shows": "seriálov",
+      "added": "Pridané",
+      "libraryGrowth": "Rast knižnice",
+      "failedToLoad": "Nepodarilo sa načítať štatistiky knižnice",
+      "failedToLoadDesc": "Nepodarilo sa získať údaje knižnice. Skúste to znova.",
+      "thisPeriod": "toto obdobie",
+      "thisWeek": "tento týždeň",
+      "thisMonth": "tento mesiac",
+      "thisYear": "tento rok",
+      "serversNeedSync": "Tieto servery vyžadujú synchronizáciu:",
+      "notWatchedByYou": "Vami nepozreté",
+      "memberEmpty": {
+        "title": "Zatiaľ tu nič nie je",
+        "description": "Filmy a seriály sa tu zobrazia po synchronizácii knižnice servera."
+      },
+      "movieCount_one": "{{count}} film",
+      "movieCount_few": "{{count}} filmy",
+      "movieCount_many": "{{count}} filmu",
+      "movieCount_other": "{{count}} filmov",
+      "showCount_one": "{{count}} seriál",
+      "showCount_few": "{{count}} seriály",
+      "showCount_many": "{{count}} seriálu",
+      "showCount_other": "{{count}} seriálov"
+    },
+    "quality": {
+      "qualityEvolution": "Vývoj kvality",
+      "all": "Všetko",
+      "failedToLoad": "Nepodarilo sa načítať údaje o kvalite",
+      "failedToLoadDesc": "Údaje o kvalite sa nepodarilo načítať. Skúste to znova.",
+      "codecBrowse": {
+        "movies": "Prehliadať filmy",
+        "shows": "Prehliadať seriály",
+        "movieCount_one": "{{count}} film",
+        "movieCount_few": "{{count}} filmy",
+        "movieCount_many": "{{count}} filmu",
+        "movieCount_other": "{{count}} filmov",
+        "episodeCount_one": "{{count}} epizóda",
+        "episodeCount_few": "{{count}} epizódy",
+        "episodeCount_many": "{{count}} epizódy",
+        "episodeCount_other": "{{count}} epizód"
+      },
+      "codec": {
+        "title": "Rozloženie kodekov",
+        "moviesAndTv": "Filmy / Seriály",
+        "videoCodecs": "Video kodeky",
+        "audioCodecs": "Audio kodeky",
+        "audioChannels": "Zvukové kanály",
+        "noVideo": {
+          "title": "Žiadny video obsah",
+          "description": "Údaje o video kodekoch sa zobrazia, keď budú v knižnici filmy alebo seriály."
+        },
+        "noMusic": {
+          "title": "Žiadny hudobný obsah",
+          "description": "Údaje o hudobných kodekoch sa zobrazia, keď budú v knižnici hudobné skladby."
+        }
+      },
+      "resolution": {
+        "tooltip": "<b>{{name}}</b>: {{value, number}} z {{total, number}} titulov ({{percent}} %)",
+        "empty": "Pre typ {{type}} nie sú dostupné žiadne údaje o kvalite",
+        "itemCount_one": "{{count, number}} položka",
+        "itemCount_few": "{{count, number}} položky",
+        "itemCount_many": "{{count, number}} položky",
+        "itemCount_other": "{{count, number}} položiek"
+      }
+    },
+    "storage": {
+      "totalStorage": "Celkové úložisko",
+      "growthRate": "Tempo rastu",
+      "duplicates": "Duplicity",
+      "staleContent": "Zastaraný obsah",
+      "staleContentDesc": "Obsah, ktorý môže byť vhodný na odstránenie.",
+      "storageTrend": "Trend úložiska",
+      "confidence": "Spoľahlivosť",
+      "confidenceHigh": "Vysoká",
+      "confidenceMedium": "Stredná",
+      "confidenceLow": "Nízka",
+      "zeroGrowth": "0 GB/mes.",
+      "predictions": "Predpovede",
+      "contentROI": "ROI obsahu",
+      "contentROIDesc": "Hodnota sledovania vzhľadom na náklady na úložisko.",
+      "avgHoursPerGB": "priem. hodín/GB",
+      "insufficientData": "Nedostatok údajov",
+      "failedToLoad": "Nepodarilo sa načítať údaje o úložisku",
+      "failedToLoadDesc": "Údaje o úložisku sa nepodarilo načítať. Skúste to znova.",
+      "duplicatesTitle": "Duplicity",
+      "duplicatesSubtitle": "Tituly uložené vo viacerých fyzických súboroch naprieč servermi, knižnicami a verziami.",
+      "growthPreChangeover": "na základe histórie pred aktualizáciou",
+      "loadingDuplicates": "Načítavajú sa duplicity...",
+      "duplicatesFailed": "Nepodarilo sa načítať duplicity",
+      "noDuplicatesTitle": "Nenašli sa žiadne duplicity",
+      "noDuplicatesDesc": "Neboli zistené žiadne tituly s viac ako jedným fyzickým súborom.",
+      "colTitle": "Názov",
+      "colMatchType": "Typ zhody",
+      "colCopies": "Kópie",
+      "colRecoverable": "Uvoľniteľné miesto",
+      "sameServer": "Rovnaký server",
+      "mirror": "Zrkadlo",
+      "missingOnServer": "Chýba na serveri",
+      "missingOnServerHint": "Server tento súbor stále eviduje, ale nevie ho nájsť na disku. V službe Plex ho odstránite vyprázdnením koša knižnice.",
+      "copyPath": "Kopírovať cestu k súboru",
+      "libraries": {
+        "title": "Knižnice",
+        "columns": {
+          "library": "Knižnica",
+          "share": "Podiel"
+        },
+        "serverFailed": "Nepodarilo sa načítať knižnice zo serverov {{servers}}"
+      },
+      "stale": {
+        "tabs": {
+          "neverWatched": "Nikdy nepozreté ({{count}})",
+          "stale": "Zastaraný obsah ({{count}})"
+        },
+        "empty": {
+          "title": "Žiadny zastaraný obsah",
+          "description": "Všetok obsah vo vašej knižnici bol nedávno sledovaný."
+        },
+        "columns": {
+          "staleFor": "Bez pozretia"
+        },
+        "allTypes": "Všetky typy",
+        "threshold": {
+          "months3": "Nepozreté 3+ mesiace",
+          "months6": "Nepozreté 6+ mesiacov",
+          "year1": "Nepozreté 1+ rok",
+          "years2": "Nepozreté 2+ roky"
+        },
+        "age": {
+          "yearsMonths": "{{years}}r {{months}}m",
+          "days_one": "{{count}} deň",
+          "days_few": "{{count}} dni",
+          "days_many": "{{count}} dňa",
+          "days_other": "{{count}} dní",
+          "months_one": "{{count}} mesiac",
+          "months_few": "{{count}} mesiace",
+          "months_many": "{{count}} mesiaca",
+          "months_other": "{{count}} mesiacov",
+          "years_one": "{{count}} rok",
+          "years_few": "{{count}} roky",
+          "years_many": "{{count}} roka",
+          "years_other": "{{count}} rokov"
+        }
+      },
+      "growthPerMonth": "+{{size}}/mes.",
+      "dataDaysProgress": "{{days}} z {{min}} dní",
+      "recoverableSize": "{{size}} uvoľniteľných",
+      "unusedSize": "{{size}} nevyužitých",
+      "roi": {
+        "empty": {
+          "title": "Údaje o ROI nie sú k dispozícii",
+          "description": "Analýza ROI vyžaduje históriu sledovania na výpočet hodnoty obsahu."
+        },
+        "columns": {
+          "hoursPerGb": "Hodín/GB",
+          "lastWatched": "Naposledy sledované"
+        }
+      },
+      "matchBadge": {
+        "exact": "Presná",
+        "likely": "Pravdepodobná",
+        "possible": "Možná",
+        "fuzzy": "Približná",
+        "versions": "Verzie",
+        "label": "{{confidence}} ({{match}})"
+      },
+      "groupCount_one": "{{count}} skupina",
+      "groupCount_few": "{{count}} skupiny",
+      "groupCount_many": "{{count}} skupiny",
+      "groupCount_other": "{{count}} skupín",
+      "itemCount_one": "{{count}} položka",
+      "itemCount_few": "{{count}} položky",
+      "itemCount_many": "{{count}} položky",
+      "itemCount_other": "{{count}} položiek"
+    },
+    "watch": {
+      "watched": "Sledované",
+      "totalWatchTime": "Celkový čas sledovania",
+      "completed": "Dokončené",
+      "peakHour": "Hodina špičky",
+      "viewingHours": "Hodiny sledovania",
+      "peak": "Špička:",
+      "viewingTrend": "Trend sledovania",
+      "busiest": "Najvyťaženejšie:",
+      "quietest": "Najpokojnejšie:",
+      "bingeHighlights": "Maratónske sledovanie",
+      "bingeHighlightsDesc": "Seriály s najintenzívnejším tempom sledovania.",
+      "consecutivePlays": "Po sebe idúce prehratia",
+      "noData": "Zatiaľ žiadne údaje o sledovaní",
+      "noDataDesc": "Analytika sledovania sa tu zobrazí po prehratí obsahu. Skontrolujte to neskôr, keď pribudne aktivita sledovania.",
+      "failedToLoad": "Nepodarilo sa načítať analytiku sledovania",
+      "failedToLoadDesc": "Nepodarilo sa načítať údaje o sledovaní.",
+      "mostWatched": "Najsledovanejšie",
+      "binge": {
+        "columns": {
+          "show": "Seriál",
+          "servers": "Servery",
+          "consecutive": "Po sebe",
+          "people": "Ľudia",
+          "episodesPerViewer": "Epizód na diváka",
+          "maxPerDay": "Max/deň"
+        },
+        "empty": {
+          "title": "Neboli zistené žiadne vzorce maratónskeho sledovania",
+          "description": "Pozrite si viacero epizód za sebou, aby sa zobrazili vzorce maratónskeho sledovania."
+        }
+      },
+      "percentWatchedValue": "{{pct}} % sledovaných",
+      "avgPerItemValue": "{{value}} v priemere na položku",
+      "top": {
+        "movies": {
+          "empty": {
+            "title": "Žiadne údaje o sledovaní filmov",
+            "description": "Štatistiky sledovania filmov sa tu zobrazia po prehratí obsahu."
+          }
+        },
+        "shows": {
+          "empty": {
+            "title": "Žiadne údaje o sledovaní seriálov",
+            "description": "Štatistiky sledovania seriálov sa tu zobrazia po prehratí epizód."
+          }
+        }
+      }
+    },
+    "emptyState": {
+      "checkingStatus": "Kontroluje sa stav knižnice...",
+      "backfillAvailable": {
+        "title": "K dispozícii sú historické údaje",
+        "bodyWithDays": "Vaša knižnica má históriu za {{days}} dní. Vygenerujte snímky, aby ste videli trendy v grafoch.",
+        "bodyGeneric": "Vygenerujte historické snímky, aby ste videli trendy knižnice v čase.",
+        "syncRunningTitle": "Prebieha synchronizácia knižnice...",
+        "syncRunningBody": "Generovanie historických údajov sa spustí automaticky po dokončení synchronizácie."
+      },
+      "generateHistory": "Vygenerovať históriu",
+      "starting": "Spúšťa sa...",
+      "syncInProgress": {
+        "title": "Prebieha synchronizácia knižnice...",
+        "body": "Štatistiky knižnice sa zobrazia po dokončení synchronizácie. V závislosti od veľkosti knižnice to môže trvať niekoľko minút."
+      },
+      "notSynced": {
+        "title": "Knižnica ešte nie je synchronizovaná",
+        "body": "Štatistiky knižnice sa tu zobrazia po jej synchronizácii. Synchronizácia sa spustí po pridaní servera a opakuje sa každých 12 hodín."
+      },
+      "syncQueued": {
+        "title": "Synchronizácia knižnice je v poradí",
+        "body": "Synchronizácia knižnice čaká na spustenie. Štatistiky knižnice sa tu zobrazia po jej dokončení."
+      },
+      "noMedia": {
+        "title": "Zatiaľ žiadne filmy ani seriály",
+        "body": "Táto knižnica je synchronizovaná, ale zatiaľ neobsahuje žiadne filmy ani seriály."
+      },
+      "syncNow": "Synchronizovať teraz",
+      "syncing": "Synchronizuje sa...",
+      "notSyncedShort": "Zatiaľ nesynchronizované",
+      "backfillRunning": {
+        "title": "Generujú sa historické údaje...",
+        "fallbackBody": "Vytvárajú sa snímky z histórie knižnice. Môže to trvať niekoľko minút.",
+        "progress": "{{processed}} z {{total}} knižníc",
+        "snapshotsSuffix_one": "({{count}} snímka)",
+        "snapshotsSuffix_few": "({{count}} snímky)",
+        "snapshotsSuffix_many": "({{count}} snímky)",
+        "snapshotsSuffix_other": "({{count}} snímok)"
+      },
+      "multiServer": {
+        "title": "Niektoré knižnice vyžadujú pozornosť",
+        "body": "Synchronizujte servery nižšie, aby sa zobrazili súhrnné štatistiky knižnice.",
+        "needsBackfillIntro": "Tieto servery sú synchronizované, ale zatiaľ nemajú žiadne historické údaje:"
+      },
+      "toast": {
+        "noServerSelected": "Nie je vybratý žiadny server",
+        "syncStartedTitle": "Synchronizácia knižnice spustená",
+        "syncStartedDesc": "V závislosti od veľkosti knižnice to môže trvať niekoľko minút.",
+        "syncFailedTitle": "Nepodarilo sa spustiť synchronizáciu",
+        "genericRetry": "Skúste to prosím znova.",
+        "backfillStartedTitle": "Doplnenie histórie spustené",
+        "backfillStartedDesc": "Generujú sa historické snímky.",
+        "backfillFailedTitle": "Nepodarilo sa spustiť doplnenie histórie",
+        "backfillCompleteTitle": "Doplnenie histórie dokončené",
+        "backfillErrorTitle": "Doplnenie histórie zlyhalo"
+      }
+    },
+    "versionsBackfill": {
+      "banner": "Údaje o verziách súborov sa pre tento server stále zhromažďujú. Dokončite to spustením synchronizácie knižnice.",
+      "action": "Synchronizovať teraz",
+      "syncStarted": "Synchronizácia knižnice bola spustená.",
+      "syncFailed_one": "Synchronizáciu sa nepodarilo spustiť na {{count}} serveri. Skontrolujte oprávnenia a stav servera.",
+      "syncFailed_few": "Synchronizáciu sa nepodarilo spustiť na {{count}} serveroch. Skontrolujte oprávnenia a stav servera.",
+      "syncFailed_many": "Synchronizáciu sa nepodarilo spustiť na {{count}} servera. Skontrolujte oprávnenia a stav servera.",
+      "syncFailed_other": "Synchronizáciu sa nepodarilo spustiť na {{count}} serveroch. Skontrolujte oprávnenia a stav servera."
+    },
+    "charts": {
+      "storage": {
+        "historical": "Historické",
+        "prediction": "Predpoveď",
+        "now": "Teraz",
+        "axis": "Úložisko ({{unit}})",
+        "range": "Rozsah: {{low}} - {{high}} {{unit}}",
+        "empty": {
+          "title": "Žiadne údaje o úložisku",
+          "description": "História úložiska sa tu zobrazí, keď bude k dispozícii"
+        }
+      },
+      "qualityTimeline": {
+        "empty": {
+          "title": "Žiadne údaje o kvalite",
+          "description": "Údaje o vývoji kvality sa tu zobrazia, keď budú k dispozícii"
+        },
+        "titles_one": "{{count, number}} titul",
+        "titles_few": "{{count, number}} tituly",
+        "titles_many": "{{count, number}} titulu",
+        "titles_other": "{{count, number}} titulov"
+      },
+      "monthly": {
+        "watchCount": "Počet prehratí",
+        "empty": {
+          "title": "Žiadne údaje o sledovaní",
+          "description": "Trendy sledovania sa tu zobrazia, keď budú k dispozícii údaje"
+        }
+      },
+      "growth": {
+        "empty": {
+          "title": "Žiadne údaje o raste",
+          "description": "Údaje o raste knižnice sa tu zobrazia, keď budú k dispozícii"
+        }
+      },
+      "hourly": {
+        "watches": "Prehratia",
+        "empty": {
+          "title": "Žiadne hodinové údaje",
+          "description": "Rozloženie sledovania podľa hodín sa tu zobrazí, keď budú dostupné údaje"
+        }
+      },
+      "completion": {
+        "inProgress": "Prebieha",
+        "notStarted": "Nezačaté",
+        "empty": {
+          "title": "Žiadne údaje o dokončení",
+          "description": "Prehľad dokončenia sa tu zobrazí, keď budú dostupné údaje o sledovaní"
+        },
+        "tooltip_one": "<b>{{count}}</b> položka ({{percent}} %)",
+        "tooltip_few": "<b>{{count}}</b> položky ({{percent}} %)",
+        "tooltip_many": "<b>{{count}}</b> položky ({{percent}} %)",
+        "tooltip_other": "<b>{{count}}</b> položiek ({{percent}} %)"
+      },
+      "watchesValue_one": "Prehratie: {{count}}",
+      "watchesValue_few": "Prehratia: {{count}}",
+      "watchesValue_many": "Prehratia: {{count}}",
+      "watchesValue_other": "Prehratia: {{count}}"
+    }
+  },
+  "activity": {
+    "playsOverTime": "Prehratia v čase",
+    "hoursOverTime": "Hodiny v čase",
+    "totalHours": "{{value}} celkom",
+    "perPlay": "{{value}} na prehratie",
+    "concurrentStreams": "Súbežné streamy",
+    "engagementBreakdown": "Rozdelenie zapojenia",
+    "howUsersEngage": "Ako používatelia interagujú s obsahom",
+    "howYouEngage": "Ako interagujete s tým, čo sledujete",
+    "playsVsSessions": "Prehratia vs. relácie",
+    "playsVsSessionsDesc": "Len úplné dokončenia — prehratie sa započíta vtedy, keď celkový čas sledovania pokryje celú dĺžku obsahu",
+    "activityByDayOfWeek": "Aktivita podľa dňa v týždni",
+    "activityByHourOfDay": "Aktivita podľa hodiny dňa",
+    "platforms": "Platformy",
+    "streamQuality": "Kvalita streamu",
+    "noEngagementData": "Nie sú dostupné žiadne údaje o zapojení",
+    "noPlatformData": "Nie sú dostupné žiadne údaje o platformách",
+    "noQualityData": "Nie sú dostupné žiadne údaje o kvalite",
+    "noConcurrentData": "Nie sú dostupné žiadne údaje o súbežných streamoch",
+    "peakConcurrent": "Maximum súbežných: {{value}}",
+    "tierItems_one": "{{count}} položka",
+    "tierItems_few": "{{count}} položky",
+    "tierItems_many": "{{count}} položky",
+    "tierItems_other": "{{count}} položiek",
+    "playsShare_one": "<b>{{count}}</b> prehratie ({{percent}} %)",
+    "playsShare_few": "<b>{{count}}</b> prehratia ({{percent}} %)",
+    "playsShare_many": "<b>{{count}}</b> prehratia ({{percent}} %)",
+    "playsShare_other": "<b>{{count}}</b> prehratí ({{percent}} %)"
+  },
+  "violations": {
+    "title": "Porušenia",
+    "tryAdjustingFilters": "Skúste upraviť filtre",
+    "dismissViolation": "Zamietnuť porušenie",
+    "dismissViolationConfirm": "Naozaj chcete zamietnuť toto porušenie? Natrvalo sa tým odstráni zo záznamu porušení.",
+    "dismissViolationsConfirm": "Naozaj ich chcete zamietnuť? Natrvalo sa tým odstránia zo záznamu porušení a obnoví sa súvisiace skóre dôvery.",
+    "noViolationsFound": "Nenašli sa žiadne porušenia",
+    "noViolationsRecorded": "Zatiaľ neboli zaznamenané žiadne porušenia.",
+    "allSeverities": "Všetky závažnosti",
+    "allStatuses": "Všetky stavy",
+    "allRules": "Všetky pravidlá",
+    "filterPeople": "Osoby",
+    "allPeople": "Všetky osoby",
+    "personFilterPlaceholder": "Filtrovať podľa osoby",
+    "personFilterEmpty": "Nenašli sa žiadne zodpovedajúce osoby",
+    "personFilterError": "Nepodarilo sa načítať osoby",
+    "filterByPerson": "Filtrovať porušenia podľa tejto osoby",
+    "detail": {
+      "notFound": "Porušenie sa nenašlo",
+      "violationDetails": "Podrobnosti o porušení",
+      "userInfo": "Používateľ",
+      "sessions": "Relácie",
+      "noSessions": "S týmto porušením nie sú spojené žiadne relácie",
+      "trigger": "Spúšťač",
+      "map": "Polohy relácií",
+      "actions": "Vykonané akcie",
+      "timestamps": "Časové pečiatky",
+      "created": "Vytvorené",
+      "acknowledged": "Potvrdené",
+      "detected": "Zistené",
+      "inactivity": "Podrobnosti o neaktivite",
+      "daysInactive": "Dni neaktivity",
+      "threshold": "Prahová hodnota",
+      "lastActivity": "Posledná aktivita",
+      "neverActive": "Nikdy neaktívny",
+      "conditionEvidence": "Dôkazy podmienok",
+      "conditionGroup": "Skupina podmienok {{index}}",
+      "matched": "{{matched}}/{{total}} splnených",
+      "actual": "Skutočná hodnota",
+      "actionResults": "Akcie",
+      "relatedSessions_one": "{{count}} súvisiaca relácia",
+      "relatedSessions_few": "{{count}} súvisiace relácie",
+      "relatedSessions_many": "{{count}} súvisiacej relácie",
+      "relatedSessions_other": "{{count}} súvisiacich relácií"
+    },
+    "selectAllViolations_one": "Vybrať {{count}} porušenie zodpovedajúce filtrom",
+    "selectAllViolations_few": "Vybrať všetky {{count}} porušenia zodpovedajúce filtrom",
+    "selectAllViolations_many": "Vybrať {{count}} porušenia zodpovedajúceho filtrom",
+    "selectAllViolations_other": "Vybrať všetkých {{count}} porušení zodpovedajúcich filtrom",
+    "dismissViolations_one": "Zamietnuť {{count}} porušenie",
+    "dismissViolations_few": "Zamietnuť {{count}} porušenia",
+    "dismissViolations_many": "Zamietnuť {{count}} porušenia",
+    "dismissViolations_other": "Zamietnuť {{count}} porušení",
+    "peopleSelectedCount_one": "{{count}} osoba",
+    "peopleSelectedCount_few": "{{count}} osoby",
+    "peopleSelectedCount_many": "{{count}} osoby",
+    "peopleSelectedCount_other": "{{count}} osôb"
+  },
+  "automations": {
+    "message": {
+      "heading": "Správa",
+      "defaultText": "Predvolený text",
+      "title": "Nadpis",
+      "body": "Správa",
+      "blankHint": "Ponechajte prázdne, ak chcete použiť predvolený text jednotlivých cieľov",
+      "insertVariable": "Vložiť premennú",
+      "searchVariables": "Hľadať premenné",
+      "noVariables": "Žiadne premenné sa nezhodujú",
+      "preview": "Náhľad",
+      "previewSamples": "Zobrazené s ukážkovými hodnotami, napríklad {{user}} ako používateľ",
+      "previewDefault": "Predvolená správa Tracearr pre túto udalosť",
+      "previewDefaultHint": "Presné znenie závisí od udalosti a cieľa",
+      "previewPickDestination": "Vyberte cieľ, aby ste videli, ako sa v ňom správa zobrazí",
+      "fieldTitle": "Nadpis",
+      "fieldMessage": "Správa",
+      "fieldSubject": "Predmet",
+      "fieldHeading": "Záhlavie (rovnaké ako predmet)",
+      "fieldEmbedTitle": "Nadpis embedu",
+      "fieldDescription": "Popis",
+      "addedDiscord": "Pridané aplikáciou Tracearr v závislosti od udalosti: farba, polia ako Používateľ, Médiá a Prehrávač a pri udalostiach médií aj plagát a päta. Ak sú polia dlhé, popis sa môže skrátiť.",
+      "addedEmail": "Pridané aplikáciou Tracearr: štítok závažnosti, podrobnosti udalosti, čas odoslania a odkaz do Tracearr",
+      "addedPushSubtitle": "Podnadpis nastavený aplikáciou Tracearr pri väčšine udalostí",
+      "previewCount": "{{used, number}} / {{max, number}}",
+      "previewCountBytes": "{{used, number}} / {{max, number}} bajtov",
+      "previewCut": "skrátené, aby sa zmestilo",
+      "previewPriority": "Priorita: {{priority}}",
+      "previewEscapeHint": "Započítava únikové znaky Discordu",
+      "webhookNotSent": "Neodosiela sa. Payload nesie vlastné údaje udalosti."
+    },
+    "priorities": {
+      "automatic": "Automatická",
+      "lowest": "Najnižšia",
+      "low": "Nízka",
+      "normal": "Normálna",
+      "high": "Vysoká",
+      "urgent": "Naliehavá"
+    },
+    "variableGroups": {
+      "account": "Účet",
+      "stream": "Stream",
+      "server": "Server",
+      "media": "Médiá",
+      "device": "Zariadenie",
+      "trust": "Dôveryhodnosť",
+      "newsletter": "Newsletter",
+      "event": "Udalosť"
+    },
+    "variables": {
+      "user": {
+        "username": "Používateľské meno účtu",
+        "identityName": "Meno osoby"
+      },
+      "session": {
+        "mediaTitle": "Prehrávaný titul",
+        "mediaType": "Typ média",
+        "sourceDynamicRange": "Zdrojový dynamický rozsah",
+        "sourceVideoCodec": "Zdrojový videokodek",
+        "seasonNumber": "Číslo série",
+        "episodeNumber": "Číslo epizódy",
+        "name": "Seriál a epizóda, alebo titul",
+        "profile": "Profil, ak nejde o hlavný"
+      },
+      "server": {
+        "name": "Názov servera",
+        "type": "Typ servera"
+      },
+      "device": {
+        "name": "Názov zariadenia",
+        "platform": "Platforma",
+        "product": "Aplikácia",
+        "location": "Poloha"
+      },
+      "download": {
+        "title": "Stiahnutý titul",
+        "app": "Sťahujúca aplikácia",
+        "device": "Sťahujúce zariadenie",
+        "last24h": "Stiahnutia za posledných 24 hodín"
+      },
+      "trust": {
+        "previous": "Predchádzajúce skóre",
+        "new": "Nové skóre",
+        "reason": "Dôvod"
+      },
+      "media": {
+        "title": "Názov položky",
+        "name": "Seriál a epizóda, alebo titul",
+        "show": "Seriál",
+        "season": "Séria",
+        "episode": "Epizóda",
+        "episodeCount": "Pridané epizódy",
+        "type": "Typ média",
+        "year": "Rok",
+        "library": "Knižnica",
+        "server": "Server",
+        "from": {
+          "resolution": "Staré rozlíšenie",
+          "dynamicRange": "Starý dynamický rozsah",
+          "videoCodec": "Starý videokodek",
+          "audioCodec": "Starý audiokodek",
+          "audioChannels": "Staré zvukové kanály",
+          "fileSize": "Stará veľkosť súboru"
+        },
+        "to": {
+          "resolution": "Nové rozlíšenie",
+          "dynamicRange": "Nový dynamický rozsah",
+          "videoCodec": "Nový videokodek",
+          "audioCodec": "Nový audiokodek",
+          "audioChannels": "Nové zvukové kanály",
+          "fileSize": "Nová veľkosť súboru"
+        }
+      },
+      "newsletter": {
+        "name": "Newsletter",
+        "outcome": "Výsledok",
+        "recipientCount": "Príjemcovia",
+        "error": "Chyba"
+      },
+      "durationMinutes": "Sledované minúty",
+      "minutes": "Minúty",
+      "days": "Dni neaktivity",
+      "installedVersion": "Nainštalovaná verzia",
+      "latestVersion": "Najnovšia verzia",
+      "downloadUrl": "Odkaz na stiahnutie",
+      "releaseUrl": "Odkaz na poznámky k vydaniu"
+    },
+    "actions": {
+      "send": {
+        "label": "Odoslať upozornenie",
+        "description": "Odoslať do jedného alebo viacerých cieľov",
+        "fields": {
+          "cooldown_minutes": {
+            "description": "Minimálny čas medzi upozorneniami"
+          },
+          "priority": {
+            "description": "Používajú Pushover, Gotify, ntfy a Telegram"
+          }
+        },
+        "ran": "Upozornenie bolo odoslané"
+      },
+      "trust": {
+        "label": "Skóre dôveryhodnosti",
+        "description": "Upraviť, nastaviť alebo resetovať skóre dôveryhodnosti",
+        "fields": {
+          "mode": {
+            "label": "Režim"
+          },
+          "amount": {
+            "label": "Zmena",
+            "description": "Kladná pre zvýšenie, záporná pre zníženie"
+          },
+          "value": {
+            "label": "Hodnota"
+          }
+        },
+        "ran": "Skóre dôveryhodnosti bolo zmenené"
+      },
+      "kill_stream": {
+        "label": "Ukončiť stream",
+        "description": "Ukončiť aktívny stream",
+        "fields": {
+          "cooldown_minutes": {
+            "description": "Minimálny čas medzi ukončeniami pre toho istého používateľa"
+          },
+          "delay_seconds": {
+            "label": "Okno zotrvania",
+            "description": "Čaká zadaný počet sekúnd a potom ukončí stream iba v prípade, že automatizácia stále platí. Hodnota 0 ho ukončí hneď po záverečnej kontrole."
+          },
+          "target": {
+            "description": "Ktoré relácie sa majú ukončiť"
+          },
+          "message": {
+            "placeholder": "Voliteľná správa"
+          }
+        },
+        "ran": "Stream bol zastavený"
+      },
+      "message_client": {
+        "label": "Odoslať správu klientovi",
+        "description": "Odoslať správu do prehrávača médií",
+        "hint": "Iba pre Jellyfin, Emby a Silo. Prehrávač Silo bez živého pripojenia k serveru Silo správu nezachytí. Plex a tofa zobrazia správu iba pri ukončení streamu.",
+        "fields": {
+          "target": {
+            "description": "Ktorým reláciám sa má správa odoslať"
+          },
+          "message": {
+            "placeholder": "Správa na zobrazenie…"
+          }
+        },
+        "ran": "Správa bola zobrazená v prehrávači"
+      }
+    },
+    "activity": {
+      "title": "Aktivita",
+      "description": "Čo táto automatizácia vykonala, od najnovších. Spustenia sa uchovávajú {{days}} dní.",
+      "outcome": "Výsledok",
+      "who": "Kto",
+      "where": "Kde",
+      "playing": "Prehráva",
+      "from": "Odkiaľ",
+      "summary": "Súhrn",
+      "started": "Spustené",
+      "finished": "Dokončené",
+      "noSummary": "Bez poznámok",
+      "outcomes": {
+        "completed": "Prebehlo",
+        "stopped_by_condition": "Bez zhody",
+        "error": "Zlyhalo"
+      },
+      "empty": "Zatiaľ žiadne spustenia",
+      "emptyDescription": "Spustenia sa tu zobrazia, keď dôjde k zhode so spúšťačom.",
+      "runTitle": "Spustenie",
+      "runLoading": "Načítava sa spustenie",
+      "triggeredBy": "Spustené spúšťačom {{trigger}}",
+      "unknownStep": "Nerozpoznaný krok",
+      "tabs": {
+        "all": "Všetky",
+        "completed": "Prebehlo",
+        "stopped_by_condition": "Bez zhody",
+        "error": "Zlyhalo"
+      },
+      "group": "Skupina {{number}}",
+      "branch": {
+        "then": "Vykonali sa kroky vetvy „ak“",
+        "else": "Vykonali sa kroky vetvy „inak“"
+      },
+      "whyBranch": "Čo sa načítalo",
+      "openInEditor": "Otvoriť v editore s týmto spustením",
+      "tabsLabel": "Filtrovať podľa výsledku",
+      "emptyRan": "Zatiaľ sa nič nezhodovalo",
+      "item": "Položka",
+      "recordedViolation": "Zaznamenané porušenie",
+      "emptyRanDescription_one": "Prebehla {{count}} kontrola bez zhody.",
+      "emptyRanDescription_few": "Prebehli {{count}} kontroly bez zhody.",
+      "emptyRanDescription_many": "Prebehlo {{count}} kontroly bez zhody.",
+      "emptyRanDescription_other": "Prebehlo {{count}} kontrol bez zhody."
+    },
+    "allKinds": "Všetky typy",
+    "allStatuses": "Všetky stavy",
+    "allSeverities": "Všetky závažnosti",
+    "bind": {
+      "nameHelper": "Názov v zozname automatizácií.",
+      "namePlaceholder": "Názov tejto automatizácie",
+      "activeLabel": "Zapnúť teraz",
+      "submit": "Použiť",
+      "submitting": "Nastavuje sa…",
+      "customize": "Otvoriť v editore",
+      "doors": {
+        "helper": "Tlačidlo Použiť ponechá kroky tak, ako sú; odpovede vyššie môžete neskôr zmeniť. Tlačidlo Otvoriť v editore sprístupní úpravu každého kroku a zruší prepojenie s predpripravenou automatizáciou."
+      },
+      "anyServer": "Ľubovoľný server",
+      "serverHelper": "Ľubovoľný server znamená všetky servery.",
+      "serverLabel": "Ktorý server",
+      "accountLabel": "Ktorý účet",
+      "personLabel": "Ktorá osoba",
+      "destinationsLabel": "Odoslať do",
+      "required": "Vyberte aspoň jednu položku.",
+      "needs": {
+        "title": "Čo potrebuje"
+      },
+      "helper": {
+        "killMessage": "Zobrazí sa v prehrávači pri zastavení streamu.",
+        "clientMessage": "Zobrazí sa v prehrávači počas pokračovania prehrávania."
+      },
+      "noInputs": "Nie je potrebné nič vypĺňať.",
+      "failed": "Nepodarilo sa to nastaviť. Skúste to znova.",
+      "created": "Automatizácia {{name}} je nastavená a spustená.",
+      "createdOff": "Automatizácia {{name}} bola vytvorená a je vypnutá. Zapnite ju v zozname."
+    },
+    "builder": {
+      "destinationDisabled": "Zakázaný cieľ",
+      "noAlertRecipientsTooltip": "Tento cieľ nemá žiadnych príjemcov upozornení, takže upozornenia sa neodošlú.",
+      "noDestinations": "Zatiaľ nie sú nastavené žiadne ciele. Pridajte cieľ na odosielanie oznámení.",
+      "newDestination": "Nový cieľ",
+      "errors": {
+        "sendNeedsDestination": "Vyberte aspoň jeden cieľ",
+        "nameRequired": "Zadajte názov tejto automatizácie",
+        "scopeIncomplete": "Vyberte, koho sa to týka",
+        "triggerRequired": "Pridajte spúšťač alebo niektorý znova zapnite",
+        "policyNeedsSubject": "Porušenia sa týkajú osoby, takže je potrebný spúšťač streamu alebo účtu.",
+        "fieldUnavailable": "Táto kontrola nie je dostupná pre každý z vybraných spúšťačov",
+        "operatorInvalid": "Toto porovnanie sa pre túto kontrolu nehodí",
+        "valueInvalid": "Táto hodnota sa pre túto kontrolu nehodí",
+        "actionUnavailable": "Tieto spúšťače neposkytujú údaje, ktoré táto akcia potrebuje",
+        "variableUnavailable": "Správa odkazuje na údaj, ktorý neposkytuje každý z týchto spúšťačov",
+        "minutesRange": "Od {{min}} do {{max}} minút",
+        "daysRange": "Od {{min}} do {{max}} dní",
+        "measureInvalid": "Vyberte spôsob počítania minút",
+        "fieldNotAvailableFor": "Nedostupné pre: {{triggers}}",
+        "trustAmountRange": "Dôveryhodnosť sa mení v rozsahu od -100 do 100 bodov",
+        "trustValueRange": "Skóre dôveryhodnosti je od 0 do 100",
+        "messageRequired": "Zadajte správu na zobrazenie",
+        "tooLong": "Maximálne {{max}} znakov",
+        "template": {
+          "unclosed": "Značka {{open}} na riadku {{line}} nie je uzavretá",
+          "invalidOutput": "Riadok {{line}} obsahuje v {{braces}} niečo iné ako premennú",
+          "invalidTag": "Riadok {{line}} obsahuje inú značku než if, else alebo endif",
+          "unexpectedElse": "Značka else na riadku {{line}} nemá zodpovedajúce if",
+          "unexpectedEndif": "Značka endif na riadku {{line}} nemá žiadne if na uzavretie",
+          "missingEndif": "Značka if na riadku {{line}} vyžaduje endif"
+        },
+        "templateVariable": "{{name}} nie je k dispozícii pre každý z týchto spúšťačov"
+      },
+      "recordAs": {
+        "label": "Po spustení zaznamenať ako",
+        "policy": "Porušenie",
+        "policyDescription": "Zobrazí sa v časti Porušenia; možno ho potvrdiť.",
+        "notification": "Upozornenie",
+        "notificationDescription": "Zaznamená sa v Aktivite; nikdy nie ako porušenie."
+      },
+      "severityLabel": "Aká závažnosť?",
+      "activeLabel": "Aktívna",
+      "saving": "Ukladá sa…",
+      "selectPlaceholder": "Vyberte…",
+      "searchPlaceholder": "Hľadať…",
+      "noMatches": "Žiadne zhody",
+      "clearSelection": "Vymazať výber",
+      "scope": {
+        "label": "Na koho sa to vzťahuje",
+        "global": "Všetci",
+        "server": "Jeden server",
+        "account": "Jeden účet",
+        "person": "Jedna osoba",
+        "serverLabel": "Server",
+        "serverPlaceholder": "Vyberte server",
+        "accountLabel": "Účet",
+        "accountPlaceholder": "Vyberte účet",
+        "personLabel": "Osoba",
+        "personPlaceholder": "Vyberte osobu",
+        "personHelper": "Zodpovedá tejto osobe na každom serveri, kde má účet.",
+        "noServers": "Zatiaľ nie sú pripojené žiadne servery.",
+        "historicalNote": "Tento server je v historickom režime. Spúšťače, ktoré vyžadujú živé pripojenie, ako sú udalosti streamov, servera a aktualizácií, sa nespustia, kým ho neobnovíte.",
+        "enforceAcrossServers": "Vykonať akciu pre jej streamy na ktoromkoľvek z jej serverov",
+        "enforceAcrossServersDescription": "Vykoná akciu pre relácie osoby na ktoromkoľvek z jej serverov, nielen na tom, ktorý ju spustil. Predvolene vypnuté."
+      },
+      "conditions": {
+        "addGroup": "Pridať samostatnú skupinu kontrol",
+        "fieldPlaceholder": "Vyberte, čo sa má skontrolovať",
+        "windowPrefix": "za",
+        "windowUnit": "hod.",
+        "uniqueDevices": "Jedinečné zariadenia",
+        "uniqueDevicesHint": "Počíta iba relácie z rôznych fyzických zariadení.",
+        "uniqueIps": "Jedinečné IP adresy",
+        "uniqueIpsHint": "Počíta iba relácie z rôznych IP adries, takže streamy z tej istej domácnosti sa nezapočítavajú.",
+        "allDeviceTypes": "Všetky typy zariadení",
+        "deviceTypesHint": "Počíta iba streamy z vybraných typov zariadení. Prázdne znamená všetky zariadenia.",
+        "yes": "Áno",
+        "no": "Nie",
+        "recentlySeen": "Nedávno videné",
+        "allCountries": "Všetky krajiny",
+        "sectionTitle": "A iba ak…",
+        "optional": "voliteľné",
+        "helper": "Kontroly, ktoré musia najprv prejsť. Ak je prázdne, spustí sa zakaždým.",
+        "emptyLine": "Žiadne ďalšie kontroly. Toto sa spustí zakaždým.",
+        "all": "a",
+        "any": "alebo",
+        "allHint": "a: musí prejsť každá kontrola",
+        "anyHint": "alebo: stačí akákoľvek jedna kontrola",
+        "matchLabel": "Spojiť tieto kontroly pomocou",
+        "fieldLabel": "Čo kontrolovať",
+        "operatorLabel": "Je to",
+        "valueLabel": "Hodnota",
+        "canNeverPass": "Táto kontrola nemôže nikdy prejsť. Spúšťač sa už aktivuje pri {{threshold}}.",
+        "noFields": "Pre tieto spúšťače nie sú dostupné žiadne kontroly. Najprv pridajte spúšťač streamu alebo účtu.",
+        "groupSeparator": "a zároveň",
+        "addAnother": "Pridať kontrolu",
+        "addFirst": "Pridať kontrolu",
+        "removeGroup": "Odstrániť túto skupinu kontrol"
+      },
+      "actions": {
+        "add": "Pridať ďalšiu akciu",
+        "sectionTitle": "Potom vykonať…",
+        "ifTitle": "Ak…",
+        "helper": "Spúšťajú sa v poradí zhora nadol.",
+        "emptyTitle": "Čo sa má stať?",
+        "emptyDescription": "Odoslať upozornenie, zastaviť stream, zmeniť skóre dôveryhodnosti alebo spustiť kroky iba vtedy, keď prejde dodatočná kontrola.",
+        "emptyAction": "Vyberte, čo sa má stať",
+        "moveUp": "Presunúť {{name}} nahor",
+        "moveDown": "Presunúť {{name}} nadol",
+        "menu": "Viac možností pre {{name}}",
+        "branchName": "túto vetvu",
+        "confirmRemoveTitle": "Odstrániť túto akciu?",
+        "confirmRemoveDescription": "Po uložení sa prestane vykonávať.",
+        "policyNote": "Vetva nerozhoduje o tom, či sa udalosť označí; rozhoduje o tom sekcia A iba ak….",
+        "branchThen": "Vykonať toto",
+        "branchElse": "Inak",
+        "branchElseEmpty": "Nič. Automatizácia pokračuje ďalej.",
+        "ifNothing": "zatiaľ nič nevybraté",
+        "ifAddCheck": "Pridať ďalšiu kontrolu",
+        "addBranch": "Pridať krok",
+        "expandBranch": "Zobraziť kroky tejto vetvy",
+        "collapseBranch": "Skryť kroky tejto vetvy"
+      },
+      "when": {
+        "title": "Keď…",
+        "helper": "Automatizáciu spustí ktorýkoľvek z nich. Vyžaduje sa aspoň jeden.",
+        "emptyTitle": "Čo má automatizáciu spustiť?",
+        "emptyDescription": "Spustenie streamu, výpadok servera, nečinnosť účtu.",
+        "emptyAction": "Vyberte, čo ju spustí",
+        "add": "Pridať ďalší spúšťač",
+        "or": "alebo"
+      },
+      "heldFor": {
+        "prefix": "Stream bol pozastavený na",
+        "minutesLabel": "Minúty",
+        "unit": "minút",
+        "measureLabel": "Počítané",
+        "current": "tentokrát",
+        "total": "celkovo"
+      },
+      "playedFor": {
+        "prefix": "Divák prehráva už",
+        "unit": "minút bez prestávky",
+        "pauseResets": "Pozastavenie na minútu alebo dlhšie reštartuje počítanie"
+      },
+      "inactiveFor": {
+        "prefix": "Účet je neaktívny už",
+        "daysLabel": "Dni",
+        "unit": "dní"
+      },
+      "mediaAdded": {
+        "prefix": "Médium bolo pridané. Počkať",
+        "unit": "minút na ďalšie epizódy toho istého seriálu"
+      },
+      "rows": {
+        "toggle": "Zahrnúť {{name}}",
+        "remove": "Odstrániť {{name}}",
+        "skipped": "Preskočené",
+        "toggleHint": "preskočiť",
+        "removeHint": "odstrániť",
+        "expandHint": "otvoriť",
+        "moveHint": "zmeniť poradie"
+      },
+      "picker": {
+        "searchPlaceholder": "Hľadajte alebo opíšte, čo sa má stať",
+        "empty": "Tomuto nič nezodpovedá.",
+        "navigate": "pohyb",
+        "select": "vybrať",
+        "close": "zavrieť"
+      },
+      "sentence": {
+        "label": "Jednoducho povedané",
+        "placeholderTrigger": "sa niečo stane",
+        "placeholderAction": "niečo vykonať"
+      },
+      "footer": {
+        "ready": "Pripravené na uloženie",
+        "search": "na vyhľadávanie",
+        "problems_one": "{{count}} vec na opravu",
+        "problems_few": "{{count}} veci na opravu",
+        "problems_many": "{{count}} veci na opravu",
+        "problems_other": "{{count}} vecí na opravu",
+        "remaining_one": "{{count}} zostáva dokončiť",
+        "remaining_few": "{{count}} zostávajú dokončiť",
+        "remaining_many": "{{count}} zostáva dokončiť",
+        "remaining_other": "{{count}} zostáva dokončiť"
+      },
+      "leave": {
+        "title": "Odísť bez uloženia?",
+        "confirm": "Odísť"
+      },
+      "liveCheck": {
+        "title": "Práve teraz na serveroch",
+        "checking": "Kontroluje sa, čo sa práve prehráva…",
+        "empty": "Práve teraz sa nič neprehráva; nie je voči čomu kontrolovať.",
+        "failed": "Nepodarilo sa spojiť so servermi na vykonanie kontroly.",
+        "footnote": "Časové odstupy a už spracované relácie sa nesimulujú.",
+        "expand": "Zobraziť, čo sa zhodovalo pre {{name}}",
+        "passed": "Prešlo",
+        "notPassed": "Neprešlo",
+        "actual": "teraz {{value}}",
+        "unfinished": "Zobrazí, čo by sa stalo po dokončení automatizácie.",
+        "paused": "Pozastavené počas ukladania",
+        "sampleTitle": "Čo by to urobilo s týmto spustením",
+        "sampleGone": "Táto relácia už nie je v zázname; nie je voči čomu kontrolovať.",
+        "backToLive": "Späť na to, čo sa práve prehráva"
+      },
+      "selectedCount_one": "{{count}} vybraná",
+      "selectedCount_few": "{{count}} vybrané",
+      "selectedCount_many": "{{count}} vybranej",
+      "selectedCount_other": "{{count}} vybraných"
+    },
+    "categories": {
+      "session_behavior": "Správanie relácie",
+      "stream_quality": "Kvalita streamu",
+      "user_attributes": "Atribúty používateľa",
+      "device_client": "Zariadenie a klient",
+      "network_location": "Sieť a poloha",
+      "scope": "Kto a kde",
+      "media": "Médiá"
+    },
+    "createAutomation": "Vytvoriť automatizáciu",
+    "customAutomation": "Vlastná automatizácia",
+    "deleteAutomationConfirm": "Naozaj chcete odstrániť túto automatizáciu? Túto akciu nie je možné vrátiť späť.",
+    "deleteAutomationsConfirm": "Naozaj ich chcete odstrániť? Túto akciu nie je možné vrátiť späť.",
+    "describe": {
+      "noValues": "(žiadne)",
+      "includesSameDevice": "zahŕňa rovnaké zariadenie",
+      "uniqueIps": "jedinečné IP adresy",
+      "deviceTypesOnly": "iba {{types}}",
+      "when": "Keď {{text}}",
+      "or": "alebo {{text}}",
+      "nothing": "zatiaľ nič",
+      "onlyWhen": "a len ak",
+      "andAlso": "a zároveň",
+      "allOf": "platí všetko z:",
+      "anyOf": "aspoň jedno z:",
+      "joinAll": "a",
+      "joinAny": "alebo",
+      "then": "potom {{text}}",
+      "otherwise": "Inak",
+      "appliesTo": "Platí pre {{name}}",
+      "duration": {
+        "minutes_one": "{{count}} minúta",
+        "minutes_few": "{{count}} minúty",
+        "minutes_many": "{{count}} minúty",
+        "minutes_other": "{{count}} minút",
+        "days_one": "{{count}} deň",
+        "days_few": "{{count}} dni",
+        "days_many": "{{count}} dňa",
+        "days_other": "{{count}} dní"
+      },
+      "triggers": {
+        "sessionStarted": "sa spustí stream",
+        "sessionFirstSeen": "je stream prvýkrát zaznamenaný",
+        "sessionStopped": "sa zastaví stream",
+        "sessionTranscodeChanged": "sa spustí alebo zastaví transkódovanie",
+        "sessionPaused": "sa pozastaví stream",
+        "sessionHeldFor": "je stream pozastavený {{duration}}",
+        "sessionHeldForTotal": "je stream pozastavený celkovo {{duration}}",
+        "sessionPlayedFor": "divák prehráva {{duration}} bez prestávky",
+        "sessionPlayedForReset": "divák prehráva {{duration}} bez prestávky alebo pauzy trvajúcej minútu či dlhšie",
+        "sessionWatched": "sa stream započíta ako pozretý",
+        "accountInactiveFor": "je účet neaktívny {{duration}}",
+        "accountNewDevice": "účet prehráva z nového zariadenia",
+        "accountTrustChanged": "sa zmení skóre dôveryhodnosti účtu",
+        "accountMediaDownloaded": "účet stiahne médiá",
+        "mediaAdded": "sú pridané médiá",
+        "mediaAddedNoWait": "sú pridané médiá, bez pozdržania správ",
+        "mediaAddedWait": "sú pridané médiá, po čakaní {{duration}} na ďalšie epizódy toho istého seriálu",
+        "mediaUpgraded": "sú médiá vylepšené",
+        "serverDown": "server vypadne",
+        "serverUp": "server opäť nabehne",
+        "pluginUpdateAvailable": "je dostupná aktualizácia doplnku",
+        "serverUpdateAvailable": "je dostupná aktualizácia servera",
+        "tracearrUpdateAvailable": "je dostupná aktualizácia Tracearr",
+        "newsletterSent": "je odoslaný newsletter",
+        "newsletterFailed": "odoslanie newslettera zlyhá"
+      },
+      "operators": {
+        "eq": "je",
+        "neq": "nie je",
+        "gt": "je viac ako",
+        "gte": "je najmenej",
+        "lt": "je menej ako",
+        "lte": "je najviac",
+        "in": "je jedno z",
+        "not_in": "nie je jedno z",
+        "contains": "obsahuje",
+        "not_contains": "neobsahuje"
+      },
+      "fields": {
+        "concurrent_streams": "počet streamov",
+        "active_session_distance_km": "vzdialenosť medzi streamami",
+        "travel_speed_kmh": "rýchlosť presunu",
+        "unique_ips_in_window": "počet IP adries",
+        "unique_devices_in_window": "počet zariadení",
+        "downloads_in_window": "počet stiahnutí",
+        "download_bytes_in_window": "stiahnuté dáta",
+        "inactive_days": "čas od posledného streamu",
+        "current_pause_minutes": "aktuálna pauza",
+        "total_pause_minutes": "celkový čas pozastavenia",
+        "source_resolution": "zdrojové rozlíšenie",
+        "output_resolution": "výstupné rozlíšenie",
+        "source_dynamic_range": "zdrojový dynamický rozsah",
+        "source_video_codec": "zdrojový video kodek",
+        "is_transcoding": "prekódovanie",
+        "is_transcode_downgrade": "zníženie kvality",
+        "is_subtitle_burn_in": "vypálenie titulkov",
+        "source_bitrate_mbps": "zdrojový bitrate",
+        "user_id": "používateľ",
+        "trust_score": "skóre dôvery",
+        "account_age_days": "vek účtu",
+        "device_type": "typ zariadenia",
+        "client_name": "prehrávač",
+        "platform": "platforma",
+        "is_local_network": "lokálna sieť",
+        "country": "krajina",
+        "ip_in_range": "IP adresa",
+        "server_id": "server",
+        "media_type": "typ média",
+        "season_number": "číslo série",
+        "episode_number": "číslo epizódy",
+        "library_item_type": "typ položky",
+        "library_name": "knižnica",
+        "resolution_after": "rozlíšenie",
+        "dynamic_range_after": "dynamický rozsah",
+        "video_codec_after": "video kodek",
+        "audio_channels_after": "zvukové kanály",
+        "file_size_after": "veľkosť súboru"
+      },
+      "states": {
+        "is_local_network": {
+          "yes": "používateľ je v lokálnej sieti",
+          "no": "používateľ nie je v lokálnej sieti"
+        },
+        "is_transcode_downgrade": {
+          "yes": "kvalita streamu je znížená",
+          "no": "kvalita streamu nie je znížená"
+        },
+        "is_subtitle_burn_in": {
+          "yes": "titulky sú vypálené do videa",
+          "no": "titulky nie sú vypálené do videa"
+        },
+        "is_transcoding": {
+          "video": {
+            "yes": "stream prekódováva video",
+            "no": "stream neprekódováva video"
+          },
+          "audio": {
+            "yes": "stream prekódováva zvuk",
+            "no": "stream neprekódováva zvuk"
+          },
+          "video_or_audio": {
+            "yes": "stream sa prekódováva",
+            "no": "stream sa neprekódováva"
+          },
+          "neither": {
+            "yes": "stream sa neprekódováva",
+            "no": "stream sa prekódováva"
+          }
+        }
+      },
+      "actions": {
+        "if": "ak",
+        "flagIt": "Označiť",
+        "doNothing": "neurobiť nič",
+        "send": "odoslať do {{destinations}}",
+        "sendAnywhere": "odoslať upozornenie",
+        "kill_stream": "zastaviť stream",
+        "message_client": "poslať správu do prehrávača",
+        "trustUp": "zvýšiť dôveru o {{amount}}",
+        "trustDown": "znížiť dôveru o {{amount}}",
+        "trustAdjust": "upraviť dôveru o {{amount}}",
+        "trustSet": "nastaviť dôveru na {{value}}",
+        "trustReset": "resetovať dôveru"
+      },
+      "scope": {
+        "server": "jeden server",
+        "account": "jeden účet",
+        "person": "jedna osoba"
+      },
+      "sameDeviceInput": "rovnaké zariadenie: {{input}}",
+      "uniqueIpsInput": "jedinečné IP adresy: {{input}}",
+      "unbound": {
+        "server": "vybraný server",
+        "account": "vybraný účet",
+        "person": "vybraná osoba",
+        "destinations": "vybraný cieľ",
+        "field_value": "vybraná hodnota",
+        "select": "vybraná možnosť",
+        "number": "vybrané číslo",
+        "duration": "vybraná doba trvania",
+        "text": "vybraná správa",
+        "boolean": "vybrané nastavenie",
+        "listed": "vybrané položky"
+      },
+      "more_one": "+{{count}} ďalší",
+      "more_few": "+{{count}} ďalšie",
+      "more_many": "+{{count}} ďalšieho",
+      "more_other": "+{{count}} ďalších"
+    },
+    "description": "Automatizácie sledujú vaše servery a zasiahnu, keď sa splnia ich podmienky.",
+    "detail": {
+      "notFound": "Automatizácia sa nenašla",
+      "title": "Automatizácia",
+      "unsaved": "Neuložené zmeny",
+      "noRuns": "Zatiaľ žiadne spustenia",
+      "runsLine_one": "1 spustenie · posledné spustenie {{when}}",
+      "runsLine_few": "{{count}} spustenia · posledné spustenie {{when}}",
+      "runsLine_many": "{{count}} spustenia · posledné spustenie {{when}}",
+      "runsLine_other": "{{count}} spustení · posledné spustenie {{when}}"
+    },
+    "disable": "Zakázať",
+    "editAutomation": "Upraviť automatizáciu",
+    "effects": {
+      "title": "Čo to urobí",
+      "kill": "Môže zastaviť prehrávaný stream.",
+      "trust": "Mení skóre dôvery.",
+      "message": "Zobrazí správu v prehrávači.",
+      "violation": "Zaznamená porušenie pre príslušnú osobu.",
+      "tellsOnly": "Iba upozorní. Nikdy nezastaví stream ani nezmení účet.",
+      "allServers": "Spúšťa sa na každom serveri, pokiaľ nie je vybraný jeden konkrétny.",
+      "everyServer": "Spúšťa sa na každom serveri.",
+      "oneServer": "Spúšťa sa iba na serveri {{server}}."
+    },
+    "emptyTitle": "Zatiaľ žiadne automatizácie",
+    "emptyDescription": "Pripravené automatizácie. Vyberte si jednu a doplňte chýbajúce údaje.",
+    "emptySeeAll": "Zobraziť všetky ({{count}})",
+    "emptySeeAllLoading": "Zobraziť všetky",
+    "enable": "Povoliť",
+    "evaluations": {
+      "disclosure": "Zhody, ktoré nespustili beh ({{total}})",
+      "reasons": {
+        "cooldown_active": "Čakacia doba bola aktívna",
+        "edge_replayed": "Rovnaký prechod už bol spracovaný",
+        "gate_blocked": "Toto už pokrýva otvorený beh",
+        "trigger_filter_failed": "Prahová hodnota spúšťača nebola dosiahnutá"
+      }
+    },
+    "export": {
+      "title": "Zdieľať túto automatizáciu",
+      "description": "Kód, ktorý môže vložiť iná inštancia Tracearr.",
+      "carries": "Kód obsahuje iba kroky. Ciele, servery a účty nie sú zahrnuté; prijímajúca strana si doplní vlastné.",
+      "copyCode": "Skopírovať kód na zdieľanie",
+      "copyJson": "Skopírovať JSON",
+      "authorLabel": "Autor",
+      "authorPlaceholder": "Meno",
+      "authorHelper": "Zobrazuje sa na stránke galérie a je súčasťou kódu. Voliteľné.",
+      "save": "Uložiť ako predpripravenú",
+      "saved": "{{name}} bola uložená ako predpripravená automatizácia.",
+      "saveFailed": "Nepodarilo sa ju uložiť.",
+      "failed": "Pre túto automatizáciu sa nepodarilo vytvoriť kód.",
+      "saveHelper": "Pridá ju do zoznamu predpripravených automatizácií tohto servera.",
+      "authorInCode": "Kód obsahuje meno autora.",
+      "groupLabel": "Sekcia",
+      "groupHelper": "V ktorej časti galérie je uvedená.",
+      "gallery": {
+        "trigger": "Pridať do komunitnej galérie",
+        "body": "Galéria na adrese docs.tracearr.com/templates obsahuje zoznam zdieľaných automatizácií. Pridanie automatizácie prebieha formou pull requestu do repozitára Tracearr/automation-templates s nižšie uvedeným kódom JSON. Tracearr túto galériu nikdy nenačítava."
+      },
+      "openRepository": "Otvoriť repozitár"
+    },
+    "fields": {
+      "concurrent_streams": {
+        "label": "Súbežné streamy",
+        "description": "Počet aktívnych streamov od toho istého používateľa"
+      },
+      "active_session_distance_km": {
+        "label": "Vzdialenosť medzi reláciami",
+        "description": "Vzdialenosť medzi súčasne prebiehajúcimi reláciami"
+      },
+      "travel_speed_kmh": {
+        "label": "Rýchlosť presunu",
+        "description": "Vypočítaná rýchlosť presunu medzi polohami"
+      },
+      "unique_ips_in_window": {
+        "label": "Unikátne IP v okne",
+        "description": "Počet unikátnych IP adries v časovom okne"
+      },
+      "unique_devices_in_window": {
+        "label": "Unikátne zariadenia v okne",
+        "description": "Počet unikátnych zariadení v časovom okne"
+      },
+      "downloads_in_window": {
+        "label": "Stiahnutia v okne",
+        "description": "Počet stiahnutých položiek v časovom okne"
+      },
+      "download_bytes_in_window": {
+        "label": "Stiahnuté dáta v okne",
+        "description": "Gigabajty stiahnuté v časovom okne"
+      },
+      "inactive_days": {
+        "label": "Dni neaktivity",
+        "description": "Počet dní od poslednej aktivity"
+      },
+      "current_pause_minutes": {
+        "label": "Trvanie aktuálneho pozastavenia",
+        "description": "Ako dlho je relácia nepretržite pozastavená"
+      },
+      "total_pause_minutes": {
+        "label": "Celkové trvanie pozastavenia",
+        "description": "Celkový nazbieraný čas pozastavenia naprieč všetkými cyklami pozastavenia a obnovenia"
+      },
+      "source_resolution": {
+        "label": "Zdrojové rozlíšenie",
+        "description": "Pôvodné rozlíšenie média"
+      },
+      "output_resolution": {
+        "label": "Výstupné rozlíšenie",
+        "description": "Transkódované alebo doručené rozlíšenie"
+      },
+      "source_dynamic_range": {
+        "label": "Zdrojový dynamický rozsah",
+        "description": "Formát HDR prehrávaného súboru; neznáma hodnota sa nikdy nezhoduje, ani pri podmienke „nie je“"
+      },
+      "source_video_codec": {
+        "label": "Zdrojový videokodek",
+        "description": "Videokodek prehrávaného súboru, napríklad HEVC alebo AV1"
+      },
+      "is_transcoding": {
+        "label": "Prebieha transkódovanie",
+        "description": "Či sa video alebo audio streamy transkódujú"
+      },
+      "is_transcode_downgrade": {
+        "label": "Zníženie kvality transkódovaním",
+        "description": "Výstupné rozlíšenie je nižšie než zdrojové"
+      },
+      "is_subtitle_burn_in": {
+        "label": "Vypaľovanie titulkov",
+        "description": "Titulky sú vypaľované do videa, čo vynucuje transkódovanie videa"
+      },
+      "source_bitrate_mbps": {
+        "label": "Zdrojová bitová rýchlosť",
+        "description": "Pôvodná bitová rýchlosť média"
+      },
+      "user_id": {
+        "label": "Používateľ",
+        "description": "Konkrétni používatelia podľa účtu",
+        "placeholder": "Vyberte používateľov…"
+      },
+      "trust_score": {
+        "label": "Skóre dôveryhodnosti",
+        "description": "Skóre dôveryhodnosti používateľa od 0 do 100"
+      },
+      "account_age_days": {
+        "label": "Vek účtu",
+        "description": "Počet dní od vytvorenia účtu"
+      },
+      "device_type": {
+        "label": "Typ zariadenia",
+        "description": "Typ použitého zariadenia"
+      },
+      "client_name": {
+        "label": "Klient/Prehrávač",
+        "description": "Aplikácia prehrávača médií",
+        "placeholder": "napr. Plex for iOS"
+      },
+      "platform": {
+        "label": "Platforma/OS",
+        "description": "Operačný systém"
+      },
+      "is_local_network": {
+        "label": "Lokálna sieť",
+        "description": "Streamovanie z lokálnej siete"
+      },
+      "country": {
+        "label": "Krajina",
+        "description": "Geografická krajina",
+        "placeholder": "Vyberte krajiny…"
+      },
+      "ip_in_range": {
+        "label": "Rozsah IP",
+        "description": "IP adresa v rozsahu CIDR, IPv4 alebo IPv6",
+        "placeholder": "napr. 192.168.1.0/24 alebo 2001:db8:abcd:7800::/64"
+      },
+      "server_id": {
+        "label": "Server",
+        "description": "Konkrétny mediálny server",
+        "placeholder": "Vyberte servery…"
+      },
+      "media_type": {
+        "label": "Typ média",
+        "description": "Typ obsahu"
+      },
+      "season_number": {
+        "label": "Číslo série",
+        "description": "Séria, do ktorej epizóda patrí; čokoľvek, čo nie je epizóda, sa nikdy nezhoduje"
+      },
+      "episode_number": {
+        "label": "Číslo epizódy",
+        "description": "Epizóda v rámci série; čokoľvek, čo nie je epizóda, sa nikdy nezhoduje"
+      },
+      "library_item_type": {
+        "label": "Typ položky",
+        "description": "O aký typ položky knižnice ide"
+      },
+      "library_name": {
+        "label": "Knižnica",
+        "description": "Názov knižnice, do ktorej položka pribudla",
+        "placeholder": "Filmy"
+      },
+      "resolution_after": {
+        "label": "Rozlíšenie",
+        "description": "Výsledné rozlíšenie položky; neznáme sa nikdy nezhoduje, ani pri „nie je“"
+      },
+      "dynamic_range_after": {
+        "label": "Dynamický rozsah",
+        "description": "Výsledný formát HDR položky; neznáme sa nikdy nezhoduje, ani pri „nie je“"
+      },
+      "video_codec_after": {
+        "label": "Videokodek",
+        "description": "Výsledný videokodek položky; neznáme sa nikdy nezhoduje, ani pri „nie je“"
+      },
+      "audio_channels_after": {
+        "label": "Zvukové kanály",
+        "description": "Výsledný počet zvukových kanálov položky; neznáme sa nikdy nezhoduje"
+      },
+      "file_size_after": {
+        "label": "Veľkosť súboru",
+        "description": "Výsledná veľkosť položky naprieč všetkými kópiami; neznáme sa nikdy nezhoduje"
+      }
+    },
+    "gallery": {
+      "title": "Nová automatizácia",
+      "description": "Pripravené automatizácie. Vyberte si jednu a doplňte chýbajúce údaje.",
+      "searchPlaceholder": "Hľadať",
+      "noMatches": "Výrazu „{{query}}“ nič nezodpovedá.",
+      "noMatchesHint": "Skúste slovo z výsledku: discord, offline, pozastavené.",
+      "group": {
+        "notifications": "Upozornenia",
+        "server_health": "Stav servera",
+        "policies": "Limity a pravidlá",
+        "housekeeping": "Údržba",
+        "other": "Ďalšie možnosti ako začať"
+      },
+      "builtin": "Vstavaná",
+      "kind": {
+        "policy": "Porušenie",
+        "notification": "Výstraha"
+      },
+      "paste": {
+        "title": "Vložiť kód zdieľania",
+        "description": "Vložte kód a pred pridaním si pozrite, čo robí."
+      },
+      "scratch": {
+        "title": "Začať od začiatku",
+        "description": "Vytvorte ju krok za krokom."
+      },
+      "failed": "Nepodarilo sa načítať pripravené automatizácie.",
+      "retry": "Skúsiť znova",
+      "missing": "Táto pripravená automatizácia sa na tomto serveri nenachádza.",
+      "hint": {
+        "move": "pohyb",
+        "use": "použiť",
+        "close": "zavrieť"
+      },
+      "loading": "Načítava sa…"
+    },
+    "import": {
+      "title": "Vložiť kód zdieľania",
+      "description": "Vložte kód. Všetko je obsiahnuté v kóde; Tracearr nič nesťahuje.",
+      "reviewDescription": "Čo kód robí a čo treba vyplniť.",
+      "placeholder": "tracearr1.…",
+      "formatHint": "Kód sa začína na tracearr1.",
+      "check": "Skontrolovať",
+      "checking": "Číta sa…",
+      "valid": "Tracearr dokáže tento kód prečítať.",
+      "madeBy": "Autor: {{author}}, ako je uvedený v kóde",
+      "codeShort": "Kód {{fingerprint}}",
+      "paused": {
+        "label": "Spustiť ako pozastavenú",
+        "helper": "Po kontrole ju zapnite zo zoznamu."
+      },
+      "submit": "Pridať",
+      "adding": "Pridáva sa…",
+      "existing": "Už uložené ako {{name}}.",
+      "existingUse": "Použiť",
+      "collision": {
+        "title": "Iná automatizácia s názvom {{name}} už existuje.",
+        "add": "Ponechať obe",
+        "replace": "Nahradiť moju"
+      },
+      "raw": "Zobraziť JSON",
+      "errors": {
+        "notACode": "Toto nevyzerá ako kód zdieľania pre Tracearr.",
+        "notACodeHint": "Kód sa začína na tracearr1. Funguje aj formát JSON.",
+        "tooBig": "Toto je príliš veľké na to, aby to bola automatizácia pre Tracearr.",
+        "tooBigHint": "Kódy majú nanajvýš niekoľko tisíc znakov.",
+        "truncated": "Tento kód vyzerá byť neúplný.",
+        "truncatedHint": "Skopírujte celý kód a vložte ho znova; niektoré chatovacie aplikácie rozdeľujú dlhé kódy na viacero riadkov.",
+        "tooNew": "Toto vyžaduje Tracearr {{required}} alebo novší.",
+        "tooNewHint": "Tento server používa verziu {{current}}. Aktualizujte Tracearr a potom kód vložte znova.",
+        "tooMany": "To je priveľa kódov za jednu minútu.",
+        "tooManyHint": "Chvíľu počkajte a potom to skontrolujte znova.",
+        "rejected": "Tracearr tento kód nedokázal prečítať.",
+        "rejectedHint": "Možno pochádza z iného nástroja alebo bol ručne upravený."
+      },
+      "source": "Zdieľané automatizácie sú uvedené na docs.tracearr.com/templates.",
+      "validCaveat": "Nič v kóde nehovorí o tom, kto ho napísal ani či je bezpečný. Kroky sú uvedené nižšie.",
+      "builtinMatch": "Toto je {{name}}, jedna zo vstavaných automatizácií v Tracearr."
+    },
+    "kind": {
+      "policy": "Porušenie",
+      "notification": "Výstraha"
+    },
+    "kindColumn": "Typ",
+    "name": "Názov",
+    "newAutomation": "Nová automatizácia",
+    "namePlaceholder": "Názov tejto automatizácie",
+    "nameInvalid": "Zadajte názov.",
+    "descriptionLabel": "Popis",
+    "descriptionPlaceholder": "Na čo slúži",
+    "thisAutomation": "Táto automatizácia",
+    "cooldownLabel": "Najviac raz za",
+    "cooldownInvalid": "Zadajte celé číslo minút (0 alebo viac), alebo pole nechajte prázdne.",
+    "retentionLabel": "Uchovávať spustenia po dobu",
+    "retentionPlaceholder": "{{days}}",
+    "retentionInvalid": "Zadajte celé číslo dní (aspoň 1), alebo pole nechajte prázdne.",
+    "noAutomationsFound": "Nenašli sa žiadne automatizácie",
+    "operators": {
+      "eq": "rovná sa",
+      "neq": "nerovná sa",
+      "gt": "väčšie ako",
+      "gte": "aspoň",
+      "lt": "menšie ako",
+      "lte": "najviac",
+      "in": "je jedno z",
+      "not_in": "nie je jedno z",
+      "contains": "obsahuje",
+      "not_contains": "neobsahuje"
+    },
+    "options": {
+      "4K": "4K (2160p)",
+      "1080p": "1080p",
+      "720p": "720p",
+      "480p": "480p",
+      "SD": "SD",
+      "unknown": "Neznáme",
+      "mobile": "Mobil",
+      "tablet": "Tablet",
+      "tv": "TV",
+      "desktop": "Počítač",
+      "browser": "Prehliadač",
+      "ios": "iOS",
+      "android": "Android",
+      "windows": "Windows",
+      "macos": "macOS",
+      "linux": "Linux",
+      "tvos": "tvOS",
+      "androidtv": "Android TV",
+      "roku": "Roku",
+      "webos": "webOS",
+      "tizen": "Tizen",
+      "movie": "Film",
+      "episode": "TV epizóda",
+      "track": "Hudba",
+      "photo": "Fotografia",
+      "live": "Živé vysielanie",
+      "trailer": "Upútavka",
+      "video": "Video",
+      "audio": "Audio",
+      "video_or_audio": "Video alebo audio",
+      "neither": "Ani jedno (priame prehrávanie)",
+      "8K": "8K",
+      "1440p": "1440p",
+      "sdr": "SDR",
+      "hdr": "HDR",
+      "hdr10": "HDR10",
+      "hdr10+": "HDR10+",
+      "hlg": "HLG",
+      "dolby vision": "Dolby Vision",
+      "libraryItemType": {
+        "movie": "Film",
+        "show": "Seriál",
+        "season": "Séria",
+        "episode": "Epizóda",
+        "artist": "Interpret",
+        "album": "Album",
+        "track": "Skladba",
+        "photo": "Fotografia"
+      }
+    },
+    "provenance": {
+      "builtin": "Vstavaná · {{name}} {{version}}",
+      "imported": "Importovaná z kódu na zdieľanie dňa {{date}} · {{name}} {{version}}",
+      "importedBy": "Importovaná z kódu na zdieľanie od {{author}} dňa {{date}} · {{name}} {{version}}",
+      "saved": "Uložená sem z {{name}} dňa {{date}} · {{version}}",
+      "customized": "Prispôsobená z {{name}}",
+      "customizedFromRemoved": "Prispôsobená z predpripravenej automatizácie, ktorá bola medzičasom odstránená"
+    },
+    "recordsOnly": "Zaznamenáva iba spustenia",
+    "scope": {
+      "global": "Globálne",
+      "crossServer": "Naprieč servermi"
+    },
+    "searchPlaceholder": "Hľadať automatizácie…",
+    "sessionTargets": {
+      "triggering": {
+        "label": "Spúšťacia relácia",
+        "tooltip": "Iba relácia, ktorá spustila túto automatizáciu"
+      },
+      "oldest": {
+        "label": "Najstaršia relácia",
+        "tooltip": "Najdlhšie bežiaca aktívna relácia používateľa"
+      },
+      "newest": {
+        "label": "Najnovšia relácia",
+        "tooltip": "Najnovšie spustená relácia používateľa"
+      },
+      "all_except_one": {
+        "label": "Všetky okrem jednej (ponechať najstaršiu)",
+        "tooltip": "Všetky relácie okrem najstaršej, čím sa používateľovi ponechá iba jeden stream"
+      },
+      "all_user": {
+        "label": "Všetky relácie používateľa",
+        "tooltip": "Každá aktívna relácia tohto používateľa"
+      }
+    },
+    "configFields": {
+      "cooldown_minutes": {
+        "label": "Ochranný interval"
+      },
+      "priority": {
+        "label": "Priorita"
+      },
+      "target": {
+        "label": "Cieľ"
+      },
+      "message": {
+        "label": "Správa"
+      }
+    },
+    "trustModes": {
+      "adjust": {
+        "label": "Upraviť o hodnotu"
+      },
+      "set": {
+        "label": "Nastaviť na hodnotu"
+      },
+      "reset": {
+        "label": "Obnoviť na predvolenú (100)"
+      }
+    },
+    "severity": {
+      "low": "Nízka",
+      "warning": "Upozornenie",
+      "high": "Vysoká"
+    },
+    "template": {
+      "version": "v{{version}}",
+      "updateAvailable": "Je dostupná aktualizácia",
+      "updatedTitle": "Predpripravená automatizácia je teraz vo verzii v{{version}}",
+      "updatedBody": "Skontrolujte odpovede nižšie a potom aktualizujte.",
+      "before": "Teraz",
+      "after": "Po aktualizácii",
+      "review": "Skontrolovať a aktualizovať",
+      "save": "Uložiť zmeny",
+      "customize": "Otvoriť v zostavovači",
+      "customizeTitle": "Otvoriť v zostavovači?",
+      "customizeConfirm": "Otvorením v zostavovači sa táto automatizácia osamostatní: každý krok bude možné upraviť a už nebude dostávať aktualizácie z predpripravenej automatizácie. Túto akciu nie je možné vrátiť späť.",
+      "customizeConfirmAction": "Otvoriť v zostavovači",
+      "customizeFirst": "Táto automatizácia vychádza z predpripravenej automatizácie. Najprv ju otvorte v zostavovači.",
+      "customizeFailed": "Nepodarilo sa otvoriť v zostavovači.",
+      "upgradeFailed": "Nepodarilo sa aktualizovať. Skúste to znova.",
+      "gone": "Predpripravená automatizácia, z ktorej bola táto vytvorená, sa už na tomto serveri nenachádza.",
+      "doorsHelper": "Kroky pochádzajú z predpripravenej automatizácie a sú pevne dané. Funkcia Otvoriť v zostavovači sprístupní úpravu každého kroku a zruší prepojenie."
+    },
+    "templates": {
+      "account-inactivity": {
+        "name": "Neaktívny účet",
+        "description": "Zaznamenať porušenie pravidiel, keď účet zostane nepoužívaný dlhšie než povolený počet dní.",
+        "keywords": "nečinný spánok nepoužívaný zastaraný čistenie neaktívny účet"
+      },
+      "concurrent-streams": {
+        "name": "Príliš veľa súbežných streamov",
+        "description": "Zaznamenať porušenie pravidiel, keď účet prehráva naraz viac streamov, než povoľujete.",
+        "keywords": "limit obmedzenie súbežný súčasný zdieľanie príliš veľa streamov"
+      },
+      "device-velocity": {
+        "name": "Viacero IP adries v časovom okne",
+        "description": "Zaznamenať porušenie pravidiel, keď účet streamuje v časovom okne z viacerých IP adries, než povoľujete.",
+        "keywords": "ip adresy vpn zdieľanie zariadenia okno"
+      },
+      "download-burst": {
+        "name": "Nárazové sťahovanie",
+        "description": "Upozorniť, keď jedna osoba stiahne za deň viac položiek, než povoľujete.",
+        "keywords": "sťahovanie offline synchronizácia hromadenie nárazové limit"
+      },
+      "geo-restriction": {
+        "name": "Blokované krajiny",
+        "description": "Zaznamená porušenie, keď stream pochádza z krajiny, ktorú blokujete.",
+        "keywords": "krajina geo vpn zahraničie región blokovanie cestovanie"
+      },
+      "impossible-travel": {
+        "name": "Nemožné cestovanie",
+        "description": "Zaznamená porušenie, keď sú dve relácie od seba vzdialené viac, než by bolo možné medzi nimi precestovať.",
+        "keywords": "vpn cestovanie rýchlosť vzdialenosť poloha zdieľanie"
+      },
+      "kill-paused-streams": {
+        "name": "Zastaviť pozastavené streamy",
+        "description": "Zastaví stream, ktorý zostal pozastavený dlhšie, než povoľuje nastavený počet minút.",
+        "keywords": "pozastavenie nečinnosť afk zastaviť ukončiť uvoľniť"
+      },
+      "stop-continuous-play": {
+        "name": "Zastaviť streamy ponechané v prehrávaní",
+        "description": "Zastaví stream, keď ho divák prehráva bez prestávky dlhšie, než povoľuje nastavený počet minút.",
+        "keywords": "maratón spánok stále pozerá zapnuté zastaviť ukončiť"
+      },
+      "media-added": {
+        "name": "Pridané nové médiá",
+        "description": "Odošle upozornenie do cieľa, keď sa položka v knižnici objaví prvýkrát.",
+        "keywords": "nové knižnica film epizóda pridané import upozornenie discord email webhook"
+      },
+      "media-upgraded": {
+        "name": "Vylepšená kvalita médií",
+        "description": "Odošle upozornenie do cieľa, keď sa zmení kvalita položky v knižnici.",
+        "keywords": "vylepšenie kvalita remux 4k rozlíšenie nahradené upozornenie discord email webhook"
+      },
+      "new-device": {
+        "name": "Nové zariadenie",
+        "description": "Odošle upozornenie do cieľa, keď účet prvýkrát streamuje zo zariadenia, ktoré ste ešte nevideli.",
+        "keywords": "zariadenie nové neznáme nerozpoznané telefón prihlásenie zdieľanie upozornenie discord email webhook"
+      },
+      "newsletter-failed": {
+        "name": "Odoslanie newslettra zlyhalo",
+        "description": "Odošle upozornenie do cieľa, keď odoslanie newslettra zlyhá alebo sa doručí len časti zoznamu.",
+        "keywords": "newsletter prehľad email zlyhanie čiastočné nedoručené upozornenie"
+      },
+      "no-4k-transcodes": {
+        "name": "Žiadne 4K transkódovanie",
+        "description": "Zastaví stream, ktorý transkóduje zdrojové 4K video.",
+        "keywords": "4k transkódovanie kvalita cpu šírka pásma zastaviť"
+      },
+      "paused-too-long": {
+        "name": "Pozastavené príliš dlho",
+        "description": "Odošle upozornenie do cieľa, keď stream zostane pozastavený dlhšie, než povoľuje nastavený počet minút.",
+        "keywords": "pozastavenie nečinnosť afk zaseknuté opustené upozornenie discord email webhook"
+      },
+      "plugin-update": {
+        "name": "Aktualizácia pluginu Tracearr",
+        "description": "Odošle upozornenie do cieľa, keď je pre server k dispozícii novší plugin Tracearr na inštaláciu.",
+        "keywords": "plugin aktualizácia upgrade verzia vydanie upozornenie discord email webhook"
+      },
+      "server-down": {
+        "name": "Server je nedostupný",
+        "description": "Odošle upozornenie do cieľa, keď mediálny server prestane odpovedať.",
+        "keywords": "offline výpadok nedostupný spadnutý upozornenie discord email webhook"
+      },
+      "server-up": {
+        "name": "Server je opäť dostupný",
+        "description": "Odošle upozornenie do cieľa, keď mediálny server opäť odpovedá.",
+        "keywords": "online obnovený dostupný späť upozornenie discord email webhook"
+      },
+      "server-update": {
+        "name": "Aktualizácia mediálneho servera",
+        "description": "Odošle upozornenie do cieľa, keď je pre mediálny server dostupná aktualizácia.",
+        "keywords": "aktualizácia upgrade verzia vydanie plex jellyfin emby upozornenie discord"
+      },
+      "simultaneous-locations": {
+        "name": "Dve miesta súčasne",
+        "description": "Zaznamená porušenie, keď jeden účet streamuje z dvoch vzdialených miest súčasne.",
+        "keywords": "vzdialenosť poloha zdieľanie vpn dve miesta súčasne"
+      },
+      "stream-ended": {
+        "name": "Stream ukončený",
+        "description": "Odošle upozornenie do cieľa vždy, keď sa stream zastaví.",
+        "keywords": "zastavenie koniec ukončenie prehrávanie upozornenie discord email webhook"
+      },
+      "stream-started": {
+        "name": "Stream spustený",
+        "description": "Odošle upozornenie do cieľa vždy, keď sa stream spustí.",
+        "keywords": "prehrať sledovať začať spustiť sledovanie upozornenie discord email webhook"
+      },
+      "tracearr-update": {
+        "name": "Aktualizácia Tracearr",
+        "description": "Odošle upozornenie do cieľa, keď vyjde nová verzia Tracearr.",
+        "keywords": "aktualizácia upgrade verzia vydanie tracearr upozornenie discord email webhook"
+      },
+      "transcode-started": {
+        "name": "Stream sa transkóduje",
+        "description": "Odošle upozornenie do cieľa, keď stream transkóduje video alebo zvuk.",
+        "keywords": "transkódovanie konverzia cpu priame prehrávanie kvalita upozornenie discord email webhook"
+      },
+      "trust-score-changed": {
+        "name": "Skóre dôveryhodnosti sa zmenilo",
+        "description": "Odošle upozornenie do cieľa, keď sa zmení skóre dôveryhodnosti účtu.",
+        "keywords": "skóre dôveryhodnosti reputácia penalizácia upravené upozornenie discord email webhook"
+      }
+    },
+    "title": "Automatizácie",
+    "toggleAutomation": "Zapnúť alebo vypnúť {{name}}",
+    "tryAdjustingFilters": "Skúste upraviť filtre.",
+    "units": {
+      "km": "km",
+      "kmh": "km/h",
+      "mbps": "Mbps",
+      "days": "dní",
+      "minutes": "minút",
+      "hours": "hodín",
+      "gb": "GB",
+      "seconds": "sekúnd"
+    },
+    "updateAutomation": "Uložiť zmeny",
+    "catalog": {
+      "groups": {
+        "sessions": "Relácie",
+        "accounts": "Účty",
+        "library": "Knižnica",
+        "servers": "Servery",
+        "updates": "Aktualizácie",
+        "notifications": "Newslettre",
+        "notify": "Upozorniť",
+        "policy": "Vykonať akciu",
+        "control": "Ak… potom"
+      },
+      "suggested": "Odporúčané",
+      "triggers": {
+        "sessionStarted": {
+          "description": "Prehrávanie potvrdené, približne tridsať sekúnd po prvom zaznamenaní.",
+          "synonyms": "prehrať, sledovať, začať, spustiť, pozeranie"
+        },
+        "sessionFirstSeen": {
+          "description": "Okamih, keď je stream prvýkrát zaznamenaný, ešte pred oneskorením potvrdenia. Niektoré sa nikdy nepotvrdia.",
+          "synonyms": "prehrať, okamžite, hneď, prvé zaznamenanie, skoré, webhook"
+        },
+        "sessionStopped": {
+          "description": "Prehrávanie sa skončí akýmkoľvek spôsobom.",
+          "synonyms": "koniec, ukončiť, skončiť, zavrieť"
+        },
+        "sessionTranscodeChanged": {
+          "description": "Server prepne stream medzi priamym prehrávaním a transkódovaním.",
+          "synonyms": "transkódovanie, konvertovať, priame prehrávanie, cpu"
+        },
+        "sessionPaused": {
+          "description": "Okamih pozastavenia streamu.",
+          "synonyms": "pozastaviť, podržať, nečinnosť"
+        },
+        "sessionHeldFor": {
+          "label": "Stream zostane pozastavený",
+          "description": "Stream je pozastavený dlhšie než nastavený počet minút.",
+          "synonyms": "pozastavenie, nečinnosť, opustený, zaseknutý, afk"
+        },
+        "sessionPlayedFor": {
+          "label": "Divák prehráva bez prestávky",
+          "description": "Divák prehráva na jednom zariadení nepretržite dlhšie než nastavený počet minút.",
+          "synonyms": "maratón, spánok, stále pozerá, ponechané zapnuté, nepretržite"
+        },
+        "sessionWatched": {
+          "description": "Stream prekročí prah pozretia nastavený v Nastaveniach pre daný typ média.",
+          "synonyms": "pozreté, dokončené, ukončené, percentá, priebeh, prah"
+        },
+        "accountInactiveFor": {
+          "label": "Účet sa odmlčí",
+          "description": "Účet nič nepozeral počas nastaveného počtu dní.",
+          "synonyms": "neaktívny, nečinný, nepoužívaný, zastaraný, čistenie"
+        },
+        "accountNewDevice": {
+          "description": "Účet prvýkrát streamuje z daného zariadenia.",
+          "synonyms": "zariadenie, nové, neznáme, nerozpoznané, telefón, prihlásenie, zdieľanie"
+        },
+        "accountTrustChanged": {
+          "description": "Skóre dôveryhodnosti účtu sa zmení, či už ho upravila automatizácia alebo vlastník.",
+          "synonyms": "dôvera, dôveryhodnosť, skóre, reputácia, penalizácia, upravené"
+        },
+        "accountMediaDownloaded": {
+          "description": "Účet stiahne položku cez koncový bod servera na sťahovanie, raz za položku.",
+          "synonyms": "stiahnutie, offline, synchronizácia, uloženie, hromadenie"
+        },
+        "mediaAdded": {
+          "description": "Položka knižnice sa na serveri objaví prvýkrát.",
+          "synonyms": "nové, pridané, knižnica, film, epizóda, import"
+        },
+        "mediaUpgraded": {
+          "description": "Už existujúca položka knižnice zmení kvalitu.",
+          "synonyms": "vylepšenie, kvalita, nahradené, remux, 4k, rozlíšenie"
+        },
+        "serverDown": {
+          "description": "Mediálny server prestane odpovedať.",
+          "synonyms": "nedostupný, offline, výpadok, nefunkčný"
+        },
+        "serverUp": {
+          "description": "Mediálny server opäť odpovedá.",
+          "synonyms": "online, obnovený, dostupný, späť"
+        },
+        "pluginUpdateAvailable": {
+          "description": "Plugin Tracearr na serveri má novšiu verziu.",
+          "synonyms": "plugin, aktualizácia, verzia, vydanie"
+        },
+        "serverUpdateAvailable": {
+          "description": "Mediálny server má novšiu verziu.",
+          "synonyms": "aktualizácia, verzia, vydanie, záplata"
+        },
+        "tracearrUpdateAvailable": {
+          "description": "Samotný Tracearr má novšiu verziu.",
+          "synonyms": "aktualizácia, verzia, vydanie, aplikácia"
+        },
+        "newsletterSent": {
+          "description": "Naplánovaný alebo ručne odoslaný newsletter bol doručený všetkým príjemcom v zozname.",
+          "synonyms": "newsletter, súhrn, e-mail, doručené"
+        },
+        "newsletterFailed": {
+          "description": "Newsletter nebol doručený nikomu alebo len časti zoznamu.",
+          "synonyms": "newsletter, súhrn, e-mail, nedoručené, čiastočné, chyba"
+        }
+      },
+      "actions": {
+        "send": {
+          "synonyms": "upozorniť, oznámenie, Discord, e-mail, webhook, push"
+        },
+        "trust": {
+          "synonyms": "skóre, reputácia, penalizovať, odmeniť"
+        },
+        "kill_stream": {
+          "synonyms": "zastaviť, ukončiť, prerušiť, ukončiť prehrávanie"
+        },
+        "message_client": {
+          "synonyms": "varovať, oznámiť, upozornenie, na obrazovke"
+        },
+        "if": {
+          "label": "Ak… inak…",
+          "description": "Spustiť určité kroky len vtedy, keď prejde dodatočná kontrola.",
+          "synonyms": "ak, inak, vetva, rozdeliť, podmienka"
+        }
+      }
+    },
+    "filters": {
+      "source": "Odkiaľ pochádza",
+      "allSources": "Odkiaľkoľvek",
+      "sources": {
+        "builtin": "Vstavané",
+        "import": "Importované",
+        "local": "Uložené tu",
+        "own": "Vytvorené v editore"
+      },
+      "trigger": "Čo ju spúšťa",
+      "allTriggers": "Všetky spúšťače"
+    },
+    "openGallery": "Otvoriť galériu",
+    "deleteAutomation_one": "Odstrániť automatizáciu",
+    "deleteAutomation_few": "Odstrániť {{count}} automatizácie",
+    "deleteAutomation_many": "Odstrániť {{count}} automatizácie",
+    "deleteAutomation_other": "Odstrániť {{count}} automatizácií"
+  },
+  "terminateStream": {
+    "title": "Ukončiť stream",
+    "stopMedia": "Zastaviť „{{mediaTitle}}“ pre používateľa @{{username}}?",
+    "stopMediaFor": "Zastaviť „{{mediaTitle}}“ pre {{name}}?",
+    "messageLabel": "Správa pre používateľa (voliteľné)",
+    "messagePlaceholder": "napr. Prosím, nezdieľajte svoj účet",
+    "messageHint": "Táto správa sa mu zobrazí počas prehrávania",
+    "terminating": "Ukončovanie..."
+  },
+  "settings": {
+    "plex": {
+      "noServersFound": "Nenašli sa žiadne Plex servery",
+      "noServersFoundHint": "Uistite sa, že vlastníte aspoň jeden Plex server",
+      "noReachableConnections": "Žiadne dostupné pripojenia",
+      "local": "Lokálne",
+      "remote": "Vzdialené",
+      "custom": "Vlastné",
+      "secure": "Zabezpečené",
+      "mayNotConnect": "Nemusí sa pripojiť",
+      "recommended": "Odporúčané",
+      "customUrl": "Vlastná URL",
+      "connectionError": {
+        "timeout": "Časový limit vypršal",
+        "dns": "Chyba DNS",
+        "refused": "Pripojenie odmietnuté",
+        "unreachable": "Hostiteľ nedostupný",
+        "reset": "Pripojenie resetované",
+        "tls": "Chyba TLS",
+        "http": "HTTP {{status}}",
+        "relay": "Plex relay",
+        "unknown": "Pripojenie zlyhalo"
+      },
+      "connectionsReachable": "{{reachable}} z {{total}} pripojení dostupných",
+      "hideFiltered": "Skryť filtrované",
+      "showAll": "Zobraziť všetko",
+      "connectingTo": "Pripájanie k {{name}}...",
+      "ownerOnly": "Prepojené účty Plex môže spravovať iba vlastník.",
+      "noAccountsLinked": "Žiadne prepojené účty Plex",
+      "noAccountsLinkedHint": "Prepojte účet Plex, aby ste mohli do Tracearr pridať servery Plex.",
+      "linkPlexAccount": "Prepojiť účet Plex",
+      "linkAnotherAccount": "Prepojiť ďalší účet Plex",
+      "linking": "Prepájanie...",
+      "loginEnabled": "Prihlásenie povolené",
+      "unlinkAccount": "Odpojiť tento účet Plex",
+      "reauthorizeAccount": "Znova autorizovať tento účet Plex",
+      "deleteServersFirst": "Najprv odstráňte aktívne servery pripojené cez tento účet alebo ich označte ako historické",
+      "unlinkPlexAccount": "Odpojiť účet Plex",
+      "unlinkConfirm": "Naozaj chcete odpojiť tento účet Plex? Z tohto účtu nebudete môcť pridávať servery, kým ho znova neprepojíte.",
+      "connectionsAvailable_one": "{{count}} dostupné pripojenie",
+      "connectionsAvailable_few": "{{count}} dostupné pripojenia",
+      "connectionsAvailable_many": "{{count}} dostupného pripojenia",
+      "connectionsAvailable_other": "{{count}} dostupných pripojení",
+      "moreConnections_one": "+{{count}} ďalšie pripojenie",
+      "moreConnections_few": "+{{count}} ďalšie pripojenia",
+      "moreConnections_many": "+{{count}} ďalšieho pripojenia",
+      "moreConnections_other": "+{{count}} ďalších pripojení",
+      "serversConnected_one": "{{count}} pripojený server",
+      "serversConnected_few": "{{count}} pripojené servery",
+      "serversConnected_many": "{{count}} pripojeného servera",
+      "serversConnected_other": "{{count}} pripojených serverov"
+    },
+    "destinations": {
+      "add": "Pridať cieľ",
+      "builtinNote": "Vstavané",
+      "clearSecret": "Vymazať",
+      "deleteConfirm": "Odstrániť {{name}}? Automatizácie a newslettery, ktoré ho používajú, sa zastavia, kým nebudú aktualizované.",
+      "description": "Kam sa odosielajú oznámenia. Pridajte ich toľko, koľko chcete, a automatizácie môžu odosielať na ktorýkoľvek z nich.",
+      "emailDescription": "Tracearr odosiela e-maily cez tento SMTP server. Newslettery si vyberajú vlastných príjemcov; upozornenia z automatizácií sa posielajú na adresy nižšie.",
+      "empty": "Zatiaľ žiadne ciele.",
+      "fields": {
+        "webhookUrl": "URL webhooku",
+        "url": "URL",
+        "serverUrl": "URL servera",
+        "apiUrl": "URL API",
+        "topic": "Téma",
+        "authToken": "Autorizačný token",
+        "userKey": "Používateľský kľúč",
+        "apiToken": "API token",
+        "botToken": "Token bota",
+        "chatId": "ID chatu",
+        "topicId": "ID témy",
+        "preset": "Poskytovateľ",
+        "host": "SMTP hostiteľ",
+        "port": "Port",
+        "security": "Zabezpečenie",
+        "verifyCertificate": "Overiť certifikát",
+        "username": "Používateľské meno",
+        "password": "Heslo",
+        "fromName": "Meno odosielateľa",
+        "fromAddress": "Adresa odosielateľa",
+        "to": "Príjemcovia upozornení",
+        "replyTo": "Odpovedať na",
+        "messagesPerSecond": "Správ za sekundu",
+        "messageStream": "Stream správ"
+      },
+      "groups": {
+        "connection": "Pripojenie",
+        "sender": "Odosielateľ",
+        "alerts": "Upozornenia"
+      },
+      "hints": {
+        "authTokenOptional": "Voliteľné pre verejné témy",
+        "telegramTopic": "Len pre skupiny s fórom. Pre bežný chat alebo kanál nechajte prázdne.",
+        "smtpPreset": "Vyplní hostiteľa, port a zabezpečenie pre bežných poskytovateľov. Pri Amazon SES a Mailgun EU je potrebné v adrese hostiteľa upraviť región.",
+        "smtpVerifyCertificate": "Overí TLS certifikát poštového servera voči dôveryhodnej certifikačnej autorite. Vypnite len pre server s certifikátom podpísaným samým sebou (self-signed), napríklad lokálny bridge: ktokoľvek na trase medzi Tracearr a poštovým serverom potom môže spojenie zachytiť.",
+        "smtpUsernameOptional": "Nechajte prázdne, ak server nevyžaduje prihlásenie",
+        "smtpTo": "Upozornenia sa odosielajú ako jeden e-mail so všetkými týmito adresami v poli Komu. Nechajte prázdne, ak tento server odosiela iba newslettery.",
+        "smtpRate": "Pre jednu inštanciu Tracearr; zostaňte pod limitom vášho poskytovateľa",
+        "smtpMessageStream": "Len pre Postmark: ID streamu, cez ktorý sa má odosielať, napríklad broadcast. V ostatných prípadoch nechajte prázdne.",
+        "smtpGmailUsername": "Vaša úplná adresa Gmail. Gmail odosiela z tejto adresy bez ohľadu na uvedenú adresu odosielateľa a osobné účty majú limit približne 500 príjemcov denne.",
+        "smtpGmailPassword": "Heslo aplikácie z Účet Google > Zabezpečenie > Dvojstupňové overenie > Heslá aplikácií. Vaše bežné heslo k účtu bude odmietnuté.",
+        "smtpResendUsername": "Presne slovo resend.",
+        "smtpResendPassword": "Váš Resend API kľúč. Doména odosielateľa musí byť v službe Resend najprv overená.",
+        "smtpSendgridUsername": "Presne slovo apikey.",
+        "smtpSendgridPassword": "Váš SendGrid API kľúč.",
+        "smtpMailgunUsername": "postmaster@vasadomena, nie vaše prihlasovacie meno do Mailgun.",
+        "smtpMailgunPassword": "SMTP heslo z nastavení danej domény. Sandbox doména doručí správy iba autorizovaným príjemcom.",
+        "smtpBrevoUsername": "Váš prihlasovací e-mail do Brevo.",
+        "smtpBrevoPassword": "SMTP kľúč zo sekcie SMTP & API > SMTP, nie API kľúč.",
+        "smtpSesUsername": "SMTP používateľské meno z konzoly SES, nie prístupový kľúč IAM. Do adresy hostiteľa uveďte svoj región.",
+        "smtpSesPassword": "SMTP heslo z konzoly SES. Sandbox účty odosielajú 200 správ denne iba na overené adresy.",
+        "smtpPostmarkUsername": "Váš Server API token.",
+        "smtpPostmarkPassword": "Ten istý Server API token alebo tajný kľúč tokenu streamu."
+      },
+      "newsletterAlertsNote": "Príjemcovia newslettera sa nastavujú priamo v samotnom newsletteri. Ak chcete cez tento server odosielať aj upozornenia, upravte ho neskôr v časti Ciele.",
+      "newsletterDescription": "Tracearr odosiela newslettery cez tento SMTP server.",
+      "newsletterTitle": "Pridať e-mailový server",
+      "newslettersOnly": "Iba newslettery",
+      "noAlertRecipients": "Žiadni príjemcovia upozornení",
+      "options": {
+        "securityStarttls": "STARTTLS (zvyčajne port 587)",
+        "securityTls": "TLS (zvyčajne port 465)",
+        "securityNone": "Žiadne (nešifrované, port 25)",
+        "presetCustom": "Vlastný",
+        "presetPostmark": "Postmark",
+        "presetResend": "Resend",
+        "presetSes": "Amazon SES",
+        "presetMailgun": "Mailgun",
+        "presetSendgrid": "SendGrid",
+        "presetBrevo": "Brevo",
+        "presetGmail": "Gmail"
+      },
+      "ownerOnly": "Ciele oznámení môže spravovať iba vlastník.",
+      "pushNote": "Doručuje sa do spárovaných mobilných zariadení; každé zariadenie filtruje vo vlastných nastaveniach oznámení.",
+      "receiveViolations": "Prijímať porušenia",
+      "receiveViolationsHint": "Odoslať každé porušenie do tohto cieľa.",
+      "receiveViolationsNeedsRecipients": "Pridajte príjemcov upozornení, aby sa sem odosielali porušenia",
+      "reencrypt": "Znova zadajte tajný kľúč tohto cieľa",
+      "rowActions": "Akcie cieľa",
+      "secretSet": "Nastavené (pre zachovanie nechajte prázdne)",
+      "test": "Otestovať",
+      "testHint": "Pre otestovanie najprv uložte",
+      "testNeedsForm": "Pre otestovanie vyplňte povinné polia",
+      "types": {
+        "discord": "Discord",
+        "jsonWebhook": "Webhook (JSON)",
+        "ntfy": "ntfy",
+        "gotify": "Gotify",
+        "apprise": "Apprise",
+        "pushover": "Pushover",
+        "telegram": "Telegram",
+        "email": "E-mail",
+        "push": "Mobilné push oznámenia",
+        "webToast": "Vyskakovacie oznámenia v prehliadači"
+      },
+      "violationsOff": "Porušenia vypnuté",
+      "violationsOn": "Porušenia zapnuté",
+      "webToastNote": "Vyskakovacie oznámenia v tomto prehliadači.",
+      "alertsGoTo_one": "Upozornenia sa posielajú na {{count}} adresu",
+      "alertsGoTo_few": "Upozornenia sa posielajú na {{count}} adresy",
+      "alertsGoTo_many": "Upozornenia sa posielajú na {{count}} adresy",
+      "alertsGoTo_other": "Upozornenia sa posielajú na {{count}} adries",
+      "usedBy_one": "Používa: {{count}} automatizácia",
+      "usedBy_few": "Používa: {{count}} automatizácie",
+      "usedBy_many": "Používa: {{count}} automatizácie",
+      "usedBy_other": "Používa: {{count}} automatizácií",
+      "usedByNewsletters_one": "Používa: {{count}} newsletter",
+      "usedByNewsletters_few": "Používa: {{count}} newslettery",
+      "usedByNewsletters_many": "Používa: {{count}} newslettera",
+      "usedByNewsletters_other": "Používa: {{count}} newsletterov"
+    }
+  },
+  "impersonation": {
+    "banner": "Zobrazujete ako {{name}}. Zmeny sú vypnuté.",
+    "stop": "Zastaviť",
+    "stopLabel": "Ukončiť zobrazovanie ako {{name}}",
+    "stopViewing": "Ukončiť zobrazovanie"
+  },
+  "maintenance": {
+    "startingTitle": "Tracearr sa spúšťa...",
+    "interruptionTitle": "Prerušenie služby",
+    "startingDescription": "Server čaká, kým budú dostupné backendové služby. Táto stránka sa automaticky obnoví, keď bude všetko pripravené.",
+    "interruptionDescription": "Jedna alebo viacero backendových služieb je nedostupných. Táto stránka sa automaticky obnoví po obnovení pripojenia.",
+    "unreachable": "Momentálne sa nepodarilo spojiť so serverom Tracearr. Živé aktualizácie sú pozastavené a samy sa obnovia.",
+    "restoreTitle": "Obnovuje sa zo zálohy...",
+    "restoreFailed": "Obnovenie zlyhalo",
+    "restorePhase": {
+      "validating": "Overuje sa záloha",
+      "creating_restore_point": "Vytvára sa bod obnovenia",
+      "shutting_down": "Vypínajú sa služby",
+      "restoring_database": "Obnovuje sa databáza",
+      "running_migrations": "Spúšťajú sa migrácie",
+      "rebuilding_aggregates": "Znovu sa zostavujú agregáty",
+      "restarting": "Reštartujú sa služby",
+      "complete": "Obnovenie dokončené"
+    },
+    "initStep": {
+      "migrations": "Aplikujú sa migrácie databázy",
+      "timescale": "Pripravuje sa TimescaleDB (po aktualizácii to môže chvíľu trvať)",
+      "services": "Spúšťajú sa služby"
+    },
+    "doNotRestart": "Počas tohto procesu server nereštartujte ani nezastavujte. Prerušenie môže zanechať databázu čiastočne aktualizovanú."
+  },
+  "map": {
+    "allUsers": "Všetci používatelia",
+    "allTypes": "Všetky typy",
+    "heatmap": "Teplotná mapa",
+    "circles": "Kruhy",
+    "viewMode": "Zobrazenie mapy",
+    "streams": "streamy",
+    "locations": "lokality",
+    "allActivity": "Všetka aktivita",
+    "basemapMissing": "Základná mapa nie je nainštalovaná",
+    "webglUnavailable": "WebGL je v tomto prehliadači zakázané",
+    "webglHint": "Mapa vyžaduje WebGL. Povoľte ho pre túto stránku v nastaveniach prehliadača.",
+    "badMounts": "Zistilo sa nesprávne pripojenie zväzkov — funkčnosť nie je zaručená.",
+    "loadingData": "Načítavajú sa údaje mapy...",
+    "noDataForFilters": "Pre aktuálne filtre nie sú žiadne údaje o polohe",
+    "totalStreams": "Celkový počet streamov",
+    "byStreams": "podľa streamov",
+    "noMapPosition": "Bez polohy na mape",
+    "allLocations": "Všetky lokality",
+    "people": "ľudia",
+    "devices": "zariadenia",
+    "latestStreams": "Najnovšie streamy",
+    "firstSeen": "Prvýkrát videné",
+    "lastSeen": "Naposledy videné",
+    "areaName": "Oblasť {{name}}",
+    "areaPlaces": "Miesta",
+    "noneInView": "V tejto časti mapy nie sú žiadne lokality",
+    "showAll": "Zobraziť všetko",
+    "streamCount_one": "{{count, number}} stream",
+    "streamCount_few": "{{count, number}} streamy",
+    "streamCount_many": "{{count, number}} streamu",
+    "streamCount_other": "{{count, number}} streamov",
+    "peopleCount_one": "{{count, number}} osoba",
+    "peopleCount_few": "{{count, number}} osoby",
+    "peopleCount_many": "{{count, number}} osoby",
+    "peopleCount_other": "{{count, number}} osôb",
+    "viewInHistory_one": "Zobraziť {{count, number}} stream v histórii",
+    "viewInHistory_few": "Zobraziť {{count, number}} streamy v histórii",
+    "viewInHistory_many": "Zobraziť {{count, number}} streamu v histórii",
+    "viewInHistory_other": "Zobraziť {{count, number}} streamov v histórii",
+    "streamsAcrossPlaces_one": "{{count, number}} stream na {{places, number}} miestach",
+    "streamsAcrossPlaces_few": "{{count, number}} streamy na {{places, number}} miestach",
+    "streamsAcrossPlaces_many": "{{count, number}} streamu na {{places, number}} miestach",
+    "streamsAcrossPlaces_other": "{{count, number}} streamov na {{places, number}} miestach",
+    "inViewCount_one": "{{count, number}} z {{total, number}} v zobrazení",
+    "inViewCount_few": "{{count, number}} z {{total, number}} v zobrazení",
+    "inViewCount_many": "{{count, number}} z {{total, number}} v zobrazení",
+    "inViewCount_other": "{{count, number}} z {{total, number}} v zobrazení"
+  },
+  "devices": {
+    "analyzedSessions": "Analyzované relácie",
+    "directPlayRate": "Miera priameho prehrávania",
+    "videoAndAudio": "Video + Audio",
+    "uniqueDevices": "Jedinečné zariadenia",
+    "uniqueCodecs": "Jedinečné kodeky",
+    "deviceHealth": "Stav zariadení",
+    "deviceHealthDesc": "Miera priameho prehrávania podľa typu zariadenia.",
+    "transcodeHotspots": "Kritické miesta transkódovania",
+    "transcodeHotspotsDesc": "Kombinácie spôsobujúce najviac transkódovaní.",
+    "deviceAndCodec": "Zariadenie + Kodek",
+    "transcodes": "Transkódovania",
+    "pctOfTotal": "% z celku",
+    "noTranscodeHotspots": "Žiadne kritické miesta transkódovania",
+    "compatibilityMatrix": "Matica kompatibility",
+    "compatibilityMatrixDesc": "Miery priameho prehrávania podľa zariadenia a video kodeku. Zoradené podľa počtu relácií.",
+    "noDeviceDataPeriod": "V tomto období nie sú žiadne údaje o zariadeniach",
+    "legend": "Legenda:",
+    "directPlayHigh": "≥80% priame",
+    "directPlayMid": "50-79%",
+    "directPlayLow": "<50%",
+    "analyzedSessionsTooltip_one": "Relácie v kombináciách zariadenie + kodek, ktoré majú aspoň {{count}} reláciu a známy kodek. Zriedkavé kombinácie a relácie bez informácií o kodeku sa nezapočítavajú.",
+    "analyzedSessionsTooltip_few": "Relácie v kombináciách zariadenie + kodek, ktoré majú aspoň {{count}} relácie a známy kodek. Zriedkavé kombinácie a relácie bez informácií o kodeku sa nezapočítavajú.",
+    "analyzedSessionsTooltip_many": "Relácie v kombináciách zariadenie + kodek, ktoré majú aspoň {{count}} relácie a známy kodek. Zriedkavé kombinácie a relácie bez informácií o kodeku sa nezapočítavajú.",
+    "analyzedSessionsTooltip_other": "Relácie v kombináciách zariadenie + kodek, ktoré majú aspoň {{count}} relácií a známy kodek. Zriedkavé kombinácie a relácie bez informácií o kodeku sa nezapočítavajú."
+  },
+  "downloads": {
+    "dataDownloaded": "Stiahnuté dáta",
+    "peopleDownloading": "Sťahujúci ľudia",
+    "mostDownloaded": "Najčastejšie sťahované",
+    "unknownUser": "Neznámy používateľ",
+    "appOnDevice": "{{app}} na {{device}}",
+    "deliveredAs": "doručené ako {{format}} pri {{bitrate}}",
+    "deliveredAsFormat": "doručené ako {{format}}",
+    "deliveredAtBitrate": "doručené pri {{bitrate}}",
+    "empty": "V tomto rozsahu nie sú žiadne stiahnutia. Stiahnutia sú položky získané cez tlačidlo alebo koncový bod sťahovania servera. Plex ich hlási iba vtedy, keď je Tracearr pripojený.",
+    "panelTitle": "Stiahnutia",
+    "requests_one": "({{count}} požiadavka)",
+    "requests_few": "({{count}} požiadavky)",
+    "requests_many": "({{count}} požiadavky)",
+    "requests_other": "({{count}} požiadaviek)"
+  },
+  "statsBandwidth": {
+    "dataTransferred": "Prenesené dáta",
+    "avgBitrate": "Priemerný dátový tok",
+    "avgBitrateMbps": "Priemerný dátový tok (Mbps)",
+    "peakBitrate": "Špička: {{value}} Mbps",
+    "totalWatchTime": "Celkový čas sledovania",
+    "uniqueUsers": "Unikátni používatelia",
+    "dailyUsage": "Denné využitie šírky pásma",
+    "dailyUsageDesc": "Priemerný dátový tok a počet relácií v čase.",
+    "noData": "Nie sú dostupné žiadne údaje o šírke pásma",
+    "topPeopleTitle": "Ľudia podľa dát",
+    "topPeopleCaption": "Najlepších päť v tomto rozsahu",
+    "peakCombined": "Špičkový kombinovaný bitrate",
+    "peakCombinedDesc": "Najvyšší súčet bitrateov streamov prehrávaných naraz pre vybrané servery spolu. Používa nahlásený bitrate každého streamu počas prehrávania; čas pozastavenia sa nepočíta.",
+    "hoursByBitrate": "Hodiny podľa bitrate",
+    "streamScope": "Započítané streamy",
+    "remoteStreams": "Vzdialené",
+    "allStreams": "Všetky streamy",
+    "shareOfStreaming": "{{value}} % času streamovania",
+    "bandRange": "{{from}} až {{to}}",
+    "streamsAtPeak_one": "{{count}} stream",
+    "streamsAtPeak_few": "{{count}} streamy",
+    "streamsAtPeak_many": "{{count}} streamu",
+    "streamsAtPeak_other": "{{count}} streamov"
+  },
+  "statsUsers": {
+    "noActivity": "Zatiaľ žiadna aktivita",
+    "noActivityDesc": "Začnite streamovať, aby sa tu zobrazili vaši najaktívnejší používatelia.",
+    "rankBy": "Zoradiť podľa",
+    "rank": {
+      "hours": "Hodiny",
+      "transcodes": "Podiel prekódovania",
+      "requests": "Požiadavky",
+      "lastSeen": "Naposledy videné"
+    },
+    "summary": {
+      "active": "Aktívni ľudia",
+      "activeOf": "z {{total}}",
+      "topThreeShare": "Podiel prvých troch",
+      "transcoderShare": "Podiel najväčšieho transkodéra",
+      "transcodesOf": "{{top}} z {{total}} prekódovaní",
+      "quiet": "Tichí ľudia",
+      "quietDays": "{{days}} dní alebo viac"
+    },
+    "columns": {
+      "person": "Osoba",
+      "requests": "Požiadavky",
+      "trend": "Trend"
+    },
+    "requestsAllTime": "Za celé obdobie, bez obmedzenia na vybraný rozsah. Vyžiadané, potom pozreté.",
+    "linkTitle": {
+      "transcodes": "Ľudia zoradení podľa podielu prekódovania.",
+      "requests": "Ľudia zoradení podľa požiadaviek."
+    },
+    "linkBody": {
+      "transcodes": "Každá osoba, najvyšší podiel ako prvý.",
+      "requests": "Každá osoba s tým, koľko z jej požiadaviek bolo sledovaných."
+    },
+    "openPeople": "Otvoriť osoby"
+  },
+  "plexCallback": {
+    "authComplete": "Overenie dokončené",
+    "windowWillClose": "Toto okno sa automaticky zatvorí..."
+  },
+  "apiDocs": {
+    "backToSettings": "Späť do nastavení",
+    "apiKeyAutoLoaded": "API kľúč automaticky načítaný",
+    "noApiKey": "Nie je vygenerovaný žiadny API kľúč – vytvorte si ho v Nastaveniach na otestovanie koncových bodov",
+    "versionV1": "v1",
+    "versionV2": "v2 (aktuálna)",
+    "specLoadError": "Nepodarilo sa načítať špecifikáciu API. Skontrolujte svoj API kľúč a skúste to znova."
+  },
+  "debug": {
+    "title": "Nástroje na ladenie",
+    "description": "Správcovské nástroje na riešenie problémov a správu údajov.",
+    "overview": "Prehľad",
+    "librarySnapshots": "Snímky knižnice",
+    "tasks": "Úlohy",
+    "logs": "Záznamy",
+    "plexAccounts": "Účty Plex",
+    "terminations": "Ukončenia",
+    "libraryItems": "Položky knižnice",
+    "environment": "Prostredie",
+    "systemInformation": "Systémové informácie",
+    "database": "Databáza",
+    "databaseDesc": "Veľkosť databázy a štatistiky tabuliek.",
+    "totalSize": "Celková veľkosť",
+    "maintenance": "Údržba",
+    "destructiveActions": "Deštruktívne akcie",
+    "refreshAggregates": "Obnoviť agregácie",
+    "clearStuckJobs": "Vymazať zaseknuté úlohy",
+    "obliterateAllJobs": "Úplne vymazať všetky úlohy",
+    "clearQueryCache": "Vymazať vyrovnávaciu pamäť dopytov",
+    "clearMobileDevices": "Vymazať mobilné zariadenia",
+    "clearViolations": "Vymazať porušenia",
+    "clearAutomations": "Odstrániť všetky automatizácie a spustenia",
+    "clearAutomationsConfirm": "Odstrániť každú automatizáciu a všetky jej spustenia?",
+    "clearTerminationLogs": "Vymazať záznamy ukončení",
+    "clearLibraryCache": "Vymazať vyrovnávaciu pamäť knižnice",
+    "clearSessions": "Vymazať relácie",
+    "clearUsers": "Vymazať používateľov",
+    "clearServers": "Vymazať servery",
+    "factoryReset": "Obnovenie továrenských nastavení",
+    "manageSnapshots": "Správa snímok knižnice používaných pre grafy trendu úložiska a vývoja kvality",
+    "suspiciousOnly": "Iba podozrivé",
+    "load": "Načítať",
+    "noSuspiciousSnapshots": "Nenašli sa žiadne podozrivé snímky",
+    "clickLoadToView": "Kliknutím na \"Načítať\" zobrazíte snímky",
+    "deleteSelected": "Odstrániť vybrané",
+    "deleteAllSuspicious": "Odstrániť všetky podozrivé",
+    "suspicious": "Podozrivé",
+    "ok": "OK",
+    "selected": "vybrané",
+    "snapshots": "snímka/y",
+    "of": "z",
+    "logExplorerUnavailable": "Prehliadač záznamov je dostupný iba v prostrediach Docker",
+    "tasksTab": {
+      "loading": "Načítavajú sa úlohy...",
+      "failedToLoad": "Nepodarilo sa načítať stav úloh",
+      "jobQueues": "Fronty úloh",
+      "jobQueuesDesc": "Fronty na spracovanie úloh na pozadí BullMQ",
+      "description": "Popis",
+      "schedule": "Plán",
+      "completed": "Dokončené",
+      "scheduled": "Naplánované",
+      "processing": "Spracúva sa",
+      "onDemand": "Na vyžiadanie",
+      "notInitialized": "Neinicializované",
+      "backgroundServices": "Služby na pozadí",
+      "backgroundServicesDesc": "Intervalové a udalosťami riadené služby na pozadí",
+      "interval": "Interval",
+      "eventConnections": "Pripojenia udalostí",
+      "eventConnectionsDesc": "Otvorené pripojenia udalostí verejného API (GET /api/v2/public/events) držané týmto procesom",
+      "every": "Každých {{interval}}",
+      "eventDriven": "Riadené udalosťami",
+      "queues": {
+        "notifications": "Upozornenia",
+        "notificationsDesc": "Discord, webhooky, push",
+        "imports": "Importy",
+        "importsDesc": "História Tautulli / Jellystat",
+        "maintenance": "Údržba",
+        "maintenanceDesc": "Normalizácia a čistenie údajov",
+        "librarySync": "Synchronizácia knižnice",
+        "librarySyncDesc": "Synchronizácia metadát knižnice",
+        "versionCheck": "Kontrola verzie",
+        "versionCheckDesc": "Kontrola vydaní na GitHube",
+        "inactivityCheck": "Kontrola neaktivity",
+        "inactivityCheckDesc": "Monitorovanie neaktivity účtov",
+        "backup": "Zálohovanie",
+        "backupDesc": "Plánované zálohy databázy"
+      },
+      "dlq_one": "DLQ: {{count}}",
+      "dlq_few": "DLQ: {{count}}",
+      "dlq_many": "DLQ: {{count}}",
+      "dlq_other": "DLQ: {{count}}"
+    },
+    "clientErrors": {
+      "title": "Chyby prehliadača",
+      "description": "Nezachytené chyby z tejto karty od jej načítania. Neukladajú sa.",
+      "empty": "Žiadne zachytené chyby"
+    }
+  },
+  "media": {
+    "landing": {
+      "shelves": {
+        "recentlyAddedMovies": "Nedávno pridané filmy",
+        "recentlyAddedShows": "Nedávno pridané seriály",
+        "recentlyUpdated": "Nedávno aktualizované",
+        "mostPopularMovies": "Najobľúbenejšie filmy",
+        "mostPopularShows": "Najobľúbenejšie seriály",
+        "recentlyAddedAlbums": "Nedávno pridané albumy",
+        "mostPlayedArtists": "Najhranejší interpreti",
+        "emptyRecentlyAdded": "V tomto období nebolo nič pridané",
+        "emptyRecentlyUpdated": "V tomto období nebolo nič nahradené",
+        "emptyMostPopular": "V tomto období žiadne prehratia",
+        "captionRecentlyAdded": "deduplikované naprieč servermi",
+        "captionRecentlyUpdated": "lepšia kópia nahradila pôvodnú",
+        "captionMostPopular": {
+          "day": "dnes",
+          "week": "posledných 7 dní",
+          "month": "posledných 30 dní",
+          "year": "posledných 12 mesiacov",
+          "all": "celé obdobie",
+          "custom": "vybraný rozsah dátumov"
+        }
+      },
+      "card": {
+        "addedCompactAgo": "pridané pred {{age}}",
+        "newEpisodes_one": "{{count}} nová epizóda",
+        "newEpisodes_few": "{{count}} nové epizódy",
+        "newEpisodes_many": "{{count}} novej epizódy",
+        "newEpisodes_other": "{{count}} nových epizód",
+        "replacedEpisodes_one": "{{count}} epizóda nahradená",
+        "replacedEpisodes_few": "{{count}} epizódy nahradené",
+        "replacedEpisodes_many": "{{count}} epizódy nahradenej",
+        "replacedEpisodes_other": "{{count}} epizód nahradených",
+        "newEpisodesChip_one": "{{count}} nové",
+        "newEpisodesChip_few": "{{count}} nové",
+        "newEpisodesChip_many": "{{count}} nového",
+        "newEpisodesChip_other": "{{count}} nových"
+      },
+      "deadWeight": {
+        "viewAll": "Zobraziť všetko"
+      },
+      "loadError": "Nepodarilo sa načítať vašu knižnicu médií"
+    },
+    "movies": {
+      "title": "Filmy"
+    },
+    "shows": {
+      "title": "Seriály"
+    },
+    "genres": {
+      "cards": {
+        "withPlays": "Žánre s prehratiami",
+        "ofGenres": "z {{count}}",
+        "topFiveShare": "Podiel prvej päťky",
+        "largestRise": "Najväčší nárast",
+        "largestFall": "Najväčší pokles"
+      },
+      "share": {
+        "title": "Podiel v knižnici vs. podiel prehratí",
+        "items": "Podiel položiek",
+        "plays": "Podiel prehratí",
+        "sortGap": "Rozdiel",
+        "showAll": "Zobraziť všetkých {{count}}"
+      },
+      "trends": {
+        "title": "Trend podľa žánru"
+      },
+      "chart": {
+        "itemCount_one": "{{count}} titul",
+        "itemCount_few": "{{count}} tituly",
+        "itemCount_many": "{{count}} titulu",
+        "itemCount_other": "{{count}} titulov"
+      },
+      "table": {
+        "title": "Rozdelenie podľa žánrov",
+        "columns": {
+          "genre": "Žáner",
+          "plays": "Prehratia",
+          "watchTime": "Čas sledovania",
+          "topViewer": "Najaktívnejší divák"
+        }
+      },
+      "empty": {
+        "title": "Zatiaľ neboli zaznamenané žiadne žánre",
+        "description": "Žánre pochádzajú zo synchronizácie metadát vašich mediálnych serverov. Skúste to znova po dokončení ďalšej synchronizácie."
+      },
+      "loadError": "Nepodarilo sa načítať žánre",
+      "sheet": {
+        "description": "Prehratia, diváci a tituly pre tento žáner vo vybranom období",
+        "whoPlays": "Kto to prehráva",
+        "ofCountedPlays": "zo započítaných prehratí",
+        "topTitles": "Najobľúbenejšie tituly",
+        "topArtists": "Top interpreti",
+        "browse": "Prehliadať tento žáner",
+        "allGenresPeak": "vrchol všetkých žánrov {{hour}}",
+        "artistCount_one": "{{count}} interpret",
+        "artistCount_few": "{{count}} interpreti",
+        "artistCount_many": "{{count}} interpreta",
+        "artistCount_other": "{{count}} interpretov"
+      }
+    },
+    "detail": {
+      "title": "Podrobnosti o médiu",
+      "breadcrumb": {
+        "ariaLabel": "Navigačná cesta"
+      },
+      "notFound": {
+        "title": "Médium sa nenašlo",
+        "message": "Tento titul neexistuje alebo k nemu nemáte prístup."
+      },
+      "hero": {
+        "loadError": "Nepodarilo sa načítať tento titul",
+        "meta": {
+          "seasons_one": "{{count}} séria",
+          "seasons_few": "{{count}} série",
+          "seasons_many": "{{count}} série",
+          "seasons_other": "{{count}} sérií",
+          "episodes_one": "{{count}} epizóda",
+          "episodes_few": "{{count}} epizódy",
+          "episodes_many": "{{count}} epizódy",
+          "episodes_other": "{{count}} epizód"
+        },
+        "availability": {
+          "added": "pridané {{date}}",
+          "addedRemoved": "pridané {{added}} – odstránené {{removed}}",
+          "replaced": "nahradené {{date}}"
+        },
+        "removedEverywhere": {
+          "caption": "Už nie je k dispozícii na žiadnom pripojenom serveri"
+        },
+        "actions": {
+          "fullHistory": "Úplná história",
+          "openOnServer": "Otvoriť na serveri"
+        }
+      },
+      "kpis": {
+        "ariaLabel": "Štatistiky sledovania",
+        "yourPlays": "Vaše prehratia",
+        "yourWatchTime": "Váš čas sledovania",
+        "yourListenTime": "Váš čas počúvania",
+        "yourCompletion": "Vaše dokončenie",
+        "lastWatched": "Naposledy sledované",
+        "lastPlayed": "Naposledy prehrané",
+        "episodesOf": "{{watched}} z {{total}} epizód",
+        "loadError": "Nepodarilo sa načítať štatistiky sledovania",
+        "completionLoadError": "Nepodarilo sa načítať dokončenie",
+        "plays": {
+          "label": "Prehratia, celkovo",
+          "caption": "reťazce pokračovaní, krátke relácie vylúčené"
+        },
+        "watchTime": {
+          "detail": "+{{hours}} h za posledných 30 dní"
+        },
+        "viewers": {
+          "label": "Diváci",
+          "labelMusic": "Poslucháči",
+          "detail": "naprieč všetkými servermi"
+        },
+        "completion": {
+          "label": "Priem. dokončenie",
+          "detail": "{{finished}} z {{total}} dokončilo každú epizódu",
+          "detailMovie": "{{finished}} z {{total}} dopozeralo do konca",
+          "detailMusic": "{{finished}} z {{total}} dopočúvalo do konca"
+        },
+        "watchedByOthers_one": "Sledované {{count}} ďalšou osobou",
+        "watchedByOthers_few": "Sledované {{count}} ďalšími osobami",
+        "watchedByOthers_many": "Sledované {{count}} ďalšej osoby",
+        "watchedByOthers_other": "Sledované {{count}} ďalšími osobami",
+        "playedByOthers_one": "Prehrané {{count}} ďalšou osobou",
+        "playedByOthers_few": "Prehrané {{count}} ďalšími osobami",
+        "playedByOthers_many": "Prehrané {{count}} ďalšej osoby",
+        "playedByOthers_other": "Prehrané {{count}} ďalšími osobami"
+      },
+      "watchers": {
+        "title": "Sledujúci",
+        "titleMusic": "Poslucháči",
+        "loadError": "Nepodarilo sa načítať sledujúcich",
+        "empty": "Zatiaľ si to nikto nepozrel.",
+        "emptyMusic": "Zatiaľ si to nikto neprehral.",
+        "lastWatchedAgo": "pred {{age}}",
+        "completionLabel": "{{percent}}% dokončené",
+        "columns": {
+          "plays": "Prehratia",
+          "episodes": "Epizódy",
+          "completion": "Dokončenie",
+          "lastWatched": "Naposledy sledované",
+          "lastPlayed": "Naposledy prehrané"
+        }
+      },
+      "seasons": {
+        "title": "Série",
+        "loadError": "Nepodarilo sa načítať údaje o sériách",
+        "empty": "Zatiaľ žiadne údaje o sériách",
+        "watchedPct": "{{percent}}% pozreté",
+        "stripSummary": "{{season}}: {{percent}}% pozreté",
+        "episodeLabel": {
+          "watched": "{{code}}: pozreté",
+          "partial": "{{code}}: čiastočne pozreté",
+          "unwatched": "{{code}}: nepozreté"
+        },
+        "episodeCount_one": "{{count}} epizóda",
+        "episodeCount_few": "{{count}} epizódy",
+        "episodeCount_many": "{{count}} epizódy",
+        "episodeCount_other": "{{count}} epizód"
+      },
+      "albums": {
+        "title": "Albumy",
+        "loadError": "Nepodarilo sa načítať albumy",
+        "trackCount_one": "{{count}} skladba",
+        "trackCount_few": "{{count}} skladby",
+        "trackCount_many": "{{count}} skladby",
+        "trackCount_other": "{{count}} skladieb"
+      },
+      "album": {
+        "kind": "Album",
+        "loadError": "Nepodarilo sa načítať tento album",
+        "finishedCaption": "prehrané do konca",
+        "vsPrior30": "oproti predchádzajúcim 30 dňom",
+        "tracksCaption": "prehratí za celý čas",
+        "columns": {
+          "title": "Názov",
+          "length": "Dĺžka"
+        }
+      },
+      "platforms": {
+        "title": "Platformy",
+        "loadError": "Nepodarilo sa načítať rozdelenie podľa platforiem",
+        "empty": "Zatiaľ žiadne údaje o platformách",
+        "unknown": "Neznáme",
+        "columns": {
+          "plays": "Prehratia"
+        }
+      },
+      "history": {
+        "title": "História",
+        "loadError": "Nepodarilo sa načítať históriu",
+        "empty": "Zatiaľ neboli zaznamenané žiadne prehratia",
+        "notWatched": "Nedokončené",
+        "columns": {
+          "duration": "Trvanie"
+        }
+      },
+      "copies": {
+        "title": "Kópie",
+        "loadError": "Nepodarilo sa načítať kópie",
+        "unknownLibrary": "Neznáma knižnica",
+        "columns": {
+          "library": "Knižnica",
+          "episodes": "Epizódy",
+          "added": "Pridané"
+        },
+        "versionLabel": "Súbor {{index}}"
+      }
+    },
+    "posterCard": {
+      "rankSuffix": ", poradie {{rank}}",
+      "onServers": "Na {{servers}}",
+      "addedLabel": "Pridané {{date}}",
+      "watchedState": {
+        "watched": "Pozreté",
+        "partial": "Čiastočne pozreté",
+        "watchedByOthers": "Pozreté ostatnými",
+        "watchedByYou": "Pozreté vami"
+      },
+      "versionsChip": "{{count}}×",
+      "moreServers": "+{{count}} ďalších",
+      "viewers_one": "{{count}} divák",
+      "viewers_few": "{{count}} diváci",
+      "viewers_many": "{{count}} diváka",
+      "viewers_other": "{{count}} divákov",
+      "versions_one": "{{count}} verzia",
+      "versions_few": "{{count}} verzie",
+      "versions_many": "{{count}} verzie",
+      "versions_other": "{{count}} verzií",
+      "albumCount_one": "{{count}} album",
+      "albumCount_few": "{{count}} albumy",
+      "albumCount_many": "{{count}} albumu",
+      "albumCount_other": "{{count}} albumov"
+    },
+    "grid": {
+      "toolbar": {
+        "ariaLabel": "Filtre a zoradenie",
+        "searchPlaceholder": "Hľadať tituly…",
+        "searchLabel": "Hľadať tituly",
+        "filtersLabel": "Filtre",
+        "filtersSheetTitle": "Filtre",
+        "done": "Hotovo",
+        "watchedLabel": "Pozreté",
+        "watched": {
+          "all": "Všetky",
+          "watched": "Pozreté",
+          "partial": "Čiastočne pozreté",
+          "unwatched": "Nepozreté"
+        },
+        "unwatchedByLens": "Nepozreté používateľom {{name}}",
+        "resolutionLabel": "Rozlíšenie",
+        "resolutionAll": "Akékoľvek rozlíšenie",
+        "videoCodecLabel": "Video kodek",
+        "videoCodecAll": "Akýkoľvek video kodek",
+        "hdrLabel": "Dynamický rozsah",
+        "hdrAll": "Akýkoľvek",
+        "hdrOnly": "Iba HDR",
+        "hdrChip": "HDR",
+        "audioCodecLabel": "Audio kodek",
+        "audioCodecAll": "Akýkoľvek audio kodek",
+        "audioChannelsLabel": "Audio kanály",
+        "audioChannelsAll": "Akékoľvek rozloženie kanálov",
+        "atmosLabel": "Audio",
+        "atmosAll": "Akýkoľvek",
+        "atmosOnly": "Iba Dolby Atmos",
+        "atmosChip": "Atmos",
+        "genreLabel": "Žáner",
+        "genreAll": "Akýkoľvek žáner",
+        "serverLabel": "Server",
+        "serverAll": "Akýkoľvek server",
+        "libraryLabel": "Knižnica",
+        "libraryAll": "Akákoľvek knižnica",
+        "yearFromLabel": "Od roku",
+        "yearToLabel": "Do roku",
+        "addedLabel": "Pridané",
+        "sizeGbMinLabel": "Min. veľkosť (GB)",
+        "sizeGbMaxLabel": "Max. veľkosť (GB)",
+        "sizeChipAtLeast": "≥ {{min}} GB",
+        "sizeChipAtMost": "≤ {{max}} GB",
+        "sizeChipRange": "{{min}}–{{max}} GB",
+        "sortLabel": "Zoradiť",
+        "sort": {
+          "title": "Názov A–Z",
+          "added": "Nedávno pridané",
+          "year": "Rok",
+          "plays": "Prehratia",
+          "watch_time": "Čas sledovania",
+          "viewers": "Diváci"
+        },
+        "count": "{{loaded}} z {{total}} titulov · {{size}}",
+        "countTotal_one": "{{count}} titul · {{size}}",
+        "countTotal_few": "{{count}} tituly · {{size}}",
+        "countTotal_many": "{{count}} titula · {{size}}",
+        "countTotal_other": "{{count}} titulov · {{size}}"
+      },
+      "scrubber": {
+        "label": "Prejsť na písmeno",
+        "current": "Písmeno {{letter}}"
+      },
+      "loaderError": "Nepodarilo sa načítať ďalšie tituly",
+      "emptyFilter": "Týmto filtrom nezodpovedajú žiadne tituly",
+      "emptySearch": "Hľadaniu \"{{query}}\" nezodpovedajú žiadne tituly",
+      "loadError": "Nepodarilo sa načítať katalóg"
+    }
+  },
+  "requests": {
+    "status": {
+      "pending": "Čakajúce",
+      "approved": "Schválené",
+      "declined": "Zamietnuté",
+      "failed": "Zlyhané",
+      "completed": "Dostupné",
+      "deleted": "Odstránené"
+    },
+    "columns": {
+      "requester": "Žiadateľ",
+      "title": "Titul",
+      "requested": "Požiadané",
+      "wait": "Čakanie",
+      "seasons": "Série",
+      "watched": "Pozreté"
+    },
+    "wait": {
+      "pending": "čaká",
+      "declined": "zamietnuté"
+    },
+    "seasons": {
+      "all": "Všetky série",
+      "item": "S{{number}}"
+    },
+    "flags": {
+      "fourK": "4K požiadavka",
+      "auto": "Automaticky vyžiadané zo zoznamu sledovania"
+    },
+    "hero": {
+      "line": "Požiadal {{name}} · {{date}} · {{tail}}",
+      "landed": "dostupné o {{wait}} neskôr",
+      "waiting": "stále čaká"
+    },
+    "mediaPanel": {
+      "title": "Požiadavky",
+      "loadError": "Nepodarilo sa načítať požiadavky",
+      "empty": "Pre tento titul nie sú žiadne požiadavky"
+    },
+    "userCard": {
+      "title": "Požiadavky",
+      "loadError": "Nepodarilo sa načítať požiadavky",
+      "viewAll": "Zobraziť všetko (ďalších {{count}})",
+      "showLess": "Zobraziť menej",
+      "summary": {
+        "requests": "Požiadavky",
+        "medianWait": "medián čakania {{duration}}",
+        "approvalRate": "Miera schválenia",
+        "neverWatched": "Nikdy nepozreté"
+      },
+      "empty": "Zatiaľ žiadne požiadavky"
+    },
+    "unattributed": "Nie je na tomto serveri",
+    "watched": {
+      "byRequester": "Pozrel žiadateľ",
+      "byOthers": "Pozrel niekto iný"
+    },
+    "page": {
+      "title": "Požiadavky",
+      "failedToLoad": "Nepodarilo sa načítať analytiku požiadaviek",
+      "notConfigured": "Nie je prepojený žiadny Seerr",
+      "notConfiguredDescription": "Prepojte inštanciu Seerr so serverom a táto stránka sa vyplní po prvej synchronizácii.",
+      "linkSeerr": "Prepojiť Seerr",
+      "kpi": {
+        "requested": "Vyžiadané",
+        "watched": "Pozreté",
+        "neverPlayed": "Nikdy neprehrané",
+        "ofLanded": "{{share}} zo stiahnutých",
+        "onDisk": "{{size}} na disku",
+        "landedOf_one": "{{count}} stiahnutá",
+        "landedOf_few": "{{count}} stiahnuté",
+        "landedOf_many": "{{count}} stiahnutej",
+        "landedOf_other": "{{count}} stiahnutých"
+      }
+    },
+    "funnel": {
+      "title": "Kde končia požiadavky",
+      "description": "Pozreté znamená, že niekto dopozeral 85 % obsahu, čo je rovnaká hranica ako na stránkach knižnice. Požiadavka sa musí najprv stiahnuť a spárovať s titulom, kým to Tracearr dokáže zmerať.",
+      "requested": "Vyžiadané",
+      "landed": "Stiahnuté",
+      "watched": "Pozreté",
+      "share": "{{count}} z {{total}} požiadaviek",
+      "empty": "Zatiaľ žiadne požiadavky"
+    },
+    "unplayed": {
+      "title": "Stiahnuté a nikdy neprehrané",
+      "description": "Stiahnuté na základe požiadavky, no žiadny účet na týchto serveroch ešte ani raz nespustil prehrávanie.",
+      "emptyTitle": "Všetko stiahnuté sa prehralo",
+      "emptyDescription": "Nič tu zbytočne nezaberá miesto na disku."
+    },
+    "outcomes": {
+      "title": "Názov",
+      "requester": "Vyžiadal",
+      "wait": "Čakanie",
+      "requested": "Vyžiadané",
+      "onDisk": "Na disku",
+      "untitled": "Bez názvu",
+      "failedToLoad": "Nepodarilo sa načítať tieto požiadavky"
+    }
+  }
+}

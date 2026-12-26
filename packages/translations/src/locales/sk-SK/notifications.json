@@ -1,0 +1,280 @@
+{
+  "toast": {
+    "success": {
+      "serverAdded": {
+        "title": "Server pridaný",
+        "message": "Server {{name}} bol úspešne pripojený"
+      },
+      "serverRemoved": {
+        "title": "Server odstránený",
+        "message": "Server bol úspešne odstránený"
+      },
+      "serverSynced": {
+        "title": "Server synchronizovaný"
+      },
+      "serverMarkedHistorical": {
+        "title": "Server označený ako historický",
+        "message": "Tracearr už nekontaktuje server {{name}}. Jeho história zostáva."
+      },
+      "serverResumed": {
+        "title": "Server obnovený",
+        "message": "Tracearr opäť kontaktuje server {{name}}."
+      },
+      "settingsUpdated": {
+        "title": "Nastavenia aktualizované",
+        "message": "Vaše nastavenia boli uložené"
+      },
+      "violationAcknowledged": {
+        "title": "Porušenie potvrdené",
+        "message": "Porušenie bolo označené ako potvrdené"
+      },
+      "violationDismissed": {
+        "title": "Porušenie zamietnuté",
+        "message": "Porušenie bolo zamietnuté"
+      },
+      "deviceRemoved": {
+        "title": "Zariadenie odstránené",
+        "message": "Zariadenie bolo odpojené"
+      },
+      "deviceRenamed": {
+        "title": "Zariadenie premenované",
+        "message": "Názov zariadenia bol aktualizovaný"
+      },
+      "sessionsRevoked": {
+        "title": "Relácie zrušené"
+      },
+      "loggedIn": {
+        "title": "Úspech",
+        "message": "Prihlásenie bolo úspešné"
+      },
+      "plexAccountLinked": {
+        "title": "Účet Plex prepojený",
+        "message": "Teraz môžete pridávať servery zo svojho účtu Plex"
+      },
+      "plexAccountUnlinked": {
+        "title": "Účet Plex odpojený",
+        "message": "Váš účet Plex bol odpojený"
+      },
+      "plexAccountReauthorized": {
+        "title": "Účet Plex znovu autorizovaný",
+        "messageNoServers": "Token účtu aktualizovaný",
+        "partial": "Token bol aktualizovaný, ale pre {{names}} bol stále odmietnutý",
+        "unmatched": "Token bol aktualizovaný, ale {{names}} sa nepodarilo znova prepojiť",
+        "message_one": "{{count}} server znovu pripojený",
+        "message_few": "{{count}} servery znovu pripojené",
+        "message_many": "{{count}} servera znovu pripojeného",
+        "message_other": "{{count}} serverov znovu pripojených"
+      },
+      "jobCompleted": {
+        "title": "Úloha dokončená"
+      },
+      "automationCreated": {
+        "title": "Automatizácia vytvorená",
+        "message": "Automatizácia bola úspešne vytvorená"
+      },
+      "automationUpdated": {
+        "title": "Automatizácia aktualizovaná",
+        "message": "Automatizácia bola úspešne aktualizovaná"
+      },
+      "automationDeleted": {
+        "title": "Automatizácia odstránená",
+        "message": "Automatizácia bola úspešne odstránená"
+      },
+      "streamTerminated": {
+        "title": "Stream ukončený",
+        "message": "Relácia prehrávania bola zastavená"
+      },
+      "serverUrlUpdated": {
+        "title": "URL servera aktualizovaná",
+        "message": "URL adresa servera bola úspešne aktualizovaná"
+      },
+      "serverUpdated": {
+        "title": "Server aktualizovaný",
+        "message": "Server bol úspešne aktualizovaný"
+      },
+      "serverLocationSaved": {
+        "title": "Poloha servera uložená",
+        "queued": "Predchádzajúce lokálne relácie sa aktualizujú na pozadí.",
+        "waiting": "Predchádzajúce lokálne relácie sa aktualizujú po dokončení aktuálnej úlohy."
+      },
+      "syncCompletedWithErrors": {
+        "title": "Synchronizácia dokončená s chybami"
+      },
+      "sessionsDeleted": {
+        "title": "Relácie odstránené",
+        "message_one": "{{count}} relácia odstránená",
+        "message_few": "{{count}} relácie odstránené",
+        "message_many": "{{count}} relácie odstránenej",
+        "message_other": "{{count}} relácií odstránených"
+      },
+      "violationsAcknowledged": {
+        "title": "Porušenia potvrdené",
+        "message_one": "{{count}} porušenie potvrdené",
+        "message_few": "{{count}} porušenia potvrdené",
+        "message_many": "{{count}} porušenia potvrdeného",
+        "message_other": "{{count}} porušení potvrdených"
+      },
+      "violationsDismissed": {
+        "title": "Porušenia zamietnuté",
+        "message_one": "{{count}} porušenie zamietnuté",
+        "message_few": "{{count}} porušenia zamietnuté",
+        "message_many": "{{count}} porušenia zamietnutého",
+        "message_other": "{{count}} porušení zamietnutých"
+      },
+      "apiKeyGenerated": {
+        "title": "API kľúč vygenerovaný",
+        "message": "Váš nový API kľúč je pripravený na použitie"
+      },
+      "mobileAccessEnabled": {
+        "title": "Mobilný prístup povolený",
+        "message": "Na pripojenie naskenujte QR kód v mobilnej aplikácii Tracearr"
+      },
+      "mobileAccessDisabled": {
+        "title": "Mobilný prístup zakázaný",
+        "message": "Všetky mobilné relácie boli zrušené"
+      },
+      "pairTokenGenerated": {
+        "title": "Párovací token vygenerovaný",
+        "message": "Na spárovanie naskenujte QR kód svojím mobilným zariadením"
+      },
+      "identityUpdated": "Profil aktualizovaný",
+      "trustScoresReset": {
+        "title": "Skóre dôveryhodnosti resetované",
+        "message_one": "{{count}} používateľ resetovaný na 100",
+        "message_few": "{{count}} používatelia resetovaní na 100",
+        "message_many": "{{count}} používateľa resetovaného na 100",
+        "message_other": "{{count}} používateľov resetovaných na 100"
+      },
+      "claimCodeValidated": {
+        "title": "Kód na prevzatie overený",
+        "message": "Teraz môžete pokračovať v nastavení"
+      },
+      "usersMerged": {
+        "title": "Používatelia zlúčení",
+        "automationsKept": "Ponechaná verzia cieľového používateľa pre: {{names}}"
+      },
+      "serverUserSplit": {
+        "title": "Účet rozdelený na samostatného používateľa"
+      },
+      "mergeSuggestionDismissed": "Označené, že nejde o tú istú osobu",
+      "mergeSuggestionRestored": "Návrh obnovený",
+      "destinationSaved": "Cieľ uložený",
+      "destinationDeleted": "Cieľ odstránený",
+      "destinationTestSent": "Testovacie upozornenie odoslané",
+      "destinationTestSentTo": "Test odoslaný na {{address}}",
+      "newsletterSaved": "Newsletter uložený",
+      "newsletterDeleted": "Newsletter odstránený",
+      "newsletterDuplicated": "Newsletter duplikovaný",
+      "newsletterTestQueued": "Test pre {{address}} zaradený do frontu",
+      "newsletterSendQueued": "Odoslanie zaradené do frontu",
+      "brandingSaved": "Vizuálna identita e-mailov uložená",
+      "suppressionAdded": "Adresa bola pridaná na zoznam potlačených adries",
+      "suppressionRemoved": "Adresa bola odstránená zo zoznamu potlačených adries",
+      "ownerAccountLinked": "Účet bol prepojený",
+      "ownerAccountUnlinked": "Účet bol odpojený",
+      "newsletterRetryQueued_one": "Opakuje sa odoslanie pre {{count}} príjemcu",
+      "newsletterRetryQueued_few": "Opakuje sa odoslanie pre {{count}} príjemcov",
+      "newsletterRetryQueued_many": "Opakuje sa odoslanie pre {{count}} príjemcu",
+      "newsletterRetryQueued_other": "Opakuje sa odoslanie pre {{count}} príjemcov"
+    },
+    "error": {
+      "serverAddFailed": "Nepodarilo sa pridať server",
+      "serverRemoveFailed": "Nepodarilo sa odstrániť server",
+      "serverSyncFailed": "Nepodarilo sa synchronizovať server",
+      "firstSyncFailed": "Prvá synchronizácia knižnice servera {{server}} zlyhala",
+      "serverHistoricalFailed": "Nepodarilo sa zmeniť stav servera",
+      "settingsUpdateFailed": "Nepodarilo sa aktualizovať nastavenia",
+      "copyManual": "Stlačte Ctrl+C alebo ⌘C na skopírovanie",
+      "acknowledgeFailed": "Nepodarilo sa potvrdiť porušenie",
+      "dismissFailed": "Nepodarilo sa zamietnuť porušenie",
+      "authFailed": "Overenie totožnosti zlyhalo",
+      "automationCreateFailed": "Nepodarilo sa vytvoriť automatizáciu",
+      "automationUpdateFailed": "Nepodarilo sa aktualizovať automatizáciu",
+      "automationDeleteFailed": "Nepodarilo sa odstrániť automatizáciu",
+      "streamTerminateFailed": "Nepodarilo sa ukončiť stream",
+      "serverUrlUpdateFailed": "Nepodarilo sa aktualizovať URL servera",
+      "serverUpdateFailed": "Nepodarilo sa aktualizovať server",
+      "serverLocationSaveFailed": "Nepodarilo sa uložiť umiestnenie servera",
+      "serverReorderFailed": "Nepodarilo sa zmeniť poradie serverov",
+      "sessionsDeleteFailed": "Nepodarilo sa odstrániť relácie",
+      "apiKeyGenerateFailed": "Nepodarilo sa vygenerovať API kľúč",
+      "mobileAccessEnableFailed": "Nepodarilo sa povoliť mobilný prístup",
+      "mobileAccessDisableFailed": "Nepodarilo sa zakázať mobilný prístup",
+      "pairTokenGenerateFailed": "Nepodarilo sa vygenerovať párovací token",
+      "deviceRemoveFailed": "Nepodarilo sa odstrániť zariadenie",
+      "deviceRenameFailed": "Nepodarilo sa premenovať zariadenie",
+      "sessionsRevokeFailed": "Nepodarilo sa zrušiť relácie",
+      "identityUpdateFailed": "Nepodarilo sa aktualizovať profil",
+      "trustScoresResetFailed": "Nepodarilo sa resetovať skóre dôveryhodnosti",
+      "plexUnlinkFailed": "Nepodarilo sa odpojiť účet Plex",
+      "plexReauthorizeFailed": "Nepodarilo sa znova autorizovať účet Plex",
+      "jobAlreadyRunning": "Úloha už beží",
+      "jobStartFailed": "Nepodarilo sa spustiť úlohu",
+      "jobLoadFailed": "Nepodarilo sa načítať úlohy údržby",
+      "userMergeFailed": "Nepodarilo sa zlúčiť používateľov",
+      "serverUserSplitFailed": "Nepodarilo sa rozdeliť účet",
+      "mergeSuggestionDismissFailed": "Nepodarilo sa zamietnuť návrh",
+      "mergeSuggestionRestoreFailed": "Nepodarilo sa obnoviť návrh",
+      "invalidClaimCode": {
+        "title": "Neplatný aktivačný kód",
+        "message": "Skontrolujte protokoly servera"
+      },
+      "destinationSaveFailed": "Nepodarilo sa uložiť cieľ: {{error}}",
+      "destinationDeleteFailed": "Nepodarilo sa odstrániť cieľ: {{error}}",
+      "destinationTestFailed": "Test zlyhal: {{error}}",
+      "destinationInUse": "Stále sa používa v: {{rules}}",
+      "destinationUsedByNewsletters": "Stále sa používa v newsletteroch: {{names}}",
+      "newsletterSaveFailed": "Nepodarilo sa uložiť newsletter: {{error}}",
+      "newsletterDeleteFailed": "Nepodarilo sa odstrániť newsletter: {{error}}",
+      "newsletterDuplicateFailed": "Nepodarilo sa duplikovať newsletter: {{error}}",
+      "newsletterPreviewFailed": "Nepodarilo sa vytvoriť náhľad: {{error}}",
+      "newsletterTestFailed": "Nepodarilo sa zaradiť test do frontu: {{error}}",
+      "newsletterSendFailed": "Nepodarilo sa zaradiť odoslanie do frontu: {{error}}",
+      "newsletterRetryFailed": "Nepodarilo sa zopakovať odoslanie neúspešným príjemcom: {{error}}",
+      "newsletterSnapshotFailed": "Nepodarilo sa načítať snímku: {{error}}",
+      "brandingSaveFailed": "Nepodarilo sa uložiť vizuálnu identitu e-mailov: {{error}}",
+      "suppressionAddFailed": "Nepodarilo sa pridať adresu: {{error}}",
+      "suppressionRemoveFailed": "Nepodarilo sa odstrániť adresu: {{error}}",
+      "ownerAccountLinkFailed": "Nepodarilo sa prepojiť účet",
+      "ownerAccountUnlinkFailed": "Nepodarilo sa odpojiť účet"
+    },
+    "warning": {
+      "jobFailed": {
+        "title": "Úloha zlyhala"
+      }
+    },
+    "info": {
+      "updateAvailable": {
+        "title": "Dostupná aktualizácia",
+        "message": "K dispozícii je Tracearr {{version}}"
+      },
+      "violationDetected": {
+        "title": "Nové porušenie: {{ruleName}}",
+        "message": "{{user}} spustil {{ruleType}}"
+      }
+    }
+  },
+  "settings": {
+    "allSeverity": "Všetky (Nízka, Upozornenie, Vysoká)",
+    "warningAndHigh": "Iba upozornenie a vysoká",
+    "highOnly": "Iba vysoká závažnosť",
+    "rateLimit": "Aktuálny stav obmedzenia frekvencie",
+    "perMinute": "Za minútu",
+    "perHour": "Za hodinu",
+    "enablePushNotifications": "Povoliť push upozornenia",
+    "notificationEvents": "Udalosti upozornení",
+    "violationDetected": "Zistené porušenie",
+    "streamStarted": "Stream spustený",
+    "streamStopped": "Stream zastavený",
+    "concurrentStreams": "Súbežné streamy",
+    "newDevice": "Nové zariadenie",
+    "trustScoreChanged": "Zmena skóre dôveryhodnosti",
+    "serverDown": "Server nedostupný",
+    "serverUp": "Server dostupný",
+    "minimumSeverity": "Minimálna závažnosť",
+    "quietHours": "Tiché hodiny",
+    "enableQuietHours": "Povoliť tiché hodiny",
+    "overrideForCritical": "Výnimka pre kritické upozornenia",
+    "rateLimiting": "Obmedzenie frekvencie"
+  }
+}
