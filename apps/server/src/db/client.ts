@@ -5,6 +5,7 @@
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import pg from 'pg';
+import { KEEP_ALIVE } from './connection.js';
 import * as schema from './schema.js';
 
 const { Pool } = pg;
@@ -19,6 +20,7 @@ let poolMaxOverride: number | null = null;
 function createPool(): pg.Pool {
   const p = new Pool({
     connectionString: process.env.DATABASE_URL,
+    ...KEEP_ALIVE,
     max: poolMaxOverride ?? (Number(process.env.DATABASE_POOL_MAX) || 50),
     // A fresh backend loads every sessions chunk's indexes before it can plan, ~0.1-0.5 s
     // on a long history, so the steady-state pair stays open and only bursts above it close.
@@ -33,10 +35,15 @@ function createPool(): pg.Pool {
     options: '-c jit=off -c plan_cache_mode=force_custom_plan',
   });
 
-  // Log pool errors for debugging
-  p.on('error', (err) => {
-    console.error('[DB Pool Error]', err.message);
+  // The pool listens on idle connections only. One that is lost between two statements of a
+  // transaction would end the process; the next statement rejects to its caller either way.
+  p.on('connect', (client) => {
+    client.on('error', (err) => {
+      console.error('[DB Connection Error]', err.message);
+    });
   });
+  // Without this the pool passes on what its idle connections report, with the same result
+  p.on('error', () => undefined);
 
   return p;
 }
@@ -50,7 +57,7 @@ function createPool(): pg.Pool {
  * `context` names the owner in the log line.
  */
 export function createRawPgClient(context: string): pg.Client {
-  const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
+  const client = new pg.Client({ connectionString: process.env.DATABASE_URL, ...KEEP_ALIVE });
   client.on('error', (err) => {
     console.error(`[DB Client Error] (${context})`, err.message);
   });
