@@ -2446,6 +2446,74 @@ export async function runAggregateBackfill(
   }
 }
 
+const GAPS_LEFT_KEY = 'play_history_gaps_left';
+
+export interface PlayHistoryGap {
+  aggregate: string;
+  /** Bounds as TimescaleDB lists them, in microseconds since 1970 */
+  from: string;
+  to: string;
+}
+
+/**
+ * Days with plays that a view of plays has not stored and its policy no longer comes to, so that no
+ * statistic shows them: TimescaleDB lists what each view has yet to work out. Without those that a
+ * refill could not take off that list. The list is internal to TimescaleDB, so an error is no gap.
+ */
+export async function playHistoryGaps(): Promise<PlayHistoryGap[]> {
+  try {
+    const gaps = await listPlayHistoryGaps();
+    if (gaps.length === 0) return [];
+    const { rows } = await db.execute(
+      sql`SELECT value FROM timescale_metadata WHERE key = ${GAPS_LEFT_KEY}`
+    );
+    const { value } = (rows[0] ?? {}) as { value?: string };
+    const left = new Set(value ? (JSON.parse(value) as PlayHistoryGap[]).map(gapKey) : []);
+    return gaps.filter((gap) => !left.has(gapKey(gap)));
+  } catch (error) {
+    console.warn('[TimescaleDB] Could not check the views of plays for missing days:', error);
+    return [];
+  }
+}
+
+const gapKey = ({ aggregate, from, to }: PlayHistoryGap) => `${aggregate} ${from} ${to}`;
+
+/** After a refill without a failure: what is still listed is not tried again. Returns how many. */
+export async function acceptPlayHistoryGaps(): Promise<number> {
+  const gaps = await listPlayHistoryGaps();
+  await writeMetadata(GAPS_LEFT_KEY, JSON.stringify(gaps));
+  return gaps.length;
+}
+
+async function listPlayHistoryGaps(): Promise<PlayHistoryGap[]> {
+  const plays = sql.join(
+    getAggregateDefinitions()
+      .filter(({ name }) => !LIBRARY_AGGREGATES.includes(name))
+      .map(({ name }) => sql`${name}`),
+    sql`, `
+  );
+  const result = await db.execute(sql`
+    WITH listed AS (
+      SELECT a.view_name AS aggregate, l.lowest_modified_value AS low, l.greatest_modified_value AS high,
+        extract(epoch FROM date_trunc('day', now() - INTERVAL '7 days', 'UTC'))::bigint * 1000000 AS policy_from,
+        extract(epoch FROM (SELECT MIN(started_at) FROM sessions))::bigint * 1000000 AS first_play
+      FROM _timescaledb_catalog.continuous_aggs_materialization_invalidation_log l
+      JOIN _timescaledb_catalog.hypertable h ON h.id = l.materialization_id
+      JOIN timescaledb_information.continuous_aggregates a
+        ON a.materialization_hypertable_schema = h.schema_name
+        AND a.materialization_hypertable_name = h.table_name
+      WHERE a.view_name IN (${plays})
+    )
+    SELECT aggregate, low::text AS "from", high::text AS "to" FROM listed
+    WHERE low < policy_from AND high >= first_play AND EXISTS (
+      SELECT 1 FROM sessions
+      WHERE started_at >= to_timestamp(GREATEST(low, first_play) / 1000000)
+        AND started_at < to_timestamp(LEAST(high, policy_from) / 1000000)
+    )
+  `);
+  return result.rows as unknown as PlayHistoryGap[];
+}
+
 /**
  * Check if aggregates need a full rebuild (for fresh installs after import)
  * Returns true if aggregates are missing significant historical data

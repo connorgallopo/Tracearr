@@ -70,12 +70,15 @@ import { recomputeAllIdentityDates } from '../services/userService.js';
 import {
   LIBRARY_SNAPSHOT_RETENTION_DAYS,
   LibraryHistoryBusyError,
+  acceptPlayHistoryGaps,
   dropLibrarySnapshotChunks,
+  getBackfillMarker,
   hasUnsavedLibraryHistory,
   holdLibrarySnapshotRetentionOff,
   isStartupRebuildingLibraryStats,
   isLibrarySnapshotRetentionPaused,
   libraryStatsRebuildPending,
+  playHistoryGaps,
   refreshLibraryAggregates,
   refreshLibraryHistory,
   rebuildTimescaleViews,
@@ -191,6 +194,9 @@ let maintenanceQueue: Queue<MaintenanceJobData> | null = null;
 let maintenanceWorker: Worker<MaintenanceJobData> | null = null;
 let cleanupCheck: NodeJS.Timeout | null = null;
 const CLEANUP_CHECK_MS = 60 * 60 * 1000;
+let playHistoryCheck: NodeJS.Timeout | null = null;
+/** Once the server is up and past the rush of its start */
+const PLAY_HISTORY_CHECK_MS = 60 * 1000;
 
 // Track active job state
 let activeJobProgress: MaintenanceJobProgress | null = null;
@@ -453,6 +459,23 @@ export function startMaintenanceWorker(): void {
     );
   }, CLEANUP_CHECK_MS);
   cleanupCheck.unref();
+
+  // Until it has had its answer once: what goes missing later is found after the next start
+  const schedulePlayHistoryCheck = (delayMs: number): void => {
+    playHistoryCheck = setTimeout(() => {
+      const check = isMaintenance() ? Promise.resolve('later') : enqueuePlayHistoryRefillIfNeeded();
+      void check
+        .catch((err: unknown) => {
+          console.warn('[Maintenance] Check for days missing from the statistics failed:', err);
+          return 'later';
+        })
+        .then((outcome) => {
+          if (outcome === 'later' && maintenanceWorker) schedulePlayHistoryCheck(CLEANUP_CHECK_MS);
+        });
+    }, delayMs);
+    playHistoryCheck.unref();
+  };
+  schedulePlayHistoryCheck(PLAY_HISTORY_CHECK_MS);
 
   console.log('Maintenance worker started');
 }
@@ -2364,7 +2387,8 @@ async function processFullAggregateRebuildJob(
 
     await safeFullRefreshAllAggregates({
       batchDays: 30,
-      sessionsOnly: await isStartupRebuildingLibraryStats(),
+      sessionsOnly:
+        job.data.options?.trigger === 'auto' || (await isStartupRebuildingLibraryStats()),
       onProgress: (progress: AggregateRefreshProgress) => {
         if (activeJobProgress) {
           activeJobProgress.totalRecords = progress.totalAggregates;
@@ -2376,6 +2400,15 @@ async function processFullAggregateRebuildJob(
         void job.updateProgress(progress.percentComplete);
       },
     });
+
+    const left = await acceptPlayHistoryGaps().catch(() => 0);
+    if (job.data.options?.trigger === 'auto') {
+      console.log(
+        left === 0
+          ? '[Maintenance] The statistics have all their days again'
+          : `[Maintenance] TimescaleDB still lists ${left} range(s) of the statistics as missing after a refresh without a failure; they are left as they are`
+      );
+    }
 
     const durationMs = Date.now() - startTime;
 
@@ -2680,6 +2713,29 @@ export async function enqueueLibraryHistoryTrimIfNeeded(): Promise<boolean> {
     return false;
   }
   return (await maybeEnqueueMaintenanceJob('trim_pre_floor_library_history', 'system')) !== null;
+}
+
+/**
+ * Queues a refresh of the views of plays when one lacks days its policy no longer comes to, as a
+ * rebuild before 3.5.0 or an import could leave them. 'later' while something that fills them is
+ * under way or due, or the queue is busy.
+ */
+export async function enqueuePlayHistoryRefillIfNeeded(): Promise<'queued' | 'nothing' | 'later'> {
+  if (!(await getTimescaleStatus()).extensionInstalled) return 'nothing';
+  if ((await getBackfillMarker()) !== null || (await getHeavyOpsStatus()) !== null) {
+    return 'later';
+  }
+  const gaps = await playHistoryGaps();
+  if (gaps.length === 0) return 'nothing';
+  const jobId = await maybeEnqueueMaintenanceJob('full_aggregate_rebuild', 'system', {
+    trigger: 'auto',
+  });
+  if (!jobId) return 'later';
+  const views = [...new Set(gaps.map(({ aggregate }) => aggregate))].join(', ');
+  console.log(
+    `[Maintenance] ${views} lack(s) days with plays, which no statistic shows; filling them from the stored plays`
+  );
+  return 'queued';
 }
 
 /**
@@ -3240,6 +3296,8 @@ export async function shutdownMaintenanceQueue(): Promise<void> {
 
   if (cleanupCheck) clearInterval(cleanupCheck);
   cleanupCheck = null;
+  if (playHistoryCheck) clearTimeout(playHistoryCheck);
+  playHistoryCheck = null;
 
   if (maintenanceWorker) {
     await maintenanceWorker.close();
