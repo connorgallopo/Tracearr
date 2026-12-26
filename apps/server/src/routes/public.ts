@@ -76,7 +76,7 @@ import {
   queryPlaysOverTime,
   queryQualityBreakdown,
 } from './stats/queries.js';
-import { getBucketInterval } from './stats/utils.js';
+import { databaseZone, getBucketInterval } from './stats/utils.js';
 
 interface StreamCodecData {
   sourceVideoCodec: string | null;
@@ -919,7 +919,8 @@ export const publicRoutes: FastifyPluginAsync = async (app) => {
       return reply.badRequest(`Invalid query parameters: ${details}`);
     }
 
-    const { period, serverId, timezone } = query.data;
+    const { period, serverId } = query.data;
+    const timezone = await databaseZone(query.data.timezone ?? 'UTC');
 
     const now = new Date();
     const durationMs =

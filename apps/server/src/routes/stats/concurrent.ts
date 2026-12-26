@@ -6,7 +6,7 @@
 
 import type { FastifyPluginAsync } from 'fastify';
 import { statsQuerySchema } from '@tracearr/shared';
-import { getBucketInterval, resolveDateRange } from './utils.js';
+import { databaseZone, getBucketInterval, resolveDateRange } from './utils.js';
 import { resolveServerIds } from '../../utils/serverFiltering.js';
 import { scopedServerFragment } from '../../lib/scope.js';
 import { queryConcurrentStreams, seriesMeta } from './queries.js';
@@ -27,7 +27,7 @@ export const concurrentRoutes: FastifyPluginAsync = async (app) => {
     const { period, startDate, endDate, serverId, serverIds, timezone } = query.data;
     const now = new Date();
     const dateRange = resolveDateRange(period, startDate, endDate, now);
-    const tz = timezone ?? 'UTC';
+    const tz = await databaseZone(timezone ?? 'UTC');
 
     const resolvedIds = resolveServerIds(request.user, serverId, serverIds);
     const serverFilter = scopedServerFragment(resolvedIds, request.scope);

@@ -172,6 +172,35 @@ function zonedMidnightToUtc(tz: string, year: number, month: number, day: number
   return new Date(guessMs);
 }
 
+const databaseZones = new Map<string, string>();
+
+/**
+ * The name to give Postgres for a timezone Node accepts. Node also takes old short names, which
+ * Postgres refuses or reads as a fixed offset (IST is India in Node and +02 in Postgres), and a
+ * Postgres can ship without the older names. Those go by the name Node resolves them to, or as
+ * UTC when Postgres knows neither.
+ */
+export async function databaseZone(tz: string): Promise<string> {
+  if (tz === 'UTC') return tz;
+  const key = tz.toLowerCase();
+  const known = databaseZones.get(key);
+  if (known) return known;
+
+  const resolved = new Intl.DateTimeFormat('en-US', { timeZone: tz }).resolvedOptions().timeZone;
+  let zone = 'UTC';
+  for (const name of [tz, resolved]) {
+    try {
+      await db.execute(sql`SELECT set_config('TimeZone', ${name}, true)`);
+      zone = name;
+      break;
+    } catch (error) {
+      if ((error as { cause?: { code?: unknown } }).cause?.code !== '22023') throw error;
+    }
+  }
+  databaseZones.set(key, zone);
+  return zone;
+}
+
 /**
  * Get the start of "today" in a specific timezone, returned as a UTC Date.
  *

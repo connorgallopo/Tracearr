@@ -82,8 +82,13 @@ describe('GET /stats/me', () => {
     await app.register(meRoutes, { prefix: '/stats' });
   }
 
+  /** The queries, without the one that asks whether Postgres knows the zone. */
   const sent = () =>
-    vi.mocked(db.execute).mock.calls.map((call) => renderSql(call[0] as SQL).params);
+    vi
+      .mocked(db.execute)
+      .mock.calls.map((call) => renderSql(call[0] as SQL))
+      .filter(({ sql }) => !sql.includes("set_config('TimeZone'"))
+      .map(({ params }) => params);
 
   beforeEach(() => {
     vi.clearAllMocks();

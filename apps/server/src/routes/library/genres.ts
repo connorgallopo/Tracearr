@@ -29,16 +29,17 @@ import {
   type GenreScope,
   type GenreWindow,
 } from '../../services/library/genreStats.js';
+import { databaseZone } from '../stats/utils.js';
 import { buildLibraryCacheKey } from './utils.js';
 
 const genreParamsSchema = z.object({ genre: z.string().min(1).max(100) });
 
-function genreScope(request: FastifyRequest, query: GenresQueryInput): GenreScope {
+async function genreScope(request: FastifyRequest, query: GenresQueryInput): Promise<GenreScope> {
   return {
     type: query.type,
     resolvedServerIds: resolveServerIds(request.user, query.serverId, query.serverIds),
     scope: request.scope,
-    timezone: query.timezone ?? 'UTC',
+    timezone: await databaseZone(query.timezone ?? 'UTC'),
   };
 }
 
@@ -75,7 +76,7 @@ export const libraryGenresRoute: FastifyPluginAsync = async (app) => {
       if (!query.success) {
         return reply.badRequest('Invalid query parameters');
       }
-      const scope = genreScope(request, query.data);
+      const scope = await genreScope(request, query.data);
       const window = resolveGenreWindow(query.data);
 
       return cached<GenresResponse>(cacheKey(scope, window), () => queryGenreRows(scope, window));
@@ -92,7 +93,7 @@ export const libraryGenresRoute: FastifyPluginAsync = async (app) => {
         return reply.badRequest('Invalid query parameters');
       }
       const { genre } = params.data;
-      const scope = genreScope(request, query.data);
+      const scope = await genreScope(request, query.data);
       const window = resolveGenreWindow(query.data);
 
       const detail = await cached<GenreDetailResponse | null>(

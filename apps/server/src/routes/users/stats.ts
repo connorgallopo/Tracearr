@@ -14,6 +14,7 @@ import {
   resolveIdentityWindow,
 } from '../../services/stats/peopleStats.js';
 import { serversHaveProfiles } from '../../services/profiles.js';
+import { databaseZone } from '../stats/utils.js';
 import { resolveIdentityScopedServerUserIds } from './queries/index.js';
 
 export const statsRoutes: FastifyPluginAsync = async (app) => {
@@ -49,7 +50,10 @@ export const statsRoutes: FastifyPluginAsync = async (app) => {
       serverUserIds: scoped.ids,
       hasProfiles: await serversHaveProfiles(scoped.serverIds),
       resolvedServerIds: resolveServerIds(authUser, query.data.serverId, query.data.serverIds),
-      window: resolveIdentityWindow(query.data),
+      window: resolveIdentityWindow({
+        ...query.data,
+        timezone: query.data.timezone && (await databaseZone(query.data.timezone)),
+      }),
     });
   });
 };

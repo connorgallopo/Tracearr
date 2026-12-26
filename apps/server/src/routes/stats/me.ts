@@ -19,6 +19,7 @@ import { MEDIA_TYPE_SQL_FILTER } from '../../constants/index.js';
 import { countedSessionSql } from '../../db/sessions/rules.js';
 import { buildMultiServerFragment, resolveServerIds } from '../../utils/serverFiltering.js';
 import { getSetting } from '../../services/settings.js';
+import { databaseZone } from './utils.js';
 import {
   fetchEpisodeCounts,
   resolveWatchedStates,
@@ -283,7 +284,7 @@ export const meRoutes: FastifyPluginAsync = async (app) => {
       if (!query.success) {
         return reply.badRequest('Invalid query parameters');
       }
-      const timezone = query.data.timezone ?? 'UTC';
+      const timezone = await databaseZone(query.data.timezone ?? 'UTC');
       const { userId } = request.user;
 
       // The member segment for every role, so clearScope takes the owner's and admin's too.
