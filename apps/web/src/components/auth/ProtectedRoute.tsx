@@ -1,5 +1,5 @@
 import { Navigate, useLocation } from 'react-router';
-import { Loader2 } from 'lucide-react';
+import { FullPageSpinner } from '@/components/PageLoading';
 import { useAuth } from '@/hooks/useAuth';
 
 interface ProtectedRouteProps {
@@ -20,13 +20,7 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  if (!isAuthenticated) {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <Loader2 className="text-muted-foreground h-8 w-8 animate-spin" />
-      </div>
-    );
-  }
+  if (!isAuthenticated) return <FullPageSpinner />;
 
   return <>{children}</>;
 }

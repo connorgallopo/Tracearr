@@ -24,7 +24,6 @@ import {
   colorToHue,
   crossfadeCircleLayers,
   DEFAULT_SERVER_COLOR,
-  hasMapPosition,
   HEAT_FADE,
   heatmapLayer,
   hsl,
@@ -34,8 +33,8 @@ import {
   locationsGeojson,
   type PlaceCircle,
   placeCircles,
-  type ViewBounds,
 } from './maplibre';
+import { hasMapPosition, type ViewBounds } from './mapPosition';
 import {
   useAccentH,
   fitTo,

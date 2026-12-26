@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useMemo, type ReactNode } from 'react';
+import { Suspense, useCallback, useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Play,
@@ -16,9 +16,6 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { StatCard } from '@/components/ui/stat-card';
-const StreamCard = lazy(() =>
-  import('@/components/map/StreamCard').then((m) => ({ default: m.StreamCard }))
-);
 import { ServerResourceCharts } from '@/components/charts/ServerResourceCharts';
 import { ServerBandwidthChart } from '@/components/charts/BandwidthChart';
 import { ErrorState } from '@/components/library/ErrorState';
@@ -39,6 +36,9 @@ import { useSocket } from '@/hooks/useSocket';
 import { SERVER_PROFILES, liveStatsGapSeconds, pickServerColor } from '@tracearr/shared';
 import { formatWatchTime } from '@/lib/dateFormat';
 import { cn } from '@/lib/utils';
+import { lazyPage } from '@/lib/lazyPage';
+
+const StreamCard = lazyPage(() => import('@/components/map/StreamCard').then((m) => m.StreamCard));
 
 function ServerDashboard({ actions }: { actions?: ReactNode }) {
   const { t } = useTranslation(['pages', 'common']);

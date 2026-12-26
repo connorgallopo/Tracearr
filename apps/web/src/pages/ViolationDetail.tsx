@@ -1,4 +1,4 @@
-import { useState, useMemo, lazy, Suspense } from 'react';
+import { useState, useMemo, Suspense } from 'react';
 import { useParams, Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { formatDistanceToNow } from 'date-fns';
@@ -37,6 +37,7 @@ import { LocalBadge } from '@/components/sessions/LocalBadge';
 import { fieldLabel, operatorLabel } from '@/lib/automations';
 import { getCountryName, getMediaDisplay, getMediaLinks } from '@/lib/utils';
 import { formatDate } from '@/lib/dateFormat';
+import { lazyPage } from '@/lib/lazyPage';
 import { locationKey } from '@/components/map/locationKey';
 import { MediaPageLink } from '@/components/media/MediaPageLink';
 import { ServerBadge } from '@/components/server';
@@ -63,9 +64,7 @@ import {
   Shield,
 } from 'lucide-react';
 
-const StreamMap = lazy(() =>
-  import('@/components/map/StreamMap').then((m) => ({ default: m.StreamMap }))
-);
+const StreamMap = lazyPage(() => import('@/components/map/StreamMap').then((m) => m.StreamMap));
 
 import { ruleIconsLarge as ruleIcons } from '@/components/violations/ruleIcons';
 

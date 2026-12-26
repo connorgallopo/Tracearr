@@ -7,8 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { LocalBadge } from '@/components/sessions/LocalBadge';
 import { getAvatarUrl } from '@/components/users/utils';
-import { hasMapPosition, inView, type ViewBounds } from './maplibre';
 import { locationKey, locationName } from './locationKey';
+import { hasMapPosition, inView, type ViewBounds } from './mapPosition';
 
 const ROW_HEIGHT = 44;
 

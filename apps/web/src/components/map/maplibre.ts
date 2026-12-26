@@ -8,6 +8,7 @@ import type { LocationStats } from '@tracearr/shared';
 import { API_BASE_URL } from '@/lib/api';
 import { type Area, circleRadius } from './areas';
 import { locationKey } from './locationKey';
+import { hasMapPosition, type PlacedLocation } from './mapPosition';
 
 setWorkerUrl(workerUrl);
 
@@ -289,26 +290,6 @@ export interface LocationFeatureProps {
   count: number;
   serverId: string | null;
   members: number;
-}
-
-type PlacedLocation = LocationStats & { lat: number; lon: number };
-
-export function hasMapPosition(l: LocationStats): l is PlacedLocation {
-  return l.lat !== null && l.lon !== null;
-}
-
-/** Longitudes in [-180, 180]; west is past east when the view crosses the antimeridian. */
-export interface ViewBounds {
-  west: number;
-  south: number;
-  east: number;
-  north: number;
-}
-
-export function inView(l: PlacedLocation, b: ViewBounds): boolean {
-  const lonIn =
-    b.west <= b.east ? l.lon >= b.west && l.lon <= b.east : l.lon >= b.west || l.lon <= b.east;
-  return lonIn && l.lat >= b.south && l.lat <= b.north;
 }
 
 interface Slice {

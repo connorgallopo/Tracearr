@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { configure, render, screen, waitFor } from '@testing-library/react';
 import { createMemoryRouter, createRoutesFromElements, RouterProvider } from 'react-router';
 
 vi.mock('react-i18next', () => ({
@@ -13,6 +13,7 @@ vi.mock('highcharts-react-official', () => ({ HighchartsReact: () => null }));
 
 const auth = vi.hoisted(() => ({
   isAuthenticated: true,
+  isSignedOut: false,
   isLoading: false,
   user: { role: 'owner' },
 }));
@@ -39,14 +40,32 @@ vi.mock('@/pages/stats/Activity', () => ({ StatsActivity: () => <p>stats activit
 vi.mock('@/pages/stats/People', () => ({ StatsPeople: () => <p>stats people</p> }));
 vi.mock('@/pages/media/Overview', () => ({ MediaOverview: () => <p>library overview</p> }));
 vi.mock('@/pages/library/Genres', () => ({ LibraryGenres: () => <p>library genres</p> }));
-vi.mock('@/pages/Violations', () => ({ Violations: () => <p>violations page</p> }));
+
+const fetched = vi.hoisted(() => new Set<string>());
+vi.mock('@/pages/Violations', () => {
+  fetched.add('violations');
+  return { Violations: () => <p>violations page</p> };
+});
+vi.mock('@/pages/Users', () => {
+  fetched.add('users');
+  return { Users: () => <p>users page</p> };
+});
+vi.mock('@/pages/History', () => {
+  fetched.add('history');
+  return { History: () => <p>history page</p> };
+});
+vi.mock('@/pages/Login', () => ({ Login: () => <h1>sign in</h1> }));
 
 vi.mock('@/components/layout/Layout', async () => {
+  fetched.add('app shell');
   const { Outlet } = await import('react-router');
   return { Layout: () => <Outlet /> };
 });
 
 import { appRoutes } from './App';
+
+// The first test to open a page also imports it
+configure({ asyncUtilTimeout: 10_000 });
 
 function routerAt(url: string) {
   return createMemoryRouter(createRoutesFromElements(appRoutes), { initialEntries: [url] });
@@ -58,62 +77,80 @@ function renderAt(url: string) {
   return router;
 }
 
-describe('App routes', () => {
+describe('App routes', { timeout: 20_000 }, () => {
   beforeEach(() => {
     auth.user.role = 'owner';
+    Object.assign(auth, { isAuthenticated: true, isSignedOut: false });
   });
 
-  it('renders the builder page for a new automation', () => {
+  // First in the file: a module that was fetched once stays fetched
+  it('fetches neither the app nor a page for somebody who is signed out', async () => {
+    Object.assign(auth, { isAuthenticated: false, isSignedOut: true });
+    renderAt('/history');
+
+    expect(await screen.findByRole('heading', { name: 'sign in' })).toBeInTheDocument();
+    expect(fetched).toEqual(new Set());
+  });
+
+  it.each(['/users', '/violations'])('does not fetch %s for a member', async (url) => {
+    auth.user.role = 'member';
+    renderAt(url);
+
+    expect(await screen.findByText('404')).toBeInTheDocument();
+    expect(fetched).toEqual(new Set(['app shell']));
+  });
+
+  it('renders the builder page for a new automation', async () => {
     renderAt('/automations/new');
 
-    expect(screen.getByRole('heading', { name: 'automation builder' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'automation builder' })).toBeInTheDocument();
   });
 
-  it('still resolves the routes that were there before', () => {
+  it('still resolves the routes that were there before', async () => {
     renderAt('/');
 
-    expect(screen.getByRole('heading', { name: 'dashboard' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'dashboard' })).toBeInTheDocument();
   });
 
-  it('sends the old Your Stats address to the personal dashboard view', () => {
+  it('sends the old Your Stats address to the personal dashboard view', async () => {
     const router = renderAt('/stats/me');
 
-    expect(router.state.location.pathname).toBe('/');
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
     expect(router.state.location.search).toBe('?view=me');
   });
 
-  it('lands /stats on the activity tab keeping the range', () => {
+  it('lands /stats on the activity tab keeping the range', async () => {
     const router = renderAt('/stats?period=week');
 
-    expect(router.state.location.pathname).toBe('/stats/activity');
+    await waitFor(() => expect(router.state.location.pathname).toBe('/stats/activity'));
     expect(router.state.location.search).toBe('?period=week');
-    expect(screen.getByText('stats activity')).toBeInTheDocument();
+    expect(await screen.findByText('stats activity')).toBeInTheDocument();
   });
 
-  it('redirects /stats/users to /stats/people keeping the range', () => {
+  it('redirects /stats/users to /stats/people keeping the range', async () => {
     const router = renderAt('/stats/users?period=week');
 
-    expect(router.state.location.pathname).toBe('/stats/people');
+    await waitFor(() => expect(router.state.location.pathname).toBe('/stats/people'));
     expect(router.state.location.search).toBe('?period=week');
-    expect(screen.getByText('stats people')).toBeInTheDocument();
+    expect(await screen.findByText('stats people')).toBeInTheDocument();
   });
 
   it.each([
     ['/media?period=year', '/library', 'library overview'],
     ['/media/genres?period=year', '/library/genres', 'library genres'],
-  ])('redirects %s into the library section', (url, pathname, page) => {
+  ])('redirects %s into the library section', async (url, pathname, page) => {
     const router = renderAt(url);
 
-    expect(router.state.location.pathname).toBe(pathname);
+    await waitFor(() => expect(router.state.location.pathname).toBe(pathname));
     expect(router.state.location.search).toBe('?period=year');
-    expect(screen.getByRole('heading', { name: 'pages:library.title' })).toBeInTheDocument();
-    expect(screen.getByText(page)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'pages:library.title' })).toBeInTheDocument();
+    expect(await screen.findByText(page)).toBeInTheDocument();
   });
 
-  it('redirects /stats/library to the library section keeping the range', () => {
+  it('redirects /stats/library to the library section keeping the range', async () => {
     const router = renderAt('/stats/library?period=week');
 
-    expect(router.state.location.pathname).toBe('/library');
+    await waitFor(() => expect(router.state.location.pathname).toBe('/library'));
     expect(router.state.location.search).toBe('?period=week');
   });
 
@@ -121,35 +158,43 @@ describe('App routes', () => {
     ['/library/quality', 'pages:library.title'],
     ['/stats/bogus', 'nav:stats'],
     ['/stats/devices', 'nav:stats'],
-  ])('gives a member the 404 under the section header at %s', (url, heading) => {
+  ])('gives a member the 404 under the section header at %s', async (url, heading) => {
     auth.user.role = 'member';
     renderAt(url);
 
-    expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument();
-    expect(screen.getByText('404')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: heading })).toBeInTheDocument();
+    expect(await screen.findByText('404')).toBeInTheDocument();
   });
 
-  it('renders a staff-only stats tab for a member the same as a mistyped one', () => {
+  it('renders a staff-only stats tab for a member the same as a mistyped one', async () => {
     auth.user.role = 'member';
-    const missing = render(<RouterProvider router={routerAt('/stats/bogus')} />);
-    const bogus = missing.container.innerHTML;
-    missing.unmount();
+    const settledHtml = async (url: string) => {
+      const { container, unmount } = render(<RouterProvider router={routerAt(url)} />);
+      await screen.findByText('404');
+      await waitFor(() =>
+        expect(container.querySelector('[data-slot="navigation-bar"]')).not.toBeInTheDocument()
+      );
+      const html = container.innerHTML;
+      unmount();
+      return html;
+    };
 
-    const { container } = render(<RouterProvider router={routerAt('/stats/devices')} />);
-    expect(container.innerHTML).toBe(bogus);
+    expect(await settledHtml('/stats/devices')).toBe(await settledHtml('/stats/bogus'));
   });
 
-  it('renders /violations inside the Automations layout', () => {
+  it('renders /violations inside the Automations layout', async () => {
     renderAt('/violations');
 
-    expect(screen.getByRole('heading', { name: 'pages:automations.title' })).toBeInTheDocument();
-    expect(screen.getByText('violations page')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'pages:automations.title' })
+    ).toBeInTheDocument();
+    expect(await screen.findByText('violations page')).toBeInTheDocument();
   });
 
-  it('renders the builder page for an existing automation', () => {
+  it('renders the builder page for an existing automation', async () => {
     renderAt('/automations/7fd0f2e1/edit');
 
-    expect(screen.getByRole('heading', { name: 'automation builder' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'automation builder' })).toBeInTheDocument();
   });
 
   it.each([
@@ -159,23 +204,23 @@ describe('App routes', () => {
     '/stats/users',
     '/violations',
     '/debug',
-  ])('gives a member the same 404 as a mistyped URL at %s', (url) => {
+  ])('gives a member the same 404 as a mistyped URL at %s', async (url) => {
     auth.user.role = 'member';
     renderAt(url);
 
-    expect(screen.getByText('404')).toBeInTheDocument();
+    expect(await screen.findByText('404')).toBeInTheDocument();
   });
 
-  it('lets an admin into the management pages but not the owner debug page', () => {
+  it('lets an admin into the management pages but not the owner debug page', async () => {
     auth.user.role = 'admin';
     renderAt('/automations/new');
-    expect(screen.getByRole('heading', { name: 'automation builder' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'automation builder' })).toBeInTheDocument();
   });
 
-  it('keeps the debug page to the owner', () => {
+  it('keeps the debug page to the owner', async () => {
     auth.user.role = 'admin';
     renderAt('/debug');
 
-    expect(screen.getByText('404')).toBeInTheDocument();
+    expect(await screen.findByText('404')).toBeInTheDocument();
   });
 });

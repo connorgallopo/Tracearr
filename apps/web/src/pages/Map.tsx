@@ -1,11 +1,8 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import type { LocationStats, LocationUserInfo } from '@tracearr/shared';
-const StreamMap = lazy(() =>
-  import('@/components/map/StreamMap').then((m) => ({ default: m.StreamMap }))
-);
 import { AreaPanel } from '@/components/map/AreaPanel';
 import { LocationList } from '@/components/map/LocationList';
 import { LocationPanel } from '@/components/map/LocationPanel';
@@ -14,8 +11,8 @@ import {
   locationHistoryParams,
   locationKey,
 } from '@/components/map/locationKey';
-import { hasMapPosition, type ViewBounds } from '@/components/map/maplibre';
 import { ServerLegend } from '@/components/server';
+import { hasMapPosition, type ViewBounds } from '@/components/map/mapPosition';
 import {
   Select,
   SelectContent,
@@ -33,6 +30,9 @@ import { useServer } from '@/hooks/useServer';
 import { useServerColorMap } from '@/hooks/useServerColorMap';
 import { resolveWindow, useTimeRange } from '@/hooks/useTimeRange';
 import type { LocationPeopleSelector } from '@/lib/api';
+import { lazyPage } from '@/lib/lazyPage';
+
+const StreamMap = lazyPage(() => import('@/components/map/StreamMap').then((m) => m.StreamMap));
 
 type Selection = { kind: 'place'; key: string } | { kind: 'area'; members: string[] } | null;
 

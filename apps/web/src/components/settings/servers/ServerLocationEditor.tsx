@@ -3,10 +3,14 @@ import { MapPin, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldLabel, FieldTitle } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { LocationPicker } from '@/components/map/LocationPicker';
 import { CountrySelect } from '@/components/settings/shared/CountrySelect';
 import { todayString } from '@/lib/dateFormat';
+import { lazyPart } from '@/lib/lazyPart';
 import { coordinate, emptyDraft, type LocationDraft } from './serverLocationDrafts';
+
+const LocationPicker = lazyPart(() =>
+  import('@/components/map/LocationPicker').then((m) => m.LocationPicker)
+);
 
 const parsed = (value: string) =>
   value.trim() === '' || !Number.isFinite(Number(value)) ? null : Number(value);
@@ -22,7 +26,7 @@ export function ServerLocationEditor({
   syncPending: boolean;
   error: string | null;
 }) {
-  const { t } = useTranslation(['settings', 'common']);
+  const { t } = useTranslation(['settings', 'common', 'nav']);
   const update = (key: string, patch: Partial<LocationDraft>) =>
     onChange(drafts.map((draft) => (draft.key === key ? { ...draft, ...patch } : draft)));
 
@@ -62,6 +66,8 @@ export function ServerLocationEditor({
           </div>
 
           <LocationPicker
+            label={t('nav:map')}
+            boxClassName="h-48 border"
             lat={parsed(draft.lat)}
             lon={parsed(draft.lon)}
             onPick={(lat, lon) => update(draft.key, { lat: coordinate(lat), lon: coordinate(lon) })}

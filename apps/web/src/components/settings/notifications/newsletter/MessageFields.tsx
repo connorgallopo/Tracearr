@@ -1,10 +1,9 @@
-import { Suspense, lazy } from 'react';
 import { useTranslation } from 'react-i18next';
 import { needsSenderName, resolveSenderName } from '@tracearr/shared';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useServers } from '@/hooks/queries';
+import { lazyPart } from '@/lib/lazyPart';
 import type { Translate } from '../newsletterFormat';
 import { EditorCard } from './EditorCard';
 import {
@@ -16,8 +15,8 @@ import {
 } from './newsletterForm';
 
 /** Tiptap stays out of the main chunk; it loads with the editor page, not with Settings. */
-const RichTextField = lazy(() =>
-  import('@/components/ui/rich-text-field').then((m) => ({ default: m.RichTextField }))
+const RichTextField = lazyPart(() =>
+  import('@/components/ui/rich-text-field').then((m) => m.RichTextField)
 );
 
 /** The tokens stay in code: i18next would interpolate a {{token}} written into a translation value. */
@@ -56,16 +55,16 @@ export function MessageFields({
       <FieldLabel id={`${NEWSLETTER_FIELD_IDS[field]}-label`}>
         {t(`newsletters.editor.${field}`)}
       </FieldLabel>
-      <Suspense fallback={<Skeleton className="h-32 w-full" />}>
-        <RichTextField
-          key={`${fieldKey}-${field}`}
-          id={NEWSLETTER_FIELD_IDS[field]}
-          labelledBy={`${NEWSLETTER_FIELD_IDS[field]}-label`}
-          value={state[field]}
-          placeholder={t(`newsletters.editor.${field}Placeholder`)}
-          onChange={(change) => onRichText(field, change)}
-        />
-      </Suspense>
+      <RichTextField
+        key={`${fieldKey}-${field}`}
+        label={t(`newsletters.editor.${field}`)}
+        boxClassName="h-32"
+        id={NEWSLETTER_FIELD_IDS[field]}
+        labelledBy={`${NEWSLETTER_FIELD_IDS[field]}-label`}
+        value={state[field]}
+        placeholder={t(`newsletters.editor.${field}Placeholder`)}
+        onChange={(change) => onRichText(field, change)}
+      />
       <FieldError>{richTextErrors[field]}</FieldError>
     </Field>
   );

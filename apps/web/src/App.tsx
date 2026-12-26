@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { Suspense, useEffect } from 'react';
 import {
   createBrowserRouter,
   createRoutesFromElements,
@@ -7,68 +7,89 @@ import {
   Route,
   RouterProvider,
 } from 'react-router';
-import { Loader2 } from 'lucide-react';
 import { Toaster } from '@/components/ui/sonner';
-import { Layout } from '@/components/layout/Layout';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { RoleRoute } from '@/components/auth/RoleRoute';
+import { FullPageSpinner, NavigationBar, PageBoundary, WaitStatus } from '@/components/PageLoading';
 import { RedirectWithSearch } from '@/components/RedirectWithSearch';
 import { RouteError } from '@/components/RouteError';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
-import { BASE_URL } from '@/lib/basePath';
-import { STAFF_ROLES } from '@tracearr/shared';
-import { Login } from '@/pages/Login';
-import { PlexCallback } from '@/pages/PlexCallback';
-import { Setup } from '@/pages/Setup';
-import { Dashboard } from '@/pages/Dashboard';
-import { Map } from '@/pages/Map';
-import {
-  StatsActivity,
-  StatsPeople,
-  StatsDevices,
-  StatsBandwidth,
-  StatsDownloads,
-  StatsLayout,
-} from '@/pages/stats';
-import {
-  LibraryGenres,
-  LibraryLayout,
-  LibraryQuality,
-  LibraryStorage,
-  LibraryWatch,
-} from '@/pages/library';
-import { MediaOverview } from '@/pages/media/Overview';
-import { MediaGrid } from '@/pages/media/Grid';
-import { MediaDetail } from '@/pages/media/Detail';
-import { Users } from '@/pages/Users';
-import { UserDetail } from '@/pages/UserDetail';
-import { Automations } from '@/pages/Automations';
-import { AutomationsLayout } from '@/pages/AutomationsLayout';
-import { AutomationBuilderPage } from '@/pages/AutomationBuilderPage';
-import { AutomationDetail } from '@/pages/AutomationDetail';
-import { Violations } from '@/pages/Violations';
-import { Requests } from '@/pages/Requests';
-import { ViolationDetail } from '@/pages/ViolationDetail';
-import { History } from '@/pages/History';
-import { Settings } from '@/pages/Settings';
-import { Debug } from '@/pages/Debug';
-import { NotFound } from '@/pages/NotFound';
-import { Maintenance } from '@/pages/Maintenance';
 import { useMaintenanceMode } from '@/hooks/useMaintenanceMode';
+import { BASE_URL } from '@/lib/basePath';
+import { dismissMissingFileNotice } from '@/lib/chunkErrors';
+import { lazyPage } from '@/lib/lazyPage';
+import { STAFF_ROLES } from '@tracearr/shared';
+import { Maintenance } from '@/pages/Maintenance';
+import { NotFound } from '@/pages/NotFound';
 
-// Lazy load ApiDocs so Scalar's reference bundle stays out of the app startup path
-const ApiDocs = lazy(() => import('@/pages/ApiDocs').then((m) => ({ default: m.ApiDocs })));
+const Login = lazyPage(() => import('@/pages/Login').then((m) => m.Login));
+const PlexCallback = lazyPage(() => import('@/pages/PlexCallback').then((m) => m.PlexCallback));
+const Setup = lazyPage(() => import('@/pages/Setup').then((m) => m.Setup));
+const ApiDocs = lazyPage(() => import('@/pages/ApiDocs').then((m) => m.ApiDocs));
+
+const Layout = lazyPage(() => import('@/components/layout/Layout').then((m) => m.Layout));
+const Dashboard = lazyPage(() => import('@/pages/Dashboard').then((m) => m.Dashboard));
+const Map = lazyPage(() => import('@/pages/Map').then((m) => m.Map));
+const StatsLayout = lazyPage(() => import('@/pages/stats/StatsLayout').then((m) => m.StatsLayout));
+const StatsActivity = lazyPage(() => import('@/pages/stats/Activity').then((m) => m.StatsActivity));
+const StatsPeople = lazyPage(() => import('@/pages/stats/People').then((m) => m.StatsPeople));
+const StatsDevices = lazyPage(() => import('@/pages/stats/Devices').then((m) => m.StatsDevices));
+const StatsBandwidth = lazyPage(() =>
+  import('@/pages/stats/Bandwidth').then((m) => m.StatsBandwidth)
+);
+const StatsDownloads = lazyPage(() =>
+  import('@/pages/stats/Downloads').then((m) => m.StatsDownloads)
+);
+const LibraryLayout = lazyPage(() =>
+  import('@/pages/library/LibraryLayout').then((m) => m.LibraryLayout)
+);
+const LibraryGenres = lazyPage(() => import('@/pages/library/Genres').then((m) => m.LibraryGenres));
+const LibraryQuality = lazyPage(() =>
+  import('@/pages/library/Quality').then((m) => m.LibraryQuality)
+);
+const LibraryStorage = lazyPage(() =>
+  import('@/pages/library/Storage').then((m) => m.LibraryStorage)
+);
+const LibraryWatch = lazyPage(() => import('@/pages/library/Watch').then((m) => m.LibraryWatch));
+const MediaOverview = lazyPage(() => import('@/pages/media/Overview').then((m) => m.MediaOverview));
+const MediaGrid = lazyPage(() => import('@/pages/media/Grid').then((m) => m.MediaGrid));
+const MediaDetail = lazyPage(() => import('@/pages/media/Detail').then((m) => m.MediaDetail));
+const History = lazyPage(() => import('@/pages/History').then((m) => m.History));
+const Requests = lazyPage(() => import('@/pages/Requests').then((m) => m.Requests));
+const AutomationsLayout = lazyPage(() =>
+  import('@/pages/AutomationsLayout').then((m) => m.AutomationsLayout)
+);
+const Automations = lazyPage(() => import('@/pages/Automations').then((m) => m.Automations));
+const AutomationBuilderPage = lazyPage(() =>
+  import('@/pages/AutomationBuilderPage').then((m) => m.AutomationBuilderPage)
+);
+const AutomationDetail = lazyPage(() =>
+  import('@/pages/AutomationDetail').then((m) => m.AutomationDetail)
+);
+const Violations = lazyPage(() => import('@/pages/Violations').then((m) => m.Violations));
+const ViolationDetail = lazyPage(() =>
+  import('@/pages/ViolationDetail').then((m) => m.ViolationDetail)
+);
+const Users = lazyPage(() => import('@/pages/Users').then((m) => m.Users));
+const UserDetail = lazyPage(() => import('@/pages/UserDetail').then((m) => m.UserDetail));
+const Settings = lazyPage(() => import('@/pages/Settings').then((m) => m.Settings));
+const Debug = lazyPage(() => import('@/pages/Debug').then((m) => m.Debug));
 
 // useDocumentTitle reads the location, so the shell that calls it has to sit inside
 // the router rather than above RouterProvider.
 function RootLayout() {
   useDocumentTitle();
+  // The maintenance page replaces all of this, and toasts come back with the toaster
+  useEffect(() => dismissMissingFileNotice, []);
 
   return (
-    <>
-      <Outlet />
+    <WaitStatus>
+      <Suspense fallback={<FullPageSpinner />}>
+        <Outlet />
+      </Suspense>
+      <NavigationBar />
       <Toaster />
-    </>
+    </WaitStatus>
   );
 }
 
@@ -95,15 +116,7 @@ export const appRoutes = (
       element={
         <ProtectedRoute>
           <RoleRoute roles={STAFF_ROLES}>
-            <Suspense
-              fallback={
-                <div className="flex h-svh items-center justify-center">
-                  <Loader2 className="text-muted-foreground h-8 w-8 animate-spin" />
-                </div>
-              }
-            >
-              <ApiDocs />
-            </Suspense>
+            <ApiDocs />
           </RoleRoute>
         </ProtectedRoute>
       }
@@ -118,7 +131,7 @@ export const appRoutes = (
         </ProtectedRoute>
       }
     >
-      <Route errorElement={<RouteError />}>
+      <Route element={<PageBoundary />} errorElement={<RouteError />}>
         <Route index element={<Dashboard />} />
         <Route path="map" element={<Map />} />
 

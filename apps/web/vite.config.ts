@@ -45,5 +45,13 @@ export default defineConfig(({ command }) => ({
   },
   build: {
     outDir: 'dist',
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          // Without this every icon that two pages share is a request of its own
+          groups: [{ name: 'icons', test: /lucide-react/ }],
+        },
+      },
+    },
   },
 }));

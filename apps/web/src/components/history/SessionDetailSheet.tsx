@@ -3,7 +3,7 @@
  * Uses condensed info sections matching the app's design patterns.
  */
 
-import { lazy, memo, Suspense, useRef, useState } from 'react';
+import { memo, Suspense, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/hooks/useAuth';
 import { Link } from 'react-router';
@@ -46,6 +46,7 @@ import {
   getSessionProgress,
 } from '@/lib/utils';
 import { imageProxyUrl } from '@/lib/api';
+import { lazyPage } from '@/lib/lazyPage';
 import { playbackBadge } from '@/lib/playbackBadge';
 import { DATE_TIME_OPTIONS, formatDate, formatDuration } from '@/lib/dateFormat';
 import { getAvatarUrl } from '@/components/users/utils';
@@ -116,9 +117,7 @@ function getWatchTime(session: SessionWithDetails | ActiveSession): number | nul
   return null;
 }
 
-const LazyMiniMap = lazy(() =>
-  import('@/components/map/MiniMap').then((m) => ({ default: m.MiniMap }))
-);
+const LazyMiniMap = lazyPage(() => import('@/components/map/MiniMap').then((m) => m.MiniMap));
 
 // Memoized to prevent remounts while the sheet re-renders open
 const MiniMap = memo(function MiniMap({ lat, lon }: { lat: number; lon: number }) {

@@ -56,7 +56,7 @@ const MaintenanceContext = createContext<MaintenanceState>({
   initStep: null,
 });
 
-async function probeHealth(): Promise<HealthResponse> {
+export async function probeHealth(): Promise<HealthResponse> {
   const res = await fetch(`${BASE_PATH}/health`, {
     cache: 'no-store',
     signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),

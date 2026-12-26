@@ -23,13 +23,13 @@ import {
   addDataLayers,
   checkBasemap,
   HEAT_FADE,
-  hasMapPosition,
   locationsGeojson,
   mapMaxZoom,
   oklchRgb,
   worldFillZoom,
 } from './maplibre';
 import { locationKey } from './locationKey';
+import { hasMapPosition } from './mapPosition';
 
 function location(overrides: Partial<LocationStats>): LocationStats {
   return {
