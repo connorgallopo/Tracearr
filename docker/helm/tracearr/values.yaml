@@ -108,7 +108,7 @@ timescale:
 
   image:
     repository: timescale/timescaledb-ha
-    tag: pg18.1-ts2.25.0@sha256:9dcbd18e5cb966398ae19f3882fd5fb2e19b3cb98be54d290ab9f69c75bf0a8b
+    tag: pg18.4-ts2.29.1@sha256:26a7598a17939878a388864a8faea56f4b90558163b28cfa0e73600091689c82
     pullPolicy: IfNotPresent
 
   service:
