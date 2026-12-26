@@ -89,6 +89,7 @@ describe("a person's own requests", () => {
     const result = await listUserRequests({
       serverUserIds: [account.id],
       showOthers: false,
+      rowScope: 'all',
       serverIds: [server.id],
       page: 1,
       pageSize: 4,

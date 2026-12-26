@@ -290,6 +290,26 @@ describe('PersonalDashboard', () => {
     expect(within(row).getByText(/common:count\.play.*1\}/)).toBeInTheDocument();
   });
 
+  it('lists titles without a page of their own, unlinked', () => {
+    const closed = { mediaId: null, servers: [], posterUrl: null };
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    load({
+      titles: [
+        bear,
+        title({ ...closed, title: 'Heat', rank: 2 }),
+        title({ ...closed, title: 'Ronin', rank: 3 }),
+      ],
+    });
+    renderPage();
+
+    expect(screen.getAllByText('Heat').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Ronin').length).toBeGreaterThan(0);
+    expect(screen.getByRole('link', { name: /The Bear/ })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Heat|Ronin/ })).not.toBeInTheDocument();
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
+  });
+
   it('omits top titles when the viewer has none', () => {
     load({ titles: [] });
 

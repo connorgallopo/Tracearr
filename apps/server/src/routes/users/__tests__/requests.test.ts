@@ -126,6 +126,7 @@ describe('User Requests Route', () => {
     expect(response.statusCode).toBe(200);
     expect(listUserRequests).toHaveBeenCalledWith({
       serverUserIds: [SERVER_USER_ID],
+      rowScope: 'all',
       showOthers: true,
       serverIds: [SERVER_ID],
       page: 3,
@@ -172,6 +173,7 @@ describe('User Requests Route', () => {
     );
     expect(listUserRequests).toHaveBeenCalledWith({
       serverUserIds: [SERVER_USER_ID, OTHER_SERVER_USER_ID],
+      rowScope: 'all',
       showOthers: true,
       serverIds: [SERVER_ID],
       page: 1,

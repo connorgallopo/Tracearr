@@ -838,7 +838,9 @@ export interface MyStats {
 }
 
 /** GET /stats/me/titles: what the viewer watched most in the last 30 days, as poster rows. */
-export interface MyTopTitleRow extends ShelfRow {
+export interface MyTopTitleRow extends Omit<ShelfRow, 'mediaId'> {
+  /** Null for a title in no library the viewer can open: it has no page for them */
+  mediaId: string | null;
   watchedState: WatchedState;
   plays: number;
   watchTimeMs: number;

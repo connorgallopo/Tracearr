@@ -116,6 +116,7 @@ export const requestRoutes: FastifyPluginAsync = async (app) => {
       const mine = await ownScope(request.user.userId, request.scope);
       return listUserRequests({
         serverUserIds: mine.serverUserIds,
+        rowScope: request.scope,
         showOthers: false,
         serverIds: resolveServerIds(request.user, undefined, undefined),
         page: query.data.page,

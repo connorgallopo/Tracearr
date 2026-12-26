@@ -162,7 +162,8 @@ describe('listMediaRequests', () => {
     expect(watched.fetchEpisodeCounts).toHaveBeenCalledWith(
       [SHOW_ID, otherShowId],
       [SERVER_ID],
-      [2]
+      [2],
+      'all'
     );
     expect(watched.resolveWatchedStates).toHaveBeenCalledTimes(3);
   });
@@ -178,8 +179,8 @@ describe('listMediaRequests', () => {
     await listMediaRequests({ scope: showScope(), serverIds: [SERVER_ID], rowScope: 'all' });
 
     expect(watched.fetchEpisodeCounts).toHaveBeenCalledTimes(2);
-    expect(watched.fetchEpisodeCounts).toHaveBeenCalledWith([SHOW_ID], [SERVER_ID], [2]);
-    expect(watched.fetchEpisodeCounts).toHaveBeenCalledWith([SHOW_ID], [SERVER_ID], [5]);
+    expect(watched.fetchEpisodeCounts).toHaveBeenCalledWith([SHOW_ID], [SERVER_ID], [2], 'all');
+    expect(watched.fetchEpisodeCounts).toHaveBeenCalledWith([SHOW_ID], [SERVER_ID], [5], 'all');
     expect(watched.resolveWatchedStates).toHaveBeenCalledWith(
       expect.objectContaining({ seasons: [5] })
     );
@@ -281,6 +282,7 @@ describe('listUserRequests', () => {
     const result = await listUserRequests({
       showOthers: true,
       serverUserIds: [SERVER_USER_ID],
+      rowScope: 'all',
       serverIds: undefined,
       page: 2,
       pageSize: 5,
@@ -329,6 +331,7 @@ describe('listUserRequests', () => {
     const result = await listUserRequests({
       showOthers: true,
       serverUserIds: [SERVER_USER_ID],
+      rowScope: 'all',
       serverIds: undefined,
       page: 1,
       pageSize: 5,
@@ -348,6 +351,7 @@ describe('listUserRequests', () => {
     const result = await listUserRequests({
       showOthers: true,
       serverUserIds: [SERVER_USER_ID],
+      rowScope: 'all',
       serverIds: undefined,
       page: 1,
       pageSize: 5,
@@ -396,6 +400,7 @@ describe('listUserRequests', () => {
     const result = await listUserRequests({
       showOthers: true,
       serverUserIds: [SERVER_USER_ID],
+      rowScope: 'all',
       serverIds: undefined,
       page: 1,
       pageSize: 5,
@@ -426,6 +431,7 @@ describe('listUserRequests', () => {
     const result = await listUserRequests({
       showOthers: true,
       serverUserIds: [SERVER_USER_ID],
+      rowScope: 'all',
       serverIds: undefined,
       page: 1,
       pageSize: 5,
@@ -446,6 +452,7 @@ describe('listUserRequests', () => {
     const result = await listUserRequests({
       showOthers: true,
       serverUserIds: [SERVER_USER_ID],
+      rowScope: 'all',
       serverIds: undefined,
       page: 1,
       pageSize: 5,
@@ -466,12 +473,13 @@ describe('listUserRequests', () => {
     const result = await listUserRequests({
       showOthers: true,
       serverUserIds: [SERVER_USER_ID],
+      rowScope: 'all',
       serverIds: [SERVER_ID],
       page: 1,
       pageSize: 5,
     });
 
-    expect(watched.fetchEpisodeCounts).toHaveBeenCalledWith([SHOW_ID], [SERVER_ID], [2]);
+    expect(watched.fetchEpisodeCounts).toHaveBeenCalledWith([SHOW_ID], [SERVER_ID], [2], 'all');
     expect(watched.resolveWatchedStates).toHaveBeenCalledWith(
       expect.objectContaining({ serverIds: [SERVER_ID] })
     );
@@ -482,6 +490,7 @@ describe('listUserRequests', () => {
     const result = await listUserRequests({
       showOthers: true,
       serverUserIds: [],
+      rowScope: 'all',
       serverIds: undefined,
       page: 1,
       pageSize: 5,

@@ -222,7 +222,7 @@ function TopTitles({ serverIds, className }: { serverIds: string[]; className?: 
       className={className}
     >
       {rows.map((row) => (
-        <TopTitleCard key={row.mediaId} row={row} serverById={serverById} />
+        <TopTitleCard key={row.mediaId ?? row.rank} row={row} serverById={serverById} />
       ))}
     </Shelf>
   );

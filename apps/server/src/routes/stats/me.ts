@@ -14,12 +14,20 @@ import {
   type MyTopTitlesResponse,
 } from '@tracearr/shared';
 import { db } from '../../db/client.js';
-import { ownScope, scopeFragment, type Scope, serverCacheSegment } from '../../lib/scope.js';
+import {
+  libraryCacheSegment,
+  libraryFragment,
+  ownScope,
+  scopeFragment,
+  type Scope,
+  serverCacheSegment,
+} from '../../lib/scope.js';
 import { MEDIA_TYPE_SQL_FILTER } from '../../constants/index.js';
 import { countedSessionSql } from '../../db/sessions/rules.js';
 import { buildMultiServerFragment, resolveServerIds } from '../../utils/serverFiltering.js';
 import { getSetting } from '../../services/settings.js';
 import { databaseZone } from './utils.js';
+import { hiddenMediaIds } from '../../services/library/mediaDetailService.js';
 import {
   fetchEpisodeCounts,
   resolveWatchedStates,
@@ -178,14 +186,16 @@ interface RawTopTitleRow extends RawShelfRow {
 /**
  * The viewer's most watched movies and shows of the last 30 days, hydrated like a shelf row so
  * the web renders them with the same poster card as Browse. Watched state is the viewer's own.
+ * Their plays keep a title here whose copies are all in libraries they can't open, but its art and
+ * copies come only from the ones they can.
  */
 async function computeTopTitles(
   mine: Exclude<Scope, 'all'>,
-  serverIds: string[] | undefined
+  serverIds: string[] | undefined,
+  viewer: Scope
 ): Promise<MyTopTitleRow[]> {
   if (mine.serverUserIds.length === 0) return [];
 
-  const serverFragmentLi = buildMultiServerFragment(serverIds, 'li.server_id');
   const posterOrderFragment = buildPosterOrderFragment(await getSetting('preferredPosterServerId'));
   // Same canonical fold as the genres query above: a merged copy's plays land on the winner.
   const result = await db.execute(sql`
@@ -199,51 +209,68 @@ async function computeTopTitles(
         ${scopeFragment(mine, sql`p.server_user_id`)}
         ${buildMultiServerFragment(serverIds, 'p.server_id')}
       GROUP BY 1
+    ), top AS (
+      SELECT canon.id, canon.media_type, canon.title, canon.year, canon.genres,
+             canon.normalized_title, canon.latest_added_at,
+             SUM(pm.plays)::int AS plays,
+             SUM(pm.watched_ms)::bigint AS watched_ms,
+             SUM(pm.episodes)::int AS episodes
+      FROM per_media pm
+      JOIN media pmr ON pmr.id = pm.media_id
+      JOIN media canon ON canon.id = COALESCE(pmr.merged_into_id, pmr.id)
+      WHERE canon.media_type IN ('movie', 'show')
+        AND EXISTS (
+          SELECT 1 FROM library_items li
+          WHERE li.media_id = canon.id AND li.removed_at IS NULL
+            ${buildMultiServerFragment(serverIds, 'li.server_id')}
+        )
+      GROUP BY canon.id
+      HAVING SUM(pm.plays) > 0
+      ORDER BY watched_ms DESC, plays DESC
+      LIMIT ${TOP_TITLES_LIMIT}
     )
-    SELECT canon.id, canon.media_type, canon.title, canon.year, canon.genres,
-           canon.normalized_title, canon.latest_added_at,
-           SUM(pm.plays)::int AS plays,
-           SUM(pm.watched_ms)::bigint AS watched_ms,
-           SUM(pm.episodes)::int AS episodes,
-      (SELECT json_agg(json_build_object(
-          'serverId', li.server_id, 'addedAt', li.created_at,
-          'videoResolution', li.video_resolution, 'fileSize', li.file_size,
-          'versionCount', li.version_count)
-          ORDER BY li.created_at DESC)
-       FROM library_items li
-       WHERE li.media_id = canon.id AND li.removed_at IS NULL ${serverFragmentLi}) AS servers,
-      (SELECT json_build_object('thumbPath', li.thumb_path, 'dominantColor', li.dominant_color,
-                                'serverId', li.server_id)
-       FROM library_items li
-       WHERE li.media_id = canon.id AND li.removed_at IS NULL AND li.thumb_path IS NOT NULL ${serverFragmentLi}
-       ${posterOrderFragment} LIMIT 1) AS poster_copy
-    FROM per_media pm
-    JOIN media pmr ON pmr.id = pm.media_id
-    JOIN media canon ON canon.id = COALESCE(pmr.merged_into_id, pmr.id)
-    WHERE canon.media_type IN ('movie', 'show')
-      AND EXISTS (
-        SELECT 1 FROM library_items li
-        WHERE li.media_id = canon.id AND li.removed_at IS NULL ${serverFragmentLi}
-      )
-    GROUP BY canon.id
-    HAVING SUM(pm.plays) > 0
-    ORDER BY watched_ms DESC, plays DESC
-    LIMIT ${TOP_TITLES_LIMIT}
+    SELECT top.*, copies.servers, copies.poster_copy
+    FROM top
+    CROSS JOIN LATERAL (
+      SELECT json_agg(json_build_object(
+               'serverId', li.server_id, 'addedAt', li.created_at,
+               'videoResolution', li.video_resolution, 'fileSize', li.file_size,
+               'versionCount', li.version_count)
+               ORDER BY li.created_at DESC) AS servers,
+             (array_agg(json_build_object(
+               'thumbPath', li.thumb_path, 'dominantColor', li.dominant_color,
+               'serverId', li.server_id)
+               ${posterOrderFragment}) FILTER (WHERE li.thumb_path IS NOT NULL))[1] AS poster_copy
+      FROM library_items li
+      WHERE li.media_id = top.id AND li.removed_at IS NULL
+        ${libraryFragment(serverIds, viewer, 'li')}
+    ) copies
+    ORDER BY top.watched_ms DESC, top.plays DESC
   `);
   const rows = result.rows as unknown as RawTopTitleRow[];
   if (rows.length === 0) return [];
 
   const showIds = rows.filter((row) => row.media_type === 'show').map((row) => row.id);
-  const watchedStates = await resolveWatchedStates({
-    movieIds: rows.filter((row) => row.media_type === 'movie').map((row) => row.id),
-    showIds,
-    serverIds,
-    lensUserId: mine.userId,
-    episodeCounts: await fetchEpisodeCounts(showIds, serverIds),
-  });
+  const [watchedStates, hidden] = await Promise.all([
+    fetchEpisodeCounts(showIds, serverIds, undefined, viewer).then((episodeCounts) =>
+      resolveWatchedStates({
+        movieIds: rows.filter((row) => row.media_type === 'movie').map((row) => row.id),
+        showIds,
+        serverIds,
+        lensUserId: mine.userId,
+        episodeCounts,
+        scope: viewer,
+      })
+    ),
+    hiddenMediaIds(
+      rows.filter((row) => !row.servers?.length).map((row) => row.id),
+      viewer
+    ),
+  ]);
 
   return rows.map((row, index) => ({
     ...toShelfRowBase(row),
+    mediaId: hidden.has(row.id) ? null : row.id,
     watchedState: watchedStates.get(row.id) ?? 'unwatched',
     plays: row.plays,
     watchTimeMs: Number(row.watched_ms),
@@ -265,12 +292,15 @@ export const meRoutes: FastifyPluginAsync = async (app) => {
       const serverIds = resolveServerIds(request.user, query.data.serverId, query.data.serverIds);
       const serverKey = serverCacheSegment(serverIds);
 
-      const cacheKey = `${REDIS_KEYS.MY_STATS}:member:${userId}:titles:${serverKey}`;
+      // v2: watched states count merged episodes, and copies are the ones the viewer can open
+      const cacheKey = `${REDIS_KEYS.MY_STATS}:member:${userId}:titles:v2:${serverKey}${libraryCacheSegment(request.scope)}`;
       const cached = await app.redis.get(cacheKey);
       if (cached) return JSON.parse(cached) as MyTopTitlesResponse;
 
       const scope = await ownScope(userId, request.scope);
-      const response: MyTopTitlesResponse = { data: await computeTopTitles(scope, serverIds) };
+      const response: MyTopTitlesResponse = {
+        data: await computeTopTitles(scope, serverIds, request.scope),
+      };
       await app.redis.setex(cacheKey, CACHE_TTL.MY_STATS, JSON.stringify(response));
       return response;
     }

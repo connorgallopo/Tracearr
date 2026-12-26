@@ -775,19 +775,23 @@ async function resolveWatchedStatesChunked(
   ids: string[],
   type: LibraryMediaType,
   serverIds: string[] | undefined,
-  lensUserId: string | null
+  lensUserId: string | null,
+  scope: Scope
 ): Promise<Map<string, WatchedState>> {
   const result = new Map<string, WatchedState>();
   for (let i = 0; i < ids.length; i += WATCHED_PROBE_CHUNK) {
     const chunk = ids.slice(i, i + WATCHED_PROBE_CHUNK);
     const episodeCounts =
-      type === 'show' ? await fetchEpisodeCounts(chunk, serverIds) : new Map<string, number>();
+      type === 'show'
+        ? await fetchEpisodeCounts(chunk, serverIds, undefined, scope)
+        : new Map<string, number>();
     const states = await resolveWatchedStates({
       movieIds: type === 'movie' ? chunk : [],
       showIds: type === 'show' ? chunk : [],
       serverIds,
       lensUserId,
       episodeCounts,
+      scope,
     });
     for (const [id, state] of states) result.set(id, state);
   }
@@ -863,7 +867,8 @@ async function computeWatchedCandidates(args: WatchedCandidatesArgs): Promise<Wa
     candidates.map((row) => row.id),
     args.type,
     args.serverIds,
-    args.lensUserId
+    args.lensUserId,
+    args.scope
   );
   const surviving = candidates.filter((row) => states.get(row.id) === args.watched);
   const ids = surviving.map((row) => row.id);
@@ -1113,7 +1118,7 @@ export const libraryCatalogRoute: FastifyPluginAsync = async (app) => {
         const [windowRows, selfEpisodeCounts] = await Promise.all([
           fetchRowsByIds(type, windowIds, resolvedIds, request.scope, preferredPosterServerId),
           type === 'show'
-            ? fetchEpisodeCounts(windowIds, resolvedIds)
+            ? fetchEpisodeCounts(windowIds, resolvedIds, undefined, request.scope)
             : Promise.resolve(new Map<string, number>()),
         ]);
         rows = windowRows;
@@ -1128,6 +1133,7 @@ export const libraryCatalogRoute: FastifyPluginAsync = async (app) => {
                 serverIds: resolvedIds,
                 lensUserId: authUser.userId,
                 episodeCounts: selfEpisodeCounts,
+                scope: request.scope,
               })
             : new Map<string, WatchedState>();
       } else {
@@ -1149,7 +1155,9 @@ export const libraryCatalogRoute: FastifyPluginAsync = async (app) => {
           type === 'show'
             ? await fetchEpisodeCounts(
                 rows.map((row) => row.id),
-                resolvedIds
+                resolvedIds,
+                undefined,
+                request.scope
               )
             : new Map<string, number>();
         const movieIds = type === 'movie' ? rows.map((row) => row.id) : [];
@@ -1164,6 +1172,7 @@ export const libraryCatalogRoute: FastifyPluginAsync = async (app) => {
               serverIds: resolvedIds,
               lensUserId,
               episodeCounts,
+              scope: request.scope,
             }),
             resolveWatchedStates({
               movieIds,
@@ -1171,6 +1180,7 @@ export const libraryCatalogRoute: FastifyPluginAsync = async (app) => {
               serverIds: resolvedIds,
               lensUserId: authUser.userId,
               episodeCounts,
+              scope: request.scope,
             }),
           ]);
         } else {

@@ -17,10 +17,14 @@ import type {
   WatchedState,
 } from '@tracearr/shared';
 import { db } from '../../db/client.js';
-import { scopedServerFragment, seesServerActivity, type Scope } from '../../lib/scope.js';
+import {
+  libraryFragment,
+  scopedServerFragment,
+  seesServerActivity,
+  type Scope,
+} from '../../lib/scope.js';
 import { uuidArraySql } from '../../utils/sqlArrays.js';
 import { personPictureJoinSql } from '../../utils/representativeAccount.js';
-import { buildMultiServerFragment } from '../../utils/serverFiltering.js';
 import { buildPosterOrderFragment } from '../../routes/library/catalog.js';
 import { buildPosterUrl } from '../imageProxy.js';
 import { getSetting } from '../settings.js';
@@ -31,14 +35,13 @@ import {
   type RequestWatchedLenses,
   type WatchedLensRow,
 } from './watchedLenses.js';
-import type { MediaScope } from '../library/mediaDetailService.js';
+import { hiddenMediaIds, type MediaScope } from '../library/mediaDetailService.js';
 import type { SQL } from 'drizzle-orm';
 
 /** Bounds the never-watched scan so a heavy requester cannot turn a page into a full-history probe. */
 const NEVER_WATCHED_SCAN_LIMIT = 500;
 
-const started = (state: WatchedState | undefined): boolean =>
-  state === 'watched' || state === 'partial';
+const started = (state: WatchedState): boolean => state === 'watched' || state === 'partial';
 
 const EMPTY_SUMMARY: UserRequestsResponse['summary'] = {
   total: 0,
@@ -94,6 +97,10 @@ interface UserSummarySqlRow {
   median_wait_ms: number | null;
   available_this_week: number;
 }
+
+// A merge repoints library rows but not requests, so the id stored at sync time can be a loser.
+const REQUESTED_MEDIA_JOIN = sql`LEFT JOIN media cm ON cm.id = mr.media_id`;
+const REQUESTED_MEDIA_ID = sql`COALESCE(cm.merged_into_id, mr.media_id)`;
 
 /** node-postgres hands raw-query timestamps back as strings, the same coercion the v2 history rows do. */
 function at(value: Date | string): Date {
@@ -175,7 +182,7 @@ export async function listMediaRequests(args: ListMediaRequestsArgs): Promise<Me
     SELECT
       mr.id,
       rs.server_id,
-      mr.media_id,
+      ${REQUESTED_MEDIA_ID} AS media_id,
       mr.media_type,
       mr.status,
       mr.requested_at,
@@ -198,6 +205,7 @@ export async function listMediaRequests(args: ListMediaRequestsArgs): Promise<Me
     FROM media_requests mr
     JOIN request_services rs ON rs.id = mr.service_id
     JOIN servers sv ON sv.id = rs.server_id
+    ${REQUESTED_MEDIA_JOIN}
     LEFT JOIN server_users su ON su.id = mr.server_user_id
     LEFT JOIN users u ON u.id = su.user_id
     ${personPictureJoinSql()}
@@ -207,7 +215,7 @@ export async function listMediaRequests(args: ListMediaRequestsArgs): Promise<Me
 
   const rows = result.rows as unknown as MediaRequestSqlRow[];
   const [states, profileOf] = await Promise.all([
-    watchedStatesFor(rows.map(toLensRow), serverIds),
+    watchedStatesFor(rows.map(toLensRow), serverIds, rowScope),
     nonMainProfiles(rows),
   ]);
 
@@ -240,6 +248,8 @@ export async function listMediaRequests(args: ListMediaRequestsArgs): Promise<Me
 
 export interface ListUserRequestsArgs {
   serverUserIds: string[];
+  /** The viewer's, which for staff is not the requester's */
+  rowScope: Scope;
   showOthers: boolean;
   serverIds: string[] | undefined;
   page: number;
@@ -247,7 +257,7 @@ export interface ListUserRequestsArgs {
 }
 
 export async function listUserRequests(args: ListUserRequestsArgs): Promise<UserRequestsResponse> {
-  const { serverUserIds, serverIds, page, pageSize } = args;
+  const { serverUserIds, rowScope, serverIds, page, pageSize } = args;
   if (serverUserIds.length === 0) {
     return { data: [], total: 0, page, pageSize, summary: EMPTY_SUMMARY };
   }
@@ -261,7 +271,7 @@ export async function listUserRequests(args: ListUserRequestsArgs): Promise<User
       SELECT
         mr.id,
         rs.server_id,
-        mr.media_id,
+        ${REQUESTED_MEDIA_ID} AS media_id,
         mr.media_type,
         mr.service_id,
         mr.title,
@@ -281,13 +291,14 @@ export async function listUserRequests(args: ListUserRequestsArgs): Promise<User
       FROM media_requests mr
       JOIN request_services rs ON rs.id = mr.service_id
       JOIN server_users su ON su.id = mr.server_user_id
+      ${REQUESTED_MEDIA_JOIN}
       LEFT JOIN LATERAL (
         SELECT li.server_id, li.thumb_path
         FROM library_items li
-        WHERE li.media_id = mr.media_id
+        WHERE li.media_id = ${REQUESTED_MEDIA_ID}
           AND li.removed_at IS NULL
           AND li.thumb_path IS NOT NULL
-          ${buildMultiServerFragment(serverIds, 'li.server_id')}
+          ${libraryFragment(serverIds, rowScope, 'li')}
         ${buildPosterOrderFragment(preferredPosterServerId)}
         LIMIT 1
       ) poster ON true
@@ -311,9 +322,11 @@ export async function listUserRequests(args: ListUserRequestsArgs): Promise<User
       WHERE ${scoped}
     `),
     db.execute(sql`
-      SELECT mr.id, mr.media_id, mr.media_type, mr.seasons, su.user_id AS lens_user_id
+      SELECT mr.id, ${REQUESTED_MEDIA_ID} AS media_id, mr.media_type, mr.seasons,
+        su.user_id AS lens_user_id
       FROM media_requests mr
       JOIN server_users su ON su.id = mr.server_user_id
+      ${REQUESTED_MEDIA_JOIN}
       WHERE ${scoped} AND mr.status = 'completed'
       ORDER BY mr.requested_at DESC, mr.id
       LIMIT ${NEVER_WATCHED_SCAN_LIMIT}
@@ -339,12 +352,17 @@ export async function listUserRequests(args: ListUserRequestsArgs): Promise<User
 
   const pageLensRows = rows.map(toLensRow);
   const completedIds = new Set(completed.map((row) => row.id));
-  const [states, profileOf] = await Promise.all([
+  const [states, profileOf, hidden] = await Promise.all([
     watchedStatesFor(
       [...completed, ...pageLensRows.filter((row) => !completedIds.has(row.id))],
-      serverIds
+      serverIds,
+      rowScope
     ),
     nonMainProfiles(rows),
+    hiddenMediaIds(
+      rows.flatMap((row) => row.media_id ?? []),
+      rowScope
+    ),
   ]);
 
   const summaryRow = (summaryResult.rows as unknown as UserSummarySqlRow[])[0];
@@ -354,7 +372,10 @@ export async function listUserRequests(args: ListUserRequestsArgs): Promise<User
     total: summaryRow?.total ?? 0,
     approvalRate: decided > 0 ? (summaryRow?.approved_or_completed ?? 0) / decided : null,
     completed: summaryRow?.completed ?? 0,
-    neverWatched: completed.filter((row) => !started(states.get(row.id)?.requester)).length,
+    neverWatched: completed.filter((row) => {
+      const lenses = states.get(row.id);
+      return lenses !== undefined && !started(lenses.requester);
+    }).length,
     medianWaitMs: medianWaitMs == null ? null : Number(medianWaitMs),
     availableThisWeek: summaryRow?.available_this_week ?? 0,
   };
@@ -362,7 +383,8 @@ export async function listUserRequests(args: ListUserRequestsArgs): Promise<User
   const data: UserRequestEntry[] = rows.map((row) => ({
     ...baseEntry(row, states.get(row.id) ?? UNWATCHED_LENSES, args.showOthers),
     media: {
-      mediaId: row.media_id,
+      // Its page is not found for this viewer, so the row does not link there
+      mediaId: row.media_id && hidden.has(row.media_id) ? null : row.media_id,
       title: row.title,
       year: row.year,
       mediaType: row.media_type,

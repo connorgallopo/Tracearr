@@ -45,6 +45,7 @@ export const requestsRoutes: FastifyPluginAsync = async (app) => {
 
     return listUserRequests({
       serverUserIds: scoped.ids,
+      rowScope: request.scope,
       showOthers: await seesServerActivity(request.scope),
       serverIds: resolveServerIds(request.user, undefined, undefined),
       page: query.data.page,

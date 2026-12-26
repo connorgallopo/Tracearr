@@ -184,35 +184,50 @@ export interface PosterCopy {
   serverId: string;
 }
 
+function hasLibraryLimit(scope: Scope): boolean {
+  return scope !== 'all' && Object.keys(scope.libraryIds ?? {}).length > 0;
+}
+
 /**
- * Whether a member's library limit hides a title. Hidden when it has copies on their servers
+ * The titles a member's library limit hides. Hidden when a title has copies on their servers
  * and none of them in a library they can open, and also when it has no copies anywhere
  * (imported history of a title the library never held) unless one of the member's own
  * accounts played it. Staff, and members without a library limit, see every title.
  */
-export async function hiddenByLibraryLimit(
-  mediaId: string,
-  serverIds: string[] | undefined,
-  scope: Scope
-): Promise<boolean> {
-  if (scope === 'all' || Object.keys(scope.libraryIds ?? {}).length === 0) return false;
+export async function hiddenMediaIds(mediaIds: string[], scope: Scope): Promise<Set<string>> {
+  if (scope === 'all' || mediaIds.length === 0 || !hasLibraryLimit(scope)) return new Set();
+  // All of the member's servers, not those a request asks for, which could leave out every copy
+  const { serverIds } = scope;
   const result = await db.execute(sql`
-    SELECT (EXISTS (
-        SELECT 1 FROM library_items li
-        WHERE li.media_id = ${mediaId} ${buildMultiServerFragment(serverIds, 'li.server_id')}
-      ) AND NOT EXISTS (
-        SELECT 1 FROM library_items li
-        WHERE li.media_id = ${mediaId} ${libraryFragment(serverIds, scope, 'li')}
-      )) OR (NOT EXISTS (
-        SELECT 1 FROM library_items li WHERE li.media_id = ${mediaId}
-      ) AND NOT EXISTS (
-        SELECT 1 FROM user_media_plays_daily p
-        WHERE (p.media_id IN (SELECT id FROM media WHERE id = ${mediaId} OR merged_into_id = ${mediaId})
-            OR p.show_media_id IN (SELECT id FROM media WHERE id = ${mediaId} OR merged_into_id = ${mediaId}))
-          ${scopeFragment(scope, sql`p.server_user_id`)}
-      )) AS hidden
+    SELECT t.id
+    FROM unnest(${uuidArraySql(mediaIds)}) AS t(id)
+    CROSS JOIN LATERAL (
+      SELECT COUNT(*) AS total,
+        BOOL_OR(true ${buildMultiServerFragment(serverIds, 'li.server_id')}) AS on_servers,
+        BOOL_OR(true ${libraryFragment(serverIds, scope, 'li')}) AS can_open
+      FROM library_items li
+      WHERE li.media_id = t.id
+    ) copies
+    WHERE CASE WHEN copies.total > 0 THEN copies.on_servers AND NOT copies.can_open
+      ELSE NOT EXISTS (
+        SELECT 1
+        FROM media m
+        CROSS JOIN LATERAL (
+          SELECT 1 FROM user_media_plays_daily p
+          WHERE p.media_id = m.id ${scopeFragment(scope, sql`p.server_user_id`)}
+          UNION ALL
+          SELECT 1 FROM user_media_plays_daily p
+          WHERE p.show_media_id = m.id ${scopeFragment(scope, sql`p.server_user_id`)}
+          LIMIT 1
+        ) own_play
+        WHERE m.id = t.id OR m.merged_into_id = t.id
+      ) END
   `);
-  return (result.rows[0] as { hidden: boolean } | undefined)?.hidden === true;
+  return new Set((result.rows as unknown as { id: string }[]).map((row) => row.id));
+}
+
+export async function hiddenByLibraryLimit(mediaId: string, scope: Scope): Promise<boolean> {
+  return (await hiddenMediaIds([mediaId], scope)).has(mediaId);
 }
 
 /** Ordered the same way the catalog picks its poster, so the two never disagree. */
@@ -472,30 +487,48 @@ interface ShowSeasonRow {
   episode_count: number;
 }
 
-/** Seasons of a show with their active episode counts, deduped across merges. */
+/**
+ * Seasons of a show with their active episode counts, deduped across merges. A member's library
+ * limit leaves out the seasons whose episodes are all in libraries they can't open, and those
+ * with no episodes unless the season itself is in one they can.
+ */
 async function getShowSeasons(
   showId: string,
   serverIds: string[] | undefined,
   scope: Scope
 ): Promise<ShowSeasonRow[]> {
-  const serverFragmentLi = libraryFragment(serverIds, scope, 'li');
+  const openLibraries = libraryFragment(serverIds, scope, 'li');
 
-  const seasonRows = await db
-    .select({ id: media.id, matchKey: media.matchKey, title: media.title, year: media.year })
+  const inOpenLibrary = hasLibraryLimit(scope)
+    ? sql<boolean>`EXISTS (
+        SELECT 1 FROM library_items li WHERE li.media_id = media.id ${openLibraries}
+      )`
+    : sql<boolean>`true`;
+
+  const seasonQuery = db
+    .select({
+      id: media.id,
+      matchKey: media.matchKey,
+      title: media.title,
+      year: media.year,
+      inOpenLibrary,
+    })
     .from(media)
     .where(and(eq(media.mediaType, 'season'), eq(media.showMediaId, showId)));
 
-  const countsRes = await db.execute(sql`
-    SELECT li.parent_index AS season_number, COUNT(DISTINCT li.media_id) AS episode_count
+  const countsQuery = db.execute(sql`
+    SELECT li.parent_index AS season_number,
+      COUNT(DISTINCT li.media_id) FILTER (WHERE true ${openLibraries}) AS episode_count
     FROM library_items li
     JOIN media em ON em.id = li.media_id
     WHERE li.media_type = 'episode'
       AND em.show_media_id = ${showId}
       AND li.removed_at IS NULL
       AND li.parent_index IS NOT NULL
-      ${serverFragmentLi}
+      ${buildMultiServerFragment(serverIds, 'li.server_id')}
     GROUP BY li.parent_index
   `);
+  const [seasonRows, countsRes] = await Promise.all([seasonQuery, countsQuery]);
   const countBySeason = new Map<number, number>();
   for (const r of countsRes.rows as unknown as {
     season_number: number;
@@ -511,9 +544,11 @@ async function getShowSeasons(
   for (const s of seasonRows) {
     const n = seasonNumberFromKey(s.matchKey);
     if (n === null) {
-      unnumbered.push(s);
+      if (s.inOpenLibrary) unnumbered.push(s);
       continue;
     }
+    const openEpisodes = countBySeason.get(n);
+    if (openEpisodes === undefined ? !s.inOpenLibrary : openEpisodes === 0) continue;
     const prev = rowBySeason.get(n);
     if (
       !prev ||

@@ -110,11 +110,11 @@ describe('member library access', () => {
       'Heat',
       'Ronin',
     ]);
-    expect(await hiddenByLibraryLimit(bluey, scope.serverIds, scope)).toBe(true);
-    expect(await hiddenByLibraryLimit(heat, scope.serverIds, scope)).toBe(false);
-    expect(await hiddenByLibraryLimit(played, scope.serverIds, scope)).toBe(false);
-    expect(await hiddenByLibraryLimit(unplayed, scope.serverIds, scope)).toBe(true);
-    expect(await hiddenByLibraryLimit(bluey, undefined, 'all')).toBe(false);
-    expect(await hiddenByLibraryLimit(unplayed, undefined, 'all')).toBe(false);
+    expect(await hiddenByLibraryLimit(bluey, scope)).toBe(true);
+    expect(await hiddenByLibraryLimit(heat, scope)).toBe(false);
+    expect(await hiddenByLibraryLimit(played, scope)).toBe(false);
+    expect(await hiddenByLibraryLimit(unplayed, scope)).toBe(true);
+    expect(await hiddenByLibraryLimit(bluey, 'all')).toBe(false);
+    expect(await hiddenByLibraryLimit(unplayed, 'all')).toBe(false);
   });
 });

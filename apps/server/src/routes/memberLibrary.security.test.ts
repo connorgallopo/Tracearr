@@ -249,10 +249,10 @@ describe('media detail for a member', () => {
           })
         : null
     );
-    vi.mocked(db.execute).mockResolvedValue({ rows: [{ hidden: true }] } as never);
+    vi.mocked(db.execute).mockResolvedValue({ rows: [{ id: MEDIA }] } as never);
     await build(member);
 
-    for (const path of ['', '/children', '/season-heat']) {
+    for (const path of ['', '/children', '/season-heat', '/stats', '/watchers', '/history']) {
       const res = await app.inject({ method: 'GET', url: `/library/media/${MEDIA}${path}` });
       expect(res.statusCode).toBe(404);
     }
@@ -260,6 +260,8 @@ describe('media detail for a member', () => {
       executed().some((q) => q.text.includes('NOT EXISTS') && q.params.includes('lib-1'))
     ).toBe(true);
     expect(getSeasonHeat).not.toHaveBeenCalled();
+    expect(getMediaStats).not.toHaveBeenCalled();
+    expect(getMediaWatchers).not.toHaveBeenCalled();
   });
 
   it('hides a title with no library copies from a limited member unless their own account played it', async () => {
@@ -272,7 +274,7 @@ describe('media detail for a member', () => {
           })
         : null
     );
-    vi.mocked(db.execute).mockResolvedValue({ rows: [{ hidden: true }] } as never);
+    vi.mocked(db.execute).mockResolvedValue({ rows: [{ id: MEDIA }] } as never);
     await build(member);
 
     expect((await app.inject({ method: 'GET', url: `/library/media/${MEDIA}` })).statusCode).toBe(
@@ -283,7 +285,7 @@ describe('media detail for a member', () => {
     expect(probe?.text).toContain('merged_into_id');
     expect(probe?.params).toContain(OWN);
 
-    vi.mocked(db.execute).mockResolvedValue({ rows: [{ hidden: false }] } as never);
+    vi.mocked(db.execute).mockResolvedValue({ rows: [] } as never);
     expect(
       (await app.inject({ method: 'GET', url: `/library/media/${MEDIA}` })).statusCode
     ).not.toBe(404);

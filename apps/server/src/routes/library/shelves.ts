@@ -580,13 +580,14 @@ async function computeShelves(
     else movieIds.add(row.mediaId);
   }
   const showIdList = [...showIds];
-  const episodeCounts = await fetchEpisodeCounts(showIdList, serverIds);
+  const episodeCounts = await fetchEpisodeCounts(showIdList, serverIds, undefined, scope);
   const watchedStates = await resolveWatchedStates({
     movieIds: [...movieIds],
     showIds: showIdList,
     serverIds,
     lensUserId: null,
     episodeCounts,
+    scope,
   });
 
   return {
@@ -630,8 +631,9 @@ async function forMember(
     movieIds: [...movieIds],
     showIds: showIdList,
     serverIds,
-    episodeCounts: await fetchEpisodeCounts(showIdList, serverIds),
     lensUserId: scope.userId,
+    episodeCounts: await fetchEpisodeCounts(showIdList, serverIds, undefined, scope),
+    scope,
   });
   return {
     ...response,

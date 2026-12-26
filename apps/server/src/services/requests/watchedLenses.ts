@@ -1,5 +1,6 @@
 import type { MediaRequestMediaType, RequestSeason, WatchedState } from '@tracearr/shared';
 import { mapWithConcurrency } from '../../utils/concurrency.js';
+import type { Scope } from '../../lib/scope.js';
 import { fetchEpisodeCounts, resolveWatchedStates } from '../library/mediaWatchedService.js';
 
 const WATCHED_PROBE_CONCURRENCY = 4;
@@ -41,10 +42,15 @@ function mediaIdsOf(rows: WatchedLensRow[], kind: MediaRequestMediaType): string
   ];
 }
 
-/** One anyone-grain probe over every matched title, plus one requester-grain probe per requester identity. */
+/**
+ * One anyone-grain probe over every matched title, plus one requester-grain probe per requester
+ * identity. `scope` is the viewer's: a show counts only the episodes they can open, and a member
+ * who can open none of it gets no entry for the row.
+ */
 export async function watchedStatesFor(
   rows: WatchedLensRow[],
-  serverIds: string[] | undefined
+  serverIds: string[] | undefined,
+  scope: Scope
 ): Promise<Map<string, RequestWatchedLenses>> {
   const out = new Map<string, RequestWatchedLenses>();
   // Keyed `anyone|<seasonKey>` or `<lensUserId>|<seasonKey>`.
@@ -81,7 +87,7 @@ export async function watchedStatesFor(
       WATCHED_PROBE_CONCURRENCY,
       async ([seasonKey, shows]): Promise<[string, Map<string, number>]> => [
         seasonKey,
-        await fetchEpisodeCounts([...shows], serverIds, seasonsFromKey(seasonKey)),
+        await fetchEpisodeCounts([...shows], serverIds, seasonsFromKey(seasonKey), scope),
       ]
     )
   );
@@ -99,6 +105,7 @@ export async function watchedStatesFor(
         lensUserId: group.lensUserId,
         episodeCounts: countsBySeasonKey.get(group.seasonKey) ?? new Map<string, number>(),
         seasons: seasonsFromKey(group.seasonKey),
+        scope,
       }),
     })
   );
@@ -108,6 +115,12 @@ export async function watchedStatesFor(
     for (const row of group.rows) {
       const entry = out.get(row.id);
       if (entry && row.mediaId) entry[grain] = states.get(row.mediaId) ?? 'unwatched';
+    }
+  }
+  if (scope !== 'all') {
+    for (const row of rows) {
+      const counts = countsBySeasonKey.get(seasonKeyOf(row.seasons));
+      if (row.mediaType === 'show' && row.mediaId && !counts?.get(row.mediaId)) out.delete(row.id);
     }
   }
   return out;

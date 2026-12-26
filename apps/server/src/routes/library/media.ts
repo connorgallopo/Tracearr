@@ -62,6 +62,7 @@ import {
   hiddenByLibraryLimit,
   resolveCanonicalMediaByRef,
   type AvailabilityRow,
+  type MediaDetailRow,
   type MediaChildRow,
   type MediaPlatformBreakdownRow,
   type MediaStatsWindowResult,
@@ -219,6 +220,16 @@ function toWatcherEntries(rows: MediaWatcherRow[]): MediaWatcherEntry[] {
     .sort((a, b) => b.watchTimeMs - a.watchTimeMs);
 }
 
+/**
+ * The title every route here answers for: null when it does not exist, or when the member asking
+ * can open none of its copies, so the whole of /media/:id is not found or none of it is.
+ */
+async function openTitle(id: string, scope: Scope): Promise<MediaDetailRow | null> {
+  const canonical = await resolveCanonicalMediaByRef(id);
+  if (!canonical || (await hiddenByLibraryLimit(canonical.id, scope))) return null;
+  return canonical;
+}
+
 type CachedWatchers = Omit<MediaWatchersResponse, 'watchers' | 'othersCount'> & {
   accounts: MediaWatcherRow[];
 };
@@ -276,11 +287,8 @@ export const libraryMediaRoute: FastifyPluginAsync = async (app) => {
     const authUser = request.user;
 
     const resolvedIds = resolveServerIds(authUser, undefined, query.data.serverIds);
-    const canonical = await resolveCanonicalMediaByRef(id);
+    const canonical = await openTitle(id, request.scope);
     if (!canonical) return reply.notFound();
-    if (await hiddenByLibraryLimit(canonical.id, resolvedIds, request.scope)) {
-      return reply.notFound();
-    }
 
     // detail-v5: artist art became square
     const cacheKey = mediaCacheKey(
@@ -356,15 +364,13 @@ export const libraryMediaRoute: FastifyPluginAsync = async (app) => {
     const authUser = request.user;
 
     const resolvedIds = resolveServerIds(authUser, undefined, query.data.serverIds);
-    const canonical = await resolveCanonicalMediaByRef(id);
+    const canonical = await openTitle(id, request.scope);
     if (!canonical) return reply.notFound();
-    if (await hiddenByLibraryLimit(canonical.id, resolvedIds, request.scope)) {
-      return reply.notFound();
-    }
 
     const cacheKey = mediaCacheKey(
       canonical.id,
-      `children${libraryCacheSegment(request.scope)}`,
+      // v2: no seasons from libraries the viewer cannot open
+      `children-v2${libraryCacheSegment(request.scope)}`,
       resolvedIds
     );
     const cached = await readCache<MediaChildrenResponse>(app.redis, cacheKey);
@@ -389,7 +395,7 @@ export const libraryMediaRoute: FastifyPluginAsync = async (app) => {
     if (!query.success) return reply.badRequest('Invalid query parameters');
 
     const resolvedIds = resolveServerIds(request.user, undefined, query.data.serverIds);
-    const canonical = await resolveCanonicalMediaByRef(params.data.id);
+    const canonical = await openTitle(params.data.id, request.scope);
     if (canonical?.mediaType !== 'album') return reply.notFound();
 
     const cacheKey = mediaCacheKey(
@@ -429,17 +435,14 @@ export const libraryMediaRoute: FastifyPluginAsync = async (app) => {
     const authUser = request.user;
 
     const resolvedIds = resolveServerIds(authUser, undefined, query.data.serverIds);
-    const canonical = await resolveCanonicalMediaByRef(id);
+    const canonical = await openTitle(id, request.scope);
     if (!canonical) return reply.notFound();
-    if (await hiddenByLibraryLimit(canonical.id, resolvedIds, request.scope)) {
-      return reply.notFound();
-    }
 
     // A member's heat is what they watched, not what anyone did.
     const lensUserId = request.scope === 'all' ? null : request.scope.userId;
     const cacheKey = mediaCacheKey(
       canonical.id,
-      `season-heat-v2${memberCacheSegment(request.scope)}`,
+      `season-heat-v2${memberCacheSegment(request.scope)}${libraryCacheSegment(request.scope)}`,
       resolvedIds
     );
     const cached = await readCache<MediaSeasonHeatResponse>(app.redis, cacheKey);
@@ -469,7 +472,7 @@ export const libraryMediaRoute: FastifyPluginAsync = async (app) => {
     const authUser = request.user;
 
     const resolvedIds = resolveServerIds(authUser, undefined, query.data.serverIds);
-    const canonical = await resolveCanonicalMediaByRef(id);
+    const canonical = await openTitle(id, request.scope);
     if (!canonical) return reply.notFound();
     const scope = await buildMediaScope(canonical);
     if (!scope) return reply.notFound();
@@ -517,7 +520,7 @@ export const libraryMediaRoute: FastifyPluginAsync = async (app) => {
     const authUser = request.user;
 
     const resolvedIds = resolveServerIds(authUser, serverId, serverIds);
-    const canonical = await resolveCanonicalMediaByRef(id);
+    const canonical = await openTitle(id, request.scope);
     if (!canonical) return reply.notFound();
     const scope = await buildMediaScope(canonical);
     if (!scope) return reply.notFound();
@@ -560,7 +563,7 @@ export const libraryMediaRoute: FastifyPluginAsync = async (app) => {
     if (!query.success) return reply.badRequest('Invalid query parameters');
 
     const resolvedIds = resolveServerIds(request.user, query.data.serverId, query.data.serverIds);
-    const canonical = await resolveCanonicalMediaByRef(params.data.id);
+    const canonical = await openTitle(params.data.id, request.scope);
     if (!canonical) return reply.notFound();
     if (canonical.mediaType === 'episode') return { data: [] };
     const scope = await buildMediaScope(canonical);
@@ -596,7 +599,7 @@ export const libraryMediaRoute: FastifyPluginAsync = async (app) => {
 
     const authUser = request.user;
     const resolvedIds = resolveServerIds(authUser, undefined, scopeQuery.data.serverIds);
-    const canonical = await resolveCanonicalMediaByRef(id);
+    const canonical = await openTitle(id, request.scope);
     if (!canonical) return reply.notFound();
     const scope = await buildMediaScope(canonical);
     if (!scope) return reply.notFound();
@@ -625,7 +628,7 @@ export const libraryMediaRoute: FastifyPluginAsync = async (app) => {
     const authUser = request.user;
 
     const resolvedIds = resolveServerIds(authUser, undefined, query.data.serverIds);
-    const canonical = await resolveCanonicalMediaByRef(id);
+    const canonical = await openTitle(id, request.scope);
     if (!canonical) return reply.notFound();
     const scope = await buildMediaScope(canonical);
     if (!scope) return reply.notFound();
