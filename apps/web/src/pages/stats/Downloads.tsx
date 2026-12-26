@@ -11,7 +11,7 @@ import { usePagerLabels } from '@/components/users/detail/usePagerLabels';
 import { useDownloadsStats } from '@/hooks/queries';
 import { useServer } from '@/hooks/useServer';
 import { useTimeRange } from '@/hooks/useTimeRange';
-import { formatBytes } from '@/lib/formatters';
+import { formatBytes, formatNumber } from '@/lib/formatters';
 
 function DownloadsView() {
   const { t } = useTranslation(['pages', 'common', 'nav']);
@@ -39,7 +39,7 @@ function DownloadsView() {
         <StatCard
           icon={Download}
           label={t('nav:downloads')}
-          value={data?.total.toLocaleString() ?? 0}
+          value={formatNumber(data?.total ?? 0)}
           isLoading={downloads.isLoading}
         />
         <StatCard
@@ -51,7 +51,7 @@ function DownloadsView() {
         <StatCard
           icon={Users}
           label={t('downloads.peopleDownloading')}
-          value={data?.people.toLocaleString() ?? 0}
+          value={formatNumber(data?.people ?? 0)}
           isLoading={downloads.isLoading}
         />
         <StatCard

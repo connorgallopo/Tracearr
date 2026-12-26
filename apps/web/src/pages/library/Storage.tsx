@@ -32,7 +32,7 @@ import {
 import { useMultiServerQuery } from '@/hooks/useMultiServerQuery';
 import { useServer } from '@/hooks/useServer';
 import { useTimeRange } from '@/hooks/useTimeRange';
-import { formatBytes } from '@/lib/formatters';
+import { formatBytes, formatDecimal } from '@/lib/formatters';
 import { api } from '@/lib/api';
 import { toast } from 'sonner';
 
@@ -492,7 +492,7 @@ export function LibraryStorage() {
           {roi.data?.summary && (
             <CardAction className="text-right">
               <p className="text-2xl font-semibold tabular-nums">
-                {roi.data.summary.avgWatchHoursPerGb.toFixed(2)}
+                {formatDecimal(roi.data.summary.avgWatchHoursPerGb, 2)}
               </p>
               <p className="text-muted-foreground text-sm">{t('library.storage.avgHoursPerGB')}</p>
             </CardAction>

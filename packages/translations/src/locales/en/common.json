@@ -177,7 +177,7 @@
   "table": {
     "selectAllOnPage": "Select all on page",
     "selectRow": "Select row",
-    "pageOf": "Page {{page}} of {{total}}",
+    "pageOf": "Page {{page, number}} of {{total, number}}",
     "pagination": "Pagination",
     "goToPage": "Go to page {{page}}"
   },
@@ -224,8 +224,8 @@
   "count": {
     "user_one": "{{count}} user",
     "user_other": "{{count}} users",
-    "session_one": "{{count}} session",
-    "session_other": "{{count}} sessions",
+    "session_one": "{{count, number}} session",
+    "session_other": "{{count, number}} sessions",
     "download_one": "{{count}} download",
     "download_other": "{{count}} downloads",
     "stream_one": "{{count}} stream",

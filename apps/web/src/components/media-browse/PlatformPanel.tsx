@@ -13,7 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { InlineErrorState } from '@/components/library/ErrorState';
 import { formatDuration } from '@/lib/dateFormat';
-import { formatNumber } from '@/components/ui/stat-card';
+import { formatNumber } from '@/lib/formatters';
 
 interface PlatformPanelProps {
   data: MediaPlatformBreakdownEntry[] | undefined;

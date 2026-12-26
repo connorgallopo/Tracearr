@@ -1,4 +1,5 @@
 import { NavLink, useLocation, useNavigate } from 'react-router';
+import { formatNumber } from '@/lib/formatters';
 import { withRangeParams } from '@/lib/rangeParams';
 import {
   Select,
@@ -56,7 +57,7 @@ export function SectionTabs({ tabs, ariaLabel }: { tabs: SectionTab[]; ariaLabel
           <SelectContent>
             {tabs.map((tab) => (
               <SelectItem key={tab.nameKey} value={tab.href}>
-                {tab.count !== undefined ? `${tab.label} (${tab.count})` : tab.label}
+                {tab.count !== undefined ? `${tab.label} (${formatNumber(tab.count)})` : tab.label}
               </SelectItem>
             ))}
           </SelectContent>
@@ -74,7 +75,7 @@ export function SectionTabs({ tabs, ariaLabel }: { tabs: SectionTab[]; ariaLabel
             {tab.label}
             {tab.count !== undefined && (
               <span className="bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-xs tabular-nums">
-                {tab.count}
+                {formatNumber(tab.count)}
               </span>
             )}
           </NavLink>

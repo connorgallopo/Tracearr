@@ -2,7 +2,8 @@ import { useTranslation } from 'react-i18next';
 import { Calendar, CheckCircle2, Clock, Play, Users } from 'lucide-react';
 import { verbKeysFor, type MediaStatsResponse, type MediaWatcherEntry } from '@tracearr/shared';
 import { formatIsoDay, formatKpiHours } from '@/lib/dateFormat';
-import { StatCard, formatNumber } from '@/components/ui/stat-card';
+import { StatCard } from '@/components/ui/stat-card';
+import { formatNumber } from '@/lib/formatters';
 import { InlineErrorState } from '@/components/library/ErrorState';
 
 interface KpiStripProps {

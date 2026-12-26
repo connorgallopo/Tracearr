@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { formatNumber } from '@/lib/formatters';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { FLUSH_FOOTER_OFFSET, useDataTableChrome } from './data-table';
@@ -95,7 +96,7 @@ export function DataTablePager({
               aria-label={labels.goToPage?.replace('{{page}}', String(slot))}
               onClick={() => onPage(slot)}
             >
-              {slot}
+              {formatNumber(slot)}
             </Button>
           )
         )}

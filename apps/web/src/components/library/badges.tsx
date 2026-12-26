@@ -1,16 +1,17 @@
 import { Film, Tv, Music, type LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
+import { formatPercent } from '@/lib/formatters';
 import { cn } from '@/lib/utils';
 
 /**
  * Get completion rate badge based on percentage.
  */
 export function getCompletionBadge(rate: number) {
-  if (rate >= 80) return <Badge variant="success">{rate.toFixed(0)}%</Badge>;
-  if (rate >= 50) return <Badge variant="secondary">{rate.toFixed(0)}%</Badge>;
-  if (rate >= 20) return <Badge variant="warning">{rate.toFixed(0)}%</Badge>;
-  return <Badge variant="outline">{rate.toFixed(0)}%</Badge>;
+  if (rate >= 80) return <Badge variant="success">{formatPercent(rate, 0)}</Badge>;
+  if (rate >= 50) return <Badge variant="secondary">{formatPercent(rate, 0)}</Badge>;
+  if (rate >= 20) return <Badge variant="warning">{formatPercent(rate, 0)}</Badge>;
+  return <Badge variant="outline">{formatPercent(rate, 0)}</Badge>;
 }
 
 interface MediaTypeBadgeConfig {

@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { UserRequestsSummary } from '@tracearr/shared';
-import { formatPercent } from '@/lib/formatters';
+import { formatNumber, formatPercent } from '@/lib/formatters';
 import { formatDuration } from '@/lib/dateFormat';
 
 interface RequestsSummaryProps {
@@ -18,7 +18,7 @@ export function RequestsSummary({ summary }: RequestsSummaryProps) {
             {t('requests.userCard.summary.requests')}
           </span>
         </div>
-        <p className="mt-1 text-2xl font-bold">{summary.total}</p>
+        <p className="mt-1 text-2xl font-bold">{formatNumber(summary.total)}</p>
         {summary.medianWaitMs !== null && (
           <p className="text-muted-foreground mt-1 text-xs">
             {t('requests.userCard.summary.medianWait', {
@@ -41,7 +41,7 @@ export function RequestsSummary({ summary }: RequestsSummaryProps) {
             {t('requests.userCard.summary.neverWatched')}
           </span>
         </div>
-        <p className="mt-1 text-2xl font-bold">{summary.neverWatched}</p>
+        <p className="mt-1 text-2xl font-bold">{formatNumber(summary.neverWatched)}</p>
       </div>
     </div>
   );

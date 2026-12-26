@@ -63,6 +63,14 @@ export function formatNumber(value: number | null | undefined): string {
   return value.toLocaleString();
 }
 
+/** Format a number with separators and a fixed count of decimals, such as hours watched. */
+export function formatDecimal(value: number, decimals = 1): string {
+  return value.toLocaleString(undefined, {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  });
+}
+
 /**
  * Format a percentage value.
  *
@@ -77,7 +85,7 @@ export function formatPercent(
 ): string {
   if (value === null || value === undefined) return '-';
   const percent = isDecimal ? value * 100 : value;
-  return `${percent.toFixed(decimals)}%`;
+  return `${formatDecimal(percent, decimals)}%`;
 }
 
 const COMPACT_COUNT_UNITS: [number, string][] = [

@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Link } from 'react-router';
+import { formatNumber } from '@/lib/formatters';
 import { cn } from '@/lib/utils';
 
 interface StatCardProps {
@@ -83,7 +84,7 @@ export function StatCard({
                 truncateValue && 'truncate'
               )}
             >
-              {value}
+              {typeof value === 'number' ? formatNumber(value) : value}
               {valueSuffix && (
                 <span className="text-muted-foreground ml-1 text-xs font-normal">
                   {valueSuffix}
@@ -125,9 +126,4 @@ export function StatCard({
   ) : (
     card
   );
-}
-
-// Format large numbers with commas
-export function formatNumber(n: number): string {
-  return n.toLocaleString();
 }

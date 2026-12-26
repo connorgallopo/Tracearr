@@ -9,6 +9,7 @@ import {
   type ActiveSession,
   type LocationStats,
 } from '@tracearr/shared';
+import { formatNumber } from '@/lib/formatters';
 import { cn, formatLocationCompact, getMediaLinks } from '@/lib/utils';
 import { ActiveSessionBadge } from '@/components/sessions/ActiveSessionBadge';
 import { AvatarWithProfile } from '@/components/sessions/AvatarWithProfile';
@@ -312,7 +313,7 @@ function LocationPopupContent({ location }: { location: LocationStats }) {
       </div>
       <div className="border-border mt-2 flex items-center justify-between border-t pt-2 text-sm">
         <span className="text-muted-foreground">{t('map.totalStreams')}</span>
-        <span className="font-medium">{location.count}</span>
+        <span className="font-medium">{formatNumber(location.count)}</span>
       </div>
     </div>
   );

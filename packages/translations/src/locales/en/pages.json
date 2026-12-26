@@ -484,10 +484,10 @@
       "thisMonth": "this month",
       "thisYear": "this year",
       "serversNeedSync": "These servers need to sync:",
-      "movieCount_one": "{{count}} movie",
-      "movieCount_other": "{{count}} movies",
-      "showCount_one": "{{count}} show",
-      "showCount_other": "{{count}} shows",
+      "movieCount_one": "{{count, number}} movie",
+      "movieCount_other": "{{count, number}} movies",
+      "showCount_one": "{{count, number}} show",
+      "showCount_other": "{{count, number}} shows",
       "notWatchedByYou": "Not watched by you",
       "memberEmpty": {
         "title": "Nothing here yet",
@@ -502,10 +502,10 @@
       "codecBrowse": {
         "movies": "Browse movies",
         "shows": "Browse TV shows",
-        "movieCount_one": "{{count}} movie",
-        "movieCount_other": "{{count}} movies",
-        "episodeCount_one": "{{count}} episode",
-        "episodeCount_other": "{{count}} episodes"
+        "movieCount_one": "{{count, number}} movie",
+        "movieCount_other": "{{count, number}} movies",
+        "episodeCount_one": "{{count, number}} episode",
+        "episodeCount_other": "{{count, number}} episodes"
       },
       "codec": {
         "title": "Codec Distribution",
@@ -574,8 +574,8 @@
       },
       "stale": {
         "tabs": {
-          "neverWatched": "Never Watched ({{count}})",
-          "stale": "Stale Content ({{count}})"
+          "neverWatched": "Never Watched ({{count, number}})",
+          "stale": "Stale Content ({{count, number}})"
         },
         "empty": {
           "title": "No stale content",
@@ -603,11 +603,11 @@
       },
       "growthPerMonth": "+{{size}}/mo",
       "dataDaysProgress": "{{days}} of {{min}} days",
-      "groupCount_one": "{{count}} group",
-      "groupCount_other": "{{count}} groups",
+      "groupCount_one": "{{count, number}} group",
+      "groupCount_other": "{{count, number}} groups",
       "recoverableSize": "{{size}} recoverable",
-      "itemCount_one": "{{count}} item",
-      "itemCount_other": "{{count}} items",
+      "itemCount_one": "{{count, number}} item",
+      "itemCount_other": "{{count, number}} items",
       "unusedSize": "{{size}} unused",
       "roi": {
         "empty": {
@@ -766,8 +766,8 @@
           "description": "Viewing trends will appear here once data is available"
         }
       },
-      "watchesValue_one": "Watches: {{count}}",
-      "watchesValue_other": "Watches: {{count}}",
+      "watchesValue_one": "Watches: {{count, number}}",
+      "watchesValue_other": "Watches: {{count, number}}",
       "growth": {
         "empty": {
           "title": "No growth data",
@@ -2564,8 +2564,8 @@
     "streamScope": "Streams counted",
     "remoteStreams": "Remote",
     "allStreams": "All streams",
-    "streamsAtPeak_one": "{{count}} stream",
-    "streamsAtPeak_other": "{{count}} streams",
+    "streamsAtPeak_one": "{{count, number}} stream",
+    "streamsAtPeak_other": "{{count, number}} streams",
     "shareOfStreaming": "{{value}}% of streaming time",
     "bandRange": "{{from}} to {{to}}"
   },
@@ -2581,10 +2581,10 @@
     },
     "summary": {
       "active": "Active people",
-      "activeOf": "of {{total}}",
+      "activeOf": "of {{total, number}}",
       "topThreeShare": "Top three share",
       "transcoderShare": "Top transcoder share",
-      "transcodesOf": "{{top}} of {{total}} transcodes",
+      "transcodesOf": "{{top, number}} of {{total, number}} transcodes",
       "quiet": "Quiet people",
       "quietDays": "{{days}} days or more"
     },
@@ -2767,8 +2767,8 @@
         "title": "Trend by genre"
       },
       "chart": {
-        "itemCount_one": "{{count}} title",
-        "itemCount_other": "{{count}} titles"
+        "itemCount_one": "{{count, number}} title",
+        "itemCount_other": "{{count, number}} titles"
       },
       "table": {
         "title": "Genre breakdown",
@@ -2790,8 +2790,8 @@
         "ofCountedPlays": "of counted plays",
         "topTitles": "Top titles",
         "topArtists": "Top artists",
-        "artistCount_one": "{{count}} artist",
-        "artistCount_other": "{{count}} artists",
+        "artistCount_one": "{{count, number}} artist",
+        "artistCount_other": "{{count, number}} artists",
         "browse": "Browse this genre",
         "allGenresPeak": "all genres peak {{hour}}"
       }
@@ -2846,7 +2846,7 @@
           "caption": "resume chains, short sessions excluded"
         },
         "watchTime": {
-          "detail": "+{{hours}}h in the last 30 days"
+          "detail": "+{{hours, number}}h in the last 30 days"
         },
         "viewers": {
           "label": "Viewers",
@@ -3011,9 +3011,9 @@
           "watch_time": "Watch time",
           "viewers": "Viewers"
         },
-        "count": "{{loaded}} of {{total}} titles · {{size}}",
-        "countTotal_one": "{{count}} title · {{size}}",
-        "countTotal_other": "{{count}} titles · {{size}}"
+        "count": "{{loaded, number}} of {{total, number}} titles · {{size}}",
+        "countTotal_one": "{{count, number}} title · {{size}}",
+        "countTotal_other": "{{count, number}} titles · {{size}}"
       },
       "scrubber": {
         "label": "Jump to letter",
@@ -3090,8 +3090,8 @@
       "linkSeerr": "Link Seerr",
       "kpi": {
         "requested": "Requested",
-        "landedOf_one": "{{count}} landed",
-        "landedOf_other": "{{count}} landed",
+        "landedOf_one": "{{count, number}} landed",
+        "landedOf_other": "{{count, number}} landed",
         "watched": "Watched",
         "neverPlayed": "Never played",
         "ofLanded": "{{share}} of landed",
@@ -3104,7 +3104,7 @@
       "requested": "Requested",
       "landed": "Landed",
       "watched": "Watched",
-      "share": "{{count}} of {{total}} requests",
+      "share": "{{count, number}} of {{total, number}} requests",
       "empty": "No requests yet"
     },
     "unplayed": {

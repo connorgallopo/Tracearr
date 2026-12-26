@@ -36,7 +36,7 @@ import { ServerBadge } from '@/components/server';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { LibraryStatsSkeleton } from '@/components/ui/skeleton';
-import { StatCard, formatNumber } from '@/components/ui/stat-card';
+import { StatCard } from '@/components/ui/stat-card';
 import type { TimeRangeValue } from '@/components/ui/time-range-picker';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -50,7 +50,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useServer } from '@/hooks/useServer';
 import { resolveWindow, toApiDayParams, useTimeRange } from '@/hooks/useTimeRange';
 import { browseHref } from '@/lib/browseLinks';
-import { formatBytes } from '@/lib/formatters';
+import { formatBytes, formatNumber } from '@/lib/formatters';
 import { formatCompactAge, formatLastUpdated, toIsoDate } from '@/lib/dateFormat';
 
 /**

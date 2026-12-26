@@ -37,7 +37,7 @@ import { MediaTypeControl } from '@/components/layout/MediaTypeControl';
 import { stableSerialize, type CatalogSort } from '@/hooks/queries';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { formatFilterDateRange, formatIsoDay } from '@/lib/dateFormat';
-import { formatBytes } from '@/lib/formatters';
+import { formatBytes, formatNumber } from '@/lib/formatters';
 import { liveFirst } from '@/lib/servers';
 import { cn } from '@/lib/utils';
 
@@ -698,7 +698,7 @@ export function CatalogToolbar({
             <SelectItem value={ALL_SENTINEL}>{t('media.grid.toolbar.genreAll')}</SelectItem>
             {genres.map((genre) => (
               <SelectItem key={genre.genre} value={genre.genre}>
-                {genre.genre} ({genre.itemCount})
+                {genre.genre} ({formatNumber(genre.itemCount)})
               </SelectItem>
             ))}
           </SelectContent>

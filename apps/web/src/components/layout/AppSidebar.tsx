@@ -36,6 +36,7 @@ import { WhatsNewDialog } from '@/components/whats-new/WhatsNewDialog';
 import { usePendingViolationsCount, useRequestsConfigured, useVersion } from '@/hooks/queries';
 import { useAuth } from '@/hooks/useAuth';
 import { useSocket } from '@/hooks/useSocket';
+import { formatNumber } from '@/lib/formatters';
 import { withRangeParams } from '@/lib/rangeParams';
 import { RELEASE_NOTES, selectReopen, type WhatsNewSections } from '@/lib/releaseNotes';
 
@@ -45,7 +46,9 @@ function PendingViolationsBadge({ enabled }: { enabled: boolean }) {
 
   return (
     <>
-      <SidebarMenuBadge className="bg-warning/10 text-warning">{count}</SidebarMenuBadge>
+      <SidebarMenuBadge className="bg-warning/10 text-warning">
+        {formatNumber(count)}
+      </SidebarMenuBadge>
       <span
         data-testid="nav-count-dot"
         className="bg-warning absolute top-1.5 right-1.5 hidden size-1.5 rounded-full group-data-[collapsible=icon]:block"
@@ -131,9 +134,7 @@ function VersionDisplay({ isStaff }: { isStaff: boolean }) {
           className="ring-sidebar-ring text-muted-foreground hover:text-foreground cursor-pointer text-xs outline-hidden transition-colors focus-visible:ring-2"
         >
           {displayVersion}
-          {version.current.isPrerelease && (
-            <span className="ml-1">({t('common:beta')})</span>
-          )}
+          {version.current.isPrerelease && <span className="ml-1">({t('common:beta')})</span>}
         </button>
         {isStaff && version.updateAvailable && version.latest && (
           <Badge

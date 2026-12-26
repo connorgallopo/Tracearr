@@ -15,7 +15,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { InlineErrorState } from '@/components/library/ErrorState';
 import { formatCompactAge } from '@/lib/dateFormat';
-import { formatNumber } from '@/components/ui/stat-card';
+import { formatNumber } from '@/lib/formatters';
 import { getAvatarUrl } from '@/components/users/utils';
 
 interface WatchersTableProps {
