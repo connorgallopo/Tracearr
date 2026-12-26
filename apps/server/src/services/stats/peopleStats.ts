@@ -44,7 +44,7 @@ import {
   type StatsPeriod,
 } from '../../routes/stats/utils.js';
 import { isMainProfile } from '../profiles.js';
-import { getRequestsAnalytics } from '../requests/analytics.js';
+import { getRequestCountsByPerson, type PersonRequestCounts } from '../requests/analytics.js';
 import {
   FINISHED_SQL,
   TREND_BUCKETS,
@@ -547,17 +547,11 @@ export async function queryIdentityRangeStats(input: {
 // People table
 // ============================================================================
 
-export interface PersonRequests {
-  userId: string;
-  requests: number;
-  requestsWatched: number;
-}
-
 interface PeopleRowsInput {
   resolvedServerIds: string[] | undefined;
   window: PeopleWindow;
   search?: string;
-  requests: PersonRequests[];
+  requests: PersonRequestCounts[];
 }
 
 const RANK_ORDER: Record<PeopleRank, string> = {
@@ -630,7 +624,7 @@ function peopleRowsCte(input: PeopleRowsInput): SQL {
     ),
     request_totals AS (
       SELECT * FROM jsonb_to_recordset(${JSON.stringify(input.requests)}::jsonb)
-        AS r("userId" uuid, requests int, "requestsWatched" int)
+        AS r("userId" uuid, requested int, watched int)
     ),
     rows AS (
       SELECT
@@ -647,8 +641,8 @@ function peopleRowsCte(input: PeopleRowsInput): SQL {
         COALESCE(t.bytes, 0)::bigint AS bytes,
         COALESCE(t.transcodes, 0) AS transcodes,
         ROUND(100.0 * t.transcodes / NULLIF(t.plays, 0), 1)::float8 AS transcode_share,
-        COALESCE(rt.requests, 0) AS requests,
-        COALESCE(rt."requestsWatched", 0) AS requests_watched,
+        COALESCE(rt.requested, 0) AS requests,
+        COALESCE(rt.watched, 0) AS requests_watched,
         pp.last_play_at,
         ${matched} AS matched
       FROM people pp
@@ -756,14 +750,10 @@ export async function queryPeopleRanked(input: {
   page: number;
   pageSize: number;
   search?: string;
+  includeRequests: boolean;
 }): Promise<PeopleResponse> {
   const { authUser, resolvedServerIds, window, rank, page, pageSize, search } = input;
-  const analytics = await getRequestsAnalytics(resolvedServerIds, 'all', false);
-  const requests = analytics.requesters.flatMap(({ requester, requested, watched }) =>
-    requester.userId
-      ? [{ userId: requester.userId, requests: requested, requestsWatched: watched }]
-      : []
-  );
+  const requests = input.includeRequests ? await getRequestCountsByPerson(resolvedServerIds) : [];
   const rowsInput = { resolvedServerIds, window, search, requests };
 
   const [pageResult, summaryResult] = await Promise.all([

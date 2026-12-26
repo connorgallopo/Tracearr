@@ -24,6 +24,7 @@ import { anyRequestServiceLinked } from '../services/requests/store.js';
 import { compareNames } from '../utils/collation.js';
 import { resolveServerIds } from '../utils/serverFiltering.js';
 import {
+  libraryCacheSegment,
   memberCacheSegment,
   ownScope,
   seesServerActivity,
@@ -85,7 +86,7 @@ export const requestRoutes: FastifyPluginAsync = async (app) => {
     const serverKey = serverCacheSegment(resolvedIds);
     const showOthers = await seesServerActivity(scope);
     const activityKey = scope !== 'all' && showOthers ? ':activity' : '';
-    const cacheKey = `${REDIS_KEYS.REQUESTS_ANALYTICS}:${serverKey}${memberCacheSegment(scope)}${activityKey}`;
+    const cacheKey = `${REDIS_KEYS.REQUESTS_ANALYTICS}:${serverKey}${memberCacheSegment(scope)}${libraryCacheSegment(scope)}${activityKey}`;
 
     const cached = await app.redis.get(cacheKey);
     if (cached) {

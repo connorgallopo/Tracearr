@@ -121,7 +121,7 @@ describe('request service store', () => {
     expect(values.config).toBe('enc:eyJhcGlLZXkiOiJrIn0=');
     expect(values.config).not.toContain('apiKey');
     expect(mockPublish).toHaveBeenCalledWith('requests:changed', { serviceId: 'svc-1' });
-    expect(mockInvalidatePattern).toHaveBeenCalledWith('tracearr:requests:analytics:*');
+    expect(mockInvalidatePattern).toHaveBeenCalledWith('tracearr:requests:analytics:v2:*');
   });
 
   it('reads the key back and reports a failed decrypt', () => {

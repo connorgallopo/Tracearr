@@ -19,7 +19,7 @@ export const peopleRoutes: FastifyPluginAsync = async (app) => {
       return reply.badRequest('Invalid query parameters');
     }
 
-    const { serverId, serverIds, rank, page, pageSize, search } = query.data;
+    const { serverId, serverIds, rank, page, pageSize, search, includeRequests } = query.data;
     return queryPeopleRanked({
       authUser: request.user,
       resolvedServerIds: resolveServerIds(request.user, serverId, serverIds),
@@ -28,6 +28,7 @@ export const peopleRoutes: FastifyPluginAsync = async (app) => {
       page,
       pageSize,
       search,
+      includeRequests,
     });
   });
 };

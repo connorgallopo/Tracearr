@@ -72,4 +72,16 @@ describe('GET /stats/people', () => {
     );
     expect(mockPeople.mock.calls[0]?.[0].window.period).toBe('week');
   });
+
+  it('counts requests unless the caller opts out', async () => {
+    app = await buildTestApp({
+      userId: randomUUID(),
+      username: 'owner',
+      role: 'owner',
+      serverIds: [],
+    });
+    await app.inject({ url: '/stats/people' });
+    await app.inject({ url: '/stats/people?includeRequests=false' });
+    expect(mockPeople.mock.calls.map(([input]) => input.includeRequests)).toEqual([true, false]);
+  });
 });

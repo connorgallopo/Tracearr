@@ -11,12 +11,12 @@ vi.mock('../../../db/client.js', () => ({
 }));
 
 vi.mock('../../requests/analytics.js', () => ({
-  getRequestsAnalytics: vi.fn(),
+  getRequestCountsByPerson: vi.fn(),
 }));
 
 import { db } from '../../../db/client.js';
 import { countedSession } from '../../../db/sessions/rules.js';
-import { getRequestsAnalytics } from '../../requests/analytics.js';
+import { getRequestCountsByPerson } from '../../requests/analytics.js';
 import { queryPlaysOverTime } from '../../../routes/stats/queries.js';
 import { personNameSql } from '../../../utils/representativeAccount.js';
 import {
@@ -470,7 +470,7 @@ describe('queryPeopleRanked', () => {
   });
 
   it('summary: topThreeShare is the top three plays over all counted plays, quietPeople counts last play older than 90 days', async () => {
-    vi.mocked(getRequestsAnalytics).mockResolvedValue({ requesters: [] } as never);
+    vi.mocked(getRequestCountsByPerson).mockResolvedValue([]);
     vi.mocked(db.execute)
       .mockResolvedValueOnce({ rows: [] } as never)
       .mockResolvedValueOnce({
@@ -495,6 +495,7 @@ describe('queryPeopleRanked', () => {
       rank: 'plays',
       page: 1,
       pageSize: 20,
+      includeRequests: true,
     });
 
     expect(result.summary).toEqual({
@@ -514,5 +515,23 @@ describe('queryPeopleRanked', () => {
     expect(
       renderSql(vi.mocked(db.execute).mock.calls[1]?.[0] as unknown as SQL).params
     ).toContainEqual(new Date('2026-07-20T00:00:00Z'));
+  });
+
+  it('never reads requests for a caller that opts out', async () => {
+    vi.mocked(getRequestCountsByPerson).mockClear();
+    vi.mocked(db.execute).mockResolvedValue({ rows: [] } as never);
+
+    await queryPeopleRanked({
+      authUser: OWNER,
+      resolvedServerIds: undefined,
+      window: WEEK,
+      rank: 'data',
+      page: 1,
+      pageSize: 5,
+      includeRequests: false,
+    });
+
+    expect(getRequestCountsByPerson).not.toHaveBeenCalled();
+    expect(executedSql()).toHaveLength(2);
   });
 });

@@ -212,6 +212,15 @@ export type UserListParams = Partial<UserRosterFilters> & {
   orderDir?: 'asc' | 'desc';
 };
 
+export interface PeopleQueryOptions {
+  rank?: PeopleRank;
+  page?: number;
+  pageSize?: number;
+  search?: string;
+  /** False leaves both request counts at 0, for a list that never shows them. */
+  includeRequests?: boolean;
+}
+
 /** Violation query params: the server's own filter schema plus paging and sort. */
 export type ViolationListParams = Partial<ViolationRosterFilters> & {
   page?: number;
@@ -1395,13 +1404,14 @@ class ApiClient {
     people: (
       timeRange: StatsTimeRange,
       serverIds: string[] | undefined,
-      opts: { rank?: PeopleRank; page?: number; pageSize?: number; search?: string } = {}
+      opts: PeopleQueryOptions = {}
     ) => {
       const params = this.buildStatsParamsMulti(timeRange, serverIds);
       if (opts.rank) params.set('rank', opts.rank);
       if (opts.page) params.set('page', String(opts.page));
       if (opts.pageSize) params.set('pageSize', String(opts.pageSize));
       if (opts.search) params.set('search', opts.search);
+      if (opts.includeRequests === false) params.set('includeRequests', 'false');
       return this.request<PeopleResponse>(`/stats/people?${params.toString()}`);
     },
     downloads: (timeRange: StatsTimeRange, serverIds: string[] | undefined, page = 1) => {

@@ -9,7 +9,7 @@ import type {
 } from '@tracearr/shared';
 import { db } from '../../db/client.js';
 import { buildMultiServerFragment } from '../../utils/serverFiltering.js';
-import { type Scope, scopedServerFragment } from '../../lib/scope.js';
+import { libraryFragment, type Scope, scopedServerFragment } from '../../lib/scope.js';
 import { uuidArraySql } from '../../utils/sqlArrays.js';
 import { personPictureJoinSql } from '../../utils/representativeAccount.js';
 import { readCurrentProfiles } from '../profiles.js';
@@ -89,11 +89,11 @@ type SizeIndex = Map<string, Map<number, number>>;
 /** Mirror-deduped like mediaSizeSubquery: one file indexed by several libraries or servers counts once. */
 async function fetchSizeIndex(
   mediaIds: string[],
-  serverIds: string[] | undefined
+  serverIds: string[] | undefined,
+  scope: Scope
 ): Promise<SizeIndex> {
   const index: SizeIndex = new Map();
   if (mediaIds.length === 0) return index;
-  const serverFragment = buildMultiServerFragment(serverIds, 'li2.server_id');
   const result = await db.execute(sql`
     SELECT media_id, season, COALESCE(SUM(sz), 0) AS bytes
     FROM (
@@ -107,7 +107,7 @@ async function fetchSizeIndex(
         ON v.library_item_id = li2.id AND v.removed_at IS NULL AND v.file_size IS NOT NULL
       JOIN media im ON im.id = li2.media_id
       WHERE COALESCE(im.show_media_id, im.id) = ANY(${uuidArraySql(mediaIds)})
-        AND li2.removed_at IS NULL ${serverFragment}
+        AND li2.removed_at IS NULL ${libraryFragment(serverIds, scope, 'li2')}
     ) d
     GROUP BY media_id, season
   `);
@@ -132,66 +132,103 @@ function inRequestedSeasons(seasons: SQL): SQL {
   )`;
 }
 
+/** `req`: every landed request on its canonical title. `alias`: the title and its merged-away rows. */
+function landedRequestCtes(serverIds: string[] | undefined): SQL {
+  return sql`
+    req AS (
+      SELECT mr.id, COALESCE(cm.merged_into_id, cm.id) AS media_id, mr.media_type, mr.seasons
+      FROM media_requests mr
+      JOIN request_services rs ON rs.id = mr.service_id
+      JOIN media cm ON cm.id = mr.media_id
+      WHERE mr.deleted_at IS NULL AND mr.available_at IS NOT NULL
+        ${buildMultiServerFragment(serverIds, 'rs.server_id')}
+    ), alias AS (
+      SELECT id, media_type, seasons, media_id AS any_id FROM req
+      UNION ALL
+      SELECT r.id, r.media_type, r.seasons, m.id
+      FROM req r JOIN media m ON m.merged_into_id = r.media_id
+    )`;
+}
+
+/**
+ * `requested_episodes`: what each show request in `from`, rows of `req`, asked for: the episodes
+ * in the library, and apart from them those with a deleted file. `episodes`: how many of them it
+ * takes. Deleted ones only count once no other is left, so a show deleted after it was seen stays
+ * watched. `episode_ids`: the requested episodes, and the rows since merged into them, whose ids
+ * their earlier plays keep.
+ */
+function requestedEpisodeCtes(serverIds: string[] | undefined, scope: Scope, from: SQL): SQL {
+  const requestedItem = sql`AND li.media_type = 'episode' ${libraryFragment(serverIds, scope, 'li')}
+          AND ${inRequestedSeasons(sql`r.seasons`)}`;
+  return sql`
+    requested_episodes AS MATERIALIZED (
+      SELECT r.id, e.id AS episode_id, true AS in_library
+      FROM ${from} r
+      JOIN media e ON e.show_media_id = r.media_id AND e.media_type = 'episode'
+      WHERE r.media_type = 'show' AND EXISTS (
+        SELECT 1 FROM library_items li
+        WHERE li.media_id = e.id AND li.removed_at IS NULL ${requestedItem}
+      )
+      UNION ALL
+      SELECT DISTINCT r.id, e.id, false
+      FROM ${from} r
+      JOIN media e ON e.show_media_id = r.media_id AND e.media_type = 'episode'
+      JOIN library_items li ON li.media_id = e.id AND li.removed_at IS NOT NULL ${requestedItem}
+      WHERE r.media_type = 'show'
+    ), episodes AS (
+      SELECT id, BOOL_OR(in_library) AS any_left,
+        COALESCE(NULLIF(COUNT(*) FILTER (WHERE in_library), 0), COUNT(*))::int AS episode_count
+      FROM requested_episodes GROUP BY id
+    ), episode_ids AS (
+      SELECT id, episode_id AS any_id, episode_id, in_library FROM requested_episodes
+      UNION ALL
+      SELECT re.id, m.id, re.episode_id, re.in_library
+      FROM requested_episodes re JOIN media m ON m.merged_into_id = re.episode_id
+    )`;
+}
+
+/** Joins the requested episode `ei` that each play `p` of request `al` was of. */
+const REQUESTED_EPISODE_JOIN = sql`
+    LEFT JOIN episode_ids ei ON ei.id = al.id AND ei.any_id = p.media_id
+    LEFT JOIN episodes ep ON ep.id = al.id`;
+
+/** Whether the grouped plays `p` finish request `al`: every episode that counts, or the movie. */
+const REQUEST_WATCHED = sql`CASE WHEN al.media_type = 'show'
+        THEN COALESCE(ep.episode_count, 0) > 0
+          AND COUNT(DISTINCT ei.episode_id) FILTER (
+            WHERE p.any_watched AND ei.in_library = ep.any_left
+          ) >= ep.episode_count
+        ELSE BOOL_OR(p.any_watched)
+      END`;
+
 interface RequestPlays {
   watched: boolean;
   watchedBy: Set<string>;
 }
 
 /**
- * Every request the viewers in playScope played; absent means no plays. Unlike the library
- * badges, episodes whose files were deleted still count toward watched.
+ * Every request the viewers in playScope played; absent means no plays. A play of an episode
+ * whose file was deleted since still counts as one. `scope` is whose libraries hold the episodes.
  */
 async function fetchRequestPlays(
   serverIds: string[] | undefined,
+  scope: Scope,
   playScope: Scope
 ): Promise<Map<string, RequestPlays>> {
-  const authFragment = buildMultiServerFragment(serverIds, 'rs.server_id');
   const playFragment = scopedServerFragment(
     serverIds,
     playScope,
     'p2.server_id',
     sql`p2.server_user_id`
   );
-  const itemFragment = buildMultiServerFragment(serverIds, 'li.server_id');
   // Same LATERAL/OFFSET 0 shape as the watched probes, so each alias row
   // probes the cagg's media_id or show_media_id index instead of seq-scanning it.
   const result = await db.execute(sql`
-    WITH req AS (
-      SELECT mr.id, COALESCE(cm.merged_into_id, cm.id) AS media_id, mr.media_type, mr.seasons
-      FROM media_requests mr
-      JOIN request_services rs ON rs.id = mr.service_id
-      JOIN media cm ON cm.id = mr.media_id
-      WHERE mr.deleted_at IS NULL AND mr.available_at IS NOT NULL ${authFragment}
-    ), episodes AS (
-      SELECT r.id, COUNT(e.id)::int AS episode_count
-      FROM req r
-      JOIN media e ON e.show_media_id = r.media_id AND e.media_type = 'episode'
-      WHERE r.media_type = 'show'
-        AND EXISTS (
-          SELECT 1 FROM library_items li
-          WHERE li.media_id = e.id ${itemFragment} AND ${inRequestedSeasons(sql`r.seasons`)}
-        )
-      GROUP BY r.id
-    ), alias AS (
-      SELECT id, media_type, seasons, media_id AS any_id FROM req
-      UNION ALL
-      SELECT r.id, r.media_type, r.seasons, m.id
-      FROM req r JOIN media m ON m.merged_into_id = r.media_id
-    )
+    WITH ${landedRequestCtes(serverIds)}, ${requestedEpisodeCtes(serverIds, scope, sql`req`)}
     SELECT
       al.id AS request_id,
       vsu.user_id AS viewer_user_id,
-      CASE WHEN al.media_type = 'show'
-        THEN COALESCE(ep.episode_count, 0) > 0
-          AND COUNT(DISTINCT p.media_id) FILTER (
-            WHERE p.any_watched AND EXISTS (
-              SELECT 1 FROM library_items li
-              WHERE li.media_id = p.media_id ${itemFragment}
-                AND ${inRequestedSeasons(sql`al.seasons`)}
-            )
-          ) >= ep.episode_count
-        ELSE BOOL_OR(p.any_watched)
-      END AS watched
+      ${REQUEST_WATCHED} AS watched
     FROM alias al
     CROSS JOIN LATERAL (
       SELECT p2.media_id, p2.counted, p2.any_watched, p2.server_user_id
@@ -204,15 +241,12 @@ async function fetchRequestPlays(
       OFFSET 0
     ) p
     JOIN server_users vsu ON vsu.id = p.server_user_id
-    LEFT JOIN episodes ep ON ep.id = al.id
+    ${REQUESTED_EPISODE_JOIN}
     WHERE p.counted
       AND (
         al.media_type <> 'show'
         OR COALESCE(jsonb_array_length(al.seasons), 0) = 0
-        OR EXISTS (
-          SELECT 1 FROM library_items li
-          WHERE li.media_id = p.media_id ${itemFragment} AND ${inRequestedSeasons(sql`al.seasons`)}
-        )
+        OR ei.episode_id IS NOT NULL
       )
     GROUP BY GROUPING SETS (
       (al.id, al.media_type, ep.episode_count, vsu.user_id),
@@ -233,6 +267,63 @@ async function fetchRequestPlays(
     byRequest.set(row.request_id, plays);
   }
   return byRequest;
+}
+
+export interface PersonRequestCounts {
+  userId: string;
+  requested: number;
+  watched: number;
+}
+
+/**
+ * The requested and watched numbers getRequestsAnalytics gives each requester, without the
+ * sizes, outcomes and other viewers it also reads. A requester with no account is left out.
+ */
+export async function getRequestCountsByPerson(
+  serverIds: string[] | undefined
+): Promise<PersonRequestCounts[]> {
+  const ownPlayFragment = sql`${buildMultiServerFragment(serverIds, 'p2.server_id')}
+        AND p2.counted AND p2.any_watched
+        AND p2.server_user_id = ANY(
+          ARRAY(SELECT own.id FROM server_users own WHERE own.user_id = rq.user_id)
+        )`;
+  const result = await db.execute(sql`
+    WITH requester AS (
+      SELECT mr.id, su.user_id
+      FROM media_requests mr
+      JOIN request_services rs ON rs.id = mr.service_id
+      JOIN server_users su ON su.id = mr.server_user_id
+      WHERE mr.deleted_at IS NULL ${buildMultiServerFragment(serverIds, 'rs.server_id')}
+    ), ${landedRequestCtes(serverIds)}, own_plays AS MATERIALIZED (
+      SELECT al.id, p.media_id, p.any_watched
+      FROM alias al
+      JOIN requester rq ON rq.id = al.id
+      CROSS JOIN LATERAL (
+        SELECT p2.media_id, p2.any_watched
+        FROM user_media_plays_daily p2
+        WHERE al.media_type = 'show' AND p2.show_media_id = al.any_id ${ownPlayFragment}
+        UNION ALL
+        SELECT p2.media_id, p2.any_watched
+        FROM user_media_plays_daily p2
+        WHERE al.media_type <> 'show' AND p2.media_id = al.any_id ${ownPlayFragment}
+        OFFSET 0
+      ) p
+    ), played AS (
+      SELECT * FROM req WHERE id IN (SELECT id FROM own_plays)
+    ), ${requestedEpisodeCtes(serverIds, 'all', sql`played`)}, watched AS (
+      SELECT al.id
+      FROM own_plays p
+      JOIN played al ON al.id = p.id
+      ${REQUESTED_EPISODE_JOIN}
+      GROUP BY al.id, al.media_type, ep.episode_count
+      HAVING ${REQUEST_WATCHED}
+    )
+    SELECT rq.user_id AS "userId", COUNT(*)::int AS requested, COUNT(w.id)::int AS watched
+    FROM requester rq
+    LEFT JOIN watched w ON w.id = rq.id
+    GROUP BY rq.user_id
+  `);
+  return result.rows as unknown as PersonRequestCounts[];
 }
 
 function bucketsFor(
@@ -310,10 +401,11 @@ export async function getRequestsAnalytics(
   const landed = rows.filter((row) => row.available_at !== null && row.media_id !== null);
   const sizeIndex = await fetchSizeIndex(
     [...new Set(landed.flatMap((row) => (row.media_id ? [row.media_id] : [])))],
-    serverIds
+    serverIds,
+    scope
   );
   const [plays, profiles] = await Promise.all([
-    fetchRequestPlays(serverIds, showOthers ? 'all' : scope),
+    fetchRequestPlays(serverIds, scope, showOthers ? 'all' : scope),
     readCurrentProfiles(
       db,
       landed.map((row) => row.profile_id)

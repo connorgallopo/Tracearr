@@ -842,6 +842,8 @@ export const peopleQuerySchema = dayWindowQuerySchema
     page: paginationSchema.shape.page,
     pageSize: paginationSchema.shape.pageSize,
     search: z.string().trim().min(1).max(100).optional(),
+    /** False skips counting requests: every row then carries 0 for both request fields. */
+    includeRequests: booleanStringSchema.default(true),
   })
   .refine(dateValidationRefinements.startNotAfterEnd.refinement, {
     message: dateValidationRefinements.startNotAfterEnd.message,

@@ -1,10 +1,11 @@
 import { keepPreviousData, skipToken, useQuery } from '@tanstack/react-query';
 import { serverScopeFromIds, serverScopeKey } from '@tracearr/shared';
-import type { BandwidthPeakStreams, DeviceCompatibilityMatrix, PeopleRank } from '@tracearr/shared';
+import type { BandwidthPeakStreams, DeviceCompatibilityMatrix } from '@tracearr/shared';
 import {
   api,
   type LocationFilterParams,
   type LocationPeopleSelector,
+  type PeopleQueryOptions,
   type PlaysBreakdownOptions,
   type StatsTimeRange,
 } from '@/lib/api';
@@ -152,7 +153,7 @@ export function useQualityStats(timeRange?: StatsTimeRange, serverIds?: string[]
 export function usePeople(
   timeRange: StatsTimeRange,
   serverIds: string[],
-  opts: { rank?: PeopleRank; page?: number; pageSize?: number; search?: string } = {}
+  opts: PeopleQueryOptions = {}
 ) {
   const serverIdsKey = serverScopeKey(serverScopeFromIds(serverIds));
   return useQuery({

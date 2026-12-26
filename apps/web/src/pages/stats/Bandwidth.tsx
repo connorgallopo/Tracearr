@@ -50,6 +50,7 @@ export function StatsBandwidth() {
   const people = usePeople(apiDayParams, selectedServerIds, {
     rank: 'data',
     pageSize: TOP_PEOPLE_LIMIT,
+    includeRequests: false,
   });
 
   const summaryData = summary.data;

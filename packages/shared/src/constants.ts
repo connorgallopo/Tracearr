@@ -232,7 +232,7 @@ export const REDIS_KEYS = {
     return `${_redisPrefix}tracearr:library:shelves`;
   },
   get REQUESTS_ANALYTICS() {
-    return `${_redisPrefix}tracearr:requests:analytics`;
+    return `${_redisPrefix}tracearr:requests:analytics:v2`;
   },
   get LIBRARY_GENRES() {
     return `${_redisPrefix}tracearr:library:genres`;

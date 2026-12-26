@@ -143,6 +143,32 @@ function requester(username: string, over: Record<string, unknown> = {}) {
   };
 }
 
+describe('request statistics after a member gets other libraries', () => {
+  it('does not serve what was computed for the libraries they had', async () => {
+    vi.clearAllMocks();
+    vi.mocked(getRequestsAnalytics).mockResolvedValue(emptyData());
+    const app = await buildTestApp(
+      { userId: randomUUID(), username: 'mia', role: 'member', serverIds: [] },
+      createSpyRedis()
+    );
+    const withLibraries = (ids: string[]) =>
+      scopeRedis.get.mockResolvedValue(
+        JSON.stringify({
+          serverUserIds: [],
+          serverIds: [SERVER_ID],
+          libraryIds: { [SERVER_ID]: ids },
+        })
+      );
+
+    for (const ids of [['1'], ['1'], ['1', '2']]) {
+      withLibraries(ids);
+      await app.inject({ url: '/requests/analytics' });
+    }
+
+    expect(getRequestsAnalytics).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe('GET /requests/unplayed', () => {
   beforeEach(() => {
     vi.clearAllMocks();

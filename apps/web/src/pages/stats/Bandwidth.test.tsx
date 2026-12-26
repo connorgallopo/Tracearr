@@ -114,12 +114,13 @@ describe('StatsBandwidth', () => {
     expect(mockUseBandwidthPeak).toHaveBeenLastCalledWith(expect.anything(), ['server-1'], 'all');
   });
 
-  it('asks for the top five people by data', () => {
+  it('asks for the top five people by data, without the request counts it never shows', () => {
     renderAt();
 
     expect(mockUsePeople).toHaveBeenCalledWith(expect.anything(), ['server-1'], {
       rank: 'data',
       pageSize: 5,
+      includeRequests: false,
     });
     expect(screen.getByText('statsBandwidth.topPeopleTitle')).toBeInTheDocument();
     expect(screen.getByText('statsBandwidth.topPeopleCaption')).toBeInTheDocument();
