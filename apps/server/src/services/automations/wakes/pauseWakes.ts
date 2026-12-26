@@ -9,7 +9,9 @@ import { automationsLogger } from '../../../utils/logger.js';
 import { isLeader } from '../../leaderLease.js';
 import { loadEvaluationContext, toRuleSession } from '../events/contextAssembly.js';
 import { dispatch, subscribe } from '../events/dispatcher.js';
-import { heldForNodes, pauseCrossings } from './crossings.js';
+import { releasedNodes } from '../runRecorder.js';
+import { HOLD_OPEN_RECHECK_MS, heldForNodes, pauseCrossings, pauseMinutes } from './crossings.js';
+import { firingKey } from './playClock.js';
 import { WAKE_RETRY_MS, createWakeTimers, onWakeRulesChange } from './wakeTimers.js';
 import type { PubSubService } from '../../cache.js';
 
@@ -45,7 +47,7 @@ export function pendingWakeCount(): number {
 export function schedulePauseWake(
   session: PausedSessionLike,
   rules: EngineAutomation[],
-  opts: { evaluateIfPast?: boolean } = {}
+  opts: { evaluateIfPast?: boolean; recheck?: boolean } = {}
 ): void {
   cancelPauseWake(session.id);
   if (!isLeader() || !session.lastPausedAt) return;
@@ -60,13 +62,48 @@ export function schedulePauseWake(
   });
 
   const overdue = opts.evaluateIfPast && earliest !== null && earliest.at <= now;
-  const crossing = overdue && earliest ? { at: now, nodeId: earliest.nodeId } : next;
+  const recheck = { at: now + HOLD_OPEN_RECHECK_MS, nodeId: null };
+  const upcoming = opts.recheck && (next === null || recheck.at < next.at) ? recheck : next;
+  const crossing = overdue && earliest ? { at: now, nodeId: earliest.nodeId } : upcoming;
   if (crossing) {
     timers.arm(session.id, crossing.at, {
       startedAt: session.startedAt,
       anchor,
       nodeId: crossing.nodeId,
     });
+  }
+}
+
+/**
+ * A pause that starts with the total already past its limit has no crossing left to wait for. An
+ * automation whose stop was skipped still has to look at it, on the cadence a rule held open uses.
+ */
+async function wakeReleasedTotals(
+  session: PausedSessionLike,
+  rules: EngineAutomation[]
+): Promise<void> {
+  if (!isLeader() || !session.lastPausedAt) return;
+  const pause = {
+    lastPausedAt: session.lastPausedAt.getTime(),
+    pausedDurationMs: session.pausedDurationMs ?? 0,
+    now: Date.now(),
+  };
+  const past = rules.flatMap((rule) =>
+    rule.isActive && rule.kind === 'notification'
+      ? heldForNodes(rule)
+          .filter(
+            ({ params }) =>
+              params.measure === 'total' && pauseMinutes('total', pause) >= params.minutes
+          )
+          .map((node) => ({ ruleId: rule.id, key: firingKey(rule.id, node.id) }))
+      : []
+  );
+  const released = await releasedNodes(
+    past.map(({ ruleId }) => ruleId),
+    session.id
+  );
+  if (past.some(({ key }) => released.has(key))) {
+    schedulePauseWake(session, rules, { recheck: true });
   }
 }
 
@@ -77,6 +114,31 @@ export function cancelPauseWake(sessionId: string): void {
 /** stopProducers calls this on demotion; without it a former leader's timers keep firing. */
 export function stopPauseWakes(): void {
   timers.clear();
+}
+
+/**
+ * A rule held open is looked at every half minute, so a node whose skipped stop released it would
+ * fire over and over in a single pause. It has had its firing for this one; the rule's other nodes
+ * have not.
+ */
+async function withoutFiredThisPause(
+  rules: EngineAutomation[],
+  sessionId: string,
+  pausedAt: Date
+): Promise<EngineAutomation[]> {
+  const candidates = rules.filter(
+    (rule) => rule.kind === 'notification' && heldForNodes(rule).length > 0
+  );
+  const fired = await releasedNodes(
+    candidates.map((rule) => rule.id),
+    sessionId,
+    pausedAt
+  );
+  if (fired.size === 0) return rules;
+  return rules.map((rule) => ({
+    ...rule,
+    triggers: rule.triggers.filter((node) => !fired.has(firingKey(rule.id, node.id))),
+  }));
 }
 
 function readSession(sessionId: string, startedAt: Date) {
@@ -115,6 +177,13 @@ async function fire(sessionId: string, gen: number): Promise<void> {
       return;
     }
 
+    const activeAutomations = await withoutFiredThisPause(
+      ctx.inputs.activeAutomations,
+      sessionId,
+      row.lastPausedAt
+    );
+    if (!timers.owned(sessionId, gen)) return;
+
     const { violations } = await dispatch(
       {
         type: 'session.held_for',
@@ -126,7 +195,7 @@ async function fire(sessionId: string, gen: number): Promise<void> {
         heldMinutes: (now - row.lastPausedAt.getTime()) / 60_000,
         ...(wake.nodeId ? { triggerNodeId: wake.nodeId } : {}),
       },
-      ctx.inputs
+      { ...ctx.inputs, activeAutomations }
     );
     if (violations.length > 0 && deps.pubSubService) {
       await broadcastViolations(violations, row, deps.pubSubService);
@@ -172,7 +241,9 @@ export function registerPauseWakeSubscriptions(): void {
   registered = true;
 
   subscribe('session.paused', 'pause-wakes', async (event, inputs) => {
-    if (inputs) schedulePauseWake(event.session, inputs.activeAutomations);
+    if (!inputs) return;
+    schedulePauseWake(event.session, inputs.activeAutomations);
+    await wakeReleasedTotals(event.session, inputs.activeAutomations);
   });
   subscribe('session.started', 'pause-wakes', async (event, inputs) => {
     if (inputs && event.session.state === 'paused' && event.session.lastPausedAt) {

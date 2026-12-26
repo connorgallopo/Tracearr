@@ -39,17 +39,32 @@
  * condition genuinely clearing, so it must not weaken the condition for its
  * still-pending siblings. Two effects are undone: (a) when the trigger itself
  * was the sibling stopped under this violation (its termination log carries the
- * violation id and forceStopped is set), it is treated as still-present and the
- * context is rebuilt as-at-trigger from its row rather than aborting; (b) every
- * session terminated under this violation is folded back into the count context
- * so a threshold like concurrent_streams does not drop below its limit as
- * siblings die. A genuine trigger loss (user stopped it, no rule termination
- * log tying the stop to this violation) still aborts.
+ * violation id), it is treated as still-present and the context is rebuilt
+ * as-at-trigger from its row rather than aborting; (b) every session terminated
+ * under this violation is folded back into the count context so a threshold like
+ * concurrent_streams does not drop below its limit as siblings die. A genuine
+ * trigger loss (user stopped it, no rule termination log tying the stop to this
+ * violation) still aborts.
+ *
+ * The automation's own conditions are not the whole match. The trigger that fired is a
+ * test too (a pause held for 30 minutes), and a stop inside an `if` ran because of that
+ * `if`'s conditions, so both are checked again. The job names neither; the run it
+ * belongs to does, by trigger node and by the steps the actions left. Both are about the
+ * triggering session, so they are skipped once a sibling job stopped it: that job passed
+ * the same checks a moment earlier.
  */
 
 import { eq } from 'drizzle-orm';
+import {
+  TIME_MS,
+  assertNever,
+  type EngineAutomation,
+  type GroupEvidence,
+  type Session,
+  type TriggerNode,
+} from '@tracearr/shared';
 import { db } from '../../db/client.js';
-import { automations } from '../../db/schema.js';
+import { automationRuns, automations } from '../../db/schema.js';
 import { readSessionRow } from '../../db/sessions/row.js';
 import { getCacheService } from '../cache.js';
 import {
@@ -67,7 +82,9 @@ import { terminateSession } from '../termination.js';
 import { stopRefusal } from '../mediaServer/byServerType.js';
 import { automationsLogger } from '../../utils/logger.js';
 import { isLocalSession } from '../../db/sessions/rules.js';
-import { evaluateRulesAsync } from './engine.js';
+import { evaluateAllGroupsAsync, evaluateRulesAsync } from './engine.js';
+import { pauseMinutes } from './wakes/crossings.js';
+import { PLAY_RESET_PAUSE_MS } from './wakes/playClock.js';
 import type { EvaluationContext } from './types.js';
 
 export type ReverifyOutcome =
@@ -75,6 +92,8 @@ export type ReverifyOutcome =
   | 'skipped_already_stopped'
   | 'skipped_rule_gone'
   | 'skipped_condition_cleared'
+  /** What the decision needs is still being written; ask again after `retryInMs` */
+  | 'not_yet'
   | 'failed'
   /** The server's key may not stop streams: recorded once with the reason, never retried */
   | 'refused';
@@ -102,6 +121,12 @@ export interface ReverifyKillConditionParams {
   /** Starts captured at match time; absent on jobs queued before they were carried. */
   targetStartedAt?: string;
   triggeringStartedAt?: string;
+  /** Set shortly after Tracearr started: a stream last seen before this cannot be judged yet. */
+  seenSince?: Date;
+  /** Whether time passed between the match and this check: a delay, a retry or a hand-back. */
+  waited?: boolean;
+  /** Whether the job of this same match that stops the triggering session has yet to finish. */
+  triggerStopPending?: () => Promise<boolean>;
 }
 
 export interface ReverifyKillConditionResult {
@@ -113,7 +138,23 @@ export interface ReverifyKillConditionResult {
    *  cannot be re-evaluated after the trigger is genuinely gone, which is "not
    *  evaluable", not "condition cleared". */
   skipReason?: string;
+  /** With not_yet: how long to wait before the next check. */
+  retryInMs?: number;
+  /** Something the owner should read on the run itself. */
+  runNote?: string;
 }
+
+/** How soon to look again when the server has yet to be read, and when a write is moments away. */
+const UNSEEN_RECHECK_MS = 5 * TIME_MS.SECOND;
+const PENDING_RECHECK_MS = TIME_MS.SECOND;
+/** Longer than one stop request can take; past it, a closed trigger was not closed by its own stop. */
+const TRIGGER_STOP_GRACE_MS = 30 * TIME_MS.SECOND;
+/** How long after the match its other actions may still be running, the run's steps unwritten. */
+const RUN_STEPS_GRACE_MS = TIME_MS.MINUTE;
+/** A stop without a wait normally runs within moments of being queued. */
+const JUST_QUEUED_MS = 10 * TIME_MS.SECOND;
+const UNVERIFIABLE_NOTE =
+  'Not stopped: the run does not say which branch asked for it, so its condition could not be checked again';
 
 /** A session with its server and account, in the shape the engine evaluates */
 async function readContextSession(id: string, startedAt: string | undefined) {
@@ -121,6 +162,177 @@ async function readContextSession(id: string, startedAt: string | undefined) {
     db.query.sessions.findFirst({ where, with: { server: true, serverUser: true } })
   );
   return found && { ...found, isLocal: isLocalSession(found) };
+}
+
+async function stoppedByMatch(
+  sessionId: string,
+  violationId: string | null | undefined
+): Promise<boolean> {
+  if (!violationId) return false;
+  return (await getSessionsTerminatedByViolation(violationId)).some(({ id }) => id === sessionId);
+}
+
+type TriggeringSession = Pick<
+  Session,
+  'state' | 'lastPausedAt' | 'pausedDurationMs' | 'videoDecision' | 'audioDecision'
+>;
+
+/** Whether the stream still does what this trigger fired on. `edgeKey` is the one its run recorded. */
+function triggerHolds(
+  node: TriggerNode,
+  session: TriggeringSession,
+  edgeKey: string | null
+): boolean {
+  const pause =
+    session.state === 'paused' && session.lastPausedAt
+      ? {
+          lastPausedAt: new Date(session.lastPausedAt).getTime(),
+          pausedDurationMs: session.pausedDurationMs,
+          now: Date.now(),
+        }
+      : null;
+  switch (node.type) {
+    case 'session.paused':
+      return pause !== null;
+    case 'session.held_for':
+      return pause !== null && pauseMinutes(node.params.measure, pause) >= node.params.minutes;
+    case 'session.played_for':
+      // Only a pause long enough to start the count over undoes the time already played.
+      return (
+        !node.params.pauseResets ||
+        pause === null ||
+        pause.now - pause.lastPausedAt < PLAY_RESET_PAUSE_MS
+      );
+    case 'session.transcode_changed': {
+      // The edge is the pair of decisions the stream changed to, joined by a slash.
+      const changedToTranscode = edgeKey === null || edgeKey.split('/').includes('transcode');
+      const transcoding =
+        session.videoDecision === 'transcode' || session.audioDecision === 'transcode';
+      return transcoding === changedToTranscode;
+    }
+    default:
+      return true;
+  }
+}
+
+type MatchedRun = Pick<typeof automationRuns.$inferSelect, 'data' | 'steps' | 'finishedAt'>;
+
+async function readMatchedRun(runId: string | null | undefined): Promise<MatchedRun | undefined> {
+  if (!runId) return undefined;
+  const [run] = await db
+    .select({
+      data: automationRuns.data,
+      steps: automationRuns.steps,
+      finishedAt: automationRuns.finishedAt,
+    })
+    .from(automationRuns)
+    .where(eq(automationRuns.id, runId))
+    .limit(1);
+  return run;
+}
+
+/**
+ * Checks the trigger node the run names. Without one (no run, or a node edited away since),
+ * any enabled trigger that holds now will do: the automation as it stands would still match.
+ */
+function matchedTriggerHolds(
+  rule: EngineAutomation,
+  run: MatchedRun | undefined,
+  session: TriggeringSession
+): boolean {
+  const enabled = rule.triggers.filter((node) => node.enabled);
+  // Another job of the same match can have released the run already.
+  const firedId = run?.data.releasedTriggerId ?? run?.data.triggerId;
+  const fired = enabled.find((node) => node.id === firedId);
+  if (!fired) return enabled.some((node) => triggerHolds(node, session, null));
+  const edgeKey = run?.data.edgeKey;
+  return triggerHolds(fired, session, typeof edgeKey === 'string' ? edgeKey : null);
+}
+
+/** What the executor leaves on the run for each action it took. */
+interface ActionStep {
+  action?: string;
+  path?: string;
+  skipReason?: string;
+  evidence?: GroupEvidence[];
+  /** Set by noteRunFailure: the steps that are missing will not come. */
+  failure?: string;
+}
+
+/** `unknown`: the run lists no actions, and the automation has stops that say yes and stops that say no. */
+type StopVerdict = 'taken' | 'cleared' | 'pending' | 'unknown';
+
+/**
+ * Whether the automation, run now, would still take a stop like the one that queued this job:
+ * one with the same target, at the top level or in the branch its `if` picks today.
+ */
+async function stopStillTaken(
+  context: EvaluationContext,
+  run: MatchedRun | undefined,
+  targetsTrigger: boolean,
+  waited: boolean
+): Promise<StopVerdict> {
+  const steps = (run?.steps ?? []) as ActionStep[];
+  const queuedStops = steps.filter(
+    (step) => step.action === 'kill_stream' && step.skipReason === 'queued'
+  );
+  // The steps are written once every action has run. A stop without a wait can get here before
+  // that, straight after its `if` was evaluated and with the other actions still taking effect.
+  const unlisted = run !== undefined && queuedStops.length === 0;
+  const runAge = Date.now() - (run?.finishedAt?.getTime() ?? 0);
+  if (unlisted && !waited && runAge < JUST_QUEUED_MS) return 'taken';
+
+  // The automation can lower the score itself beside the stop, so an `if` reads the one it matched on.
+  const matchedTrust = steps
+    .flatMap((step) => step.evidence ?? [])
+    .flatMap((group) => group.conditions)
+    .find((condition) => condition.field === 'trust_score')?.actual;
+  const matchContext =
+    context.serverUser && typeof matchedTrust === 'number'
+      ? { ...context, serverUser: { ...context.serverUser, trustScore: matchedTrust } }
+      : context;
+
+  const stops: { path?: string; target: string; taken: boolean }[] = [];
+  for (const [position, action] of context.rule.actions.actions.entries()) {
+    if (action.enabled === false) continue;
+    if (action.type === 'kill_stream') {
+      stops.push({ target: action.target ?? 'triggering', taken: true });
+    }
+    if (action.type !== 'if') continue;
+    const { matchedGroups } = await evaluateAllGroupsAsync(matchContext, action.conditions);
+    const picked = matchedGroups === null ? 'else' : 'then';
+    for (const branch of ['then', 'else'] as const) {
+      for (const [index, leaf] of action[branch].entries()) {
+        if (leaf.type !== 'kill_stream' || leaf.enabled === false) continue;
+        stops.push({
+          path: `${action.id ?? `if@${position}`}.${branch}.${index}`,
+          target: leaf.target ?? 'triggering',
+          taken: branch === picked,
+        });
+      }
+    }
+  }
+
+  const reaching = stops.filter((stop) => targetsTrigger || stop.target !== 'triggering');
+  if (unlisted) {
+    // A stop outside every `if` was asked for whatever the others say.
+    const certain = reaching.some((stop) => stop.path === undefined);
+    if (certain || (reaching.length > 0 && reaching.every((stop) => stop.taken))) return 'taken';
+    // A "no" can come from what the automation itself just changed, which only the steps can tell.
+    const stepsMayCome = runAge < RUN_STEPS_GRACE_MS && !steps.some((step) => step.failure);
+    if (stepsMayCome) return 'pending';
+    return reaching.some((stop) => stop.taken) ? 'unknown' : 'cleared';
+  }
+  const queuedPaths = queuedStops.map((step) => step.path);
+  const queuedTargets = reaching
+    .filter((stop) => queuedPaths.includes(stop.path))
+    .map((stop) => stop.target);
+  // No queued stop is known when the run is gone or the automation was edited since.
+  return reaching.some(
+    (stop) => stop.taken && (queuedTargets.length === 0 || queuedTargets.includes(stop.target))
+  )
+    ? 'taken'
+    : 'cleared';
 }
 
 /**
@@ -142,6 +354,9 @@ export async function reverifyKillCondition(
     isRetry,
     targetStartedAt,
     triggeringStartedAt,
+    seenSince,
+    waited = false,
+    triggerStopPending,
   } = params;
 
   // The TARGET decides the already-stopped short-circuit and is the session we
@@ -162,8 +377,9 @@ export async function reverifyKillCondition(
     // avoids relabeling that earlier success as skipped_already_stopped. It
     // can't tell this job's kill apart from an unrelated forced stop (admin,
     // stale sweep) landing in the same narrow retry window; that tradeoff is
-    // accepted given how rarely the two coincide within a few seconds.
-    if (isRetry && targetRow.forceStopped) {
+    // accepted given how rarely the two coincide within a few seconds. The log
+    // covers a row the server closed first and whose flag could not be written.
+    if (isRetry && (targetRow.forceStopped || (await stoppedByMatch(targetRow.id, violationId)))) {
       return { outcome: 'killed' };
     }
     return { outcome: 'skipped_already_stopped' };
@@ -176,6 +392,11 @@ export async function reverifyKillCondition(
 
   // No version id: re-verification decides a kill against the live definition and records no run.
   const rule = mapAutomationRow(ruleRow, null);
+
+  // Asked before the rows are read: a stop that finishes in between has then written what they
+  // are read for, and one that is still under way is waited for below.
+  const triggerStopWasPending =
+    triggeringSessionId !== targetSessionId && ((await triggerStopPending?.()) ?? false);
 
   // Sessions this same violation already terminated (see module header). Used
   // both to tell a self-inflicted trigger stop apart from a genuine one and to
@@ -198,13 +419,21 @@ export async function reverifyKillCondition(
 
     if (triggerRow && !triggerRow.stoppedAt) {
       contextSession = triggerRow;
-    } else if (triggerRow && triggerRow.forceStopped && violationTerminatedIds.has(triggerRow.id)) {
+    } else if (triggerRow && violationTerminatedIds.has(triggerRow.id)) {
       // The trigger IS stopped, but a sibling job of THIS same match killed it -
-      // its termination log carries this violation id and forceStopped is set.
+      // its termination log carries this violation id.
       // That stop is action reach, not the condition clearing, so evaluate
       // as-at-trigger from its row (still coherent: id, user, server, geo, media
       // are all on the row) rather than aborting as if the user walked away.
       contextSession = triggerRow;
+    } else if (
+      triggerRow?.stoppedAt &&
+      triggerStopWasPending &&
+      Date.now() - triggerRow.stoppedAt.getTime() < TRIGGER_STOP_GRACE_MS
+    ) {
+      // The server's own event closed the trigger while the sibling job that stops it was still
+      // waiting for the answer, so the log that says so is not written yet.
+      return { outcome: 'not_yet', retryInMs: PENDING_RECHECK_MS };
     } else if (rule.enforceAcrossServers) {
       // The trigger genuinely ended during the delay window (no rule kill under
       // this violation stopped it), so the as-at-trigger context is gone. For an
@@ -244,6 +473,25 @@ export async function reverifyKillCondition(
       });
       return { outcome: 'skipped_condition_cleared' };
     }
+  }
+
+  // The viewer may have resumed or left while Tracearr was down, which no row says before the
+  // server is read again.
+  if (
+    seenSince &&
+    [targetRow, contextSession].some((row) => !row.stoppedAt && row.lastSeenAt < seenSince)
+  ) {
+    return { outcome: 'not_yet', retryInMs: UNSEEN_RECHECK_MS };
+  }
+
+  const run = await readMatchedRun(violationId);
+  if (!contextSession.stoppedAt && !matchedTriggerHolds(rule, run, contextSession)) {
+    automationsLogger.info('Kill queue: trigger no longer holds, aborting kill', {
+      triggeringSessionId,
+      targetSessionId,
+      ruleId,
+    });
+    return { outcome: 'skipped_condition_cleared' };
   }
 
   const cacheService = getCacheService();
@@ -310,8 +558,12 @@ export async function reverifyKillCondition(
       : [contextSession.serverUserId];
   // The kill worker runs on every instance while the rules cache (and the
   // window default it feeds) only refreshes where rules evaluate, so the
-  // window must be derived from THIS rule, never from the module default.
-  const ruleWindowHours = maxWindowHoursFromAutomations([rule]);
+  // window must be derived from THIS rule (its `if` nodes included), never from
+  // the module default.
+  const branchRules = rule.actions.actions.flatMap((action) =>
+    action.type === 'if' ? [{ ...rule, conditions: action.conditions }] : []
+  );
+  const ruleWindowHours = maxWindowHoursFromAutomations([rule, ...branchRules]);
   const recentSessionsMap = await batchGetRecentUserSessions(
     recentSessionsUserIds,
     ruleWindowHours
@@ -352,9 +604,38 @@ export async function reverifyKillCondition(
 
   const results = await evaluateRulesAsync(baseContext, [rule]);
   const matched = results.some((r) => r.ruleId === rule.id && r.matched);
-
   if (!matched) {
     return { outcome: 'skipped_condition_cleared' };
+  }
+
+  const verdict = contextSession.stoppedAt
+    ? 'taken'
+    : await stopStillTaken(
+        { ...baseContext, rule },
+        run,
+        targetSessionId === triggeringSessionId,
+        waited
+      );
+  switch (verdict) {
+    case 'taken':
+      break;
+    case 'cleared':
+      return { outcome: 'skipped_condition_cleared' };
+    case 'pending':
+      return { outcome: 'not_yet', retryInMs: PENDING_RECHECK_MS };
+    case 'unknown':
+      automationsLogger.warn('Kill queue: the run lists no actions, cannot re-check its branch', {
+        targetSessionId,
+        ruleId,
+        violationId,
+      });
+      return {
+        outcome: 'skipped_condition_cleared',
+        skipReason: 'branch_unverifiable',
+        runNote: UNVERIFIABLE_NOTE,
+      };
+    default:
+      return assertNever(verdict);
   }
 
   // A refusal does not change between attempts. The termination service writes its one failed

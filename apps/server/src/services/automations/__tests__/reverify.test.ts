@@ -41,6 +41,7 @@ vi.mock('../engine.js', () => ({
 }));
 
 import { db } from '../../../db/client.js';
+import { automations } from '../../../db/schema.js';
 import { getCacheService } from '../../cache.js';
 import { terminateSession } from '../../termination.js';
 import { evaluateRulesAsync } from '../engine.js';
@@ -61,13 +62,14 @@ const mockBatchGetIdentityServerUserIds = vi.mocked(batchGetIdentityServerUserId
 const mockBatchGetRecentUserSessions = vi.mocked(batchGetRecentUserSessions);
 const mockGetSessionsTerminatedByViolation = vi.mocked(getSessionsTerminatedByViolation);
 
+/** The rule's row, and no run behind the violation id the tests make up. */
 function mockRuleSelect(ruleRow: Record<string, unknown> | undefined) {
   mockDbSelect.mockReturnValue({
-    from: vi.fn().mockReturnValue({
+    from: vi.fn((table: unknown) => ({
       where: vi.fn().mockReturnValue({
-        limit: vi.fn().mockResolvedValue(ruleRow ? [ruleRow] : []),
+        limit: vi.fn().mockResolvedValue(ruleRow && table === automations ? [ruleRow] : []),
       }),
-    }),
+    })),
   });
 }
 
@@ -127,7 +129,8 @@ function makeRuleRow(overrides: Record<string, unknown> = {}) {
     isActive: true,
     severity: 'warning',
     conditions: { groups: [] },
-    actions: { actions: [] },
+    actions: { actions: [{ type: 'kill_stream', target: 'all_user' }] },
+    triggers: [{ id: randomUUID(), type: 'session.started', enabled: true }],
     createdAt: new Date(),
     updatedAt: new Date(),
     ...overrides,
@@ -189,7 +192,13 @@ describe('reverifyKillCondition', () => {
     const ruleRow = makeRuleRow();
     mockRuleSelect(ruleRow);
     mockEvaluateRulesAsync.mockResolvedValue([
-      { ruleId: ruleRow.id, ruleName: ruleRow.name, matched: true, matchedGroups: [0], actions: [] },
+      {
+        ruleId: ruleRow.id,
+        ruleName: ruleRow.name,
+        matched: true,
+        matchedGroups: [0],
+        actions: [],
+      },
     ]);
     return ruleRow.id;
   }
@@ -1179,5 +1188,69 @@ describe('reverifyKillCondition', () => {
     expect(mockTerminateSession).toHaveBeenCalledWith(
       expect.objectContaining({ sessionId: targetRow.id })
     );
+  });
+
+  describe('a trigger that is closed when a sibling is checked', () => {
+    function siblings(trigger: Record<string, unknown>) {
+      const triggerRow = makeSessionRow({ stoppedAt: new Date(), forceStopped: false, ...trigger });
+      const targetRow = makeSessionRow();
+      mockSessionFindFirst.mockResolvedValueOnce(targetRow).mockResolvedValueOnce(triggerRow);
+      mockTerminateSession.mockResolvedValue({
+        success: true,
+        terminationLogId: randomUUID(),
+        outcome: 'terminated',
+      });
+      const params = {
+        triggeringSessionId: triggerRow.id,
+        targetSessionId: targetRow.id,
+        serverId: targetRow.serverId,
+        ruleId: mockRuleStillMatches(),
+        violationId: randomUUID(),
+      };
+      return { triggerRow, params };
+    }
+
+    it('waits while the stop of the trigger is still under way', async () => {
+      const { params } = siblings({});
+      const result = await reverifyKillCondition({
+        ...params,
+        triggerStopPending: async () => true,
+      });
+      expect(result).toEqual({ outcome: 'not_yet', retryInMs: 1000 });
+    });
+
+    it('gives up on a trigger that closed long ago, whatever its stop is doing', async () => {
+      const { params } = siblings({ stoppedAt: new Date(Date.now() - 60_000) });
+      const result = await reverifyKillCondition({
+        ...params,
+        triggerStopPending: async () => true,
+      });
+      expect(result).toEqual({ outcome: 'skipped_condition_cleared' });
+    });
+
+    it('goes on when the log says this match stopped it, even without the flag on the row', async () => {
+      const { params, triggerRow } = siblings({});
+      mockGetSessionsTerminatedByViolation.mockResolvedValue([
+        { id: triggerRow.id } as unknown as Session,
+      ]);
+      expect((await reverifyKillCondition(params)).outcome).toBe('killed');
+    });
+  });
+
+  it('reports a retry as killed when only the log says this match stopped the stream', async () => {
+    const row = makeSessionRow({ stoppedAt: new Date(), forceStopped: false });
+    mockSessionFindFirst.mockResolvedValue(row);
+    mockGetSessionsTerminatedByViolation.mockResolvedValue([{ id: row.id } as unknown as Session]);
+
+    const result = await reverifyKillCondition({
+      triggeringSessionId: row.id,
+      targetSessionId: row.id,
+      serverId: row.serverId,
+      ruleId: randomUUID(),
+      violationId: randomUUID(),
+      isRetry: true,
+    });
+
+    expect(result.outcome).toBe('killed');
   });
 });

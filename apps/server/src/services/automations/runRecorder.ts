@@ -1,4 +1,4 @@
-import { and, eq, gte, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { and, eq, gte, inArray, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
 import {
   REDIS_KEYS,
   WS_EVENTS,
@@ -14,6 +14,7 @@ import { getRedis } from '../../lib/redisShared.js';
 import { getPubSubService, type PubSubService } from '../cache.js';
 import { stoppedSummary } from './engine.js';
 import { armCooldown, isCoolingDown } from './v2Integration.js';
+import { firingKey } from './wakes/playClock.js';
 import { recomputeIdentityAggregatesForServerUser } from '../userService.js';
 import type { DbTx, TriggerType } from './events/types.js';
 import type { EvaluationResult } from './types.js';
@@ -219,6 +220,56 @@ function gateFor(args: RecordRunArgs): SQL | undefined {
       : undefined,
     completed
   );
+}
+
+/**
+ * A stop that was skipped because its reason had passed handled nothing, so its run gives up the
+ * trigger node it fired for, and the automation can fire for that node again: the edge gate and
+ * the played-for clock both look for the node. It stays in `releasedTriggerId` and in the run's
+ * trigger step. Policy runs keep theirs: an open violation holds those. So does a transcode change:
+ * a stream can flap between two decisions, and each turn would repeat the other actions as well.
+ */
+export async function releaseRun(runId: string): Promise<void> {
+  await db
+    .update(automationRuns)
+    .set({
+      data: sql`${automationRuns.data} || jsonb_build_object('triggerId', null, 'releasedTriggerId', ${automationRuns.data}->'triggerId')`,
+    })
+    .where(
+      and(
+        eq(automationRuns.id, runId),
+        eq(automationRuns.kind, 'notification'),
+        sql`${automationRuns.steps}->0->'trigger'->>'type' IN ('session.held_for', 'session.paused', 'session.played_for')`,
+        sql`${automationRuns.data}->'releasedTriggerId' IS NULL`
+      )
+    );
+}
+
+/**
+ * The trigger nodes of these automations that a released run about the subject fired for, as
+ * firingKey names them. `since` keeps the runs fired at or after it.
+ */
+export async function releasedNodes(
+  automationIds: string[],
+  subjectKey: string,
+  since?: Date
+): Promise<Set<string>> {
+  if (automationIds.length === 0) return new Set();
+  const nodeId = sql<string | null>`${automationRuns.data}->>'releasedTriggerId'`;
+  const rows = await db
+    .select({ automationId: automationRuns.automationId, nodeId })
+    .from(automationRuns)
+    .where(
+      and(
+        inArray(automationRuns.automationId, automationIds),
+        eq(automationRuns.subjectKey, subjectKey),
+        eq(automationRuns.kind, 'notification'),
+        eq(automationRuns.outcome, 'completed'),
+        isNotNull(nodeId),
+        since && gte(automationRuns.startedAt, since)
+      )
+    );
+  return new Set(rows.map((row) => firingKey(row.automationId, row.nodeId ?? '')));
 }
 
 type WriteOutcome = AutomationRunRow | 'blocked' | null;

@@ -9,23 +9,32 @@
  * the underlying condition to have already cleared.
  */
 
-import { Queue, Worker, type Job, type ConnectionOptions } from 'bullmq';
-import { type Action } from '@tracearr/shared';
+import { DelayedError, Queue, Worker, type Job, type ConnectionOptions } from 'bullmq';
+import { TIME_MS, type Action } from '@tracearr/shared';
 import {
   getActionExecutorDeps,
   cooldownTargetId,
   type ActionResult,
 } from '../services/automations/executors/index.js';
 import { getBullPrefix, queueConnectionOptions } from './queueConnection.js';
-import { WORKER_DEFAULTS, registerQueue, registerWorker } from './jobSafety.js';
-import { isMaintenance } from '../serverState.js';
+import { WORKER_DEFAULTS, registerQueue, registerWorker, yieldJob } from './jobSafety.js';
+import { getServerMode, isMaintenance } from '../serverState.js';
 import {
   reverifyKillCondition,
   type ReverifyKillConditionResult,
 } from '../services/automations/reverify.js';
+import { appendRunSteps, releaseRun } from '../services/automations/runRecorder.js';
 import { storeActionResults } from '../services/automations/v2Integration.js';
 
 const QUEUE_NAME = 'kill-stream';
+
+/**
+ * How long a job waits for its streams to be seen again once Tracearr is ready. The worker starts
+ * before the first poll; a server still unread by the end of this is not answering a stop either.
+ */
+const FIRST_LOOK_MS = 2 * TIME_MS.MINUTE;
+/** Job states in which a stop has yet to finish. */
+const UNFINISHED_STATES: readonly string[] = ['active', 'waiting', 'delayed', 'prioritized'];
 
 export interface KillJobData {
   /** Session actually terminated by this job. Each resolved target of a
@@ -62,6 +71,10 @@ export interface KillJobData {
 let connectionOptions: ConnectionOptions | null = null;
 let killQueue: Queue<KillJobData> | null = null;
 let killWorker: Worker<KillJobData> | null = null;
+/** An outage restarts the worker in the same process, so this is the worker's start, not the module's. */
+let workerStartedAt: Date | null = null;
+/** When a job first found the server ready after that start, which is when polling is under way. */
+let readySince: number | null = null;
 
 /**
  * Initialize the kill queue with a Redis connection.
@@ -115,16 +128,19 @@ export function startKillWorker(): void {
     return;
   }
 
+  workerStartedAt = new Date();
+  readySince = null;
   const bullPrefix = getBullPrefix();
 
   killWorker = new Worker<KillJobData>(
     QUEUE_NAME,
-    async (job: Job<KillJobData>) => {
+    async (job: Job<KillJobData>, token?: string) => {
       const startTime = Date.now();
       try {
-        await processKillJob(job);
+        await processKillJob(job, token);
         console.log(`[KillQueue] Job ${job.id} processed in ${Date.now() - startTime}ms`);
       } catch (error) {
+        if (error instanceof DelayedError) throw error;
         console.error(`[KillQueue] Job ${job.id} failed after ${Date.now() - startTime}ms:`, error);
         throw error; // Re-throw to trigger BullMQ retry
       }
@@ -145,6 +161,23 @@ export function startKillWorker(): void {
   console.log('[KillQueue] Worker started');
 }
 
+/** Streams last seen before this cannot be judged yet; undefined once there is no need to wait. */
+function waitForStreamsSeenSince(): Date | undefined {
+  if (!workerStartedAt) return undefined;
+  if (getServerMode() !== 'ready') return workerStartedAt;
+  readySince ??= Date.now();
+  return Date.now() - readySince < FIRST_LOOK_MS ? workerStartedAt : undefined;
+}
+
+/** Whether the job of the same match that stops the triggering session is still queued or running. */
+async function triggerStopPending(data: KillJobData): Promise<boolean> {
+  if (!killQueue || !data.violationId) return false;
+  const state = await killQueue.getJobState(
+    buildJobId(data.violationId, data.triggeringSessionId, data.ruleId, Date.now())
+  );
+  return UNFINISHED_STATES.includes(state);
+}
+
 /** Map a reverify outcome to the ActionResult shape storeActionResults persists. */
 function outcomeToActionResult(result: ReverifyKillConditionResult): ActionResult {
   const action: Action = { type: 'kill_stream' };
@@ -162,7 +195,7 @@ function outcomeToActionResult(result: ReverifyKillConditionResult): ActionResul
  * Process a single kill job: re-verify against current state, terminate if
  * still warranted, and persist the outcome against the originating violation.
  */
-export async function processKillJob(job: Job<KillJobData>): Promise<void> {
+export async function processKillJob(job: Job<KillJobData>, token?: string): Promise<void> {
   const {
     triggeringSessionId,
     targetSessionId,
@@ -191,7 +224,12 @@ export async function processKillJob(job: Job<KillJobData>): Promise<void> {
     isRetry,
     targetStartedAt,
     triggeringStartedAt,
+    seenSince: waitForStreamsSeenSince(),
+    waited: isRetry || (job.opts.delay ?? 0) > 0 || job.attemptsStarted > 1,
+    triggerStopPending: () => triggerStopPending(job.data),
   });
+
+  if (result.outcome === 'not_yet') await yieldJob(job, token, result.retryInMs);
 
   // A transient termination failure must consume the configured retries instead
   // of completing the job. On any attempt but the last, re-throw WITHOUT storing
@@ -219,6 +257,17 @@ export async function processKillJob(job: Job<KillJobData>): Promise<void> {
       cooldownTargetId(ruleId, triggeringServerUserId, 'kill_stream'),
       cooldownMinutes
     );
+  }
+
+  // Before the result is stored, so a retry of a failed release stores one result. A skip that names
+  // a reason of its own is not the match having passed.
+  if (result.outcome === 'skipped_condition_cleared' && !result.skipReason && violationId) {
+    await releaseRun(violationId);
+  }
+  if (result.runNote && violationId) {
+    await appendRunSteps(violationId, [
+      { action: 'kill_stream', success: false, message: result.runNote },
+    ]);
   }
 
   await storeActionResults(violationId, ruleId, [outcomeToActionResult(result)]);
@@ -288,6 +337,7 @@ export async function shutdownKillQueue(): Promise<void> {
   }
 
   connectionOptions = null;
+  workerStartedAt = null;
 
   console.log('[KillQueue] Shutdown complete');
 }

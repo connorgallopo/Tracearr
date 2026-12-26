@@ -46,6 +46,10 @@ vi.mock('../../../jobs/poller/violations.js', () => ({
 }));
 const mockIsLeader = vi.fn(() => true);
 vi.mock('../../leaderLease.js', () => ({ isLeader: () => mockIsLeader() }));
+const mockReleased = vi.fn(async (..._args: unknown[]) => new Set<string>());
+vi.mock('../runRecorder.js', () => ({
+  releasedNodes: (...args: unknown[]) => mockReleased(...args),
+}));
 vi.mock('../../../utils/logger.js', () => ({
   automationsLogger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
@@ -367,6 +371,47 @@ describe('registerPauseWakeSubscriptions', () => {
     expect(pendingWakeCount()).toBe(0);
     await paused({ session: pausedRow() }, inputs);
     expect(pendingWakeCount()).toBe(1);
+  });
+
+  describe('a pause that starts past the total', () => {
+    const totalRule = {
+      ...pauseRule(30),
+      kind: 'notification',
+      triggers: [
+        {
+          id: 'p-total',
+          type: 'session.held_for',
+          enabled: true,
+          params: { minutes: 30, measure: 'total' },
+        },
+      ],
+    } as EngineAutomation;
+    const row = pausedRow({ pausedDurationMs: 31 * MIN });
+    const pause = () =>
+      handlerFor('session.paused')({ session: row }, { ...inputs, activeAutomations: [totalRule] });
+
+    it('wakes thirty seconds in when a skipped stop released the automation', async () => {
+      mockReleased.mockResolvedValueOnce(new Set(['p:p-total'])).mockResolvedValue(new Set());
+      mockSelectLimit.mockResolvedValue([row]);
+      mockGetActiveAutomations.mockResolvedValue([totalRule]);
+      mockLoadContext.mockResolvedValue({ ...refs, inputs });
+
+      await pause();
+      await vi.advanceTimersByTimeAsync(29_999);
+      expect(mockDispatch).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+
+      expect(mockReleased).toHaveBeenNthCalledWith(1, ['p'], 's1');
+      expect(mockDispatch).toHaveBeenCalledTimes(1);
+      expect(mockDispatch.mock.calls[0]?.[0]).toMatchObject({ type: 'session.held_for' });
+      expect(pendingWakeCount()).toBe(0);
+    });
+
+    it('sets no wake when nothing was released', async () => {
+      mockReleased.mockResolvedValue(new Set());
+      await pause();
+      expect(pendingWakeCount()).toBe(0);
+    });
   });
 
   it.each(['session.resumed', 'session.ended', 'session.media_changed'])(
