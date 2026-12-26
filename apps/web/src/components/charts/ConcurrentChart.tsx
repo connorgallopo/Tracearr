@@ -20,7 +20,7 @@ import {
   markedZones,
   NO_TITLE,
   PLAYBACK_COLORS,
-  rangeXAxis,
+  rangeTimeAxis,
   seriesBucketHeading,
   STACKED_AREA_FILL_OPACITY,
   TOOLTIP_SURFACE,
@@ -63,7 +63,7 @@ export function ConcurrentChart({ data, meta, isLoading, height = 250 }: Concurr
         itemStyle: { ...LEGEND_MUTED.itemStyle, fontWeight: 'normal', fontSize: '12px' },
         itemHoverStyle: LEGEND_MUTED.itemHoverStyle,
       },
-      xAxis: rangeXAxis(),
+      ...rangeTimeAxis(),
       yAxis: {
         title: NO_TITLE,
         labels: {

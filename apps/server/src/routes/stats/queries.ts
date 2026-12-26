@@ -101,6 +101,8 @@ export async function queryPlaysOverTime(params: {
   allMediaTypes?: boolean;
   groupByMediaType?: boolean;
   withDuration?: boolean;
+  /** Leave out an hour bucket the clocks skip, which would share its instant with the next. */
+  omitSkippedHours?: boolean;
 }): Promise<PlayStats[]> {
   const { rangeStart, timezone, bucketInterval, serverFilter, endDate, mediaTypeFilter } = params;
   const group = mediaGroupFragments(params.groupByMediaType, params.allMediaTypes);
@@ -152,6 +154,11 @@ export async function queryPlaysOverTime(params: {
     ) AS bucket
     CROSS JOIN (SELECT DISTINCT server_id${group.key} FROM counted) AS series
     LEFT JOIN counted USING (bucket, server_id${group.key})
+    ${
+      params.omitSkippedHours
+        ? sql`WHERE bucket AT TIME ZONE ${timezone} < (bucket + ${interval}) AT TIME ZONE ${timezone}`
+        : sql``
+    }
     ORDER BY 1, 2${group.key}
   `);
 
@@ -713,9 +720,10 @@ export interface PlatformRow {
  */
 export async function queryPlatforms(params: {
   rangeStart: Date | null;
+  rangeEnd?: Date;
   serverFilter: SQL;
 }): Promise<PlatformRow[]> {
-  const { rangeStart, serverFilter } = params;
+  const { rangeStart, rangeEnd, serverFilter } = params;
 
   const result = await db.execute(sql`
     SELECT
@@ -726,6 +734,7 @@ export async function queryPlatforms(params: {
     ${MEDIA_TYPE_SQL_FILTER}
     ${serverFilter}
     ${rangeStart ? sql`AND started_at >= ${rangeStart}` : sql``}
+    ${rangeEnd ? sql`AND started_at < ${rangeEnd}` : sql``}
     GROUP BY platform
     ORDER BY count DESC
   `);
@@ -775,9 +784,10 @@ export function computeQualityBreakdown(qualityRows: QualityRow[]): QualityBreak
  */
 export async function queryQualityBreakdown(params: {
   rangeStart: Date | null;
+  rangeEnd?: Date;
   serverFilter: SQL;
 }): Promise<QualityBreakdown> {
-  const { rangeStart, serverFilter } = params;
+  const { rangeStart, rangeEnd, serverFilter } = params;
 
   const result = await db.execute(sql`
     SELECT
@@ -788,6 +798,7 @@ export async function queryQualityBreakdown(params: {
     ${MEDIA_TYPE_SQL_FILTER}
     ${serverFilter}
     ${rangeStart ? sql`AND started_at >= ${rangeStart}` : sql``}
+    ${rangeEnd ? sql`AND started_at < ${rangeEnd}` : sql``}
     GROUP BY tier
   `);
 

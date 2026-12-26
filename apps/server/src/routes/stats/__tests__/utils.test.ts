@@ -27,7 +27,6 @@ import {
   rangeBucket,
   peakBucketInterval,
   bandStepKbps,
-  type StatsPeriod,
 } from '../utils.js';
 import { seriesMeta } from '../queries.js';
 import { db } from '../../../db/client.js';
@@ -545,35 +544,35 @@ describe('getBucketInterval', () => {
 });
 
 describe('rangeBucket', () => {
-  it.each<[StatsPeriod, number, string]>([
-    ['day', 1, 'hour'],
-    ['week', 7, '6hours'],
-    ['month', 30, 'day'],
-    ['year', 365, 'month'],
-    ['custom', 10, 'day'],
-    ['custom', 31, 'day'],
-    ['custom', 32, 'week'],
-    ['custom', 183, 'week'],
-    ['custom', 184, 'month'],
-  ])('%s over %i days draws %s buckets', (period, days, bucket) => {
+  it.each([
+    [1, 'hour'],
+    [2, '6hours'],
+    [7, '6hours'],
+    [8, 'day'],
+    [31, 'day'],
+    [32, 'week'],
+    [183, 'week'],
+    [184, 'month'],
+    [365, 'month'],
+  ])('draws %i days in %s buckets', (days, bucket) => {
     const end = new Date('2026-06-30T00:00:00Z');
-    expect(rangeBucket(period, { start: new Date(end.getTime() - days * 86_400_000), end })).toBe(
-      bucket
-    );
+    expect(rangeBucket({ start: new Date(end.getTime() - days * 86_400_000), end })).toBe(bucket);
   });
 
   it('draws all time in months', () => {
-    expect(rangeBucket('all', { start: null, end: new Date() })).toBe('month');
+    expect(rangeBucket({ start: null, end: new Date() })).toBe('month');
   });
 
-  it('keeps day buckets for 31 local days that include a DST change', () => {
-    // 31 days minus one hour
-    expect(
-      rangeBucket('custom', {
-        start: new Date('2026-03-01T05:00:00Z'),
-        end: new Date('2026-04-01T04:00:00Z'),
-      })
-    ).toBe('day');
+  // Local days in New York: the clocks go forward on March 8 and back on November 1
+  it.each([
+    ['a 23-hour day', '2026-03-08T05:00:00Z', '2026-03-09T04:00:00Z', 'hour'],
+    ['a 25-hour day', '2026-11-01T04:00:00Z', '2026-11-02T05:00:00Z', 'hour'],
+    ['7 days, one short', '2026-03-06T05:00:00Z', '2026-03-13T04:00:00Z', '6hours'],
+    ['7 days, one long', '2026-10-30T04:00:00Z', '2026-11-06T05:00:00Z', '6hours'],
+    ['8 days, one short', '2026-03-06T05:00:00Z', '2026-03-14T04:00:00Z', 'day'],
+    ['31 days, one short', '2026-03-01T05:00:00Z', '2026-04-01T04:00:00Z', 'day'],
+  ])('counts whole local days for %s', (_name, start, end, bucket) => {
+    expect(rangeBucket({ start: new Date(start), end: new Date(end) })).toBe(bucket);
   });
 });
 

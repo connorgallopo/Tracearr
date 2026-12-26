@@ -33,14 +33,16 @@ export const platformsRoutes: FastifyPluginAsync = async (app) => {
     const serverFilter = scopedServerFragment(resolvedIds, request.scope);
     const needsServerFilter = resolvedIds !== undefined;
 
-    // For 'all' period (no start date) OR when server filtering is needed, use shared query
-    // Prepared statements don't support dynamic server filtering
-    if (!dateRange.start || needsServerFilter) {
-      const data = await queryPlatforms({ rangeStart: dateRange.start, serverFilter });
+    // The prepared statement takes a start only: no end, no server filter
+    if (!dateRange.start || period === 'custom' || needsServerFilter) {
+      const data = await queryPlatforms({
+        rangeStart: dateRange.start,
+        rangeEnd: period === 'custom' ? dateRange.end : undefined,
+        serverFilter,
+      });
       return { data };
     }
 
-    // No server filter needed and has date range - use prepared statement for performance
     const platformStats = await playsByPlatformSince.execute({ since: dateRange.start });
     return { data: platformStats };
   });

@@ -33,13 +33,15 @@ export const qualityRoutes: FastifyPluginAsync = async (app) => {
     const serverFilter = scopedServerFragment(resolvedIds, request.scope);
     const needsServerFilter = resolvedIds !== undefined;
 
-    // For 'all' period (no start date) OR when server filtering is needed, use shared query
-    // Prepared statements don't support dynamic server filtering
-    if (!dateRange.start || needsServerFilter) {
-      return queryQualityBreakdown({ rangeStart: dateRange.start, serverFilter });
+    // The prepared statement takes a start only: no end, no server filter
+    if (!dateRange.start || period === 'custom' || needsServerFilter) {
+      return queryQualityBreakdown({
+        rangeStart: dateRange.start,
+        rangeEnd: period === 'custom' ? dateRange.end : undefined,
+        serverFilter,
+      });
     }
 
-    // No server filter needed and has date range - use prepared statement for performance
     const qualityStats = await qualityStatsSince.execute({ since: dateRange.start });
     return computeQualityBreakdown(qualityStats);
   });

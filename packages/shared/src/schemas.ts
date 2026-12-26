@@ -1484,8 +1484,8 @@ export const shelvesQuerySchema = z
   .refine(dateValidationRefinements.customPeriodRequiresDates.refinement, {
     message: dateValidationRefinements.customPeriodRequiresDates.message,
   })
-  .refine(dateValidationRefinements.startBeforeEnd.refinement, {
-    message: dateValidationRefinements.startBeforeEnd.message,
+  .refine(dateValidationRefinements.startNotAfterEnd.refinement, {
+    message: dateValidationRefinements.startNotAfterEnd.message,
   });
 
 // ============================================================================

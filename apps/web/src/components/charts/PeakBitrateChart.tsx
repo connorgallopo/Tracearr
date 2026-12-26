@@ -17,7 +17,7 @@ import {
   LEGEND_MUTED,
   markedZones,
   NO_TITLE,
-  rangeXAxis,
+  rangeTimeAxis,
   seriesBucketHeading,
   tooltipDetail,
   TOOLTIP_SURFACE,
@@ -103,7 +103,7 @@ export function PeakBitrateChart({
         enabled: perServer.length > 0,
         ...LEGEND_MUTED,
       },
-      xAxis: rangeXAxis(),
+      ...rangeTimeAxis(),
       yAxis: {
         title: NO_TITLE,
         labels: { style: AXIS_LABEL_STYLE, format: '{value} Mbps' },

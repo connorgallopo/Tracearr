@@ -6,10 +6,8 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import Fastify from 'fastify';
-import sensible from '@fastify/sensible';
 import { sql } from 'drizzle-orm';
-import type { AuthUser, EngagementStats } from '@tracearr/shared';
+import type { EngagementStats } from '@tracearr/shared';
 import {
   createTestServer,
   createTestUser,
@@ -18,7 +16,7 @@ import {
 } from '@tracearr/test-utils/factories';
 import { db } from '../../src/db/client.js';
 import { engagementRoutes } from '../../src/routes/stats/engagement.js';
-import { permissionGuard } from '../../src/lib/scope.js';
+import { ownerApp } from './ownerApp.js';
 
 const MIN_MS = 60_000;
 const DAY_MS = 86_400_000;
@@ -68,15 +66,8 @@ describe('GET /stats/engagement', () => {
       sql`CALL refresh_continuous_aggregate('daily_content_engagement'::regclass, NULL, NULL)`
     );
 
-    const owner: AuthUser = { userId: 'owner', username: 'owner', role: 'owner', serverIds: [] };
-    const app = Fastify({ logger: false });
-    await app.register(sensible);
-    app.decorate('authenticate', async (request: { user: AuthUser }) => {
-      request.user = owner;
-    });
-    app.decorate('requirePermission', permissionGuard(app));
-    await app.register(engagementRoutes, { prefix: '/stats' });
-    const res = await app.inject({ method: 'GET', url: '/stats/engagement?period=month' });
+    const app = await ownerApp(engagementRoutes);
+    const res = await app.inject({ method: 'GET', url: '/engagement?period=month' });
     await app.close();
 
     expect(res.statusCode).toBe(200);

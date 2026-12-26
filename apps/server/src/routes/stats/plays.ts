@@ -88,9 +88,14 @@ export const playsRoutes: FastifyPluginAsync = async (app) => {
       return { data };
     }
 
-    const bucketInterval = SERIES_BUCKET_INTERVAL[rangeBucket(period, dateRange)];
+    const bucketInterval = SERIES_BUCKET_INTERVAL[rangeBucket(dateRange)];
     const [data, meta] = await Promise.all([
-      queryPlaysOverTime({ ...playsParams, bucketInterval, withDuration: true }),
+      queryPlaysOverTime({
+        ...playsParams,
+        bucketInterval,
+        withDuration: true,
+        omitSkippedHours: true,
+      }),
       seriesMeta({ bucketInterval, timezone: tz, dateRange, now }),
     ]);
 

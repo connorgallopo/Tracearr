@@ -14,7 +14,7 @@ import {
   HOVER_MARKER,
   LEGEND_MUTED,
   NO_TITLE,
-  rangeXAxis,
+  rangeTimeAxis,
   sharedTooltipRows,
   TOOLTIP_SURFACE,
 } from './chartUtils';
@@ -133,7 +133,7 @@ export function PlaysChart({
         enabled: compared,
         ...LEGEND_MUTED,
       },
-      xAxis: rangeXAxis(),
+      ...rangeTimeAxis(),
       yAxis: yAxisBase,
       plotOptions: { area },
       tooltip: { ...TOOLTIP_SURFACE, ...tooltip },

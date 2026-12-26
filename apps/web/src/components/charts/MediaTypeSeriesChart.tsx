@@ -20,7 +20,7 @@ import {
   markedZones,
   NO_TITLE,
   PARTIAL_BUCKET_OPACITY,
-  rangeXAxis,
+  rangeTimeAxis,
   seriesBucketHeading,
   STACKED_AREA_FILL_OPACITY,
   stackedTooltipRows,
@@ -148,7 +148,7 @@ export function MediaTypeSeriesChart({
           },
         }),
       },
-      xAxis: rangeXAxis(),
+      ...rangeTimeAxis(),
       yAxis: {
         title: NO_TITLE,
         labels: { style: AXIS_LABEL_STYLE },

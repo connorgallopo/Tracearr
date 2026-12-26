@@ -46,6 +46,7 @@ import {
 } from '../../services/library/mediaWatchedService.js';
 import { reAddedPredicate } from '../../services/library/reAdded.js';
 import { getSetting } from '../../services/settings.js';
+import { alignToUtcDays } from '../../services/stats/windows.js';
 import {
   libraryCacheSegment,
   libraryFragment,
@@ -682,8 +683,10 @@ async function computeShelves(
   preferredPosterServerId: string | null,
   includeDeadWeight: boolean
 ): Promise<ShelvesResponse> {
-  // The independent whole-catalog aggregate queries run in two ~5-wide
-  // Promise.all batches rather than one - a single request should not be
+  // A custom range names its last day; added times need the end of that day
+  const addedRange = period === 'custom' ? alignToUtcDays(period, dateRange) : dateRange;
+  // The independent whole-catalog aggregate queries run in two Promise.all
+  // batches rather than one - a single request should not be
   // able to fire every heavy aggregate at the connection pool at once.
   const [
     movies,
@@ -694,8 +697,8 @@ async function computeShelves(
     deadWeight,
   ] = await Promise.all([
     fetchRecentlyAddedMovies(serverIds, scope, preferredPosterServerId),
-    fetchRecentlyAddedShows(serverIds, scope, dateRange, preferredPosterServerId),
-    fetchRecentlyUpdatedShows(serverIds, scope, dateRange, preferredPosterServerId),
+    fetchRecentlyAddedShows(serverIds, scope, addedRange, preferredPosterServerId),
+    fetchRecentlyUpdatedShows(serverIds, scope, addedRange, preferredPosterServerId),
     fetchMostPopular('movie', serverIds, scope, dateRange, preferredPosterServerId),
     fetchMostPopular('show', serverIds, scope, dateRange, preferredPosterServerId),
     includeDeadWeight ? fetchDeadWeight(serverIds, scope, preferredPosterServerId) : null,

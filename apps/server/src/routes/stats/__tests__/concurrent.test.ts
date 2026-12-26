@@ -83,9 +83,16 @@ describe('GET /stats/concurrent', () => {
   });
 
   it.each([
+    ['period=day', '1 hour'],
     ['period=week', '6 hours'],
+    ['period=month', '1 day'],
     ['period=year', '1 day'],
-    ['period=custom&startDate=2026-01-01T00:00:00Z&endDate=2026-01-11T00:00:00Z', '1 week'],
+    ['period=all', '1 week'],
+    // 1, 3, 30 and 400 days
+    ['period=custom&startDate=2025-01-01T00:00:00Z&endDate=2025-01-02T00:00:00Z', '1 hour'],
+    ['period=custom&startDate=2025-01-01T00:00:00Z&endDate=2025-01-04T00:00:00Z', '6 hours'],
+    ['period=custom&startDate=2025-01-01T00:00:00Z&endDate=2025-01-31T00:00:00Z', '1 day'],
+    ['period=custom&startDate=2025-01-01T00:00:00Z&endDate=2026-02-05T00:00:00Z', '1 day'],
   ])('buckets %s by %s', async (query, interval) => {
     await app.inject({ url: `/stats/concurrent?${query}` });
     expect(mockSweep).toHaveBeenCalledWith(expect.objectContaining({ bucketInterval: interval }));

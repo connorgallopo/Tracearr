@@ -348,13 +348,14 @@ export function seriesBucketOf(bucketInterval: string): SeriesBucket {
   return bucket;
 }
 
-/**
- * The bucket a series of peaks is drawn in: hours up to a day, 6 hours up to a week, else days.
- * Days are rounded like rangeBucket's.
- */
+/** Rounded, so a range of whole local days that crosses a DST change keeps its length. */
+function daysInRange({ start, end }: DateRange): number | null {
+  return start && Math.round((end.getTime() - start.getTime()) / TIME_MS.DAY);
+}
+
+/** The bucket a series of peaks is drawn in: hours up to a day, 6 hours up to a week, else days. */
 export function peakBucketInterval(range: DateRange): string {
-  const days =
-    range.start && Math.round((range.end.getTime() - range.start.getTime()) / TIME_MS.DAY);
+  const days = daysInRange(range);
   if (days === null) return SERIES_BUCKET_INTERVAL.day;
   if (days <= 1) return SERIES_BUCKET_INTERVAL.hour;
   if (days <= 7) return SERIES_BUCKET_INTERVAL['6hours'];
@@ -378,13 +379,12 @@ export function bucketForDays(days: number | null): 'day' | 'week' | 'month' {
 }
 
 /**
- * The bucket for a series sized to its range. Days are rounded, so a range of whole local days
- * that crosses a DST change keeps its length.
+ * The bucket for a series sized to its range: hours for a day, 6 hours up to a week, then
+ * bucketForDays.
  */
-export function rangeBucket(period: StatsPeriod, range: DateRange): SeriesBucket {
-  if (period === 'day') return 'hour';
-  if (period === 'week') return '6hours';
-  return bucketForDays(
-    range.start && Math.round((range.end.getTime() - range.start.getTime()) / TIME_MS.DAY)
-  );
+export function rangeBucket(range: DateRange): SeriesBucket {
+  const days = daysInRange(range);
+  if (days !== null && days <= 1) return 'hour';
+  if (days !== null && days <= 7) return '6hours';
+  return bucketForDays(days);
 }

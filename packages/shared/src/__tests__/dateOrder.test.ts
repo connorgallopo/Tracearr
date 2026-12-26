@@ -4,6 +4,7 @@ import {
   genresQuerySchema,
   libraryGrowthQuerySchema,
   peopleQuerySchema,
+  shelvesQuerySchema,
   statsQuerySchema,
   userRangeStatsQuerySchema,
 } from '../schemas.js';
@@ -47,6 +48,12 @@ describe('date order on day-inclusive endpoints', () => {
     const reversed = { ...SAME_DAY, startDate: '2026-09-16T00:00:00.000Z' };
     expect(peopleQuerySchema.safeParse(reversed).success).toBe(false);
     expect(peopleQuerySchema.safeParse({ period: 'custom' }).success).toBe(false);
+  });
+
+  it('accepts a single-day custom range on shelves', () => {
+    expect(shelvesQuerySchema.safeParse(SAME_DAY).success).toBe(true);
+    const reversed = { ...SAME_DAY, startDate: '2026-09-16T00:00:00.000Z' };
+    expect(shelvesQuerySchema.safeParse(reversed).success).toBe(false);
   });
 
   it('keeps the strict order on statsQuerySchema', () => {

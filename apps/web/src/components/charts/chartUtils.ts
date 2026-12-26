@@ -3,6 +3,7 @@ import type { TFunction } from 'i18next';
 import type { PlaysMediaGroup, SeriesMeta, Server } from '@tracearr/shared';
 import {
   axisDateTimeLabelFormats,
+  browserTimeZone,
   formatKpiHours,
   formatSeriesBucket,
   getFormatLocale,
@@ -84,19 +85,25 @@ export const AXIS_LABEL_STYLE: Highcharts.CSSObject = { color: 'oklch(var(--mute
 
 export const AXIS_LINE_COLOR = 'oklch(var(--border))';
 
-/** The time axis of a series over a range, with hours in its labels for hourly buckets. */
-export function rangeXAxis(): Highcharts.XAxisOptions {
+/**
+ * The time axis of a series over a range, with hours in its labels for hourly buckets. Its zone
+ * is the one requests send, so ticks fall on the midnights and hours the buckets start at.
+ */
+export function rangeTimeAxis(): Pick<Highcharts.Options, 'time' | 'xAxis'> {
   return {
-    type: 'datetime',
-    tickPixelInterval: 120,
-    dateTimeLabelFormats: axisDateTimeLabelFormats(true),
-    labels: {
-      style: AXIS_LABEL_STYLE,
+    time: { timezone: browserTimeZone() },
+    xAxis: {
+      type: 'datetime',
+      tickPixelInterval: 120,
+      dateTimeLabelFormats: axisDateTimeLabelFormats(true),
+      labels: {
+        style: AXIS_LABEL_STYLE,
+      },
+      lineColor: AXIS_LINE_COLOR,
+      tickColor: AXIS_LINE_COLOR,
+      startOnTick: false,
+      endOnTick: false,
     },
-    lineColor: AXIS_LINE_COLOR,
-    tickColor: AXIS_LINE_COLOR,
-    startOnTick: false,
-    endOnTick: false,
   };
 }
 
