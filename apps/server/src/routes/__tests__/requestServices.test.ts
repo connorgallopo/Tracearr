@@ -15,6 +15,10 @@ vi.mock('../../db/client.js', () => ({ db: {} }));
 
 vi.mock('../../db/pg.js', () => ({ isUniqueViolation: vi.fn(() => false) }));
 
+vi.mock('../../services/notifications/destinationCrypto.js', () => ({
+  decryptConfig: vi.fn(() => ({ ok: true, config: { apiKey: 'key' }, rewrap: false })),
+}));
+
 vi.mock('../../services/requests/store.js', async () => {
   const actual = await vi.importActual<typeof import('../../services/requests/store.js')>(
     '../../services/requests/store.js'

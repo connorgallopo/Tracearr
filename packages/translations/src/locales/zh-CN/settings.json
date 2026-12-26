@@ -666,6 +666,7 @@
     "databaseSize": "当前数据库大小：{{size}}",
     "freeSpace": "备份目录可用空间：{{size}}",
     "lowDiskSpace": "磁盘空间不足 — 备份和恢复需要至少两倍的可用空间。",
+    "leftoverRestorePoints": "",
     "backupHistory": "备份历史",
     "noBackups": "尚未备份。请在上面创建您的第一个备份。",
     "version": "版本",
@@ -710,13 +711,22 @@
       "libraryItems": "媒体库数量",
       "tables": "表",
       "warning": "还原将替换所有现有数据。您需要在还原完成后重新登录。",
+      "trust": "",
       "confirmLabel": "我理解这将替换所有数据",
       "confirm": "开始还原",
       "complete": "还原成功完成。页面将很快刷新。",
       "failed": "还原失败",
       "cannotRestore": "恢复需要 PostgreSQL 超级用户权限。请确保您的数据库用户拥有超级用户权限并重试。",
       "pgVersionMismatch": "备份是在 PostgreSQL {{backupVersion}} 上创建的，但此服务器运行的是 PostgreSQL {{serverVersion}}。不支持从较新版本的 PostgreSQL 恢复转储。",
-      "tsVersionMismatch": "备份是使用 TimescaleDB {{backupVersion}} 创建的，但此服务器仅支持到 TimescaleDB {{serverVersion}}。"
+      "pgVersionFix": "",
+      "tsVersionMismatch": "备份是使用 TimescaleDB {{backupVersion}} 创建的，但此服务器仅支持到 TimescaleDB {{serverVersion}}。",
+      "tsVersionMissing": "",
+      "tsVersionUnknown": "",
+      "tsVersionFix": "",
+      "databaseImageFix": "",
+      "databaseImageHelm": "",
+      "databaseImageOwnServer": "",
+      "copyImage": ""
     },
     "toast": {
       "backupCreated": "备份创建成功",
@@ -729,6 +739,18 @@
       "restoreStartFailed": "启动还原失败",
       "scheduleSaved": "备份计划已保存",
       "scheduleError": "保存备份计划失败"
+    },
+    "lastRestore": {
+      "restored": "",
+      "needsSecret": "",
+      "oldUnsubscribeLinks": "",
+      "keptFromBefore": "",
+      "keptDatabase": "",
+      "alsoKept": "",
+      "failed": "",
+      "reason": "",
+      "dismissFailed": "",
+      "missingPlays_other": ""
     }
   },
   "newsletters": {

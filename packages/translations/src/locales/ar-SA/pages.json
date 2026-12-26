@@ -2688,7 +2688,10 @@
     "interruptionDescription": "واحدة أو أكثر من خدمات النسخ الاحتياطي أصبحت غير متوفرة. سيتم تحديث هذه الصفحة تلقائياً عند استعادة الاتصال.",
     "unreachable": "",
     "restoreTitle": "الاستعادة من النسخة الاحتياطية...",
+    "restoreDuration": "",
     "restoreFailed": "فشل الاستعادة",
+    "restoreDataUnchanged": "",
+    "restoreRecovering": "",
     "restorePhase": {
       "validating": "التحقق من النسخ الاحتياطي",
       "creating_restore_point": "إنشاء نقطة الاستعادة",

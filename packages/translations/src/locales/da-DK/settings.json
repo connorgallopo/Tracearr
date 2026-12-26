@@ -672,6 +672,7 @@
     "databaseSize": "Nuværende databasestørrelse: {{size}}",
     "freeSpace": "Sikkerhedskopiér mappefri plads: {{size}}",
     "lowDiskSpace": "Lav diskplads — sikkerhedskopier og genopretter kræver mindst to gange databasestørrelsen i ledig plads.",
+    "leftoverRestorePoints": "",
     "backupHistory": "Sikkerhedskopihistorik",
     "noBackups": "Ingen sikkerhedskopier endnu. Opret din første sikkerhedskopi ovenfor.",
     "version": "",
@@ -716,13 +717,22 @@
       "libraryItems": "Biblioteksemner",
       "tables": "Tabeller",
       "warning": "Gendannelse vil erstatte alle eksisterende data. Du bliver nødt til at logge på igen, når gendannelsen er færdig.",
+      "trust": "",
       "confirmLabel": "Jeg forstår, at dette vil erstatte alle data",
       "confirm": "Start Gendannelse",
       "complete": "Gendannelse fuldført. Siden opdateres om lidt.",
       "failed": "Gendannelse mislykkedes",
       "cannotRestore": "Gendan kræver PostgreSQL superbruger rettigheder. Sørg venligst for at din database bruger har superbruger rettigheder og prøv igen.",
       "pgVersionMismatch": "Backup blev oprettet på PostgreSQL {{backupVersion}} men denne server kører PostgreSQL {{serverVersion}}. Gendannelse af et dump fra en nyere PostgreSQL version understøttes ikke.",
-      "tsVersionMismatch": "Backup blev oprettet med TimescaleDB {{backupVersion}} men denne server understøtter kun op til TimeDB {{serverVersion}}."
+      "pgVersionFix": "",
+      "tsVersionMismatch": "Backup blev oprettet med TimescaleDB {{backupVersion}} men denne server understøtter kun op til TimeDB {{serverVersion}}.",
+      "tsVersionMissing": "",
+      "tsVersionUnknown": "",
+      "tsVersionFix": "",
+      "databaseImageFix": "",
+      "databaseImageHelm": "",
+      "databaseImageOwnServer": "",
+      "copyImage": ""
     },
     "toast": {
       "backupCreated": "Sikkerhedskopi oprettet",
@@ -735,6 +745,18 @@
       "restoreStartFailed": "Kunne ikke starte gendannelse",
       "scheduleSaved": "Tidsplan for sikkerhedskopiering gemt",
       "scheduleError": "Kunne ikke gemme backup tidsplan"
+    },
+    "lastRestore": {
+      "restored": "",
+      "needsSecret": "",
+      "oldUnsubscribeLinks": "",
+      "keptFromBefore": "",
+      "keptDatabase": "",
+      "alsoKept": "",
+      "failed": "",
+      "reason": "",
+      "dismissFailed": "",
+      "missingPlays_other": ""
     }
   },
   "newsletters": {

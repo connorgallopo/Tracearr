@@ -70,6 +70,7 @@ vi.mock('../../notifications/destinationCrypto.js', () => ({
 }));
 
 import {
+  EMPTY_COUNTS,
   createRequestService,
   readApiKey,
   toPublicRequestService,
@@ -137,5 +138,22 @@ describe('request service store', () => {
     expect(pub).toMatchObject({ id: 'svc-1', counts: { requests: 3 } });
     expect(JSON.stringify(pub)).not.toContain('enc:');
     expect(pub.createdAt).toBe('2026-09-11T00:00:00.000Z');
+  });
+
+  it.each([
+    ['a stored key that cannot be read', { config: 'garbage' }, 'reencrypt'],
+    [
+      'a paused service whose key cannot be read',
+      { config: 'garbage', enabled: false },
+      'reencrypt',
+    ],
+    ['a readable key', {}, 'ok'],
+    ['a built-in service, which has no key', { type: 'server', config: null }, 'ok'],
+  ] as const)('reports %s before the next sync finds out', (_, overrides, status) => {
+    const pub = toPublicRequestService(makeRow(overrides), EMPTY_COUNTS);
+
+    expect(pub.configStatus).toBe(status);
+    expect(chain.update).not.toHaveBeenCalled();
+    expect(mockPublish).not.toHaveBeenCalled();
   });
 });

@@ -2448,7 +2448,10 @@
     "interruptionDescription": "En eller flere backend-tjenester er blevet utilgængelige. Denne side opdateres automatisk, når forbindelsen genoprettes.",
     "unreachable": "",
     "restoreTitle": "Gendanner fra backup...",
+    "restoreDuration": "",
     "restoreFailed": "Gendannelse mislykkedes",
+    "restoreDataUnchanged": "",
+    "restoreRecovering": "",
     "restorePhase": {
       "validating": "Validerer sikkerhedskopi",
       "creating_restore_point": "Opretter gendannelsespunkt",

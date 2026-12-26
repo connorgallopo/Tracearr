@@ -672,6 +672,7 @@
     "databaseSize": "Dimensione attuale del database: {{size}}",
     "freeSpace": "Spazio libero nella directory di backup: {{size}}",
     "lowDiskSpace": "Spazio su disco basso: i backup e i ripristini richiedono almeno il doppio della dimensione del database nello spazio libero.",
+    "leftoverRestorePoints": "",
     "backupHistory": "Cronologia Backup",
     "noBackups": "Ancora nessun backup. Crea il tuo primo backup sopra.",
     "version": "Versione",
@@ -716,13 +717,22 @@
       "libraryItems": "Oggetti Libreria",
       "tables": "Tabelle",
       "warning": "Il ripristino sostituirà tutti i dati esistenti. Sarà necessario effettuare nuovamente il login dopo il ripristino completato.",
+      "trust": "",
       "confirmLabel": "Capisco che questo sostituirà tutti i dati",
       "confirm": "Avvia Ripristino",
       "complete": "Ripristino completato con successo. La pagina verrà aggiornata a breve.",
       "failed": "Ripristino fallito",
       "cannotRestore": "Il ripristino richiede i privilegi di superutente di PostgreSQL. Assicurarsi che l'utente del database abbia privilegi di superutente e riprovare.",
       "pgVersionMismatch": "Il backup è stato creato su PostgreSQL {{backupVersion}} ma questo server esegue PostgreSQL {{serverVersion}}. Il ripristino di un dump da una versione più recente di PostgreSQL non è supportato.",
-      "tsVersionMismatch": "Il backup è stato creato con TimescaleDB {{backupVersion}} ma questo server supporta solo fino a TimescaleDB {{serverVersion}}."
+      "pgVersionFix": "",
+      "tsVersionMismatch": "Il backup è stato creato con TimescaleDB {{backupVersion}} ma questo server supporta solo fino a TimescaleDB {{serverVersion}}.",
+      "tsVersionMissing": "",
+      "tsVersionUnknown": "",
+      "tsVersionFix": "",
+      "databaseImageFix": "",
+      "databaseImageHelm": "",
+      "databaseImageOwnServer": "",
+      "copyImage": ""
     },
     "toast": {
       "backupCreated": "Backup creato con successo",
@@ -735,6 +745,18 @@
       "restoreStartFailed": "Impossibile avviare il ripristino",
       "scheduleSaved": "Programma di backup salvato",
       "scheduleError": "Impossibile salvare la pianificazione del backup"
+    },
+    "lastRestore": {
+      "restored": "",
+      "needsSecret": "",
+      "oldUnsubscribeLinks": "",
+      "keptFromBefore": "",
+      "keptDatabase": "",
+      "alsoKept": "",
+      "failed": "",
+      "reason": "",
+      "dismissFailed": "",
+      "missingPlays_other": ""
     }
   },
   "newsletters": {

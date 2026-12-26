@@ -2448,7 +2448,10 @@
     "interruptionDescription": "En eller flera backend-tjänster har blivit otillgängliga. Denna sida uppdateras automatiskt när anslutningen återställs.",
     "unreachable": "",
     "restoreTitle": "Återställer från säkerhetskopian...",
+    "restoreDuration": "",
     "restoreFailed": "Återställning misslyckades",
+    "restoreDataUnchanged": "",
+    "restoreRecovering": "",
     "restorePhase": {
       "validating": "Validerar säkerhetskopia",
       "creating_restore_point": "Skapar återställningspunkt",

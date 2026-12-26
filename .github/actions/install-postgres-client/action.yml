@@ -1,0 +1,19 @@
+name: Install PostgreSQL client
+description: Puts pg_dump, pg_restore and psql of a pinned version on the PATH of an ubuntu-26.04 runner
+
+runs:
+  using: composite
+  steps:
+    # They have to be as new as the newest server the integration tests run on. The archive keeps
+    # every build, where the main repository drops the ones it has replaced.
+    - name: Install postgresql-client-18
+      shell: bash
+      env:
+        PG_CLIENT_VERSION: 18.7-1.pgdg26.04+5
+      run: |
+        sudo install -d /usr/share/postgresql-common/pgdg
+        sudo curl -fsSLo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+        echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt-archive.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg-archive main" | sudo tee /etc/apt/sources.list.d/pgdg-archive.list
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends --allow-downgrades "postgresql-client-18=$PG_CLIENT_VERSION"
+        echo /usr/lib/postgresql/18/bin >> "$GITHUB_PATH"

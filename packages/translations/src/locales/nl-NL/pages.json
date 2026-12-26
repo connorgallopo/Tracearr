@@ -2448,7 +2448,10 @@
     "interruptionDescription": "Een of meerdere achtergronddiensten zijn niet meer beschikbaar. De pagina ververst automatisch wanneer de verbinding is hesteld.",
     "unreachable": "De Tracearr server is momenteel niet bereikbaar. Live updates zijn gepauzeerd en worden vanzelf hervat.",
     "restoreTitle": "Herstellen van back-up...",
+    "restoreDuration": "",
     "restoreFailed": "Terugzetten niet gelukt",
+    "restoreDataUnchanged": "",
+    "restoreRecovering": "",
     "restorePhase": {
       "validating": "Backup valideren",
       "creating_restore_point": "Een herstelpunt maken",

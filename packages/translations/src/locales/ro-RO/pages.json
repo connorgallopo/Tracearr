@@ -2508,7 +2508,10 @@
     "interruptionDescription": "Unul sau mai multe servicii backend au devenit indisponibile. Această pagină se va reîmprospăta automat atunci când conectivitatea este restabilită.",
     "unreachable": "",
     "restoreTitle": "Restaurare din backup...",
+    "restoreDuration": "",
     "restoreFailed": "Restabilirea a eșuat",
+    "restoreDataUnchanged": "",
+    "restoreRecovering": "",
     "restorePhase": {
       "validating": "Validare copie de rezervă",
       "creating_restore_point": "Crearea punctului de restaurare",

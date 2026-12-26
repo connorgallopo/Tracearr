@@ -247,6 +247,8 @@ export function toPublicRequestService(
   row: RequestServiceRow,
   counts: RequestService['counts']
 ): RequestService {
+  // The row only flips to reencrypt on its next sync, and a paused service has none
+  const unreadable = row.config !== null && !decryptConfig(row.config).ok;
   return {
     id: row.id,
     serverId: row.serverId,
@@ -254,7 +256,7 @@ export function toPublicRequestService(
     name: row.name,
     url: row.url,
     enabled: row.enabled,
-    configStatus: row.configStatus,
+    configStatus: unreadable ? 'reencrypt' : row.configStatus,
     remoteServerId: row.remoteServerId,
     version: row.version,
     lastSyncAt: row.lastSyncAt?.toISOString() ?? null,

@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 interface LayoutBannerProps {
-  variant: 'destructive' | 'warning';
+  variant: 'default' | 'destructive' | 'warning';
   icon?: ComponentType;
   children: ReactNode;
 }

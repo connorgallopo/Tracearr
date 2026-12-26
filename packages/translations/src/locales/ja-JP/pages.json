@@ -2388,7 +2388,10 @@
     "interruptionDescription": "1 つ以上のバックエンドサービスが利用できなくなりました。接続が復元されると、このページは自動的に更新されます。",
     "unreachable": "",
     "restoreTitle": "バックアップから復元しています...",
+    "restoreDuration": "",
     "restoreFailed": "復元に失敗しました",
+    "restoreDataUnchanged": "",
+    "restoreRecovering": "",
     "restorePhase": {
       "validating": "バックアップを検証中",
       "creating_restore_point": "復元ポイントの作成",

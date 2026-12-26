@@ -696,6 +696,7 @@
     "databaseSize": "حجم قاعدة البيانات الحالية: {{size}}",
     "freeSpace": "مساحة مجانية لدليل النسخ الاحتياطي: {{size}}",
     "lowDiskSpace": "مساحة القرص المنخفض - تتطلب النسخ الاحتياطية والاستعادة ضعف حجم قاعدة البيانات في المساحة الحرة على الأقل.",
+    "leftoverRestorePoints": "",
     "backupHistory": "سجل النسخ الاحتياطي",
     "noBackups": "لا توجد نسخ احتياطية حتى الآن. أنشئ النسخة الاحتياطية الأولى أعلاه.",
     "version": "الإصدار",
@@ -740,13 +741,22 @@
       "libraryItems": "عناصر المكتبة",
       "tables": "الجداول",
       "warning": "الاستعادة سوف تحل محل جميع البيانات الموجودة. سوف تحتاج إلى إعادة تسجيل الدخول بعد اكتمال الاستعادة.",
+      "trust": "",
       "confirmLabel": "أفهم أن هذا سيحل محل جميع البيانات",
       "confirm": "بدء الاستعادة",
       "complete": "اكتمل الاستعادة بنجاح. سيتم تحديث الصفحة قريباً.",
       "failed": "فشل الاستعادة",
       "cannotRestore": "تتطلب الإستعادة امتيازات PostgreSQL للمستخدم المتميز. الرجاء التأكد من أن مستخدم قاعدة البيانات لديه امتيازات المستخدم المتميز وحاول مرة أخرى.",
       "pgVersionMismatch": "تم إنشاء النسخ الاحتياطي على PostgreSQL {{backupVersion}} ولكن هذا الخادم يعمل PostgreSQL {{serverVersion}}. استعادة الإغراق من إصدار PostgreSQL الأحدث غير مدعوم.",
-      "tsVersionMismatch": "تم إنشاء نسخة احتياطية مع TimescaleDB {{backupVersion}} ولكن هذا الخادم يدعم فقط حتى TimescaleDB {{serverVersion}}."
+      "pgVersionFix": "",
+      "tsVersionMismatch": "تم إنشاء نسخة احتياطية مع TimescaleDB {{backupVersion}} ولكن هذا الخادم يدعم فقط حتى TimescaleDB {{serverVersion}}.",
+      "tsVersionMissing": "",
+      "tsVersionUnknown": "",
+      "tsVersionFix": "",
+      "databaseImageFix": "",
+      "databaseImageHelm": "",
+      "databaseImageOwnServer": "",
+      "copyImage": ""
     },
     "toast": {
       "backupCreated": "تم إنشاء النسخ الاحتياطي بنجاح",
@@ -759,6 +769,18 @@
       "restoreStartFailed": "فشل في بدء الاستعادة",
       "scheduleSaved": "تم حفظ جدول النسخ الاحتياطي",
       "scheduleError": "فشل في حفظ جدول النسخ الاحتياطي"
+    },
+    "lastRestore": {
+      "restored": "",
+      "needsSecret": "",
+      "oldUnsubscribeLinks": "",
+      "keptFromBefore": "",
+      "keptDatabase": "",
+      "alsoKept": "",
+      "failed": "",
+      "reason": "",
+      "dismissFailed": "",
+      "missingPlays_other": ""
     }
   },
   "newsletters": {

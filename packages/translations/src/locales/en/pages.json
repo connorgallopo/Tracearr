@@ -2448,7 +2448,10 @@
     "interruptionDescription": "One or more backend services have become unavailable. This page will automatically refresh when connectivity is restored.",
     "unreachable": "Can't reach the Tracearr server right now. Live updates are paused and will resume on their own.",
     "restoreTitle": "Restoring from backup...",
+    "restoreDuration": "This can take a while, longer for a large database. The page reloads when it is done.",
     "restoreFailed": "Restore failed",
+    "restoreDataUnchanged": "Your data was not changed. The owner sees the reason once Tracearr has started again.",
+    "restoreRecovering": "Tracearr is trying to start again. If this page stays, check the server logs.",
     "restorePhase": {
       "validating": "Validating backup",
       "creating_restore_point": "Creating restore point",

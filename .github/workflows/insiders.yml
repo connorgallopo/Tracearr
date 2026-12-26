@@ -112,7 +112,8 @@ jobs:
 
   test-integration:
     name: Test (integration, ${{ matrix.db.label }}, ${{ matrix.part.name }})
-    runs-on: ubuntu-latest
+    # The restore part installs a PostgreSQL client built for this release
+    runs-on: ${{ matrix.part.name == 'restore' && 'ubuntu-26.04' || 'ubuntu-latest' }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -125,11 +126,13 @@ jobs:
             image: timescale/timescaledb:2.29.1-pg18@sha256:373eb0fee9c0f8e0b4b0d4e74c7d0dd463dce05de6b49982701c4b540e94cba0
         part:
           - name: suite 1/2
-            args: --exclude '**/catalogExplain.integration.test.ts' --shard=1/2
+            args: --exclude '**/catalogExplain.integration.test.ts' --exclude '**/restore*.integration.test.ts' --shard=1/2
           - name: suite 2/2
-            args: --exclude '**/catalogExplain.integration.test.ts' --shard=2/2
+            args: --exclude '**/catalogExplain.integration.test.ts' --exclude '**/restore*.integration.test.ts' --shard=2/2
           - name: explain gate
             args: catalogExplain
+          - name: restore
+            args: test/integration/restore
     env:
       TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
       TURBO_TEAM: ${{ vars.TURBO_TEAM }}
@@ -191,6 +194,10 @@ jobs:
 
       - name: Build dependencies (shared, emails, test-utils)
         run: pnpm turbo run build --filter=@tracearr/shared --filter=@tracearr/emails --filter=@tracearr/test-utils
+
+      - name: Install PostgreSQL client
+        if: matrix.part.name == 'restore'
+        uses: ./.github/actions/install-postgres-client
 
       - name: Run integration tests
         run: pnpm --filter @tracearr/server test:integration ${{ matrix.part.args }}

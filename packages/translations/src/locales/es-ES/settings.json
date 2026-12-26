@@ -672,6 +672,7 @@
     "databaseSize": "Tamaño actual de la base de datos: {{size}}",
     "freeSpace": "Espacio libre del directorio de copia de seguridad: {{size}}",
     "lowDiskSpace": "Espacio en disco bajo: las copias de seguridad y las restauraciones requieren al menos el doble del tamaño de la base de datos en espacio libre.",
+    "leftoverRestorePoints": "",
     "backupHistory": "Historial de copia de seguridad",
     "noBackups": "Aún no hay copias de seguridad. Crea tu primera copia de seguridad.",
     "version": "Versión",
@@ -716,13 +717,22 @@
       "libraryItems": "Elemento de biblioteca",
       "tables": "Tablas",
       "warning": "Restaurar reemplazará todos los datos existentes. Necesitará volver a iniciar sesión después de que la restauración se complete.",
+      "trust": "",
       "confirmLabel": "Entiendo que esto reemplazará a todos los datos",
       "confirm": "Iniciar restauración",
       "complete": "Restauración completada con éxito. La página se actualizará pronto.",
       "failed": "Restauración fallida",
       "cannotRestore": "La restauración requiere privilegios de superusuario de PostgreSQL. Por favor, asegúrese de que el usuario de la base de datos tiene privilegios de superusuario e inténtelo de nuevo.",
       "pgVersionMismatch": "La copia de seguridad fue creada en PostgreSQL {{backupVersion}}, pero este servidor ejecuta PostgreSQL {{serverVersion}}. Restaurar un volcado desde una versión más reciente de PostgreSQL no es compatible.",
-      "tsVersionMismatch": "La copia de seguridad se creó con TimescaleDB {{backupVersion}}, pero este servidor sólo soporta TimescaleDB {{serverVersion}}."
+      "pgVersionFix": "",
+      "tsVersionMismatch": "La copia de seguridad se creó con TimescaleDB {{backupVersion}}, pero este servidor sólo soporta TimescaleDB {{serverVersion}}.",
+      "tsVersionMissing": "",
+      "tsVersionUnknown": "",
+      "tsVersionFix": "",
+      "databaseImageFix": "",
+      "databaseImageHelm": "",
+      "databaseImageOwnServer": "",
+      "copyImage": ""
     },
     "toast": {
       "backupCreated": "Copia de seguridad creada con éxito",
@@ -735,6 +745,18 @@
       "restoreStartFailed": "Error al iniciar la restauración",
       "scheduleSaved": "Programa de copia de seguridad guardado",
       "scheduleError": "Error al guardar el programa de copia de seguridad"
+    },
+    "lastRestore": {
+      "restored": "",
+      "needsSecret": "",
+      "oldUnsubscribeLinks": "",
+      "keptFromBefore": "",
+      "keptDatabase": "",
+      "alsoKept": "",
+      "failed": "",
+      "reason": "",
+      "dismissFailed": "",
+      "missingPlays_other": ""
     }
   },
   "newsletters": {

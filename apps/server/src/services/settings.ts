@@ -12,6 +12,7 @@ import {
   type LoginMethods,
   type BackupScheduleType,
   type EmailBrandingSettings,
+  type LastRestore,
 } from '@tracearr/shared';
 import { db } from '../db/client.js';
 import { settings } from '../db/schema.js';
@@ -62,6 +63,13 @@ export interface ImportedHistoryLinkState {
   generation: number;
   /** ISO time of the last re-arm; automatic runs stop a fixed time after it */
   armedAt: string;
+}
+
+export interface AggregatesBehind {
+  /** Each aggregate of plays by view. */
+  plays: Record<string, string>;
+  /** The first of the library aggregates to end, which are filled together. */
+  library: string | null;
 }
 
 /**
@@ -115,6 +123,9 @@ const INTERNAL_DEFAULTS = {
     refreshFrom: null as string | null,
     breaker: null as { at: string; servers: RepairCount[] } | null,
   },
+  lastRestore: null as LastRestore | null,
+  // Where the aggregates of a restored backup end, until they are filled up to today
+  aggregatesBehind: null as AggregatesBehind | null,
   // TimescaleDB's jobs are off for a dump. A command that was killed cannot turn them on again
   jobsStoppedForDump: false as boolean,
 };

@@ -84,6 +84,7 @@ const ALLOWLIST: Record<string, string> = {
     'media detail plays and watch time per server, user, device',
   'services/mergeService.ts': ADMIN,
   'services/playbackReporting.ts': IMPORTS,
+  'services/restoreDatabase.ts': ADMIN,
   'services/stats/peopleStats.ts': STATS,
   'services/stats/topContent.ts': STATS,
   'services/tautulli.ts': IMPORTS,

@@ -241,6 +241,15 @@ import { registeredQueue, shutdownAllJobs } from './jobs/jobSafety.js';
 import { reconcileJobsOnBoot } from './jobs/jobsBoot.js';
 import { DEFAULT_LOCK_DURATION_MS } from './jobs/lockUtils.js';
 import { startConnectionBudget, stopConnectionBudget } from './services/connectionBudget.js';
+import { resumeRestore } from './services/restoreOrchestrator.js';
+import {
+  handleRedisReady,
+  probeRedis,
+  runDatabaseHealthCheck,
+  runStart,
+  startRecoveryLoop,
+  stopRecoveryLoop,
+} from './lib/startSequence.js';
 import { reconcileDeviceMutes } from './services/pushDelivery.js';
 import { initPushRateLimiter } from './services/pushRateLimiter.js';
 import { initializeV2Rules } from './services/automations/v2Integration.js';
@@ -250,7 +259,6 @@ import { processPushReceipts, pushNotificationService } from './services/pushNot
 import { cleanupMobileTokens } from './jobs/cleanupMobileTokens.js';
 import { db, checkDatabaseConnection } from './db/client.js';
 import { runMigrationsGuarded } from './db/migrationRunner.js';
-import { pickRecoveryIntervalMs, type InitFailureKind } from './lib/bootRecovery.js';
 import {
   initTimescaleDB,
   getTimescaleStatus,
@@ -278,9 +286,7 @@ import {
   setDbHealthy,
   isRedisHealthy,
   setRedisHealthy,
-  isRestoring,
   getRestoreProgress,
-  setRestoreProgress,
   getLastMigrationError,
   setLastMigrationError,
   setInitStep,
@@ -293,24 +299,12 @@ const SHUTDOWN_GRACE_MS = Number(process.env.SHUTDOWN_GRACE_MS) || 8000;
 // Set by the signal handler; the exit timer runs from the signal, so job
 // shutdown gets what is left of the budget, not a fresh one.
 let shutdownDeadline: number | null = null;
-const RECOVERY_INTERVAL_MS = 10_000;
-// A migration failure is usually deterministic (bad SQL, missing privilege) rather
-// than a transient outage, so retry it more slowly than the plain connectivity probe.
-const MIGRATION_RETRY_INTERVAL_MS = 60_000;
-
-/** Set by buildApp()/initializeServices() failures to steer the recovery loop's cadence. */
-let lastInitFailureKind: InitFailureKind = 'connectivity';
-
-/** No-op callback for suppressing ioredis error events on disposable probe clients. */
-// eslint-disable-next-line @typescript-eslint/no-empty-function
-function noop() {}
 
 // Module-level references for cleanup
 let wsSubscriber: Redis | null = null;
 let pubSubRedis: Redis | null = null;
 let pushReceiptInterval: ReturnType<typeof setInterval> | null = null;
 let mobileTokenCleanupInterval: ReturnType<typeof setInterval> | null = null;
-let recoveryInterval: ReturnType<typeof setInterval> | null = null;
 let dbHealthInterval: ReturnType<typeof setInterval> | null = null;
 let redisCloseHandler: (() => void) | null = null;
 let redisReadyHandler: (() => void) | null = null;
@@ -670,9 +664,7 @@ async function buildApp() {
 
   // Cleanup hook — handles both maintenance and ready mode resources
   app.addHook('onClose', async () => {
-    if (recoveryInterval) {
-      clearInterval(recoveryInterval);
-    }
+    stopRecoveryLoop();
     if (dbHealthInterval) {
       clearInterval(dbHealthInterval);
     }
@@ -702,26 +694,7 @@ async function buildApp() {
 
   // Probe DB and Redis to decide if we can initialize services now
   const dbOk = await checkDatabaseConnection();
-  let redisOk: boolean;
-  try {
-    // Temporarily connect to test reachability
-    const testRedis = new Redis(process.env.REDIS_URL ?? 'redis://localhost:6379', {
-      connectTimeout: 5000,
-      maxRetriesPerRequest: 1,
-      lazyConnect: true,
-      retryStrategy: () => null, // Don't retry for the probe
-    });
-    testRedis.on('error', noop); // Suppress — failure is handled via catch
-    try {
-      await testRedis.connect();
-      const pong = await testRedis.ping();
-      redisOk = pong === 'PONG';
-    } finally {
-      testRedis.disconnect();
-    }
-  } catch {
-    redisOk = false;
-  }
+  const redisOk = await probeRedis();
 
   setDbHealthy(dbOk);
   setRedisHealthy(redisOk);
@@ -733,7 +706,6 @@ async function buildApp() {
   // migration must never look like a dead container, or orchestrators with
   // tight start periods kill it mid-DDL.
   if (!dbOk || !redisOk) {
-    lastInitFailureKind = 'connectivity';
     app.log.warn(
       { db: dbOk, redis: redisOk },
       'Server starting in MAINTENANCE mode — database or Redis unavailable'
@@ -753,6 +725,11 @@ async function initializeServices(app: FastifyInstance) {
 
   // Connect the lazy Redis client
   await connectRedis(app);
+
+  // A restore that was cut off is settled first: what is live may be about to change, and an
+  // empty database next to a leftover restore must not be migrated into a new install
+  setInitStep('migrations');
+  await resumeRestore(app.log);
 
   // Update TimescaleDB extensions before migrations: must happen before any
   // query touches timescaledb objects, otherwise the old version gets locked in.
@@ -1267,23 +1244,7 @@ async function initializeServices(app: FastifyInstance) {
       setServerMode('maintenance');
     }
   };
-  redisReadyHandler = () => {
-    setRedisHealthy(true);
-    void (async () => {
-      if (isServicesInitialized() && isMaintenance()) {
-        // Redis is back — verify DB is also reachable before going ready
-        const dbOk = await checkDatabaseConnection();
-        if (dbOk) {
-          app.log.info('Redis reconnected and database is reachable — returning to READY mode');
-          setServerMode('ready');
-        } else {
-          app.log.warn(
-            'Redis reconnected but database is still unreachable — staying in MAINTENANCE mode'
-          );
-        }
-      }
-    })();
-  };
+  redisReadyHandler = () => void handleRedisReady(app.log);
   app.redis.on('close', redisCloseHandler);
   app.redis.on('ready', redisReadyHandler);
 
@@ -1291,29 +1252,17 @@ async function initializeServices(app: FastifyInstance) {
   // Unlike Redis (which emits connection events), pg-pool doesn't notify on
   // connection loss, so we poll instead.
   dbHealthInterval = setInterval(() => {
-    void (async () => {
-      if (!isServicesInitialized()) return;
-
-      const dbOk = await checkDatabaseConnection();
-      setDbHealthy(dbOk);
-
-      if (dbOk) {
+    void runDatabaseHealthCheck(app.log, {
+      found: async () => {
         await refreshTimescaleCache();
         retryDegradedCompressionPolicy().catch((err: unknown) => {
           app.log.warn({ err }, 'Failed to retry degraded compression policy');
         });
-      } else {
+      },
+      lost: () => {
         cachedTimescale = null;
-      }
-
-      if (!dbOk && !isMaintenance()) {
-        app.log.warn('Database connection lost — entering MAINTENANCE mode');
-        setServerMode('maintenance');
-      } else if (dbOk && isMaintenance() && isRedisHealthy()) {
-        app.log.info('Database reconnected and Redis is ready — returning to READY mode');
-        setServerMode('ready');
-      }
-    })();
+      },
+    });
   }, DB_HEALTH_CHECK_MS);
   registerService('db-health-check', {
     name: 'DB Health Check',
@@ -1592,92 +1541,6 @@ async function initializePostListen(app: FastifyInstance) {
 }
 
 // ============================================================================
-// Recovery loop — probes DB/Redis and transitions out of maintenance mode
-// ============================================================================
-
-function startRecoveryLoop(app: FastifyInstance, intervalMs: number = RECOVERY_INTERVAL_MS) {
-  if (recoveryInterval) {
-    clearInterval(recoveryInterval);
-    recoveryInterval = null;
-  }
-  let tickInFlight = false;
-  recoveryInterval = setInterval(() => {
-    void (async () => {
-      // A probe against a hung-but-connected Postgres can outlive the
-      // interval; without this guard two ticks could both reach
-      // initializeServices and double-start every queue worker
-      if (tickInFlight) return;
-      tickInFlight = true;
-      try {
-        await runRecoveryTick();
-      } finally {
-        tickInFlight = false;
-      }
-    })();
-  }, intervalMs);
-
-  async function runRecoveryTick(): Promise<void> {
-    {
-      if (isRestoring()) {
-        app.log.info('Recovery check skipped — restore in progress');
-        return;
-      }
-
-      app.log.info('Recovery check: probing database and Redis...');
-
-      const dbOk = await checkDatabaseConnection();
-      setDbHealthy(dbOk);
-      let redisOk: boolean;
-      try {
-        const testRedis = new Redis(process.env.REDIS_URL ?? 'redis://localhost:6379', {
-          connectTimeout: 5000,
-          maxRetriesPerRequest: 1,
-          lazyConnect: true,
-          retryStrategy: () => null,
-        });
-        testRedis.on('error', noop); // Suppress — failure is handled via catch
-        try {
-          await testRedis.connect();
-          const pong = await testRedis.ping();
-          redisOk = pong === 'PONG';
-        } finally {
-          testRedis.disconnect();
-        }
-      } catch {
-        redisOk = false;
-      }
-      setRedisHealthy(redisOk);
-
-      if (dbOk && redisOk) {
-        if (recoveryInterval) {
-          clearInterval(recoveryInterval);
-          recoveryInterval = null;
-        }
-        app.log.info('Database and Redis are now available — initializing services...');
-
-        try {
-          await initializeServices(app);
-          await initializePostListen(app);
-          setRestoreProgress(null);
-          app.log.info('Server transitioned to READY mode');
-        } catch (err) {
-          // Connectivity just succeeded above, so this is a migration/init failure -
-          // back off to the slower cadence rather than hammering it every 10s.
-          app.log.error({ err }, 'Failed to initialize after recovery — restarting recovery loop');
-          lastInitFailureKind = 'migration';
-          setLastMigrationError('migration or startup initialization failed - see server logs');
-          setInitStep(null);
-          setServerMode('maintenance');
-          startRecoveryLoop(app, MIGRATION_RETRY_INTERVAL_MS);
-        }
-      } else {
-        app.log.info(`Recovery check: services still unavailable (db:${dbOk}, redis:${redisOk})`);
-      }
-    }
-  }
-}
-
-// ============================================================================
 // Server entrypoint
 // ============================================================================
 
@@ -1690,6 +1553,10 @@ async function start() {
     await probeOidcAtStartup();
 
     const app = await buildApp();
+    const steps = {
+      initializeServices: () => initializeServices(app),
+      initializePostListen: () => initializePostListen(app),
+    };
 
     // Handle graceful shutdown - use process.once to prevent handler stacking in test/restart scenarios
     const signals: NodeJS.Signals[] = ['SIGINT', 'SIGTERM'];
@@ -1758,7 +1625,7 @@ async function start() {
         // Reset so recovery loop can re-run initializeServices + initializePostListen
         setServicesInitialized(false);
 
-        startRecoveryLoop(app);
+        startRecoveryLoop(app.log, steps);
       }
     });
 
@@ -1769,36 +1636,10 @@ async function start() {
     }
 
     if (isDbHealthy() && isRedisHealthy()) {
-      try {
-        await initializeServices(app);
-        await initializePostListen(app);
-        app.log.info('Server transitioned to READY mode');
-      } catch (err) {
-        // Connectivity was fine - a migration or other init failure, which is
-        // usually deterministic. Stay in maintenance (API 503s, /health and
-        // the SPA maintenance page stay reachable) and retry on an interval
-        // instead of exiting: exiting would restart the container into the
-        // exact same failure, forever.
-        lastInitFailureKind = 'migration';
-        setLastMigrationError('migration or startup initialization failed - see server logs');
-        setInitStep(null);
-        setServerMode('maintenance');
-        app.log.error(
-          { err },
-          'Failed to initialize services after listen - staying in MAINTENANCE mode; will retry automatically'
-        );
-        startRecoveryLoop(app, MIGRATION_RETRY_INTERVAL_MS);
-      }
+      await runStart(app.log, steps);
     } else {
       app.log.warn('Waiting for database and Redis to become available...');
-      startRecoveryLoop(
-        app,
-        pickRecoveryIntervalMs(
-          lastInitFailureKind,
-          RECOVERY_INTERVAL_MS,
-          MIGRATION_RETRY_INTERVAL_MS
-        )
-      );
+      startRecoveryLoop(app.log, steps);
     }
   } catch (err) {
     console.error('Failed to start server:', err);

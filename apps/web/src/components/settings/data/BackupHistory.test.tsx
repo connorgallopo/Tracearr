@@ -14,7 +14,7 @@ function backup(overrides: Partial<BackupListItem> = {}): BackupListItem {
     size: 1024 * 1024,
     createdAt: '2026-08-30T02:00:00.000Z',
     type: 'scheduled',
-    metadata: { app: { version: '2.1.0' } },
+    metadata: { app: { version: '2.1.0' }, counts: { sessions: 57551 } },
     ...overrides,
   } as BackupListItem;
 }
@@ -30,9 +30,60 @@ describe('BackupHistory', () => {
       />
     );
 
-    expect(screen.getByText('backup.typeScheduled')).toBeInTheDocument();
-    expect(screen.getByText('2.1.0')).toBeInTheDocument();
+    for (const shape of ['backup-table', 'backup-list']) {
+      const list = within(screen.getByTestId(shape));
+      expect(list.getByText('backup.typeScheduled')).toBeInTheDocument();
+      expect(list.getByText('2.1.0')).toBeInTheDocument();
+    }
     expect(screen.queryByText('tracearr-backup-20260830-020000.zip')).not.toBeInTheDocument();
+  });
+
+  it('tells two backups of one day apart by time and sessions, in the table and on a phone', () => {
+    render(
+      <BackupHistory
+        backups={[
+          backup(),
+          backup({
+            filename: 'tracearr-backup-20260830-020500.zip',
+            createdAt: '2026-08-30T02:05:00.000Z',
+            metadata: {
+              app: { version: '2.1.0' },
+              counts: { sessions: 41200 },
+            } as BackupListItem['metadata'],
+          }),
+        ]}
+        isLoading={false}
+        onRestore={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    for (const shape of ['backup-table', 'backup-list']) {
+      const rows = within(screen.getByTestId(shape)).getAllByTitle(/^tracearr-backup-/);
+      expect(rows[0]).toHaveTextContent(/:00.*57,551/);
+      expect(rows[1]).toHaveTextContent(/:05.*41,200/);
+    }
+  });
+
+  it('adds the seconds when two backups were made in the same minute', () => {
+    render(
+      <BackupHistory
+        backups={[
+          backup(),
+          backup({
+            filename: 'tracearr-backup-20260830-020030.zip',
+            createdAt: '2026-08-30T02:00:30.000Z',
+          }),
+        ]}
+        isLoading={false}
+        onRestore={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    const rows = within(screen.getByTestId('backup-list')).getAllByTitle(/^tracearr-backup-/);
+    expect(rows[0]).toHaveTextContent(/:00:00/);
+    expect(rows[1]).toHaveTextContent(/:00:30/);
   });
 
   it('keeps the filename as the row title so it is still reachable', () => {

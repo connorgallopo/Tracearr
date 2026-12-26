@@ -684,6 +684,7 @@
     "databaseSize": "Aktuální velikost databáze: {{size}}",
     "freeSpace": "Volné místo v záložním adresáři: {{size}}",
     "lowDiskSpace": "Nízký prostor na disku – zálohování a repozitáře vyžadují alespoň dvojnásobek velikosti databáze ve volném prostoru.",
+    "leftoverRestorePoints": "",
     "backupHistory": "Historie záloh",
     "noBackups": "Zatím žádné zálohy. Vytvořte svou první zálohu výše.",
     "version": "Verze",
@@ -728,13 +729,22 @@
       "libraryItems": "Položky knihovny",
       "tables": "Tabulky",
       "warning": "Obnovení nahradí všechna existující data. Po dokončení obnovení se budete muset znovu přihlásit.",
+      "trust": "",
       "confirmLabel": "Chápu, že to nahradí všechna data",
       "confirm": "Spustit obnovení",
       "complete": "Obnovení bylo úspěšně dokončeno. Stránka bude brzy obnovena.",
       "failed": "Obnovení se nezdařilo",
       "cannotRestore": "Obnovení vyžaduje PostgreSQL oprávnění superuživatelů. Ujistěte se, že váš databázový uživatel má superuživatelská práva a zkuste to znovu.",
       "pgVersionMismatch": "Záloha byla vytvořena na PostgreSQL {{backupVersion}} , ale tento server běží na PostgreSQL {{serverVersion}}. Obnovení dump z novější verze PostgreSQL není podporováno.",
-      "tsVersionMismatch": "Záloha byla vytvořena s TimescaleDB {{backupVersion}} , ale tento server podporuje pouze TimescaleDB {{serverVersion}}."
+      "pgVersionFix": "",
+      "tsVersionMismatch": "Záloha byla vytvořena s TimescaleDB {{backupVersion}} , ale tento server podporuje pouze TimescaleDB {{serverVersion}}.",
+      "tsVersionMissing": "",
+      "tsVersionUnknown": "",
+      "tsVersionFix": "",
+      "databaseImageFix": "",
+      "databaseImageHelm": "",
+      "databaseImageOwnServer": "",
+      "copyImage": ""
     },
     "toast": {
       "backupCreated": "Záloha byla úspěšně vytvořena",
@@ -747,6 +757,18 @@
       "restoreStartFailed": "Nepodařilo se spustit obnovení",
       "scheduleSaved": "Plán zálohování byl uložen",
       "scheduleError": "Nepodařilo se uložit plán zálohování"
+    },
+    "lastRestore": {
+      "restored": "",
+      "needsSecret": "",
+      "oldUnsubscribeLinks": "",
+      "keptFromBefore": "",
+      "keptDatabase": "",
+      "alsoKept": "",
+      "failed": "",
+      "reason": "",
+      "dismissFailed": "",
+      "missingPlays_other": ""
     }
   },
   "newsletters": {

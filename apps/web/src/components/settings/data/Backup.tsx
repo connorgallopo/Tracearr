@@ -13,7 +13,12 @@ import {
   CheckCircle2,
   XCircle,
 } from 'lucide-react';
-import { RESTORE_PHASES, type BackupListItem } from '@tracearr/shared';
+import {
+  RESTORE_PHASES,
+  compareVersions,
+  pickRestoreVersion,
+  type BackupListItem,
+} from '@tracearr/shared';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -25,6 +30,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
+import { CopyButton } from '@/components/ui/copy-button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { Field, FieldLabel, FieldDescription } from '@/components/ui/field';
@@ -37,6 +43,7 @@ import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { SettingsSection } from '@/components/settings/shell/SettingsSection';
 import { BetaBadge } from '@/components/settings/shared/BetaBadge';
 import { BackupHistory } from './BackupHistory';
+import { PUBLISHED_DATABASE_IMAGE } from './databaseImage';
 
 const RETENTION_DEBOUNCE_MS = 1000;
 
@@ -82,8 +89,7 @@ function BackupCard({ onRestore }: { onRestore: (backup: BackupListItem) => void
       toast.success(t('backup.toast.backupUploaded'));
       if (fileInputRef.current) fileInputRef.current.value = '';
     },
-    onError: (err) => {
-      toast.error(t('backup.toast.backupUploadFailed'), { description: err.message });
+    onError: () => {
       if (fileInputRef.current) fileInputRef.current.value = '';
     },
   });
@@ -156,6 +162,18 @@ function BackupCard({ onRestore }: { onRestore: (backup: BackupListItem) => void
             </Button>
           </div>
 
+          {uploadMutation.error && (
+            <Alert variant="destructive">
+              <XCircle />
+              <AlertTitle className="line-clamp-2">
+                {t('backup.toast.backupUploadFailed')}
+              </AlertTitle>
+              <AlertDescription className="wrap-anywhere">
+                {uploadMutation.error.message}
+              </AlertDescription>
+            </Alert>
+          )}
+
           {(databaseSize != null || freeSpace != null) && (
             <div className="space-y-2">
               <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm tabular-nums">
@@ -173,6 +191,18 @@ function BackupCard({ onRestore }: { onRestore: (backup: BackupListItem) => void
                 </Alert>
               )}
             </div>
+          )}
+
+          {info && info.leftoverRestorePoints.length > 0 && (
+            <Alert variant="warning">
+              <AlertTriangle />
+              <AlertDescription className="wrap-anywhere">
+                {t('backup.leftoverRestorePoints', {
+                  files: info.leftoverRestorePoints.join(', '),
+                  directory: info.backupDir,
+                })}
+              </AlertDescription>
+            </Alert>
           )}
 
           {/* Backup History */}
@@ -206,6 +236,88 @@ function BackupCard({ onRestore }: { onRestore: (backup: BackupListItem) => void
 // Restore Card — Shown when user selects a backup to restore
 // ============================================================================
 
+const majorOf = (version = '') => parseInt(version, 10) || 0;
+
+/**
+ * TimescaleDB's -ha images are built on Ubuntu and keep their data in another folder than the plain
+ * ones, so only owners who are on PostgreSQL 18 with one can change to ours and keep their data. A
+ * PostgreSQL 18 from Ubuntu's own packages looks the same.
+ */
+function canChangeToPublishedImage(serverPgVersion: string, newest: string | null): boolean {
+  return (
+    /^18\b.*Ubuntu/.test(serverPgVersion) &&
+    newest !== null &&
+    PUBLISHED_DATABASE_IMAGE.timescaleVersions.some((ours) => compareVersions(newest, ours) <= 0)
+  );
+}
+
+function ImageSetting({ setup, value }: { setup: string; value: string }) {
+  const { t } = useTranslation('settings');
+  const code = useRef<HTMLElement>(null);
+  return (
+    <div className="flex flex-wrap items-center gap-x-2">
+      <span className="w-32">{setup}</span>
+      <code
+        ref={code}
+        className="bg-muted text-foreground min-w-0 rounded px-2 py-1 font-mono text-xs break-words select-all"
+      >
+        {value}
+      </code>
+      <CopyButton
+        value={value}
+        label={t('backup.restore.copyImage', { setup })}
+        selectTarget={() => code.current}
+        variant="ghost"
+        size="icon-sm"
+        className="shrink-0"
+      />
+    </div>
+  );
+}
+
+function VersionRefusal({
+  refusal,
+  backupVersion,
+  serverPgVersion,
+}: {
+  refusal: Exclude<ReturnType<typeof pickRestoreVersion>, { ok: true }>;
+  backupVersion: string;
+  serverPgVersion: string;
+}) {
+  const { t } = useTranslation('settings');
+
+  if (refusal.reason === 'unreadable') return <p>{t('backup.restore.tsVersionUnknown')}</p>;
+
+  const { name, timescaleVersions } = PUBLISHED_DATABASE_IMAGE;
+  const publishedImageLoadsIt =
+    canChangeToPublishedImage(serverPgVersion, refusal.newest) &&
+    pickRestoreVersion(backupVersion, timescaleVersions).ok;
+
+  return (
+    <>
+      <p>
+        {refusal.reason === 'too_new'
+          ? t('backup.restore.tsVersionMismatch', {
+              backupVersion,
+              serverVersion: refusal.newest,
+            })
+          : t('backup.restore.tsVersionMissing', { backupVersion })}
+      </p>
+      {publishedImageLoadsIt ? (
+        <>
+          <p>{t('backup.restore.databaseImageFix')}</p>
+          <ImageSetting setup="Docker Compose" value={`image: ${name}`} />
+          <p>{t('backup.restore.databaseImageHelm')}</p>
+          <ImageSetting setup="Helm" value={`timescale.image.tag=${name.split(':')[1]}`} />
+          <p>{t('backup.restore.databaseImageOwnServer', { version: backupVersion })}</p>
+        </>
+      ) : (
+        <p>{t('backup.restore.tsVersionFix', { version: backupVersion })}</p>
+      )}
+    </>
+  );
+}
+
 export function RestoreCard({ backup, onClose }: { backup: BackupListItem; onClose: () => void }) {
   const { t } = useTranslation(['settings', 'common']);
   const [confirmed, setConfirmed] = useState(false);
@@ -217,30 +329,19 @@ export function RestoreCard({ backup, onClose }: { backup: BackupListItem; onClo
   });
   const canRestore = info?.canRestore ?? true;
 
-  // Client-side version compatibility checks
-  const backupPgMajor = parseInt(
-    backup.metadata.database.pgVersion.match(/^(\d+)/)?.[1] ?? '0',
-    10
-  );
-  const serverPgMajor = parseInt(info?.pgVersion?.match(/^(\d+)/)?.[1] ?? '0', 10);
+  const { pgVersion, timescaleVersion } = backup.metadata.database;
+  const backupPgMajor = majorOf(pgVersion);
+  const serverPgMajor = majorOf(info?.pgVersion);
   const pgVersionMismatch = serverPgMajor > 0 && backupPgMajor > serverPgMajor;
+  const pick = info ? pickRestoreVersion(timescaleVersion, info.timescaleVersions) : null;
 
-  const backupTsVersion = backup.metadata.database.timescaleVersion;
-  const serverTsVersion = info?.timescaleVersion ?? '';
-  const tsVersionMismatch =
-    serverTsVersion !== '' &&
-    backupTsVersion.localeCompare(serverTsVersion, undefined, { numeric: true }) > 0;
-
-  const canStartRestore = canRestore && !pgVersionMismatch && !tsVersionMismatch;
+  const canStartRestore = canRestore && !pgVersionMismatch && pick?.ok !== false;
 
   const restoreMutation = useMutation({
     mutationFn: () => api.backup.restore(backup.filename),
     onSuccess: () => {
       toast.success(t('backup.toast.restoreStarted'));
       globalThis.dispatchEvent(new Event(MAINTENANCE_EVENT));
-    },
-    onError: (err) => {
-      toast.error(t('backup.toast.restoreStartFailed'), { description: err.message });
     },
   });
 
@@ -301,22 +402,35 @@ export function RestoreCard({ backup, onClose }: { backup: BackupListItem; onClo
             <XCircle />
             <AlertDescription>
               {!canRestore && <p>{t('backup.restore.cannotRestore')}</p>}
-              {pgVersionMismatch && (
-                <p>
-                  {t('backup.restore.pgVersionMismatch', {
-                    backupVersion: backupPgMajor,
-                    serverVersion: serverPgMajor,
-                  })}
-                </p>
+              {pgVersionMismatch ? (
+                <>
+                  <p>
+                    {t('backup.restore.pgVersionMismatch', {
+                      backupVersion: backupPgMajor,
+                      serverVersion: serverPgMajor,
+                    })}
+                  </p>
+                  <p>{t('backup.restore.pgVersionFix', { version: backupPgMajor })}</p>
+                </>
+              ) : (
+                pick?.ok === false && (
+                  <VersionRefusal
+                    refusal={pick}
+                    backupVersion={timescaleVersion}
+                    serverPgVersion={info?.pgVersion ?? ''}
+                  />
+                )
               )}
-              {tsVersionMismatch && (
-                <p>
-                  {t('backup.restore.tsVersionMismatch', {
-                    backupVersion: backupTsVersion,
-                    serverVersion: serverTsVersion,
-                  })}
-                </p>
-              )}
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {restoreMutation.error && (
+          <Alert variant="destructive">
+            <XCircle />
+            <AlertTitle className="line-clamp-2">{t('backup.toast.restoreStartFailed')}</AlertTitle>
+            <AlertDescription className="wrap-anywhere">
+              {restoreMutation.error.message}
             </AlertDescription>
           </Alert>
         )}
@@ -325,7 +439,10 @@ export function RestoreCard({ backup, onClose }: { backup: BackupListItem; onClo
         {!isRestoring && canStartRestore && (
           <Alert variant="warning">
             <AlertTriangle />
-            <AlertDescription>{t('backup.restore.warning')}</AlertDescription>
+            <AlertDescription>
+              <p>{t('backup.restore.warning')}</p>
+              <p>{t('backup.restore.trust')}</p>
+            </AlertDescription>
           </Alert>
         )}
 
@@ -381,22 +498,26 @@ export function RestoreCard({ backup, onClose }: { backup: BackupListItem; onClo
         {/* Actions */}
         {!isRestoring && (
           <div className="space-y-3">
-            <label className="flex items-center gap-2 text-sm">
-              <Checkbox
-                checked={confirmed}
-                onCheckedChange={(checked) => setConfirmed(checked === true)}
-              />
-              {t('backup.restore.confirmLabel')}
-            </label>
-            <div className="flex gap-2">
-              <Button
-                onClick={() => restoreMutation.mutate()}
-                disabled={!confirmed || !canStartRestore || restoreMutation.isPending}
-                variant="destructive"
-              >
-                {restoreMutation.isPending && <Loader2 className="animate-spin" />}
-                {t('backup.restore.confirm')}
-              </Button>
+            {canStartRestore && (
+              <label className="flex items-center gap-2 text-sm">
+                <Checkbox
+                  checked={confirmed}
+                  onCheckedChange={(checked) => setConfirmed(checked === true)}
+                />
+                {t('backup.restore.confirmLabel')}
+              </label>
+            )}
+            <div className="flex flex-wrap gap-2">
+              {canStartRestore && (
+                <Button
+                  onClick={() => restoreMutation.mutate()}
+                  disabled={!confirmed || restoreMutation.isPending}
+                  variant="destructive"
+                >
+                  {restoreMutation.isPending && <Loader2 className="animate-spin" />}
+                  {t('backup.restore.confirm')}
+                </Button>
+              )}
               <Button variant="outline" onClick={onClose}>
                 {t('common:actions.cancel')}
               </Button>

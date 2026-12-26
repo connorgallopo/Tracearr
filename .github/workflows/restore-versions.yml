@@ -1,0 +1,56 @@
+name: Restore versions
+
+# A backup from the all-in-one image has to restore in the published compose setup. This pulls the
+# database image, about 2 GB, so it only runs when one of the two sides changes.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docker/**'
+      - 'packages/shared/src/restoreVersions.ts'
+      - 'apps/web/src/components/settings/data/databaseImage.ts'
+      - 'scripts/check-restore-versions.ts'
+      - '.github/workflows/restore-versions.yml'
+  pull_request:
+    types: [opened, synchronize]
+    paths:
+      - 'docker/**'
+      - 'packages/shared/src/restoreVersions.ts'
+      - 'apps/web/src/components/settings/data/databaseImage.ts'
+      - 'scripts/check-restore-versions.ts'
+      - '.github/workflows/restore-versions.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  HUSKY: 0
+
+jobs:
+  check:
+    name: All-in-one backup into compose
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 26
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build shared
+        run: pnpm --filter @tracearr/shared build
+
+      - name: Check restore versions
+        run: node scripts/check-restore-versions.ts

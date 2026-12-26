@@ -672,6 +672,7 @@
     "databaseSize": "Nykyisen tietokannan koko: {{size}}",
     "freeSpace": "Varmuuskopiointihakemiston vapaa tila: {{size}}",
     "lowDiskSpace": "Alhainen levytila — varmuuskopiot ja palautukset vaativat vähintään kaksi kertaa tietokannan koko vapaassa tilassa.",
+    "leftoverRestorePoints": "",
     "backupHistory": "Varmuuskopioinnin Historia",
     "noBackups": "Ei vielä varmuuskopioita. Luo ensimmäinen varmuuskopiosi yllä.",
     "version": "Versio",
@@ -716,13 +717,22 @@
       "libraryItems": "Kirjaston Nimikkeet",
       "tables": "Taulukot",
       "warning": "Palautus korvaa kaikki olemassa olevat tiedot. Sinun täytyy kirjautua uudelleen palautuksen jälkeen.",
+      "trust": "",
       "confirmLabel": "Ymmärrän, että tämä korvaa kaikki tiedot",
       "confirm": "Aloita Palautus",
       "complete": "Palautus suoritettu onnistuneesti. Sivu päivittyy pian.",
       "failed": "Palautus epäonnistui",
       "cannotRestore": "Palautus edellyttää PostgreSQL superuser oikeuksia. Varmista, että tietokannan käyttäjällä on pääkäyttäjän oikeudet ja yritä uudelleen.",
       "pgVersionMismatch": "Varmuuskopio luotiin PostgreSQL-versiolla {{backupVersion}}, mutta tämä palvelin käyttää PostgreSQL-versiota {{serverVersion}}. Tietokantavedoksen palauttamista uudemmasta PostgreSQL-versiosta ei tueta.",
-      "tsVersionMismatch": "Varmuuskopio luotiin TimescaleDB-versiolla {{backupVersion}}, mutta tämä palvelin tukee enintään versiota {{serverVersion}}."
+      "pgVersionFix": "",
+      "tsVersionMismatch": "Varmuuskopio luotiin TimescaleDB-versiolla {{backupVersion}}, mutta tämä palvelin tukee enintään versiota {{serverVersion}}.",
+      "tsVersionMissing": "",
+      "tsVersionUnknown": "",
+      "tsVersionFix": "",
+      "databaseImageFix": "",
+      "databaseImageHelm": "",
+      "databaseImageOwnServer": "",
+      "copyImage": ""
     },
     "toast": {
       "backupCreated": "Varmuuskopio luotu onnistuneesti",
@@ -735,6 +745,18 @@
       "restoreStartFailed": "Palautuksen aloittaminen epäonnistui",
       "scheduleSaved": "Varmuuskopioinnin aikataulu tallennettu",
       "scheduleError": "Varmuuskopioinnin aikataulun tallennus epäonnistui"
+    },
+    "lastRestore": {
+      "restored": "",
+      "needsSecret": "",
+      "oldUnsubscribeLinks": "",
+      "keptFromBefore": "",
+      "keptDatabase": "",
+      "alsoKept": "",
+      "failed": "",
+      "reason": "",
+      "dismissFailed": "",
+      "missingPlays_other": ""
     }
   },
   "newsletters": {

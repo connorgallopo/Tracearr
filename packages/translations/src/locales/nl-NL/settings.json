@@ -672,6 +672,7 @@
     "databaseSize": "Huidige database grootte: {{size}}",
     "freeSpace": "Backup directory vrije ruimte: {{size}}",
     "lowDiskSpace": "Weinig schijfruimte — back-ups en herstelbewerkingen vereisen minstens twee keer de grootte van de database aan vrije ruimte.",
+    "leftoverRestorePoints": "",
     "backupHistory": "Backup Historie",
     "noBackups": "Nog geen back-ups. Maak hierboven uw eerste back-up aan.",
     "version": "Versie",
@@ -716,13 +717,22 @@
       "libraryItems": "Bibliotheek Items",
       "tables": "Tabellen",
       "warning": "Bij het herstellen worden alle bestaande gegevens vervangen. U moet opnieuw inloggen nadat het herstel is voltooid.",
+      "trust": "",
       "confirmLabel": "Ik begrijp dat dit alle gegevens zal vervangen",
       "confirm": "Start Terugzetten",
       "complete": "Het herstel is succesvol voltooid. De pagina wordt binnenkort vernieuwd.",
       "failed": "Terugzetten niet gelukt",
       "cannotRestore": "Voor het herstellen van een database zijn PostgreSQL superuserrechten vereist. Zorg ervoor dat uw databasegebruiker over superuserrechten beschikt en probeer het opnieuw.",
       "pgVersionMismatch": "De back-up is gemaakt op PostgreSQL {{backupVersion}}, maar deze server draait PostgreSQL {{serverVersion}}. Het herstellen van een back-up van een nieuwere PostgreSQL versie wordt niet ondersteund.",
-      "tsVersionMismatch": "De backup is gemaakt met TimescaleDB {{backupVersion}}, maar deze server ondersteunt alleen TimescaleDB tot en met {{serverVersion}}."
+      "pgVersionFix": "",
+      "tsVersionMismatch": "De backup is gemaakt met TimescaleDB {{backupVersion}}, maar deze server ondersteunt alleen TimescaleDB tot en met {{serverVersion}}.",
+      "tsVersionMissing": "",
+      "tsVersionUnknown": "",
+      "tsVersionFix": "",
+      "databaseImageFix": "",
+      "databaseImageHelm": "",
+      "databaseImageOwnServer": "",
+      "copyImage": ""
     },
     "toast": {
       "backupCreated": "Backup succesvol aangemaakt",
@@ -735,6 +745,18 @@
       "restoreStartFailed": "Het herstelproces is mislukt",
       "scheduleSaved": "Backupschema opgeslagen",
       "scheduleError": "Het opslaan van het backupschema is mislukt"
+    },
+    "lastRestore": {
+      "restored": "",
+      "needsSecret": "",
+      "oldUnsubscribeLinks": "",
+      "keptFromBefore": "",
+      "keptDatabase": "",
+      "alsoKept": "",
+      "failed": "",
+      "reason": "",
+      "dismissFailed": "",
+      "missingPlays_other": ""
     }
   },
   "newsletters": {

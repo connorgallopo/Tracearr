@@ -4,6 +4,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useMaintenanceMode } from '@/hooks/useMaintenanceMode';
 import { LayoutBanner } from './LayoutBanner';
 import { ImpersonationBanner } from './ImpersonationBanner';
+import { RestoreBanner } from './RestoreBanner';
 import { ServerHealthBanner } from './ServerHealthBanner';
 import { BasemapBanner } from './BasemapBanner';
 import { IpWarningBanner } from './IpWarningBanner';
@@ -26,6 +27,7 @@ export function StatusBanners() {
       ) : (
         isStaff && (
           <>
+            {user.role === 'owner' && <RestoreBanner />}
             <ServerHealthBanner />
             <BasemapBanner />
             <IpWarningBanner />

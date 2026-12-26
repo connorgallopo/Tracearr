@@ -684,6 +684,7 @@
     "databaseSize": "Aktuálna veľkosť databázy: {{size}}",
     "freeSpace": "Voľné miesto v priečinku záloh: {{size}}",
     "lowDiskSpace": "Málo miesta na disku — zálohovanie a obnova vyžadujú voľné miesto aspoň v dvojnásobnej veľkosti databázy.",
+    "leftoverRestorePoints": "",
     "backupHistory": "História záloh",
     "noBackups": "Zatiaľ žiadne zálohy. Vytvorte svoju prvú zálohu vyššie.",
     "version": "Verzia",
@@ -728,13 +729,22 @@
       "libraryItems": "Položky knižnice",
       "tables": "Tabuľky",
       "warning": "Obnovenie nahradí všetky existujúce dáta. Po dokončení obnovenia sa budete musieť znova prihlásiť.",
+      "trust": "",
       "confirmLabel": "Rozumiem, že sa tým nahradia všetky dáta",
       "confirm": "Spustiť obnovenie",
       "complete": "Obnovenie bolo úspešne dokončené. Stránka sa čoskoro obnoví.",
       "failed": "Obnovenie zlyhalo",
       "cannotRestore": "Obnovenie vyžaduje oprávnenia superuser v PostgreSQL. Uistite sa, že váš používateľ databázy má oprávnenia superuser, a skúste to znova.",
       "pgVersionMismatch": "Záloha bola vytvorená v PostgreSQL {{backupVersion}}, ale tento server používa PostgreSQL {{serverVersion}}. Obnovenie výpisu z novšej verzie PostgreSQL nie je podporované.",
-      "tsVersionMismatch": "Záloha bola vytvorená s TimescaleDB {{backupVersion}}, ale tento server podporuje maximálne TimescaleDB {{serverVersion}}."
+      "pgVersionFix": "",
+      "tsVersionMismatch": "Záloha bola vytvorená s TimescaleDB {{backupVersion}}, ale tento server podporuje maximálne TimescaleDB {{serverVersion}}.",
+      "tsVersionMissing": "",
+      "tsVersionUnknown": "",
+      "tsVersionFix": "",
+      "databaseImageFix": "",
+      "databaseImageHelm": "",
+      "databaseImageOwnServer": "",
+      "copyImage": ""
     },
     "toast": {
       "backupCreated": "Záloha bola úspešne vytvorená",
@@ -747,6 +757,18 @@
       "restoreStartFailed": "Nepodarilo sa spustiť obnovenie",
       "scheduleSaved": "Plán zálohovania uložený",
       "scheduleError": "Nepodarilo sa uložiť plán zálohovania"
+    },
+    "lastRestore": {
+      "restored": "",
+      "needsSecret": "",
+      "oldUnsubscribeLinks": "",
+      "keptFromBefore": "",
+      "keptDatabase": "",
+      "alsoKept": "",
+      "failed": "",
+      "reason": "",
+      "dismissFailed": "",
+      "missingPlays_other": ""
     }
   },
   "newsletters": {

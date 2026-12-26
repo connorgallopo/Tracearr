@@ -21,6 +21,11 @@ const ALLOWLIST: Record<string, { calls: number; reason: string; everyAggregate?
     calls: 1,
     reason: 'always fails, as its bounds are subqueries, and must not be made to work',
   },
+  'services/restoreDatabase.ts': {
+    calls: 1,
+    reason: 'the aggregates of the sessions hypertable',
+    everyAggregate: true,
+  },
 };
 
 describe('library aggregate refresh guard', () => {

@@ -2448,7 +2448,10 @@
     "interruptionDescription": "Un o més serveis de rerefons han deixat d'estar disponibles. Aquesta pàgina s'actualitzarà automàticament quan es restableixi la connectivitat.",
     "unreachable": "Ara mateix no es pot contactar amb el servidor de Tracearr. Les actualitzacions en directe estan en pausa i es reprendran soles.",
     "restoreTitle": "S'està restaurant des de la còpia de seguretat...",
+    "restoreDuration": "",
     "restoreFailed": "La restauració ha fallat",
+    "restoreDataUnchanged": "",
+    "restoreRecovering": "",
     "restorePhase": {
       "validating": "S'està validant la còpia de seguretat",
       "creating_restore_point": "S'està creant el punt de restauració",

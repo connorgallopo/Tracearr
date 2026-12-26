@@ -9,17 +9,36 @@ import type { FastifyPluginAsync } from 'fastify';
 import multipart from '@fastify/multipart';
 import { createReadStream, createWriteStream, existsSync, unlinkSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
-import { stat, statfs, writeFile } from 'node:fs/promises';
+import { rm, stat, statfs, writeFile } from 'node:fs/promises';
 import { join, basename } from 'node:path';
 import { pipeline } from 'node:stream/promises';
-import { sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../db/client.js';
+import { settings } from '../db/schema.js';
 import { isRestoring } from '../serverState.js';
-import { BACKUP_DIR, createBackup, validateBackup, listBackups } from '../services/backup.js';
-import { orchestrateRestore } from '../services/restoreOrchestrator.js';
+import {
+  BACKUP_DIR,
+  createBackup,
+  reserveBackupFile,
+  validateBackup,
+  listBackups,
+  listLeftoverRestorePoints,
+} from '../services/backup.js';
+import {
+  availableTimescaleVersions,
+  checkRestore,
+  isSuperuser,
+  SUPERUSER_NEEDED,
+} from '../services/restoreDatabase.js';
+import { isRestorePending, orchestrateRestore } from '../services/restoreOrchestrator.js';
 import { scheduleBackupJob } from '../jobs/backupQueue.js';
-import { getBackupScheduleSettings, setSettings } from '../services/settings.js';
+import {
+  getBackupScheduleSettings,
+  getSetting,
+  resetSettingsCache,
+  setSettings,
+} from '../services/settings.js';
 
 // Short-lived download tokens (in-memory, single use, 60s expiry)
 const DOWNLOAD_TOKEN_TTL_MS = 60_000;
@@ -39,6 +58,12 @@ function consumeDownloadToken(token: string): string | null {
   return entry.filename;
 }
 
+const MAX_UPLOAD_MB = 500;
+
+function whyNotValid({ intact, errors }: Awaited<ReturnType<typeof validateBackup>>): string {
+  return intact ? errors.join(' ') : `Invalid backup: ${errors.join(', ')}`;
+}
+
 // Zod schemas for request validation
 const backupFilenameSchema = z.object({
   filename: z.string().regex(/^tracearr-backup-[\d-]+\.zip$/, 'Invalid backup filename'),
@@ -47,6 +72,8 @@ const backupFilenameSchema = z.object({
 const restoreBodySchema = z.object({
   filename: z.string().regex(/^tracearr-backup-[\d-]+\.zip$/, 'Invalid backup filename'),
 });
+
+const dismissBodySchema = z.object({ at: z.iso.datetime() });
 
 const scheduleBodySchema = z.object({
   type: z.enum(['disabled', 'daily', 'weekly', 'monthly']),
@@ -60,7 +87,7 @@ export const backupRoutes: FastifyPluginAsync = async (app) => {
   // Register multipart for backup upload
   await app.register(multipart, {
     limits: {
-      fileSize: 500 * 1024 * 1024, // 500MB
+      fileSize: MAX_UPLOAD_MB * 1024 * 1024,
     },
   });
 
@@ -92,26 +119,29 @@ export const backupRoutes: FastifyPluginAsync = async (app) => {
       return reply.badRequest('File must be a .zip archive');
     }
 
-    // Generate a safe filename (YYYYMMDD-HHmmss)
-    const now = new Date();
-    const pad = (n: number) => String(n).padStart(2, '0');
-    const timestamp =
-      `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-` +
-      `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
-    const filename = `tracearr-backup-${timestamp}.zip`;
-    const filePath = join(BACKUP_DIR, filename);
-
+    let filePath: string | undefined;
     try {
+      const reserved = await reserveBackupFile(BACKUP_DIR);
+      const { filename } = reserved;
+      filePath = reserved.path;
+
       // Stream file to disk
-      const writeStream = createWriteStream(filePath);
-      await pipeline(data.file, writeStream);
+      await pipeline(data.file, createWriteStream(filePath));
+      if (data.file.truncated) {
+        unlinkSync(filePath);
+        return reply.payloadTooLarge(
+          `This file is larger than ${MAX_UPLOAD_MB} MB, the most an upload can be. That says ` +
+            `nothing about the backup itself. Copy it to the server under its original name, for example with ` +
+            `"docker cp <file> tracearr:${BACKUP_DIR}/", then reload this page.`
+        );
+      }
 
       // Validate the uploaded file
       const result = await validateBackup(filePath);
       if (!result.valid || !result.metadata) {
         // Invalid — clean up
         unlinkSync(filePath);
-        return reply.badRequest(`Invalid backup: ${result.errors.join(', ')}`);
+        return reply.badRequest(whyNotValid(result));
       }
 
       // Write sidecar metadata
@@ -131,11 +161,7 @@ export const backupRoutes: FastifyPluginAsync = async (app) => {
       return { filename, metadata: result.metadata };
     } catch (err) {
       // Clean up on error
-      try {
-        unlinkSync(filePath);
-      } catch {
-        // Ignore
-      }
+      if (filePath) await rm(filePath, { force: true }).catch(() => undefined);
       app.log.error({ err }, 'Failed to upload backup');
       return reply.internalServerError('Upload failed');
     }
@@ -251,15 +277,8 @@ export const backupRoutes: FastifyPluginAsync = async (app) => {
       return reply.conflict('A restore is already in progress');
     }
 
-    // Restore requires superuser for TimescaleDB pre_restore/post_restore and extension operations
-    const suResult = await db.execute<{ usesuper: boolean }>(
-      sql`SELECT usesuper FROM pg_user WHERE usename = current_user`
-    );
-    if (!suResult.rows[0]?.usesuper) {
-      return reply.forbidden(
-        'Restore requires PostgreSQL superuser privileges. ' +
-          'The database user does not have sufficient permissions to perform extension operations needed for restore.'
-      );
+    if (!(await isSuperuser())) {
+      return reply.forbidden(SUPERUSER_NEEDED);
     }
 
     const parsed = restoreBodySchema.safeParse(request.body);
@@ -277,39 +296,86 @@ export const backupRoutes: FastifyPluginAsync = async (app) => {
     // Validate before starting
     const result = await validateBackup(zipPath);
     if (!result.valid || !result.metadata) {
-      return reply.badRequest(`Invalid backup: ${result.errors.join(', ')}`);
+      return reply.badRequest(whyNotValid(result));
+    }
+
+    const check = await checkRestore(result.metadata);
+    if (!check.ok) {
+      return reply.badRequest(check.message);
+    }
+    if (isRestoring()) {
+      return reply.conflict('A restore is already in progress');
     }
 
     // Fire-and-forget — caller polls /health for progress
-    void orchestrateRestore(zipPath, app, result.metadata.database.timescaleVersion);
+    void orchestrateRestore(zipPath, app, result.metadata, check.loadAt);
 
     return { valid: true, metadata: result.metadata };
+  });
+
+  /** GET /backup/last-restore: How the last restore ended, for the notice on every page */
+  app.get('/last-restore', { preHandler: [app.requireOwner] }, async () => {
+    // Its record says failed from the start, so that a restore that is cut off reads as failed
+    const running = isRestoring() || isRestorePending();
+    return { lastRestore: running ? null : await getSetting('lastRestore') };
+  });
+
+  /** POST /backup/last-restore/dismiss: Close the notice about one restore, in every browser */
+  app.post('/last-restore/dismiss', { preHandler: [app.requireOwner] }, async (request, reply) => {
+    const parsed = dismissBodySchema.safeParse(request.body);
+    if (!parsed.success) {
+      return reply.badRequest(
+        `Invalid request: ${parsed.error.issues.map((i) => i.message).join(', ')}`
+      );
+    }
+    // A restore that is running copies its record when it ends, dismissed or not
+    if (isRestoring()) {
+      return reply.conflict('A restore is already in progress');
+    }
+
+    await db
+      .update(settings)
+      .set({ value: sql`${settings.value} || '{"dismissed": true}'::jsonb` })
+      .where(
+        and(eq(settings.name, 'lastRestore'), sql`${settings.value}->>'at' = ${parsed.data.at}`)
+      );
+    resetSettingsCache();
+    return reply.code(204).send();
   });
 
   // ==========================================================================
   // Backup Schedule
   // ==========================================================================
 
-  /** GET /backup/info — Backup directory info, database size, free space */
+  /** GET /backup/info: Backup directory info, database size, free space, last restore */
   app.get('/info', { preHandler: [app.requireOwner] }, async () => {
-    const [sizeResult, fs, superuserResult, pgVersionResult, tsVersionResult] = await Promise.all([
+    const [
+      sizeResult,
+      fs,
+      canRestore,
+      pgVersionResult,
+      timescaleVersions,
+      lastRestore,
+      leftoverRestorePoints,
+    ] = await Promise.all([
       db.execute<{ size: string }>(sql`SELECT pg_database_size(current_database()) AS size`),
       statfs(BACKUP_DIR),
-      db.execute<{ usesuper: boolean }>(
-        sql`SELECT usesuper FROM pg_user WHERE usename = current_user`
-      ),
+      isSuperuser(),
       db.execute<{ server_version: string }>(sql`SHOW server_version`),
-      db.execute<{ max_version: string }>(
-        sql`SELECT version AS max_version FROM pg_available_extension_versions WHERE name = 'timescaledb' ORDER BY string_to_array(version, '.')::int[] DESC LIMIT 1`
-      ),
+      availableTimescaleVersions(),
+      getSetting('lastRestore'),
+      listLeftoverRestorePoints(),
     ]);
     return {
       backupDir: BACKUP_DIR,
       databaseSize: Number(sizeResult.rows[0]?.size ?? 0),
       freeSpace: fs.bfree * fs.bsize,
-      canRestore: superuserResult.rows[0]?.usesuper ?? false,
+      canRestore,
       pgVersion: pgVersionResult.rows[0]?.server_version ?? '',
-      timescaleVersion: tsVersionResult.rows[0]?.max_version ?? '',
+      timescaleVersion: timescaleVersions[0] ?? '',
+      timescaleVersions,
+      lastRestore,
+      leftoverRestorePoints,
     };
   });
 

@@ -672,6 +672,7 @@
     "databaseSize": "Nuvarande databasstorlek: {{size}}",
     "freeSpace": "Säkerhetskopiera katalog ledigt utrymme: {{size}}",
     "lowDiskSpace": "Låg diskutrymme — säkerhetskopior och återställningar kräver minst två gånger databasens storlek i ledigt utrymme.",
+    "leftoverRestorePoints": "",
     "backupHistory": "Säkerhetskopians historik",
     "noBackups": "Inga säkerhetskopior än. Skapa din första säkerhetskopia ovan.",
     "version": "",
@@ -716,13 +717,22 @@
       "libraryItems": "Bibliotek objekt",
       "tables": "Tabeller",
       "warning": "Återställning kommer att ersätta alla befintliga data. Du måste logga in igen efter att återställningen slutförts.",
+      "trust": "",
       "confirmLabel": "Jag förstår att detta kommer att ersätta alla data",
       "confirm": "Starta återställning",
       "complete": "Återställning slutförd. Sidan kommer att uppdateras inom kort.",
       "failed": "Återställning misslyckades",
       "cannotRestore": "Återställning kräver PostgreSQL superanvändarrättigheter. Kontrollera att din databasanvändare har superanvändarrättigheter och försök igen.",
       "pgVersionMismatch": "Backup skapades på PostgreSQL {{backupVersion}} men servern kör PostgreSQL {{serverVersion}}. Återställa en dump från en nyare PostgreSQL-version stöds inte.",
-      "tsVersionMismatch": "Säkerhetskopiering skapades med TimescaleDB {{backupVersion}} men denna server stöder bara upp till TimescaleDB {{serverVersion}}."
+      "pgVersionFix": "",
+      "tsVersionMismatch": "Säkerhetskopiering skapades med TimescaleDB {{backupVersion}} men denna server stöder bara upp till TimescaleDB {{serverVersion}}.",
+      "tsVersionMissing": "",
+      "tsVersionUnknown": "",
+      "tsVersionFix": "",
+      "databaseImageFix": "",
+      "databaseImageHelm": "",
+      "databaseImageOwnServer": "",
+      "copyImage": ""
     },
     "toast": {
       "backupCreated": "Säkerhetskopiering har skapats",
@@ -735,6 +745,18 @@
       "restoreStartFailed": "Det gick inte att starta återställningen",
       "scheduleSaved": "Schema för säkerhetskopiering sparat",
       "scheduleError": "Det gick inte att spara säkerhetskopieringsschemat"
+    },
+    "lastRestore": {
+      "restored": "",
+      "needsSecret": "",
+      "oldUnsubscribeLinks": "",
+      "keptFromBefore": "",
+      "keptDatabase": "",
+      "alsoKept": "",
+      "failed": "",
+      "reason": "",
+      "dismissFailed": "",
+      "missingPlays_other": ""
     }
   },
   "newsletters": {

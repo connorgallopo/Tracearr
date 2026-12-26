@@ -28,6 +28,9 @@ vi.mock('./BasemapBanner', () => ({
 vi.mock('./StorageWarningBanner', () => ({
   StorageWarningBanner: () => <div>storage-warning</div>,
 }));
+vi.mock('./RestoreBanner', () => ({
+  RestoreBanner: () => <div>last-restore</div>,
+}));
 
 import { StatusBanners } from './StatusBanners';
 
@@ -44,16 +47,18 @@ describe('StatusBanners', () => {
     expect(screen.getByText('ip-warning')).toBeInTheDocument();
     expect(screen.getByText('basemap')).toBeInTheDocument();
     expect(screen.getByText('storage-warning')).toBeInTheDocument();
+    expect(screen.getByText('last-restore')).toBeInTheDocument();
     expect(screen.queryByText('maintenance.unreachable')).toBeNull();
   });
 
-  it('hides the storage warning for an admin', () => {
+  it('hides the storage warning and the last restore from an admin', () => {
     auth.role = 'admin';
     maintenance.isUnreachable = false;
     render(<StatusBanners />);
 
     expect(screen.getByText('ip-warning')).toBeInTheDocument();
     expect(screen.queryByText('storage-warning')).toBeNull();
+    expect(screen.queryByText('last-restore')).toBeNull();
   });
 
   it('leaves the operator banners to the owner and admins', () => {

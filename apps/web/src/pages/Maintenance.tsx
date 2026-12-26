@@ -1,4 +1,4 @@
-import { Database, Loader2, Server, CheckCircle2, XCircle } from 'lucide-react';
+import { Circle, Database, Loader2, Server, CheckCircle2, XCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useMaintenanceMode } from '@/hooks/useMaintenanceMode';
 import { LogoIcon } from '@/components/brand/Logo';
@@ -28,8 +28,13 @@ function RestoreProgress() {
   return (
     <div className="w-full max-w-md space-y-4">
       <h1 className="text-foreground text-center text-xl font-semibold">
-        {t('maintenance.restoreTitle')}
+        {t(isFailed ? 'maintenance.restoreFailed' : 'maintenance.restoreTitle')}
       </h1>
+      {!isFailed && (
+        <p className="text-muted-foreground text-center text-sm">
+          {t('maintenance.restoreDuration')}
+        </p>
+      )}
       <div className="space-y-2">
         {RESTORE_PHASES.map((phase, idx) => {
           const isActive = !isFailed && phase === restore.phase;
@@ -44,7 +49,7 @@ function RestoreProgress() {
               ) : isActive ? (
                 <Loader2 className="text-info h-4 w-4 shrink-0 animate-spin" />
               ) : (
-                <span className="bg-muted h-4 w-4 shrink-0 rounded-full" />
+                <Circle className="text-muted-foreground h-4 w-4 shrink-0" />
               )}
               <span
                 className={
@@ -52,9 +57,7 @@ function RestoreProgress() {
                     ? 'text-destructive font-medium'
                     : isActive
                       ? 'text-foreground font-medium'
-                      : isDone
-                        ? 'text-muted-foreground'
-                        : 'text-muted-foreground/50'
+                      : 'text-muted-foreground'
                 }
               >
                 {t(`maintenance.restorePhase.${phase}`)}
@@ -64,16 +67,13 @@ function RestoreProgress() {
         })}
       </div>
       {isFailed && (
-        <div className="border-destructive/50 bg-destructive/10 rounded-md border p-3">
-          <div className="flex items-start gap-2">
-            <XCircle className="text-destructive mt-0.5 h-4 w-4 shrink-0" />
-            <div className="text-destructive text-sm">
-              <p className="font-medium">{t('maintenance.restoreFailed')}</p>
-              {restore.error && <p className="mt-1 opacity-80">{restore.error}</p>}
-              {restore.message && <p className="mt-1 opacity-60">{restore.message}</p>}
-            </div>
-          </div>
-        </div>
+        <p className="border-destructive/50 bg-destructive/10 rounded-md border p-3 text-sm">
+          {t(
+            restore.dataUnchanged
+              ? 'maintenance.restoreDataUnchanged'
+              : 'maintenance.restoreRecovering'
+          )}
+        </p>
       )}
     </div>
   );

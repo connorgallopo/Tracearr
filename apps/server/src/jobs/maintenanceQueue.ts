@@ -2502,10 +2502,16 @@ export async function getAllActiveMaintenanceJobs(): Promise<
 const MAX_NORMALIZATION_TRIES = 3;
 const NORMALIZATION_RETRY_MS = 24 * 60 * 60 * 1000;
 
-/** One in the future is from a clock that was wrong, and would hold up the next for as long. */
+/**
+ * Tries on this database: those that came with a restored backup ran elsewhere or on other data.
+ * One in the future is from a clock that was wrong, and would hold up the next for as long.
+ */
 async function snapshotNormalizationTries(): Promise<string[]> {
+  const restoredAt = (await getSetting('lastRestore'))?.at ?? '';
   const now = new Date().toISOString();
-  return (await getSetting('snapshotNormalizationTries')).filter((at) => at <= now);
+  return (await getSetting('snapshotNormalizationTries')).filter(
+    (at) => at > restoredAt && at <= now
+  );
 }
 
 /** Counts a run that failed. The last one is stamped as done; false when there is another try. */
@@ -2727,7 +2733,11 @@ export async function enqueueLibraryHistoryTrimIfNeeded(): Promise<boolean> {
  */
 export async function enqueuePlayHistoryRefillIfNeeded(): Promise<'queued' | 'nothing' | 'later'> {
   if (!(await getTimescaleStatus()).extensionInstalled) return 'nothing';
-  if ((await getBackfillMarker()) !== null || (await getHeavyOpsStatus()) !== null) {
+  if (
+    (await getSetting('aggregatesBehind')) !== null ||
+    (await getBackfillMarker()) !== null ||
+    (await getHeavyOpsStatus()) !== null
+  ) {
     return 'later';
   }
   const gaps = await playHistoryGaps();

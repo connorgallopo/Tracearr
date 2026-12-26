@@ -2388,7 +2388,10 @@
     "interruptionDescription": "一個或多個後端服務目前無法使用。連線恢復後，此​​頁面將自動更新。",
     "unreachable": "",
     "restoreTitle": "正在從備份還原……",
+    "restoreDuration": "",
     "restoreFailed": "還原失敗",
+    "restoreDataUnchanged": "",
+    "restoreRecovering": "",
     "restorePhase": {
       "validating": "驗證備份",
       "creating_restore_point": "建立還原點",

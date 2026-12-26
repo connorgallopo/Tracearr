@@ -684,6 +684,7 @@
     "databaseSize": "Aktualny rozmiar bazy danych: {{size}}",
     "freeSpace": "Wolne miejsce w katalogu kopii zapasowej: {{size}}",
     "lowDiskSpace": "Mało miejsca na dysku – kopie zapasowe i przywracanie wymagają wolnego miejsca równego co najmniej dwukrotności rozmiaru bazy danych.",
+    "leftoverRestorePoints": "",
     "backupHistory": "Historia kopii zapasowych",
     "noBackups": "Brak kopii zapasowych. Utwórz swoją pierwszą kopię zapasową powyżej.",
     "version": "Wersja",
@@ -728,13 +729,22 @@
       "libraryItems": "Elementy biblioteki",
       "tables": "Tabele",
       "warning": "Przywracanie zastąpi wszystkie istniejące dane. Po jego zakończeniu trzeba będzie zalogować się ponownie.",
+      "trust": "",
       "confirmLabel": "Rozumiem, że to zastąpi wszystkie dane",
       "confirm": "Rozpocznij przywracanie",
       "complete": "Przywracanie zakończone pomyślnie. Strona odświeży się wkrótce.",
       "failed": "Przywracanie nie powiodło się",
       "cannotRestore": "Przywracanie wymaga uprawnień superużytkownika PostgreSQL. Upewnij się, że użytkownik bazy danych ma uprawnienia superużytkownika i spróbuj ponownie.",
       "pgVersionMismatch": "Kopia zapasowa została utworzona w PostgreSQL {{backupVersion}}, a ten serwer działa na PostgreSQL {{serverVersion}}. Przywracanie zrzutu z nowszej wersji PostgreSQL nie jest obsługiwane.",
-      "tsVersionMismatch": "Kopia zapasowa została utworzona w TimescaleDB {{backupVersion}}, a ten serwer obsługuje TimescaleDB najwyżej w wersji {{serverVersion}}."
+      "pgVersionFix": "",
+      "tsVersionMismatch": "Kopia zapasowa została utworzona w TimescaleDB {{backupVersion}}, a ten serwer obsługuje TimescaleDB najwyżej w wersji {{serverVersion}}.",
+      "tsVersionMissing": "",
+      "tsVersionUnknown": "",
+      "tsVersionFix": "",
+      "databaseImageFix": "",
+      "databaseImageHelm": "",
+      "databaseImageOwnServer": "",
+      "copyImage": ""
     },
     "toast": {
       "backupCreated": "Kopia zapasowa utworzona pomyślnie",
@@ -747,6 +757,18 @@
       "restoreStartFailed": "Nie udało się rozpocząć przywracania",
       "scheduleSaved": "Harmonogram kopii zapasowej zapisany",
       "scheduleError": "Nie udało się zapisać harmonogramu kopii zapasowej"
+    },
+    "lastRestore": {
+      "restored": "",
+      "needsSecret": "",
+      "oldUnsubscribeLinks": "",
+      "keptFromBefore": "",
+      "keptDatabase": "",
+      "alsoKept": "",
+      "failed": "",
+      "reason": "",
+      "dismissFailed": "",
+      "missingPlays_other": ""
     }
   },
   "newsletters": {

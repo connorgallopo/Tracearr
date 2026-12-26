@@ -135,6 +135,7 @@ import type {
   TailscaleInfo,
   // Backup & Restore types
   BackupMetadata,
+  LastRestore,
   BackupListItem,
   BackupScheduleType,
   // Cross-server user merging types
@@ -2557,7 +2558,17 @@ class ApiClient {
         canRestore: boolean;
         pgVersion: string;
         timescaleVersion: string;
+        /** Every TimescaleDB version the database server can run, newest first */
+        timescaleVersions: string[];
+        /** Dumps that 3.4.0 and older kept when they could not undo a failed restore */
+        leftoverRestorePoints: string[];
       }>('/backup/info'),
+    getLastRestore: () => this.request<{ lastRestore: LastRestore | null }>('/backup/last-restore'),
+    dismissLastRestore: (at: string) =>
+      this.request<void>('/backup/last-restore/dismiss', {
+        method: 'POST',
+        body: JSON.stringify({ at }),
+      }),
     getSchedule: () =>
       this.request<{
         type: BackupScheduleType;

@@ -1,9 +1,9 @@
 /**
- * Core backup and restore logic for Tracearr.
+ * Backup files for Tracearr, and the parts of a restore outside the database.
  *
  * Shared by CLI scripts, API routes, and the scheduled backup worker.
- * Handles pg_dump/pg_restore, zip creation/validation, Redis purge,
- * Tailscale state cleanup, and backup retention management.
+ * Handles pg_dump, zip creation/validation, Redis purge, Tailscale state
+ * cleanup, and backup retention management. restoreDatabase.ts loads a dump.
  */
 
 import { spawn } from 'node:child_process';
@@ -244,18 +244,6 @@ export function execCommand(
       });
     });
   });
-}
-
-/** Parse DATABASE_URL into pg connection env vars. */
-function parseDatabaseUrl(url: string): Record<string, string> {
-  const u = new URL(url);
-  return {
-    PGHOST: u.hostname,
-    PGPORT: u.port || '5432',
-    PGUSER: decodeURIComponent(u.username),
-    PGPASSWORD: decodeURIComponent(u.password),
-    PGDATABASE: u.pathname.slice(1), // remove leading /
-  };
 }
 
 /** Format a date as YYYYMMDD-HHmmss. */
@@ -706,7 +694,9 @@ export async function extractDump(zipPath: string): Promise<{ dumpPath: string; 
  */
 async function getDumpPgVersion(dumpPath: string): Promise<string | null> {
   const result = await execCommand('pg_restore', ['--list', dumpPath]);
-  if (result.exitCode !== 0) return null;
+  if (result.exitCode !== 0) {
+    throw new Error(`pg_restore cannot read the backup: ${result.stderr.trim()}`);
+  }
 
   const match = result.stdout.match(/Dumped from database version: (.+)/);
   return match?.[1]?.trim() ?? null;
@@ -717,7 +707,7 @@ async function getDumpPgVersion(dumpPath: string): Promise<string | null> {
  * A dump from PG 18 cannot be restored into PG 15 — pg_restore will fail with
  * "unsupported version (X.XX) in file header".
  *
- * Call this after extractDump() and before restoreDatabase().
+ * Call this after extractDump() and before loading the dump.
  */
 export async function checkDumpCompatibility(dumpPath: string): Promise<void> {
   const dumpVersion = await getDumpPgVersion(dumpPath);
@@ -734,116 +724,6 @@ export async function checkDumpCompatibility(dumpPath: string): Promise<void> {
         `Restoring a dump from a newer PostgreSQL version is not supported.`
     );
   }
-}
-
-// ---------------------------------------------------------------------------
-// Restore database
-// ---------------------------------------------------------------------------
-
-/**
- * Drop all objects in the database and restore from a pg_dump custom-format dump.
- *
- * Uses DROP EXTENSION CASCADE + DROP SCHEMA CASCADE approach
- * (no DROP DATABASE — works without CREATEDB privileges or maintenance DB access).
- *
- * TimescaleDB requires special handling: pre_restore/post_restore mode must wrap
- * pg_restore to suppress "ONLY option not supported on hypertable operations" errors.
- */
-export async function restoreDatabase(
-  dumpPath: string,
-  backupTimescaleVersion?: string
-): Promise<void> {
-  const databaseUrl = process.env.DATABASE_URL;
-  if (!databaseUrl) throw new Error('DATABASE_URL is not set');
-
-  const pgEnv = parseDatabaseUrl(databaseUrl);
-
-  // Step 1: Clean the database — drop extensions, all schemas, then recreate public
-  const cleanupSql = `
-    DROP EXTENSION IF EXISTS timescaledb_toolkit CASCADE;
-    DROP EXTENSION IF EXISTS timescaledb CASCADE;
-    DROP EXTENSION IF EXISTS pg_trgm CASCADE;
-    DROP SCHEMA IF EXISTS drizzle CASCADE;
-    DROP SCHEMA public CASCADE;
-    CREATE SCHEMA public;
-    GRANT ALL ON SCHEMA public TO "${pgEnv.PGUSER}";
-  `;
-
-  const cleanup = await execCommand('psql', ['-c', cleanupSql], pgEnv);
-  if (cleanup.exitCode !== 0) {
-    throw new Error(`Database cleanup failed: ${cleanup.stderr}`);
-  }
-
-  // Step 2: Create TimescaleDB at the backup's version and enter pre-restore mode.
-  // Creating at the matching version ensures pg_restore's catalog data is compatible.
-  // pre_restore suppresses "ONLY option not supported on hypertable operations" errors.
-  if (backupTimescaleVersion && !/^\d+\.\d+\.\d+$/.test(backupTimescaleVersion)) {
-    throw new Error(`Invalid TimescaleDB version format: ${backupTimescaleVersion}`);
-  }
-  const versionClause = backupTimescaleVersion ? ` VERSION '${backupTimescaleVersion}'` : '';
-  const preRestore = await execCommand(
-    'psql',
-    [
-      '-c',
-      `CREATE EXTENSION IF NOT EXISTS timescaledb${versionClause}; SELECT timescaledb_pre_restore();`,
-    ],
-    pgEnv
-  );
-  if (preRestore.exitCode !== 0) {
-    throw new Error(`TimescaleDB pre-restore failed: ${preRestore.stderr}`);
-  }
-
-  // Step 3: Restore from dump
-  // --single-transaction wraps the restore in BEGIN/COMMIT so it's all-or-nothing,
-  // and implies --exit-on-error so pg_restore stops and exits non-zero on first failure.
-  const restore = await execCommand(
-    'pg_restore',
-    ['--no-owner', '--no-acl', '--single-transaction', '-d', databaseUrl, dumpPath],
-    pgEnv
-  );
-
-  if (restore.exitCode !== 0) {
-    throw new Error(`pg_restore failed (exit code ${restore.exitCode}): ${restore.stderr.trim()}`);
-  }
-
-  // Step 4: Upgrade TimescaleDB to the installed version if the backup was older.
-  // The extension was created at the backup's version in step 2, so this runs the
-  // proper upgrade path (e.g. 2.24.0 → 2.25.0). No-op if versions already match.
-  if (backupTimescaleVersion) {
-    const updateExt = await execCommand(
-      'psql',
-      [
-        '-c',
-        `ALTER EXTENSION timescaledb UPDATE;
-         DO $$ BEGIN ALTER EXTENSION timescaledb_toolkit UPDATE; EXCEPTION WHEN OTHERS THEN NULL; END $$;`,
-      ],
-      pgEnv
-    );
-    if (updateExt.exitCode !== 0) {
-      const isAlreadyCurrent = updateExt.stderr.includes('already installed');
-      if (!isAlreadyCurrent) {
-        throw new Error(
-          `TimescaleDB extension upgrade from ${backupTimescaleVersion} failed: ${updateExt.stderr}`
-        );
-      }
-    }
-  }
-
-  // Step 5: Exit pre-restore mode — rebuilds TimescaleDB internal state
-  const postRestore = await execCommand(
-    'psql',
-    ['-c', 'SELECT timescaledb_post_restore();'],
-    pgEnv
-  );
-  if (postRestore.exitCode !== 0) {
-    throw new Error(`TimescaleDB post-restore failed: ${postRestore.stderr}`);
-  }
-
-  // Step 6: Rebuild planner statistics so queries use indexes effectively
-  // pg_dump does not include pg_statistic data, so without this the planner
-  // has no row-count or distribution info and falls back to sequential scans.
-  // Non-fatal: if ANALYZE fails the DB still works, just with suboptimal plans
-  await execCommand('psql', ['-c', 'ANALYZE;'], pgEnv);
 }
 
 // ---------------------------------------------------------------------------
@@ -896,31 +776,6 @@ export function cleanupTailscaleState(): void {
   } catch {
     // Ignore
   }
-}
-
-// ---------------------------------------------------------------------------
-// Restore point
-// ---------------------------------------------------------------------------
-
-/**
- * Create a restore point before a restore — just pg_dump without full zip packaging.
- * Used for automatic rollback if the restore fails.
- */
-export async function createRestorePoint(): Promise<string> {
-  const databaseUrl = process.env.DATABASE_URL;
-  if (!databaseUrl) throw new Error('DATABASE_URL is not set');
-
-  await ensureBackupDir(BACKUP_DIR);
-  const pgEnv = parseDatabaseUrl(databaseUrl);
-  const timestamp = formatTimestamp(new Date());
-  const dumpPath = join(BACKUP_DIR, `restore-point-${timestamp}.dump`);
-
-  const result = await execCommand('pg_dump', ['-Fc', '-f', dumpPath], pgEnv);
-  if (result.exitCode !== 0) {
-    throw new Error(`Restore point creation failed: ${result.stderr}`);
-  }
-
-  return dumpPath;
 }
 
 // ---------------------------------------------------------------------------
@@ -1036,4 +891,14 @@ export async function listBackups(): Promise<BackupListItem[]> {
   items.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
   return items;
+}
+
+/**
+ * Dumps that older versions took before a restore and kept when undoing it failed. They may be the
+ * only copy of an owner's data, so nothing deletes them.
+ */
+export async function listLeftoverRestorePoints(): Promise<string[]> {
+  if (!existsSync(BACKUP_DIR)) return [];
+  const files = await readdir(BACKUP_DIR);
+  return files.filter((name) => /^restore-point-.*\.dump$/.test(name)).sort();
 }

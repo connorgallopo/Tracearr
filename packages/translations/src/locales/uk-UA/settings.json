@@ -684,6 +684,7 @@
     "databaseSize": "Поточний розмір бази даних: {{size}}",
     "freeSpace": "",
     "lowDiskSpace": "Недостатньо місця на диску - резервні копії та відновлення вимагають хоча б двічі розміру бази даних у вільному просторі.",
+    "leftoverRestorePoints": "",
     "backupHistory": "Історія резервного копіювання",
     "noBackups": "Поки немає резервних копій. Створіть першу резервну копію вище.",
     "version": "Версія",
@@ -728,13 +729,22 @@
       "libraryItems": "Елементи бібліотеки",
       "tables": "Таблиці",
       "warning": "Відновлення замінить всі наявні дані. Після завершення відновлення вам потрібно буде авторизуватися ще раз.",
+      "trust": "",
       "confirmLabel": "Я розумію, що це замінить всі дані",
       "confirm": "Почати відновлення",
       "complete": "Відновлення успішно завершено. Незабаром сторінка оновиться.",
       "failed": "Відновлення не вдалося",
       "cannotRestore": "Для відновлення необхідні права суперкористувача PostgreSQL. Будь ласка, переконайтеся, що ваш користувач бази даних має права суперкористувача і повторіть спробу.",
       "pgVersionMismatch": "Резервну копію було створено в PostgreSQL {{backupVersion}} , але цей сервер запускає PostgreSQL {{serverVersion}}. Перезапуск вивантажувача з нової версії PostgreSQL не підтримується.",
-      "tsVersionMismatch": "Резервна копія була створена в TimescaleDB {{backupVersion}} , але цей сервер підтримує лише TimescaleDB {{serverVersion}}."
+      "pgVersionFix": "",
+      "tsVersionMismatch": "Резервна копія була створена в TimescaleDB {{backupVersion}} , але цей сервер підтримує лише TimescaleDB {{serverVersion}}.",
+      "tsVersionMissing": "",
+      "tsVersionUnknown": "",
+      "tsVersionFix": "",
+      "databaseImageFix": "",
+      "databaseImageHelm": "",
+      "databaseImageOwnServer": "",
+      "copyImage": ""
     },
     "toast": {
       "backupCreated": "Резервна копія успішно створена",
@@ -747,6 +757,18 @@
       "restoreStartFailed": "Не вдалося розпочати відновлення",
       "scheduleSaved": "Розклад резервного копіювання збережено",
       "scheduleError": "Не вдалося зберегти розклад резервного копіювання"
+    },
+    "lastRestore": {
+      "restored": "",
+      "needsSecret": "",
+      "oldUnsubscribeLinks": "",
+      "keptFromBefore": "",
+      "keptDatabase": "",
+      "alsoKept": "",
+      "failed": "",
+      "reason": "",
+      "dismissFailed": "",
+      "missingPlays_other": ""
     }
   },
   "newsletters": {

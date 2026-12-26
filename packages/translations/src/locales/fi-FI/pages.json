@@ -2448,7 +2448,10 @@
     "interruptionDescription": "Yksi tai useampi taustaosan palvelu ei ole käytettävissä. Tämä sivu päivittyy automaattisesti, kun yhteys palautetaan.",
     "unreachable": "Ei saada yhteyttä Tracearr-palvelimeen juuri nyt. Reaaliaikaiset päivitykset on keskeytetty ja jatkuvat itsestään.",
     "restoreTitle": "Palautetaan varmuuskopiosta...",
+    "restoreDuration": "",
     "restoreFailed": "Palautus epäonnistui",
+    "restoreDataUnchanged": "",
+    "restoreRecovering": "",
     "restorePhase": {
       "validating": "Varmuuskopiota tarkistetaan",
       "creating_restore_point": "Luodaan palautuspistettä",

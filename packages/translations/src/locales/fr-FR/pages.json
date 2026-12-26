@@ -2448,7 +2448,10 @@
     "interruptionDescription": "Un ou plusieurs services backend sont actuellement indisponibles. Cette page s’actualisera automatiquement lorsque la connexion sera rétablie.",
     "unreachable": "",
     "restoreTitle": "Restauration de la sauvegarde...",
+    "restoreDuration": "",
     "restoreFailed": "Échec de la restauration",
+    "restoreDataUnchanged": "",
+    "restoreRecovering": "",
     "restorePhase": {
       "validating": "Validation de la sauvegarde",
       "creating_restore_point": "Création d'un point de restauration",

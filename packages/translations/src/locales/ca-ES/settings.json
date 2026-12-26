@@ -672,6 +672,7 @@
     "databaseSize": "Mida actual de la base de dades: {{size}}",
     "freeSpace": "Espai lliure al directori de còpies de seguretat: {{size}}",
     "lowDiskSpace": "Poc espai al disc — les còpies de seguretat i les restauracions necessiten com a mínim el doble de la mida de la base de dades en espai lliure.",
+    "leftoverRestorePoints": "",
     "backupHistory": "Historial de còpies de seguretat",
     "noBackups": "Encara no hi ha cap còpia de seguretat. Creeu-ne la primera aquí dalt.",
     "version": "Versió",
@@ -716,13 +717,22 @@
       "libraryItems": "Elements de la biblioteca",
       "tables": "Taules",
       "warning": "La restauració reemplaçarà totes les dades existents. Haureu de tornar a iniciar la sessió quan s'hagi completat.",
+      "trust": "",
       "confirmLabel": "Entenc que això reemplaçarà totes les dades",
       "confirm": "Inicia la restauració",
       "complete": "La restauració s'ha completat correctament. La pàgina s'actualitzarà d'aquí a poc.",
       "failed": "La restauració ha fallat",
       "cannotRestore": "La restauració requereix privilegis de superusuari de PostgreSQL. Comproveu que l'usuari de la base de dades tingui privilegis de superusuari i torneu-ho a provar.",
       "pgVersionMismatch": "La còpia de seguretat es va crear amb PostgreSQL {{backupVersion}}, però aquest servidor funciona amb PostgreSQL {{serverVersion}}. No s'admet restaurar un bolcat d'una versió de PostgreSQL més recent.",
-      "tsVersionMismatch": "La còpia de seguretat es va crear amb TimescaleDB {{backupVersion}}, però aquest servidor només admet fins a TimescaleDB {{serverVersion}}."
+      "pgVersionFix": "",
+      "tsVersionMismatch": "La còpia de seguretat es va crear amb TimescaleDB {{backupVersion}}, però aquest servidor només admet fins a TimescaleDB {{serverVersion}}.",
+      "tsVersionMissing": "",
+      "tsVersionUnknown": "",
+      "tsVersionFix": "",
+      "databaseImageFix": "",
+      "databaseImageHelm": "",
+      "databaseImageOwnServer": "",
+      "copyImage": ""
     },
     "toast": {
       "backupCreated": "S'ha creat la còpia de seguretat",
@@ -735,6 +745,18 @@
       "restoreStartFailed": "No s'ha pogut iniciar la restauració",
       "scheduleSaved": "S'ha desat la programació de les còpies de seguretat",
       "scheduleError": "No s'ha pogut desar la programació de les còpies de seguretat"
+    },
+    "lastRestore": {
+      "restored": "",
+      "needsSecret": "",
+      "oldUnsubscribeLinks": "",
+      "keptFromBefore": "",
+      "keptDatabase": "",
+      "alsoKept": "",
+      "failed": "",
+      "reason": "",
+      "dismissFailed": "",
+      "missingPlays_other": ""
     }
   },
   "newsletters": {

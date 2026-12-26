@@ -684,6 +684,7 @@
     "databaseSize": "Текущий размер базы данных: {{size}}",
     "freeSpace": "Каталог резервных копий свободного места: {{size}}",
     "lowDiskSpace": "Низкое место на диске — резервные копии и восстановления требуют по крайней мере в два раза больше размера базы данных в свободное пространство.",
+    "leftoverRestorePoints": "",
     "backupHistory": "История резервных копий",
     "noBackups": "Резервных копий пока нет. Создайте первую резервную копию выше.",
     "version": "Версии",
@@ -728,13 +729,22 @@
       "libraryItems": "Элементы библиотеки",
       "tables": "Таблицы",
       "warning": "Восстановление заменит все существующие данные. Вам нужно будет заново войти в систему после завершения восстановления.",
+      "trust": "",
       "confirmLabel": "Я понимаю, что это заменит все данные",
       "confirm": "Начать восстановление",
       "complete": "Восстановление успешно завершено. Страница будет обновлена в ближайшее время.",
       "failed": "Не удалось восстановить",
       "cannotRestore": "Для восстановления требуются права суперпользователя PostgreSQL. Пожалуйста, убедитесь, что пользователь базы данных имеет права суперпользователя и повторите попытку.",
       "pgVersionMismatch": "Резервная копия была создана на PostgreSQL {{backupVersion}} , но этот сервер запускает PostgreSQL {{serverVersion}}. Восстановление дампа с новой версии PostgreSQL не поддерживается.",
-      "tsVersionMismatch": "Резервная копия была создана с TimescaleDB {{backupVersion}} , но этот сервер поддерживает только до TimescaleDB {{serverVersion}}."
+      "pgVersionFix": "",
+      "tsVersionMismatch": "Резервная копия была создана с TimescaleDB {{backupVersion}} , но этот сервер поддерживает только до TimescaleDB {{serverVersion}}.",
+      "tsVersionMissing": "",
+      "tsVersionUnknown": "",
+      "tsVersionFix": "",
+      "databaseImageFix": "",
+      "databaseImageHelm": "",
+      "databaseImageOwnServer": "",
+      "copyImage": ""
     },
     "toast": {
       "backupCreated": "Резервная копия успешно создана",
@@ -747,6 +757,18 @@
       "restoreStartFailed": "Не удалось начать восстановление",
       "scheduleSaved": "Расписание резервного копирования сохранено",
       "scheduleError": "Не удалось сохранить резервную копию расписания"
+    },
+    "lastRestore": {
+      "restored": "",
+      "needsSecret": "",
+      "oldUnsubscribeLinks": "",
+      "keptFromBefore": "",
+      "keptDatabase": "",
+      "alsoKept": "",
+      "failed": "",
+      "reason": "",
+      "dismissFailed": "",
+      "missingPlays_other": ""
     }
   },
   "newsletters": {

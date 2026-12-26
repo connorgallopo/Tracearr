@@ -2388,7 +2388,10 @@
     "interruptionDescription": "하나 이상의 백엔드 서비스를 사용할 수 없습니다. 연결이 복구되면 이 페이지가 자동으로 새로고침됩니다.",
     "unreachable": "지금은 Tracearr 서버에 연결할 수 없습니다. 실시간 업데이트가 일시 중지되었다가 자동으로 재개됩니다.",
     "restoreTitle": "백업에서 복원 중...",
+    "restoreDuration": "",
     "restoreFailed": "복원 실패",
+    "restoreDataUnchanged": "",
+    "restoreRecovering": "",
     "restorePhase": {
       "validating": "백업 검증 중",
       "creating_restore_point": "복원 지점 생성 중",

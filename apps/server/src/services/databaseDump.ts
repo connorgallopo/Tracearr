@@ -100,6 +100,7 @@ export async function startJobsUnlessDumping(): Promise<void> {
 export async function resumeStoppedJobs(): Promise<void> {
   if (!(await getSetting('jobsStoppedForDump'))) return;
   await unlessDumping(async () => {
+    if (await getSetting('aggregatesBehind')) return;
     if (await setBackgroundWorkers('start')) await setSetting('jobsStoppedForDump', false);
   });
 }

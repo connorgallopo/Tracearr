@@ -2388,7 +2388,10 @@
     "interruptionDescription": "一个或多个后端服务已不可用。当连接恢复时，此页面将自动刷新。",
     "unreachable": "暂时无法连接 Tracearr 服务器。实时更新已暂停，稍后会自动恢复。",
     "restoreTitle": "正在从备份还原……",
+    "restoreDuration": "",
     "restoreFailed": "还原失败",
+    "restoreDataUnchanged": "",
+    "restoreRecovering": "",
     "restorePhase": {
       "validating": "验证备份",
       "creating_restore_point": "创建还原点",

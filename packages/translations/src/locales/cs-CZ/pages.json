@@ -2568,7 +2568,10 @@
     "interruptionDescription": "Jedna nebo více služeb backendu je nedostupná. Tato stránka se automaticky obnoví, jakmile bude obnoveno připojení.",
     "unreachable": "",
     "restoreTitle": "Obnovení ze zálohy...",
+    "restoreDuration": "",
     "restoreFailed": "Obnovení se nezdařilo",
+    "restoreDataUnchanged": "",
+    "restoreRecovering": "",
     "restorePhase": {
       "validating": "Ověřování zálohy",
       "creating_restore_point": "Vytváření bodu obnovení",

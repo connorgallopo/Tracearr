@@ -2,14 +2,24 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { BackupListItem, BackupMetadata, RestoreProgress } from '@tracearr/shared';
-import { RestoreCard, RetentionField } from './Backup';
+import { api } from '@/lib/api';
+import { Backup, RestoreCard, RetentionField } from './Backup';
 
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: string) => key }),
+  useTranslation: () => ({
+    t: (key: string, values?: { files?: string }) => values?.files ?? key,
+  }),
 }));
 
 vi.mock('@/lib/api', () => ({
-  api: { backup: { getInfo: vi.fn().mockResolvedValue({}), restore: vi.fn() } },
+  api: {
+    backup: {
+      getInfo: vi.fn().mockResolvedValue({}),
+      restore: vi.fn(),
+      list: vi.fn().mockResolvedValue([]),
+      getSchedule: vi.fn(() => new Promise(() => {})),
+    },
+  },
 }));
 
 const { maintenanceModeMock } = vi.hoisted(() => ({
@@ -64,6 +74,20 @@ const baseCounts = { sessions: 1, users: 2, servers: 3, libraryItems: 4 };
 
 afterEach(() => {
   maintenanceModeMock.mockReturnValue({ restore: null });
+});
+
+describe('Backup', () => {
+  it('names the dumps an older version kept from before a failed restore', async () => {
+    const info = { leftoverRestorePoints: ['restore-point-20260711-120000.dump'] };
+    vi.mocked(api.backup.getInfo).mockResolvedValueOnce(info as never);
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <Backup />
+      </QueryClientProvider>
+    );
+
+    expect(await screen.findByText('restore-point-20260711-120000.dump')).toBeInTheDocument();
+  });
 });
 
 describe('RestoreCard automation count', () => {

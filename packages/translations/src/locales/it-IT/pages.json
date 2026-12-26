@@ -2448,7 +2448,10 @@
     "interruptionDescription": "Uno o più servizi di backend non sono disponibili. Questa pagina si aggiornerà automaticamente quando la connettività viene ripristinata.",
     "unreachable": "",
     "restoreTitle": "Ripristino dal backup...",
+    "restoreDuration": "",
     "restoreFailed": "Ripristino fallito",
+    "restoreDataUnchanged": "",
+    "restoreRecovering": "",
     "restorePhase": {
       "validating": "Convalida backup",
       "creating_restore_point": "Creazione punto di ripristino",

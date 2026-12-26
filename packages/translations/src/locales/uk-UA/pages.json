@@ -2568,7 +2568,10 @@
     "interruptionDescription": "Один або декілька внутрішніх сервісів стали недоступними. Ця сторінка автоматично оновиться після відновлення з’єднання.",
     "unreachable": "",
     "restoreTitle": "Відновлення з резервної копії...",
+    "restoreDuration": "",
     "restoreFailed": "Не вдалося відновити",
+    "restoreDataUnchanged": "",
+    "restoreRecovering": "",
     "restorePhase": {
       "validating": "Перевірка резервної копії",
       "creating_restore_point": "Створення точки відновлення",

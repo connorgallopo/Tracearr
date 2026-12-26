@@ -672,6 +672,7 @@
     "databaseSize": "",
     "freeSpace": "",
     "lowDiskSpace": "Χαμηλό χώρο στο δίσκο - αντίγραφα ασφαλείας και αποκαθιστά απαιτούν τουλάχιστον δύο φορές το μέγεθος της βάσης δεδομένων στον ελεύθερο χώρο.",
+    "leftoverRestorePoints": "",
     "backupHistory": "Ιστορικό Αντιγράφων Ασφαλείας",
     "noBackups": "Δεν υπάρχουν αντίγραφα ασφαλείας. Δημιουργήστε το πρώτο σας αντίγραφο ασφαλείας παραπάνω.",
     "version": "Έκδοση",
@@ -716,13 +717,22 @@
       "libraryItems": "Στοιχεία Βιβλιοθήκης",
       "tables": "Πίνακες",
       "warning": "Η επαναφορά θα αντικαταστήσει όλα τα υπάρχοντα δεδομένα. Θα πρέπει να συνδεθείτε ξανά μετά την ολοκλήρωση της επαναφοράς.",
+      "trust": "",
       "confirmLabel": "Καταλαβαίνω ότι αυτό θα αντικαταστήσει όλα τα δεδομένα",
       "confirm": "Έναρξη Επαναφοράς",
       "complete": "Η επαναφορά ολοκληρώθηκε επιτυχώς. Η σελίδα θα ανανεωθεί σύντομα.",
       "failed": "Η επαναφορά απέτυχε",
       "cannotRestore": "Η επαναφορά απαιτεί δικαιώματα υπερχρήστη PostgreSQL. Παρακαλώ βεβαιωθείτε ότι ο χρήστης της βάσης δεδομένων έχει δικαιώματα υπερχρήστη και προσπαθήστε ξανά.",
       "pgVersionMismatch": "Το αντίγραφο ασφαλείας δημιουργήθηκε στο PostgreSQL {{backupVersion}} αλλά αυτός ο διακομιστής εκτελεί την PostgreSQL {{serverVersion}}. Η επαναφορά μιας αποτύπωσης από μια νεότερη έκδοση PostgreSQL δεν υποστηρίζεται.",
-      "tsVersionMismatch": "Δημιουργήθηκε αντίγραφο ασφαλείας με TimescaleDB {{backupVersion}} αλλά αυτός ο διακομιστής υποστηρίζει μόνο μέχρι TimescaleDB {{serverVersion}}."
+      "pgVersionFix": "",
+      "tsVersionMismatch": "Δημιουργήθηκε αντίγραφο ασφαλείας με TimescaleDB {{backupVersion}} αλλά αυτός ο διακομιστής υποστηρίζει μόνο μέχρι TimescaleDB {{serverVersion}}.",
+      "tsVersionMissing": "",
+      "tsVersionUnknown": "",
+      "tsVersionFix": "",
+      "databaseImageFix": "",
+      "databaseImageHelm": "",
+      "databaseImageOwnServer": "",
+      "copyImage": ""
     },
     "toast": {
       "backupCreated": "Επιτυχής δημιουργία αντιγράφου ασφαλείας",
@@ -735,6 +745,18 @@
       "restoreStartFailed": "Αποτυχία έναρξης επαναφοράς",
       "scheduleSaved": "Το πρόγραμμα αντιγράφων ασφαλείας αποθηκεύτηκε",
       "scheduleError": "Αποτυχία αποθήκευσης προγράμματος δημιουργίας αντιγράφων ασφαλείας"
+    },
+    "lastRestore": {
+      "restored": "",
+      "needsSecret": "",
+      "oldUnsubscribeLinks": "",
+      "keptFromBefore": "",
+      "keptDatabase": "",
+      "alsoKept": "",
+      "failed": "",
+      "reason": "",
+      "dismissFailed": "",
+      "missingPlays_other": ""
     }
   },
   "newsletters": {

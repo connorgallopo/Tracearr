@@ -2448,7 +2448,10 @@
     "interruptionDescription": "En eller flere backend tjenester har blitt utilgjengelige. Denne siden vil automatisk oppdateres når tilkoblingen er gjenopprettet.",
     "unreachable": "",
     "restoreTitle": "Gjenoppretter fra sikkerhetskopi...",
+    "restoreDuration": "",
     "restoreFailed": "Gjenoppretting mislyktes",
+    "restoreDataUnchanged": "",
+    "restoreRecovering": "",
     "restorePhase": {
       "validating": "Validerer sikkerhetskopi",
       "creating_restore_point": "Oppretter gjenopprettingspunkt",

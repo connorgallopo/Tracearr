@@ -38,7 +38,11 @@ process.env.JWT_SECRET = 'test-jwt-secret-must-be-32-chars-min';
 process.env.ENCRYPTION_KEY = 'a'.repeat(64);
 // Use port 5433 for test database (docker-compose.test.yml) to avoid conflicts with dev.
 // Each worker gets its own run-scoped, template-copied database.
-process.env.DATABASE_URL = `postgresql://test:test@localhost:5433/tracearr_test_r${runToken}_w${poolId}`;
+const workerUrl = new URL(
+  process.env.TEST_DATABASE_URL || 'postgresql://test:test@localhost:5433/tracearr_test'
+);
+workerUrl.pathname = `/tracearr_test_r${runToken}_w${poolId}`;
+process.env.DATABASE_URL = workerUrl.toString();
 process.env.TEST_DATABASE_URL = process.env.DATABASE_URL;
 // Use port 6380 for test Redis to avoid conflicts with dev; each worker owns a DB index.
 process.env.REDIS_URL = `redis://localhost:6380/${poolId}`;

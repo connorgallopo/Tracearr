@@ -212,6 +212,7 @@ export type {
   BackupMetadata,
   RestorePhase,
   RestoreProgress,
+  LastRestore,
   BackupType,
   BackupListItem,
   BackupScheduleType,
@@ -950,6 +951,7 @@ export { LOCATION_LIST_PEOPLE } from './types.js';
 
 // Backup constants
 export { RESTORE_PHASES } from './types.js';
+export { pickRestoreVersion } from './restoreVersions.js';
 
 // Violation utilities
 export {

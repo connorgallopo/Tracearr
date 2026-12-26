@@ -666,6 +666,7 @@
     "databaseSize": "現在のデータベースサイズ: {{size}}",
     "freeSpace": "バックアップディレクトリの空き領域: {{size}}",
     "lowDiskSpace": "ディスク容量が少なくても、バックアップと復元には空き容量の少なくとも2倍以上のデータベースサイズが必要です。",
+    "leftoverRestorePoints": "",
     "backupHistory": "バックアップ履歴",
     "noBackups": "まだバックアップはありません。上記の最初のバックアップを作成してください。",
     "version": "バージョン",
@@ -710,13 +711,22 @@
       "libraryItems": "ライブラリ項目",
       "tables": "テーブル",
       "warning": "リストアは既存のすべてのデータを置き換えます。リストアが完了したら再度ログインする必要があります。",
+      "trust": "",
       "confirmLabel": "すべてのデータを置き換えることができます。",
       "confirm": "復元を開始",
       "complete": "正常に復元が完了しました。ページはすぐに更新されます。",
       "failed": "復元に失敗しました",
       "cannotRestore": "復元にはPostgreSQLのスーパーユーザー権限が必要です。データベースユーザーにスーパーユーザー権限があることを確認して、もう一度やり直してください。",
       "pgVersionMismatch": "PostgreSQL {{backupVersion}} でバックアップが作成されましたが、このサーバーは PostgreSQL {{serverVersion}}を実行します。新しいPostgreSQLバージョンからダンプを復元することはサポートされていません。",
-      "tsVersionMismatch": "タイムエスカレートDB {{backupVersion}} でバックアップが作成されましたが、このサーバーはタイムエスカレートDB {{serverVersion}}までしかサポートされていません。"
+      "pgVersionFix": "",
+      "tsVersionMismatch": "タイムエスカレートDB {{backupVersion}} でバックアップが作成されましたが、このサーバーはタイムエスカレートDB {{serverVersion}}までしかサポートされていません。",
+      "tsVersionMissing": "",
+      "tsVersionUnknown": "",
+      "tsVersionFix": "",
+      "databaseImageFix": "",
+      "databaseImageHelm": "",
+      "databaseImageOwnServer": "",
+      "copyImage": ""
     },
     "toast": {
       "backupCreated": "バックアップを作成しました",
@@ -729,6 +739,18 @@
       "restoreStartFailed": "復元の開始に失敗しました",
       "scheduleSaved": "バックアップスケジュールを保存しました",
       "scheduleError": "バックアップスケジュールの保存に失敗しました"
+    },
+    "lastRestore": {
+      "restored": "",
+      "needsSecret": "",
+      "oldUnsubscribeLinks": "",
+      "keptFromBefore": "",
+      "keptDatabase": "",
+      "alsoKept": "",
+      "failed": "",
+      "reason": "",
+      "dismissFailed": "",
+      "missingPlays_other": ""
     }
   },
   "newsletters": {

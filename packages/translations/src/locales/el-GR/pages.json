@@ -2448,7 +2448,10 @@
     "interruptionDescription": "Μία ή περισσότερες υπηρεσίες παρασκηνίου δεν είναι διαθέσιμες. Αυτή η σελίδα θα ανανεωθεί αυτόματα όταν αποκατασταθεί η συνδεσιμότητα.",
     "unreachable": "",
     "restoreTitle": "Επαναφορά από αντίγραφο ασφαλείας...",
+    "restoreDuration": "",
     "restoreFailed": "Η επαναφορά απέτυχε",
+    "restoreDataUnchanged": "",
+    "restoreRecovering": "",
     "restorePhase": {
       "validating": "Επικύρωση αντιγράφου ασφαλείας",
       "creating_restore_point": "Δημιουργία σημείου επαναφοράς",

@@ -672,6 +672,7 @@
     "databaseSize": "",
     "freeSpace": "",
     "lowDiskSpace": "",
+    "leftoverRestorePoints": "",
     "backupHistory": "",
     "noBackups": "",
     "version": "",
@@ -716,13 +717,22 @@
       "libraryItems": "",
       "tables": "",
       "warning": "",
+      "trust": "",
       "confirmLabel": "",
       "confirm": "",
       "complete": "",
       "failed": "",
       "cannotRestore": "",
       "pgVersionMismatch": "",
-      "tsVersionMismatch": ""
+      "pgVersionFix": "",
+      "tsVersionMismatch": "",
+      "tsVersionMissing": "",
+      "tsVersionUnknown": "",
+      "tsVersionFix": "",
+      "databaseImageFix": "",
+      "databaseImageHelm": "",
+      "databaseImageOwnServer": "",
+      "copyImage": ""
     },
     "toast": {
       "backupCreated": "",
@@ -735,6 +745,18 @@
       "restoreStartFailed": "",
       "scheduleSaved": "",
       "scheduleError": ""
+    },
+    "lastRestore": {
+      "restored": "",
+      "needsSecret": "",
+      "oldUnsubscribeLinks": "",
+      "keptFromBefore": "",
+      "keptDatabase": "",
+      "alsoKept": "",
+      "failed": "",
+      "reason": "",
+      "dismissFailed": "",
+      "missingPlays_other": ""
     }
   },
   "newsletters": {

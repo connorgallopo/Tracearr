@@ -672,6 +672,7 @@
     "databaseSize": "Taille actuelle de la base de données : {{size}}",
     "freeSpace": "Espace libre dans le répertoire de sauvegarde : {{size}}",
     "lowDiskSpace": "Espace disque faible — les sauvegardes et restaurations nécessitent au moins deux fois la taille de la base de données en espace libre.",
+    "leftoverRestorePoints": "",
     "backupHistory": "Historique des sauvegardes",
     "noBackups": "Aucune sauvegarde pour le moment. Créez votre première sauvegarde ci-dessus.",
     "version": "Version",
@@ -716,13 +717,22 @@
       "libraryItems": "Éléments de la bibliothèque",
       "tables": "Tableaux",
       "warning": "La restauration remplacera toutes les données existantes. Vous devrez vous reconnecter une fois la restauration complétée.",
+      "trust": "",
       "confirmLabel": "Je comprends que cela remplacera toutes les données",
       "confirm": "Démarrer la restauration",
       "complete": "Restauration effectuée avec succès. La page s'actualisera sous peu.",
       "failed": "Échec de la restauration",
       "cannotRestore": "La restauration nécessite des privilèges de superutilisateur PostgreSQL. Veuillez vous assurer que votre utilisateur de base de données dispose de ces privilèges, puis réessayez.",
       "pgVersionMismatch": "La sauvegarde a été créée avec PostgreSQL {{backupVersion}}, mais ce serveur utilise PostgreSQL {{serverVersion}}. La restauration d'une sauvegarde issue d'une version plus récente de PostgreSQL n'est pas prise en charge.",
-      "tsVersionMismatch": "La sauvegarde a été créée avec TimescaleDB {{backupVersion}}, mais ce serveur ne prend en charge que jusqu'à TimescaleDB {{serverVersion}}."
+      "pgVersionFix": "",
+      "tsVersionMismatch": "La sauvegarde a été créée avec TimescaleDB {{backupVersion}}, mais ce serveur ne prend en charge que jusqu'à TimescaleDB {{serverVersion}}.",
+      "tsVersionMissing": "",
+      "tsVersionUnknown": "",
+      "tsVersionFix": "",
+      "databaseImageFix": "",
+      "databaseImageHelm": "",
+      "databaseImageOwnServer": "",
+      "copyImage": ""
     },
     "toast": {
       "backupCreated": "Sauvegarde créée avec succès",
@@ -735,6 +745,18 @@
       "restoreStartFailed": "Échec du démarrage de la restauration",
       "scheduleSaved": "Planification de la sauvegarde enregistrée",
       "scheduleError": "Échec de l'enregistrement de la planification de la sauvegarde"
+    },
+    "lastRestore": {
+      "restored": "",
+      "needsSecret": "",
+      "oldUnsubscribeLinks": "",
+      "keptFromBefore": "",
+      "keptDatabase": "",
+      "alsoKept": "",
+      "failed": "",
+      "reason": "",
+      "dismissFailed": "",
+      "missingPlays_other": ""
     }
   },
   "newsletters": {

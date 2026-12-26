@@ -672,6 +672,7 @@
     "databaseSize": "Nåværende databasestørrelse: {{size}}",
     "freeSpace": "Sikkerhetskopier katalog for ledig plass: {{size}}",
     "lowDiskSpace": "Lav diskplass — sikkerhetskopiering og gjenoppretting krever minst to ganger størrelsen på databasen i ledig plass.",
+    "leftoverRestorePoints": "",
     "backupHistory": "Sikkerhetskopier historikk",
     "noBackups": "Ingen sikkerhetskopier enda. Opprett den første sikkerhetskopien ovenfor.",
     "version": "Versjon",
@@ -716,13 +717,22 @@
       "libraryItems": "Bibliotek elementer",
       "tables": "Tabeller",
       "warning": "Gjenoppretting erstatter alle eksisterende data. Du vil måtte logge inn på nytt etter at gjenoppretting er fullført.",
+      "trust": "",
       "confirmLabel": "Jeg forstår at dette vil erstatte all data",
       "confirm": "Start gjenoppretting",
       "complete": "Gjenoppretting fullført vellykket. Siden vil oppdatere snart.",
       "failed": "Gjenoppretting mislyktes",
       "cannotRestore": "Gjenoppretting krever PostgreSQL superbrukerrettigheter. Vennligst forsikre deg om at brukeren til databasen har superbrukerrettigheter og prøv på nytt.",
       "pgVersionMismatch": "Sikkerhetskopiering ble opprettet på PostgreSQL {{backupVersion}} , men denne serveren kjører PostgreSQL {{serverVersion}}. Gjenoppretting en dump fra en nyere PostgreSQL versjon støttes ikke.",
-      "tsVersionMismatch": "Sikkerhetskopien ble opprettet med TimescaleDB {{backupVersion}} , men denne serveren støtter bare opp til TimescaleDB {{serverVersion}}."
+      "pgVersionFix": "",
+      "tsVersionMismatch": "Sikkerhetskopien ble opprettet med TimescaleDB {{backupVersion}} , men denne serveren støtter bare opp til TimescaleDB {{serverVersion}}.",
+      "tsVersionMissing": "",
+      "tsVersionUnknown": "",
+      "tsVersionFix": "",
+      "databaseImageFix": "",
+      "databaseImageHelm": "",
+      "databaseImageOwnServer": "",
+      "copyImage": ""
     },
     "toast": {
       "backupCreated": "Sikkerhetskopi opprettet",
@@ -735,6 +745,18 @@
       "restoreStartFailed": "Kan ikke starte gjenoppretting",
       "scheduleSaved": "Sikkerhetskopieringsplan lagret",
       "scheduleError": "Klarte ikke å lagre sikkerhetskopieringsplanen"
+    },
+    "lastRestore": {
+      "restored": "",
+      "needsSecret": "",
+      "oldUnsubscribeLinks": "",
+      "keptFromBefore": "",
+      "keptDatabase": "",
+      "alsoKept": "",
+      "failed": "",
+      "reason": "",
+      "dismissFailed": "",
+      "missingPlays_other": ""
     }
   },
   "newsletters": {

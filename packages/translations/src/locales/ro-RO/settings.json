@@ -678,6 +678,7 @@
     "databaseSize": "Dimensiunea curentă a bazei de date: {{size}}",
     "freeSpace": "Spațiu liber pentru directorul de rezervă: {{size}}",
     "lowDiskSpace": "Spațiu redus pe disc - copiile de rezervă și restaurările necesită cel puțin de două ori dimensiunea bazei de date în spațiu liber.",
+    "leftoverRestorePoints": "",
     "backupHistory": "Istoric copii de rezervă",
     "noBackups": "Nici o copie de rezervă încă. Creaţi prima copie de rezervă mai sus.",
     "version": "Versiune",
@@ -722,13 +723,22 @@
       "libraryItems": "Elementele bibliotecii",
       "tables": "Tabele",
       "warning": "Restaurarea va înlocui toate datele existente. Va trebui să vă reconectați după finalizarea restaurării.",
+      "trust": "",
       "confirmLabel": "Am înțeles că acest lucru va înlocui toate datele",
       "confirm": "Pornește restaurarea",
       "complete": "Restaurare finalizată cu succes. Pagina va fi reîmprospătată în scurt timp.",
       "failed": "Restabilirea a eșuat",
       "cannotRestore": "Restaurarea necesită privilegii de superutilizator PostgreSQL. Vă rugăm să vă asigurați că utilizatorul are privilegii de superutilizator și încercați din nou.",
       "pgVersionMismatch": "Backup a fost creat pe PostgreSQL {{backupVersion}} , dar acest server rulează PostgreSQL {{serverVersion}}. Restaurarea unei copie de la o versiune mai nouă PostgreSQL nu este acceptată.",
-      "tsVersionMismatch": "Backup a fost creat cu TimescaleDB {{backupVersion}} , dar acest server suportă doar TimescaleDB {{serverVersion}}."
+      "pgVersionFix": "",
+      "tsVersionMismatch": "Backup a fost creat cu TimescaleDB {{backupVersion}} , dar acest server suportă doar TimescaleDB {{serverVersion}}.",
+      "tsVersionMissing": "",
+      "tsVersionUnknown": "",
+      "tsVersionFix": "",
+      "databaseImageFix": "",
+      "databaseImageHelm": "",
+      "databaseImageOwnServer": "",
+      "copyImage": ""
     },
     "toast": {
       "backupCreated": "Backup creat cu succes",
@@ -741,6 +751,18 @@
       "restoreStartFailed": "Pornirea restaurării a eșuat",
       "scheduleSaved": "Programul copiilor de rezervă a fost salvat",
       "scheduleError": "Salvarea programului de backup a eșuat"
+    },
+    "lastRestore": {
+      "restored": "",
+      "needsSecret": "",
+      "oldUnsubscribeLinks": "",
+      "keptFromBefore": "",
+      "keptDatabase": "",
+      "alsoKept": "",
+      "failed": "",
+      "reason": "",
+      "dismissFailed": "",
+      "missingPlays_other": ""
     }
   },
   "newsletters": {

@@ -27,7 +27,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { formatBytes } from '@/lib/formatters';
+import { formatBytes, formatNumber } from '@/lib/formatters';
 import { api } from '@/lib/api';
 import { formatDate, dateLabel } from '@/lib/dateFormat';
 
@@ -36,6 +36,7 @@ interface BackupRow {
   date: string;
   fullDate: string;
   typeLabel: string;
+  sessions: number | undefined;
   size: string;
   version: string;
   item: BackupListItem;
@@ -63,15 +64,25 @@ export function BackupHistory({
           ? t('backup.typeUploaded')
           : type;
 
-  const rows: BackupRow[] = backups.map((item) => ({
-    filename: item.filename,
-    date: dateLabel(item.createdAt),
-    fullDate: formatDate(new Date(item.createdAt), { dateStyle: 'medium', timeStyle: 'medium' }),
-    typeLabel: typeLabel(item.type),
-    size: formatBytes(item.size, 2),
-    version: item.metadata.app.version,
-    item,
-  }));
+  const labels = backups.map((item) => dateLabel(item.createdAt));
+  const rows: BackupRow[] = backups.map((item, i) => {
+    const label = labels[i] ?? '';
+    const fullDate = formatDate(new Date(item.createdAt), {
+      dateStyle: 'medium',
+      timeStyle: 'medium',
+    });
+    return {
+      filename: item.filename,
+      date: labels.indexOf(label) === labels.lastIndexOf(label) ? label : fullDate,
+      fullDate,
+      typeLabel: typeLabel(item.type),
+      // Nothing checks an uploaded backup for its counts
+      sessions: item.metadata.counts?.sessions,
+      size: formatBytes(item.size, 2),
+      version: item.metadata.app.version,
+      item,
+    };
+  });
 
   const rowMenu = (row: BackupRow) => (
     <DropdownMenu>
@@ -121,6 +132,7 @@ export function BackupHistory({
             <TableRow>
               <TableHead>{t('common:labels.date')}</TableHead>
               <TableHead>{t('common:labels.type')}</TableHead>
+              <TableHead>{t('common:labels.sessions')}</TableHead>
               <TableHead>{t('common:labels.size')}</TableHead>
               <TableHead>{t('backup.version')}</TableHead>
               <TableHead className="text-right">{t('backup.actions')}</TableHead>
@@ -133,6 +145,7 @@ export function BackupHistory({
                 <TableCell>
                   <Badge variant="secondary">{row.typeLabel}</Badge>
                 </TableCell>
+                <TableCell className="tabular-nums">{formatNumber(row.sessions)}</TableCell>
                 <TableCell className="tabular-nums">{row.size}</TableCell>
                 <TableCell className="tabular-nums">{row.version}</TableCell>
                 <TableCell className="text-right">{rowMenu(row)}</TableCell>
@@ -147,8 +160,13 @@ export function BackupHistory({
           <Item key={row.filename} role="listitem" variant="outline" size="sm" title={row.filename}>
             <ItemContent>
               <ItemTitle title={row.fullDate}>{row.date}</ItemTitle>
-              <ItemDescription className="tabular-nums">
-                {row.typeLabel} &middot; {row.size} &middot; {row.version}
+              <ItemDescription className="flex flex-wrap gap-x-3 tabular-nums *:whitespace-nowrap">
+                <span>{row.typeLabel}</span>
+                <span>{row.size}</span>
+                <span>{row.version}</span>
+                <span>
+                  {t('common:labels.sessions')}: {formatNumber(row.sessions)}
+                </span>
               </ItemDescription>
             </ItemContent>
             <ItemActions>{rowMenu(row)}</ItemActions>

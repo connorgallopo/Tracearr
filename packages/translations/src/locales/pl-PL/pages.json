@@ -2568,7 +2568,10 @@
     "interruptionDescription": "Jedna lub więcej usług backendu stała się niedostępna. Ta strona zostanie automatycznie odświeżona, gdy połączenie zostanie przywrócone.",
     "unreachable": "Nie można teraz połączyć się z serwerem Tracearr. Aktualizacje na żywo są wstrzymane i zostaną wznowione samoczynnie.",
     "restoreTitle": "Przywracanie z kopii zapasowej...",
+    "restoreDuration": "",
     "restoreFailed": "Przywracanie nie powiodło się",
+    "restoreDataUnchanged": "",
+    "restoreRecovering": "",
     "restorePhase": {
       "validating": "Sprawdzanie kopii zapasowej",
       "creating_restore_point": "Tworzenie punktu przywracania",

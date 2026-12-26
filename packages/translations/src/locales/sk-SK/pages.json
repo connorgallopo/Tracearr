@@ -2568,7 +2568,10 @@
     "interruptionDescription": "Jedna alebo viacero backendových služieb je nedostupných. Táto stránka sa automaticky obnoví po obnovení pripojenia.",
     "unreachable": "Momentálne sa nepodarilo spojiť so serverom Tracearr. Živé aktualizácie sú pozastavené a samy sa obnovia.",
     "restoreTitle": "Obnovuje sa zo zálohy...",
+    "restoreDuration": "",
     "restoreFailed": "Obnovenie zlyhalo",
+    "restoreDataUnchanged": "",
+    "restoreRecovering": "",
     "restorePhase": {
       "validating": "Overuje sa záloha",
       "creating_restore_point": "Vytvára sa bod obnovenia",

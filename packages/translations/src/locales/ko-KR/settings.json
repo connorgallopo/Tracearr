@@ -666,6 +666,7 @@
     "databaseSize": "현재 데이터베이스 크기: {{size}}",
     "freeSpace": "백업 디렉터리 여유 공간: {{size}}",
     "lowDiskSpace": "디스크 공간이 부족합니다. 백업과 복원에는 데이터베이스 크기의 최소 두 배에 해당하는 여유 공간이 필요합니다.",
+    "leftoverRestorePoints": "",
     "backupHistory": "백업 기록",
     "noBackups": "아직 백업이 없습니다. 위에서 첫 백업을 만들어 보세요.",
     "version": "버전",
@@ -710,13 +711,22 @@
       "libraryItems": "라이브러리 항목",
       "tables": "테이블",
       "warning": "복원하면 기존 데이터가 모두 대체됩니다. 복원이 완료된 뒤 다시 로그인해야 합니다.",
+      "trust": "",
       "confirmLabel": "모든 데이터가 대체된다는 것을 이해했습니다",
       "confirm": "복원 시작",
       "complete": "복원이 성공적으로 완료되었습니다. 잠시 후 페이지가 새로고침됩니다.",
       "failed": "복원 실패",
       "cannotRestore": "복원에는 PostgreSQL 슈퍼유저 권한이 필요합니다. 데이터베이스 사용자에게 슈퍼유저 권한이 있는지 확인한 뒤 다시 시도하세요.",
       "pgVersionMismatch": "백업은 PostgreSQL {{backupVersion}}에서 생성되었지만 이 서버는 PostgreSQL {{serverVersion}}을 실행 중입니다. 더 새로운 PostgreSQL 버전의 덤프는 복원할 수 없습니다.",
-      "tsVersionMismatch": "백업은 TimescaleDB {{backupVersion}}로 생성되었지만 이 서버는 TimescaleDB {{serverVersion}}까지만 지원합니다."
+      "pgVersionFix": "",
+      "tsVersionMismatch": "백업은 TimescaleDB {{backupVersion}}로 생성되었지만 이 서버는 TimescaleDB {{serverVersion}}까지만 지원합니다.",
+      "tsVersionMissing": "",
+      "tsVersionUnknown": "",
+      "tsVersionFix": "",
+      "databaseImageFix": "",
+      "databaseImageHelm": "",
+      "databaseImageOwnServer": "",
+      "copyImage": ""
     },
     "toast": {
       "backupCreated": "백업이 성공적으로 생성되었습니다",
@@ -729,6 +739,18 @@
       "restoreStartFailed": "복원을 시작하지 못했습니다",
       "scheduleSaved": "백업 일정이 저장되었습니다",
       "scheduleError": "백업 일정을 저장하지 못했습니다"
+    },
+    "lastRestore": {
+      "restored": "",
+      "needsSecret": "",
+      "oldUnsubscribeLinks": "",
+      "keptFromBefore": "",
+      "keptDatabase": "",
+      "alsoKept": "",
+      "failed": "",
+      "reason": "",
+      "dismissFailed": "",
+      "missingPlays_other": ""
     }
   },
   "newsletters": {

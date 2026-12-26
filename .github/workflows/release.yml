@@ -103,19 +103,22 @@ jobs:
   # Integration tests require real database - run separately from unit tests
   test-integration:
     name: Test (integration, ${{ matrix.part.name }})
-    runs-on: ubuntu-latest
+    # The restore part installs a PostgreSQL client built for this release
+    runs-on: ${{ matrix.part.name == 'restore' && 'ubuntu-26.04' || 'ubuntu-latest' }}
     timeout-minutes: 15
-    # Same split as ci.yml: the catalog EXPLAIN gate on its own, the rest in two halves
+    # Same split as ci.yml: the catalog EXPLAIN gate and the restore tests on their own, the rest in two halves
     strategy:
       fail-fast: false
       matrix:
         part:
           - name: suite 1/2
-            args: --exclude '**/catalogExplain.integration.test.ts' --shard=1/2
+            args: --exclude '**/catalogExplain.integration.test.ts' --exclude '**/restore*.integration.test.ts' --shard=1/2
           - name: suite 2/2
-            args: --exclude '**/catalogExplain.integration.test.ts' --shard=2/2
+            args: --exclude '**/catalogExplain.integration.test.ts' --exclude '**/restore*.integration.test.ts' --shard=2/2
           - name: explain gate
             args: catalogExplain
+          - name: restore
+            args: test/integration/restore
     env:
       TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
       TURBO_TEAM: ${{ vars.TURBO_TEAM }}
@@ -175,6 +178,10 @@ jobs:
 
       - name: Build dependencies (shared, emails, test-utils)
         run: pnpm turbo run build --filter=@tracearr/shared --filter=@tracearr/emails --filter=@tracearr/test-utils
+
+      - name: Install PostgreSQL client
+        if: matrix.part.name == 'restore'
+        uses: ./.github/actions/install-postgres-client
 
       - name: Run integration tests
         run: pnpm --filter @tracearr/server test:integration ${{ matrix.part.args }}

@@ -153,7 +153,8 @@ jobs:
   # Integration tests require real database - run separately from unit tests
   test-integration:
     name: Test (integration, ${{ matrix.db.label }}, ${{ matrix.part.name }})
-    runs-on: ubuntu-latest
+    # The restore part installs a PostgreSQL client built for this release
+    runs-on: ${{ matrix.part.name == 'restore' && 'ubuntu-26.04' || 'ubuntu-latest' }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -170,13 +171,17 @@ jobs:
         # database with the other workers it took over three minutes and set
         # the length of the whole job; run alone it took 47 s locally. The rest
         # is split in two because on pg15 it still took over three minutes.
+        # The restore tests create, copy and drop whole databases for one to
+        # three minutes, and slow down whatever shares the server with them.
         part:
           - name: suite 1/2
-            args: --exclude '**/catalogExplain.integration.test.ts' --shard=1/2
+            args: --exclude '**/catalogExplain.integration.test.ts' --exclude '**/restore*.integration.test.ts' --shard=1/2
           - name: suite 2/2
-            args: --exclude '**/catalogExplain.integration.test.ts' --shard=2/2
+            args: --exclude '**/catalogExplain.integration.test.ts' --exclude '**/restore*.integration.test.ts' --shard=2/2
           - name: explain gate
             args: catalogExplain
+          - name: restore
+            args: test/integration/restore
     env:
       TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
       TURBO_TEAM: ${{ vars.TURBO_TEAM }}
@@ -238,6 +243,10 @@ jobs:
 
       - name: Build dependencies (shared, emails, test-utils)
         run: pnpm turbo run build --filter=@tracearr/shared --filter=@tracearr/emails --filter=@tracearr/test-utils
+
+      - name: Install PostgreSQL client
+        if: matrix.part.name == 'restore'
+        uses: ./.github/actions/install-postgres-client
 
       - name: Run integration tests
         run: pnpm --filter @tracearr/server test:integration ${{ matrix.part.args }}

@@ -10,6 +10,7 @@ import fp from 'fastify-plugin';
 import { Redis } from 'ioredis';
 import { setRedisPrefix } from '@tracearr/shared';
 import { isMaintenance } from '../serverState.js';
+import { PassingFailure } from '../lib/passingFailure.js';
 import { setSharedRedis } from '../lib/redisShared.js';
 
 declare module 'fastify' {
@@ -66,13 +67,41 @@ const redisPlugin: FastifyPluginAsync = async (app) => {
   });
 };
 
+/** Its own retries are at most two seconds apart. */
+const READY_WAIT_MS = 10_000;
+
 /**
  * Explicitly connect the Redis client decorated on the Fastify instance.
- * Call this after verifying Redis is reachable.
+ * Call this after verifying Redis is reachable. One that lost its connection is getting it back by
+ * itself, and refuses to be told to connect meanwhile. A connection that is open and never answers
+ * would be waited on for good, so after a while it is dropped and the client opens a new one.
  */
 export async function connectRedis(app: FastifyInstance): Promise<void> {
-  if (app.redis.status === 'ready') return;
-  await app.redis.connect();
+  const { redis } = app;
+  if (redis.status === 'ready') return;
+  let onReady = (): void => undefined;
+  const ready =
+    redis.status === 'wait' || redis.status === 'end'
+      ? redis.connect()
+      : new Promise<void>((resolve) => {
+          onReady = resolve;
+          redis.once('ready', onReady);
+        });
+  let timer: NodeJS.Timeout | undefined;
+  const tooLate = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      redis.disconnect(true);
+      reject(
+        new PassingFailure('Redis could be reached, but its client did not get ready in time')
+      );
+    }, READY_WAIT_MS);
+  });
+  try {
+    await Promise.race([ready, tooLate]);
+  } finally {
+    clearTimeout(timer);
+    redis.off('ready', onReady);
+  }
 }
 
 export default fp(redisPlugin, {

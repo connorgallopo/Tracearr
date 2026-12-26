@@ -2448,7 +2448,10 @@
     "interruptionDescription": "Ein oder mehrere Backend-Dienste sind nicht mehr verfügbar. Diese Seite wird automatisch aktualisiert, wenn die Verbindung wiederhergestellt wird.",
     "unreachable": "",
     "restoreTitle": "Wiederherstellung aus Sicherung...",
+    "restoreDuration": "",
     "restoreFailed": "Wiederherstellung fehlgeschlagen",
+    "restoreDataUnchanged": "",
+    "restoreRecovering": "",
     "restorePhase": {
       "validating": "Sicherung wird überprüft",
       "creating_restore_point": "Wiederherstellungspunkt wird erstellt",

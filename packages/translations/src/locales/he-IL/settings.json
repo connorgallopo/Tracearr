@@ -678,6 +678,7 @@
     "databaseSize": "גודל מסד הנתונים כרגע: {{size}}",
     "freeSpace": "מקום פנוי בתיקיית הגיבויים: {{size}}",
     "lowDiskSpace": "אין מספיק מקום בדיסק. לגיבוי ולשחזור צריך מקום פנוי של לפחות פי שניים מגודל מסד הנתונים.",
+    "leftoverRestorePoints": "",
     "backupHistory": "היסטוריית גיבויים",
     "noBackups": "אין עדיין גיבויים. צרו את הגיבוי הראשון למעלה.",
     "version": "גרסה",
@@ -722,13 +723,22 @@
       "libraryItems": "פריטים בספרייה",
       "tables": "טבלאות",
       "warning": "השחזור יחליף את כל הנתונים הקיימים. אחרי שהוא יסתיים תצטרכו להתחבר מחדש.",
+      "trust": "",
       "confirmLabel": "ברור לי שכל הנתונים יוחלפו",
       "confirm": "התחל שחזור",
       "complete": "השחזור הסתיים בהצלחה. הדף יתרענן בקרוב.",
       "failed": "השחזור נכשל",
       "cannotRestore": "לשחזור נדרשות הרשאות superuser ב-PostgreSQL. ודאו שלמשתמש של מסד הנתונים יש הרשאות כאלה ונסו שוב.",
       "pgVersionMismatch": "הגיבוי נוצר ב-PostgreSQL {{backupVersion}}, אבל השרת הזה מריץ PostgreSQL {{serverVersion}}. אי אפשר לשחזר גיבוי מגרסה חדשה יותר של PostgreSQL.",
-      "tsVersionMismatch": "הגיבוי נוצר עם TimescaleDB {{backupVersion}}, אבל השרת הזה תומך רק עד TimescaleDB {{serverVersion}}."
+      "pgVersionFix": "",
+      "tsVersionMismatch": "הגיבוי נוצר עם TimescaleDB {{backupVersion}}, אבל השרת הזה תומך רק עד TimescaleDB {{serverVersion}}.",
+      "tsVersionMissing": "",
+      "tsVersionUnknown": "",
+      "tsVersionFix": "",
+      "databaseImageFix": "",
+      "databaseImageHelm": "",
+      "databaseImageOwnServer": "",
+      "copyImage": ""
     },
     "toast": {
       "backupCreated": "הגיבוי נוצר בהצלחה",
@@ -741,6 +751,18 @@
       "restoreStartFailed": "התחלת השחזור נכשלה",
       "scheduleSaved": "תזמון הגיבוי נשמר",
       "scheduleError": "שמירת תזמון הגיבוי נכשלה"
+    },
+    "lastRestore": {
+      "restored": "",
+      "needsSecret": "",
+      "oldUnsubscribeLinks": "",
+      "keptFromBefore": "",
+      "keptDatabase": "",
+      "alsoKept": "",
+      "failed": "",
+      "reason": "",
+      "dismissFailed": "",
+      "missingPlays_other": ""
     }
   },
   "newsletters": {

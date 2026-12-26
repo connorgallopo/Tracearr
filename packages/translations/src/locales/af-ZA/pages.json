@@ -2448,7 +2448,10 @@
     "interruptionDescription": "",
     "unreachable": "",
     "restoreTitle": "",
+    "restoreDuration": "",
     "restoreFailed": "",
+    "restoreDataUnchanged": "",
+    "restoreRecovering": "",
     "restorePhase": {
       "validating": "",
       "creating_restore_point": "",

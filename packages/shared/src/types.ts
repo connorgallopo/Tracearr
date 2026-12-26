@@ -3590,6 +3590,7 @@ export interface PatternsResponse {
   trend: {
     bucket: TrendBucket;
     points: TrendPoint[];
+    /** The end buckets the window covers only part of, such as today. Neither can be the quietest. */
     busiest: string | null;
     quietest: string | null;
   };
@@ -3792,6 +3793,7 @@ export interface BackupMetadata {
 
 export type RestorePhase =
   | 'validating'
+  /** No longer sent; kept for clients that still name it. */
   | 'creating_restore_point'
   | 'shutting_down'
   | 'restoring_database'
@@ -3804,7 +3806,6 @@ export type RestorePhase =
 /** Ordered restore phases (excludes 'failed') for progress UI rendering. */
 export const RESTORE_PHASES: Exclude<RestorePhase, 'failed'>[] = [
   'validating',
-  'creating_restore_point',
   'shutting_down',
   'restoring_database',
   'running_migrations',
@@ -3820,6 +3821,29 @@ export interface RestoreProgress {
   error?: string;
   /** When phase is 'failed', indicates which phase the failure occurred in. */
   failedAtPhase?: Exclude<RestorePhase, 'failed'>;
+  /** Set once a failed restore has been undone. Without it nothing is known about the data yet. */
+  dataUnchanged?: boolean;
+}
+
+/** How the last restore ended, kept until the next one starts. */
+export interface LastRestore {
+  at: string;
+  backupCreatedAt: string;
+  /** Tracearr version that made the backup. */
+  backupVersion: string;
+  outcome: 'restored' | 'failed';
+  reason: string | null;
+  /**
+   * The database with the data from before the restore, when it held more than Tracearr's own
+   * schemas or the backup lacks plays.
+   */
+  keptDatabase: string | null;
+  /** Databases that restores before this one kept and that are still there. */
+  alsoKept?: string[];
+  /** The owner has closed the notice about it. */
+  dismissed?: boolean;
+  /** Only when the backup clearly holds fewer plays than its metadata lists. */
+  incomplete?: { plays: number; listed: number };
 }
 
 export type BackupType = 'manual' | 'scheduled' | 'uploaded';

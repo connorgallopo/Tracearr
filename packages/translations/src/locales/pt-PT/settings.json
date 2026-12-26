@@ -672,6 +672,7 @@
     "databaseSize": "Tamanho atual do banco de dados: {{size}}",
     "freeSpace": "Backup de espaço livre de diretórios: {{size}}",
     "lowDiskSpace": "Pouco espaço em disco — backups e restaurações requerem pelo menos o dobro do tamanho do banco de dados no espaço livre.",
+    "leftoverRestorePoints": "",
     "backupHistory": "Histórico de backup",
     "noBackups": "Nenhum backup ainda. Crie seu primeiro backup acima.",
     "version": "Versão",
@@ -716,13 +717,22 @@
       "libraryItems": "Itens da Biblioteca",
       "tables": "Tabelas",
       "warning": "A restauração irá substituir todos os dados existentes. Você precisará relogar após a conclusão da restauração.",
+      "trust": "",
       "confirmLabel": "Eu entendo que isso irá substituir todos os dados",
       "confirm": "Iniciar restauração",
       "complete": "Restauração foi concluída com sucesso. A página será atualizada em breve.",
       "failed": "Restauração falhou",
       "cannotRestore": "O restauro requer privilégios de superutilizador do PostgreSQL. Verifique se o utilizador da base de dados tem privilégios de superutilizador e tente novamente.",
       "pgVersionMismatch": "O backup foi criado no PostgreSQL {{backupVersion}} mas este servidor roda PostgreSQL {{serverVersion}}. Restaurar um dump de uma nova versão do PostgreSQL não é suportado.",
-      "tsVersionMismatch": "O backup foi criado com TimescaleDB {{backupVersion}} mas este servidor suporta apenas TimescaleDB {{serverVersion}}."
+      "pgVersionFix": "",
+      "tsVersionMismatch": "O backup foi criado com TimescaleDB {{backupVersion}} mas este servidor suporta apenas TimescaleDB {{serverVersion}}.",
+      "tsVersionMissing": "",
+      "tsVersionUnknown": "",
+      "tsVersionFix": "",
+      "databaseImageFix": "",
+      "databaseImageHelm": "",
+      "databaseImageOwnServer": "",
+      "copyImage": ""
     },
     "toast": {
       "backupCreated": "Backup criado com sucesso",
@@ -735,6 +745,18 @@
       "restoreStartFailed": "Falha ao iniciar a restauração",
       "scheduleSaved": "Agendamento de backup salvo",
       "scheduleError": "Falha ao salvar o agendamento de backup"
+    },
+    "lastRestore": {
+      "restored": "",
+      "needsSecret": "",
+      "oldUnsubscribeLinks": "",
+      "keptFromBefore": "",
+      "keptDatabase": "",
+      "alsoKept": "",
+      "failed": "",
+      "reason": "",
+      "dismissFailed": "",
+      "missingPlays_other": ""
     }
   },
   "newsletters": {
