@@ -566,6 +566,42 @@ function requireUnderCap(changed: number, held: number): void {
   }
 }
 
+/**
+ * Whether the server's client builds changed seasons from the episodes added since the cursor,
+ * so that their dates say nothing about the older episodes. The others date a season themselves.
+ */
+function datesSeasonsByNewEpisodes(serverType: ServerType): boolean {
+  switch (serverType) {
+    case 'silo':
+      return true;
+    case 'plex':
+    case 'jellyfin':
+    case 'emby':
+    case 'tofa':
+      return false;
+    default:
+      return assertNever(serverType);
+  }
+}
+
+/**
+ * Whether the server's client counts a library some other way than by its listing, so that the
+ * number can be wrong while the listing is right. The others take it from the listing itself.
+ */
+function countsApartFromListing(serverType: ServerType): boolean {
+  switch (serverType) {
+    case 'silo':
+      return true;
+    case 'plex':
+    case 'jellyfin':
+    case 'emby':
+    case 'tofa':
+      return false;
+    default:
+      return assertNever(serverType);
+  }
+}
+
 /** What changed on the server since the cursor */
 interface LibraryChanges {
   items: MediaLibraryItem[];
@@ -576,12 +612,6 @@ interface LibraryChanges {
   complete: boolean;
 }
 
-/**
- * Library Sync Service
- *
- * Handles fetching library items from media servers, persisting to database,
- * creating snapshots with quality statistics, and detecting delta changes.
- */
 /** Everything one library's sync needs; the ids alone were a twelve-argument call. */
 interface LibrarySyncArgs {
   serverId: string;
@@ -599,6 +629,12 @@ interface LibrarySyncArgs {
   mediaRun: MediaAnnounceRun;
 }
 
+/**
+ * Library Sync Service
+ *
+ * Handles fetching library items from media servers, persisting to database,
+ * creating snapshots with quality statistics, and detecting delta changes.
+ */
 export class LibrarySyncService {
   // Snapshot-rebuild throttle, per library. In-process is enough: the Redis
   // leader lease means one instance runs syncs, and a restart just allows one
@@ -926,11 +962,6 @@ export class LibrarySyncService {
 
     // The next incremental sync picks up here, so a change made while this one runs is read again
     const listedFrom = new Date();
-    const serverCounts = await client.countLibrary(library);
-    const totalCount =
-      serverCounts === NOT_NEEDED
-        ? (await client.getLibraryItems(libraryId, { offset: 0, limit: 1, libraryType })).totalCount
-        : serverCounts.items;
 
     // Load sync state from Redis
     const syncState = await this.getSyncState(serverId, libraryId);
@@ -941,6 +972,40 @@ export class LibrarySyncService {
       syncState.lastSyncedAt
     );
 
+    const fullScanDue =
+      syncState.lastFullScanAt !== null &&
+      Date.now() - syncState.lastFullScanAt.getTime() >= FULL_SCAN_MAX_AGE_MS;
+    const scanQueryChanged = syncState.scanVersion !== libraryScanVersionFor(serverType);
+    const scanDecided =
+      triggeredBy === 'manual' ||
+      fullScanDue ||
+      scanQueryChanged ||
+      cursor === null ||
+      syncState.lastItemCount === null;
+
+    const serverCounts = await client.countLibrary(library);
+    const readTotal = async (countOnly?: true): Promise<number> => {
+      const page = { offset: 0, limit: 1, libraryType, ...(countOnly && { countOnly }) };
+      return (await client.getLibraryItems(libraryId, page)).totalCount;
+    };
+    let totalIsListed =
+      scanDecided || serverCounts !== NOT_NEEDED || !countsApartFromListing(serverType);
+    let totalCount =
+      serverCounts === NOT_NEEDED
+        ? await readTotal(totalIsListed ? undefined : true)
+        : serverCounts.items;
+    // A count alone starts no full scan: the total is read from the listing the scan would use
+    const useListedTotal = async () => {
+      if (!totalIsListed) totalCount = await readTotal();
+      totalIsListed = true;
+    };
+    const holdsForListing = async (mismatch: () => boolean | Promise<boolean>) => {
+      if (!(await mismatch())) return false;
+      if (totalIsListed) return true;
+      await useListedTotal();
+      return mismatch();
+    };
+
     // Decided once per library, before any page is upserted: a paged first sync
     // must not start announcing on page two.
     const announce = await createMediaAnnounce({
@@ -950,12 +1015,12 @@ export class LibrarySyncService {
     });
 
     // Overcount-only pre-sync check (see COUNT_MISMATCH_* doc comment above).
-    // Cooled down: a null countTolerance also disables the undercount checks
+    // Cooled down: a null localActiveCount also disables the undercount checks
     // downstream for this run, so during an event-sync burst the drift checks
     // run at most once per COUNT_CHECK_MIN_INTERVAL_MS instead of per sync.
-    let overcountMismatch = false;
     let localActiveCount: number | null = null;
-    let countTolerance: number | null = null;
+    const countTolerance = () =>
+      Math.max(COUNT_MISMATCH_MIN_TOLERANCE, Math.ceil(totalCount * COUNT_MISMATCH_RATIO));
     const countCheckDue =
       syncState.finishedAt === null ||
       Date.now() - syncState.finishedAt.getTime() >= COUNT_CHECK_MIN_INTERVAL_MS;
@@ -966,30 +1031,20 @@ export class LibrarySyncService {
       countCheckDue
     ) {
       localActiveCount = (await this.countStoredItems(serverId, libraryId)).items;
-      countTolerance = Math.max(
-        COUNT_MISMATCH_MIN_TOLERANCE,
-        Math.ceil(totalCount * COUNT_MISMATCH_RATIO)
-      );
-      overcountMismatch = localActiveCount - totalCount > countTolerance;
     }
+    const belowLastCount = () =>
+      serverCounts === NOT_NEEDED && totalCount < (syncState.lastItemCount ?? 0);
+    const countDropped = await holdsForListing(belowLastCount);
+    const overcountMismatch = await holdsForListing(
+      () => localActiveCount !== null && localActiveCount - totalCount > countTolerance()
+    );
 
-    // Decision tree: incremental only when we have prior state and not manual. A count that dropped
-    // needs a full scan too, unless the server counts every level and settleCounts can look it up.
-    const fullScanDue =
-      syncState.lastFullScanAt !== null &&
-      Date.now() - syncState.lastFullScanAt.getTime() >= FULL_SCAN_MAX_AGE_MS;
-    const scanQueryChanged = syncState.scanVersion !== libraryScanVersionFor(serverType);
     // Rows this scan inserts are ones the old listing query skipped. They take the
     // server's added date so the newsletter and media.added do not report them as new.
     const firstSeenFromAdded = scanQueryChanged && syncState.lastSyncedAt !== null;
-    const forceFullScan =
-      triggeredBy === 'manual' || fullScanDue || overcountMismatch || scanQueryChanged;
-
-    const isIncremental =
-      cursor !== null &&
-      syncState.lastItemCount !== null &&
-      (serverCounts !== NOT_NEEDED || totalCount >= syncState.lastItemCount) &&
-      !forceFullScan;
+    // Decision tree: incremental only when we have prior state and not manual. A count that dropped
+    // needs a full scan too, unless the server counts every level and settleCounts can look it up.
+    const isIncremental = cursor !== null && !scanDecided && !countDropped && !overcountMismatch;
 
     if (isIncremental) {
       console.log(
@@ -1006,11 +1061,11 @@ export class LibrarySyncService {
           ? 'items removed'
           : overcountMismatch
             ? `local active count exceeds server total (local ${localActiveCount} vs server ${totalCount})`
-            : forceFullScan && triggeredBy === 'manual'
+            : triggeredBy === 'manual'
               ? 'manual trigger'
               : scanQueryChanged
                 ? 'listing query changed since the last full scan'
-                : forceFullScan
+                : fullScanDue
                   ? `periodic full scan (last full scan ${fullScanAgeHours}h ago)`
                   : 'unknown';
       console.log(`[LibrarySync] Full sync for ${libraryName}: ${reason}`);
@@ -1081,19 +1136,23 @@ export class LibrarySyncService {
             : 0);
 
         // Post-sync undercount check, so ordinary growth isn't mistaken for a wrong tombstone.
-        if (
+        const undercounted =
           !isMusicLibrary &&
-          countTolerance !== null &&
-          (await this.hasUndercountMismatch(
-            serverId,
-            libraryId,
-            totalCount,
-            countTolerance,
-            syncState.acceptedShortfall
-          ))
-        ) {
+          localActiveCount !== null &&
+          (await holdsForListing(() =>
+            this.hasUndercountMismatch(
+              serverId,
+              libraryId,
+              totalCount,
+              countTolerance(),
+              syncState.acceptedShortfall
+            )
+          ));
+        if (undercounted) {
           throw new FullSyncRequiredError('Local active count still below the server total');
         }
+        // The listing can also show that titles are gone, which the count had hidden
+        if (belowLastCount()) throw new FullSyncRequiredError('Items removed');
 
         let itemsRead = changedItems.length;
         let settled: SettledCounts | undefined;
@@ -1149,9 +1208,16 @@ export class LibrarySyncService {
         }
 
         if (changes.complete) {
+          let itemCount = totalCount;
+          if (!totalIsListed && totalCount !== syncState.lastItemCount) {
+            // The next sync looks for a drop from this number, so one far from the rows is not kept
+            const { items: stored } = await this.countStoredItems(serverId, libraryId);
+            const expected = stored + syncState.acceptedShortfall;
+            if (Math.abs(totalCount - expected) > countTolerance()) itemCount = expected;
+          }
           await this.saveSyncState(serverId, libraryId, serverType, {
             listedFrom,
-            itemCount: totalCount,
+            itemCount,
             fullScan: { at: syncState.lastFullScanAt ?? new Date() },
             settled,
             revision: feed === NOT_NEEDED ? undefined : feed.revision,
@@ -1184,6 +1250,7 @@ export class LibrarySyncService {
           );
         }
         // Fall through to full scan path below
+        await useListedTotal();
       }
     }
 
@@ -1553,6 +1620,9 @@ export class LibrarySyncService {
       containers = await listLevel('containers', () =>
         client.getLibrarySeasonsSince(library.id, cursor)
       );
+      if (datesSeasonsByNewEpisodes(client.serverType)) {
+        containers = await this.newOrEarlierSeasons(serverId, containers);
+      }
     } else if (sectionType === 'artist') {
       containers = await listLevel('containers', () =>
         client.getLibraryAlbumsSince(library.id, cursor)
@@ -1568,6 +1638,34 @@ export class LibrarySyncService {
       requireUnderCap(count, Math.max(held, sumCounts(stored)));
     }
     return { items: [...top.items, ...containers, ...leaves], count, feed: top.feed, complete };
+  }
+
+  /**
+   * The seasons to write of those dated by their new episodes: ones not stored yet, and ones an
+   * episode older than all the stored ones moves back. Any other season keeps its date and is no
+   * change of the library.
+   */
+  private async newOrEarlierSeasons(
+    serverId: string,
+    seasons: MediaLibraryItem[]
+  ): Promise<MediaLibraryItem[]> {
+    if (seasons.length === 0) return [];
+    const keys = seasons.map((season) => season.ratingKey);
+    const rows = await db
+      .select({ ratingKey: libraryItems.ratingKey, createdAt: libraryItems.createdAt })
+      .from(libraryItems)
+      .where(
+        and(
+          eq(libraryItems.serverId, serverId),
+          inArray(libraryItems.ratingKey, keys),
+          isNull(libraryItems.removedAt)
+        )
+      );
+    const storedAt = new Map(rows.map((row) => [row.ratingKey, row.createdAt]));
+    return seasons.filter((season) => {
+      const stored = storedAt.get(season.ratingKey);
+      return stored === undefined || season.addedAt < stored;
+    });
   }
 
   /** A full scan read everything there is, so any difference left is one to settle on. */

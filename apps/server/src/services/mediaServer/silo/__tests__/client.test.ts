@@ -637,7 +637,7 @@ describe('SiloClient', () => {
     expect(await syncClient.getLibraryRevision()).toBe(NOT_NEEDED);
   });
 
-  it('lists a season as added since the cursor only when its earliest episode was, dated by it', async () => {
+  it('builds the seasons with new episodes from those alone, without walking the library', async () => {
     const listed = silo.catalog['2'].items;
     serve({
       '/admin/catalog/items': (url: string) => {
@@ -648,17 +648,33 @@ describe('SiloClient', () => {
         };
       },
     });
-    const since = (iso: string) => ({ kind: 'date' as const, since: new Date(iso) });
-    const seasonsSince = async (iso: string) =>
-      (await client().getLibrarySeasonsSince('2', since(iso))).items.map((season) => [
-        season.ratingKey,
-        season.addedAt.toISOString(),
-      ]);
+    const since = { kind: 'date' as const, since: new Date('2026-11-19T01:06:09.000Z') };
 
-    expect(await seasonsSince('2026-11-19T01:06:09.000Z')).toEqual([]);
-    expect(await seasonsSince('2026-11-19T01:06:00.000Z')).toEqual([
-      ['series-imdb-tt0052520/season/1', '2026-11-19T01:06:08.996Z'],
+    const { items } = await client().getLibrarySeasonsSince('2', since);
+
+    expect(items.map((season) => [season.ratingKey, season.addedAt.toISOString()])).toEqual([
+      ['series-imdb-tt0052520/season/1', '2026-11-19T01:06:09.150Z'],
     ]);
+    expect(requested('/admin/catalog/items')).toHaveLength(1);
+    expect(requested('added_after=')).toHaveLength(1);
+  });
+
+  it('rests between two pages of a listing for as long as the page took', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-26T12:00:00Z') });
+    const askedAt: number[] = [];
+    mockFetchJson.mockImplementation(async (url) => {
+      askedAt.push(Date.now());
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      return url.includes('cursor=')
+        ? { items: [], page: { has_more: false } }
+        : { items: [], page: { has_more: true, next_cursor: 'p2' } };
+    });
+
+    const walk = client().getLibraryItems('1');
+    await vi.runAllTimersAsync();
+    await walk;
+
+    expect(askedAt.map((at) => at - (askedAt[0] ?? 0))).toEqual([0, 800]);
   });
 
   it('finds which items are still in a library, 200 ids a read, never a season', async () => {
@@ -682,6 +698,23 @@ describe('SiloClient', () => {
     expect(found.size).toBe(200);
     expect(found.has('movie-0')).toBe(false);
     expect(found.has('movie-200')).toBe(true);
+  });
+
+  it('rests between two lookups of ids for as long as the first took', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-26T12:00:00Z') });
+    const askedAt: number[] = [];
+    mockFetchJson.mockImplementation(async () => {
+      askedAt.push(Date.now());
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      return { items: [], page: { has_more: false } };
+    });
+    const keys = Array.from({ length: 201 }, (_, i) => `movie-${i}`);
+
+    const lookup = client().findExistingRatingKeys(keys, { id: '1', type: 'movies' });
+    await vi.runAllTimersAsync();
+    await lookup;
+
+    expect(askedAt.map((at) => at - (askedAt[0] ?? 0))).toEqual([0, 800]);
   });
 
   it('keeps a signed poster URL until ten minutes before it expires', async () => {
@@ -768,6 +801,189 @@ describe('SiloClient', () => {
     vi.advanceTimersByTime(1);
     expect(await posterClient.getPosterUrl('movie-imdb-tt0038650')).toBe(movie?.poster_url);
     expect(requested('content_ids=')).toHaveLength(2);
+  });
+
+  describe('posters wanted at the same time', () => {
+    const [movie] = silo.catalog['1'].items;
+    const link = (id: string) => movie?.poster_url.replace('/1585/', `/${id}/`);
+    const idsIn = (url: string) => new globalThis.URL(url).searchParams.getAll('content_ids');
+    const entries = (ids: string[]) => ({
+      items: ids.map((id) => ({ ...movie, content_id: id, poster_url: link(id) })),
+    });
+    const wanted = (count: number, from = 0) =>
+      Array.from({ length: count }, (_, i) => `movie-${from + i}`);
+    /** How many ids each request asked for */
+    const sizes = () => requested('content_ids=').map((url) => idsIn(url).length);
+    let answer: (ids: string[]) => object | Promise<object>;
+    const lookUp = (url: string, ids: string[], token = KEY) =>
+      Promise.all(
+        ids.map((id) =>
+          new SiloClient({ url, token }).getPosterUrl(id).catch((error: Error) => error)
+        )
+      );
+
+    beforeEach(() => {
+      vi.useFakeTimers({ now: (1795320000 - 3600) * 1000 });
+      answer = entries;
+      serve({
+        '/system/info': silo.systemInfo,
+        '/admin/sessions': silo.sessions,
+        '/admin/catalog/items': async (url: string) => {
+          await new Promise((resolve) => setTimeout(resolve, 100));
+          return answer(idsIn(url));
+        },
+      });
+    });
+
+    it('ask for the first at once and for those that come meanwhile together, within 20 ms', async () => {
+      const url = 'http://silo-poster-join.local:8090';
+      const first = lookUp(url, wanted(1));
+      expect(sizes()).toEqual([1]);
+
+      const rest = lookUp(url, [...wanted(98, 1), 'movie-1']);
+      await vi.advanceTimersByTimeAsync(19);
+      expect(sizes()).toEqual([1]);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(sizes()).toEqual([1, 98]);
+      await vi.advanceTimersByTimeAsync(100);
+
+      expect(await first).toEqual([link('movie-0')]);
+      expect(await rest).toEqual([...wanted(98, 1), 'movie-1'].map(link));
+      expect(sizes()).toEqual([1, 98]);
+      expect(requested('content_ids=')[1]).toContain('&limit=98');
+    });
+
+    it('go out as soon as the request ahead of them returns', async () => {
+      const url = 'http://silo-poster-return.local:8090';
+      const first = lookUp(url, wanted(1));
+      await vi.advanceTimersByTimeAsync(90);
+      const rest = lookUp(url, wanted(2, 1));
+      await vi.advanceTimersByTimeAsync(9);
+      expect(sizes()).toEqual([1]);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(sizes()).toEqual([1, 2]);
+      await vi.advanceTimersByTimeAsync(100);
+
+      expect([...(await first), ...(await rest)]).toEqual(wanted(3).map(link));
+      expect(sizes()).toEqual([1, 2]);
+    });
+
+    it('wait with a request Silo told to wait for its rate limit, instead of being refused too', async () => {
+      const url = 'http://silo-poster-limited.local:8090';
+      const refuse = vi.fn().mockReturnValueOnce(true).mockReturnValue(false);
+      answer = (ids) => {
+        if (refuse()) throw httpError(429, '1');
+        return entries(ids);
+      };
+      const first = lookUp(url, wanted(1));
+      await vi.advanceTimersByTimeAsync(100);
+      const rest = lookUp(url, wanted(3, 1));
+
+      await vi.advanceTimersByTimeAsync(999);
+      expect(sizes()).toEqual([1]);
+      await vi.advanceTimersByTimeAsync(200);
+
+      expect([...(await first), ...(await rest)]).toEqual(wanted(4).map(link));
+      expect(sizes()).toEqual([1, 1, 3]);
+    });
+
+    it('ask for at most 200 in one request', async () => {
+      const ids = wanted(202);
+      const found = lookUp('http://silo-poster-split.local:8090', ids);
+
+      await vi.advanceTimersByTimeAsync(20);
+      expect(sizes()).toEqual([1, 200, 1]);
+      await vi.advanceTimersByTimeAsync(100);
+
+      expect(await found).toEqual(ids.map(link));
+    });
+
+    it('give no poster for an id Silo does not know, and the others theirs', async () => {
+      answer = (ids) => entries(ids.filter((id) => id !== 'movie-2'));
+      const found = lookUp('http://silo-poster-unknown.local:8090', wanted(4));
+      await vi.advanceTimersByTimeAsync(500);
+
+      expect(await found).toEqual([link('movie-0'), link('movie-1'), null, link('movie-3')]);
+      expect(sizes()).toEqual([1, 3]);
+    });
+
+    it.each<[string, (ids: string[]) => object]>([
+      [
+        'refuses them together',
+        () => {
+          throw httpError(422);
+        },
+      ],
+      ['answers with other titles', () => entries(['movie-other'])],
+    ])('are asked for alone, now and later, when Silo %s', async (name, together) => {
+      answer = (ids) => (ids.length > 1 ? together(ids) : entries(ids));
+      const url = `http://silo-poster-${name.replaceAll(' ', '-')}.local:8090`;
+
+      const found = lookUp(url, wanted(3));
+      await vi.advanceTimersByTimeAsync(500);
+      expect(await found).toEqual(wanted(3).map(link));
+      expect(sizes()).toEqual([1, 2, 1, 1]);
+
+      const later = lookUp(url, wanted(3, 3));
+      await vi.advanceTimersByTimeAsync(500);
+      expect(await later).toEqual(wanted(3, 3).map(link));
+      expect(sizes()).toEqual([1, 2, 1, 1, 1, 1, 1]);
+    });
+
+    it('are asked for alone after an error on them together, so only the bad one fails', async () => {
+      answer = (ids) => {
+        if (ids.includes('movie-2')) throw httpError(500);
+        return entries(ids);
+      };
+      const url = 'http://silo-poster-error.local:8090';
+
+      const found = lookUp(url, wanted(3));
+      await vi.advanceTimersByTimeAsync(500);
+      expect(await found).toEqual([link('movie-0'), link('movie-1'), expect.any(HttpClientError)]);
+
+      answer = entries;
+      const later = lookUp(url, ['movie-2', ...wanted(2, 5)]);
+      await vi.advanceTimersByTimeAsync(500);
+      expect(await later).toEqual(['movie-2', ...wanted(2, 5)].map(link));
+      expect(sizes().slice(-2)).toEqual([1, 2]);
+    });
+
+    it('do not wait past ten seconds for a Silo that hangs, and are found once it answers', async () => {
+      const url = 'http://silo-poster-hang.local:8090';
+      mockFetchJson.mockImplementation(
+        (_url, options) =>
+          new Promise((_resolve, reject) => {
+            setTimeout(
+              () => reject(new DOMException('timed out', 'TimeoutError')),
+              options?.timeout
+            );
+          })
+      );
+      let failed = 0;
+      const lost = lookUp(url, wanted(6)).then((all) => {
+        failed = all.filter((result) => result instanceof DOMException).length;
+      });
+      await vi.advanceTimersByTimeAsync(10_000);
+      await lost;
+      expect(failed).toBe(6);
+      expect(sizes()).toEqual([1, 5]);
+
+      serve({ '/admin/catalog/items': (requestUrl: string) => entries(idsIn(requestUrl)) });
+      expect(await lookUp(url, wanted(6))).toEqual(wanted(6).map(link));
+    });
+
+    it('never share a request between two keys or two addresses', async () => {
+      const url = 'http://silo-poster-two.local:8090';
+      const found = Promise.all([
+        lookUp(url, wanted(1)),
+        lookUp(url, wanted(1, 1), 'silo_other_key'),
+        lookUp('http://silo-poster-two.local:8091', wanted(1, 2)),
+      ]);
+      expect(sizes()).toEqual([1, 1, 1]);
+      await vi.advanceTimersByTimeAsync(500);
+
+      expect((await found).flat()).toEqual(wanted(3).map(link));
+    });
   });
 
   it('waits at most two seconds on 429s for a poster, which holds an image fetch slot', async () => {
@@ -859,6 +1075,157 @@ describe('SiloClient', () => {
 
   it('keeps answering NOT_NEEDED for a poster lookup', async () => {
     expect(await client().getRequestPosterPath()).toBe(NOT_NEEDED);
+  });
+});
+
+describe('counting a library without listing it', () => {
+  const COUNTS = '/admin/insights/library';
+  const CATALOG = '/admin/catalog/items';
+  const counts = (titles: Record<string, unknown>) => ({
+    libraries: Object.entries(titles).map(([library_id, count]) => ({ library_id, titles: count })),
+  });
+  const total = async (siloClient: SiloClient, libraryId: string) =>
+    (await siloClient.getLibraryItems(libraryId, { offset: 0, limit: 1, countOnly: true }))
+      .totalCount;
+  /** The catalog as Silo filters it, by library and type */
+  const catalog = (url: string) => {
+    const { searchParams } = new globalThis.URL(url);
+    const library = searchParams.get('library_id') === '2' ? silo.catalog['2'] : silo.catalog['1'];
+    const type = searchParams.get('type');
+    return { items: library.items.filter((item) => !type || item.type === type) };
+  };
+  /** Requests for a library's catalog that name no type, date or id: a walk of all of it */
+  const walks = () =>
+    requested(CATALOG).filter((url) => !/[?&](type|added_after|content_ids|limit=1)\b/.test(url));
+
+  it("asks for a library's titles when that library is counted, up to a year past today", async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-26T23:59:59.900Z') });
+    let titles: Record<string, unknown> = { '1': 1649, '2': 257 };
+    serve({ [COUNTS]: () => counts(titles) });
+    const syncClient = client('http://silo-count.local:8090');
+
+    expect(await total(syncClient, '1')).toBe(1649);
+    titles = { '1': 1649, '2': 258 };
+    expect(await total(syncClient, '2')).toBe(258);
+
+    const asked = requested(COUNTS);
+    expect(asked).toHaveLength(2);
+    expect(Object.fromEntries(new globalThis.URL(asked[0] ?? '').searchParams)).toEqual({
+      range: 'custom',
+      from_date: '2026-12-26',
+      to_date: '2027-12-26',
+    });
+    expect(mockFetchJson).toHaveBeenCalledTimes(2);
+  });
+
+  it('counts a library the answer leaves out as empty once its listing is empty too', async () => {
+    serve({ [COUNTS]: counts({ '1': 1649 }), [CATALOG]: { items: [] } });
+
+    expect(await total(client('http://silo-count-empty.local:8090'), '3')).toBe(0);
+    expect(requested(CATALOG)).toHaveLength(1);
+    expect(requested(CATALOG)[0]).toContain('library_id=3&limit=1');
+  });
+
+  it('counts from the listing when the answer leaves out a library that has titles', async () => {
+    serve({ [COUNTS]: counts({ '1': 1649 }), [CATALOG]: catalog });
+
+    expect(await total(client('http://silo-count-partial.local:8090'), '2')).toBe(2);
+    expect(walks()).toEqual([]);
+  });
+
+  it.each<[string, Answer]>([
+    ['a server error', httpError(500)],
+    ['a timeout', new Error('silo request to /api/v2/admin/insights/library timed out after 30s')],
+    ['a key without the scope', httpError(403)],
+    ['a build without the endpoint', httpError(404)],
+    ['a build that refuses the dates', httpError(422)],
+    ['no list of libraries', { summary: { titles: 1906 } }],
+    ['a library without a number', counts({ '1': 1649, '2': null })],
+    ['a number as text', counts({ '2': '257' })],
+    ['a zero', counts({ '2': 0 })],
+    ['a negative number', counts({ '2': -1 })],
+    ['a fraction', counts({ '2': 2.5 })],
+  ])('counts by listing the titles alone after %s', async (name, answer) => {
+    serve({ [COUNTS]: answer, [CATALOG]: catalog });
+    const syncClient = client(`http://silo-count-${name.replaceAll(' ', '-')}.local:8090`);
+
+    expect(await total(syncClient, '2')).toBe(2);
+    expect(await total(syncClient, '1')).toBe(3);
+
+    expect(requested(COUNTS)).toHaveLength(1);
+    expect(walks()).toEqual([]);
+  });
+
+  it('fails instead of counting when neither the count nor the listing answers', async () => {
+    serve({ [COUNTS]: httpError(500), [CATALOG]: httpError(500) });
+
+    await expect(total(client('http://silo-count-down.local:8090'), '2')).rejects.toMatchObject({
+      statusCode: 500,
+    });
+  });
+
+  it.each([400, 403, 404, 422])(
+    'does not ask a server that answered %i again until its build or the key changes',
+    async (status) => {
+      const url = `http://silo-count-refused-${status}.local:8090`;
+      let version = 'old';
+      serve({
+        '/system/info': () => ({ ...silo.systemInfo, server_version: version }),
+        '/admin/sessions': silo.sessions,
+        [COUNTS]: httpError(status),
+        [CATALOG]: catalog,
+      });
+      const sync = async (token = KEY) => {
+        const syncClient = new SiloClient({ url, token });
+        await syncClient.testConnection();
+        expect(await total(syncClient, '2')).toBe(2);
+        return requested(COUNTS).length;
+      };
+
+      expect(await sync()).toBe(1);
+      expect(await sync()).toBe(1);
+      expect(await sync('silo_other_key')).toBe(2);
+      version = 'new';
+      expect(await sync('silo_other_key')).toBe(3);
+    }
+  );
+
+  it('keeps the poster links of the titles it listed to count them', async () => {
+    vi.useFakeTimers({ now: (1795320000 - 3600) * 1000 });
+    serve({ [COUNTS]: httpError(500), [CATALOG]: catalog });
+    const syncClient = client('http://silo-count-posters.local:8090');
+    const [movie] = silo.catalog['1'].items;
+
+    await total(syncClient, '1');
+
+    expect(await syncClient.getPosterUrl('movie-imdb-tt0038650')).toBe(movie?.poster_url);
+    expect(requested('content_ids=')).toEqual([]);
+  });
+
+  it('keeps no refusal for longer than an hour, so nothing stays of a deleted server', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-26T12:00:00Z') });
+    serve({ [COUNTS]: httpError(403), [CATALOG]: catalog });
+    const url = 'http://silo-count-hour.local:8090';
+
+    await total(client(url), '2');
+    await total(client(url), '2');
+    expect(requested(COUNTS)).toHaveLength(1);
+    expect(vi.getTimerCount()).toBe(1);
+    vi.advanceTimersByTime(60 * 60_000);
+    expect(vi.getTimerCount()).toBe(0);
+
+    await total(client(url), '2');
+    expect(requested(COUNTS)).toHaveLength(2);
+  });
+
+  it('asks again on the next sync after an error that may pass', async () => {
+    serve({ [COUNTS]: httpError(503), [CATALOG]: catalog });
+    const url = 'http://silo-count-busy.local:8090';
+
+    await total(client(url), '2');
+    await total(client(url), '2');
+
+    expect(requested(COUNTS)).toHaveLength(2);
   });
 });
 

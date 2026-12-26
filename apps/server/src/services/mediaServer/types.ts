@@ -642,7 +642,9 @@ export interface IMediaServerClient {
    *
    * @param libraryId - The library identifier
    * @param options - Pagination options; libraryType lets the client narrow the
-   *   listing to the item types that library holds
+   *   listing to the item types that library holds. countOnly asks for totalCount alone: it is
+   *   right, but items may be empty whatever the library holds and rawCount says nothing. A
+   *   client with no cheaper way to count ignores it and answers as it does without.
    * @returns Promise with items array and total count for pagination. rawCount, when
    *   present, is the page's item count before any client-side filtering (e.g. extras) -
    *   callers should use it instead of items.length to decide whether pagination is
@@ -655,6 +657,7 @@ export interface IMediaServerClient {
       offset?: number;
       limit?: number;
       libraryType?: string;
+      countOnly?: boolean;
     }
   ): Promise<{ items: MediaLibraryItem[]; totalCount: number; rawCount?: number }>;
 

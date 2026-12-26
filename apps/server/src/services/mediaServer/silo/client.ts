@@ -13,6 +13,7 @@ import {
   type HttpRequestOptions,
 } from '../../../utils/http.js';
 import { createLogger } from '../../../utils/logger.js';
+import { restAfterAnswer } from '../../../utils/pacing.js';
 import { probeRefusal } from '../../../utils/ssrf.js';
 import {
   NOT_NEEDED,
@@ -47,6 +48,7 @@ import type {
   SiloDownloadEntry,
   SiloHistoryRow,
   SiloLibrary,
+  SiloLibraryInsights,
   SiloPage,
   SiloProfile,
   SiloRequest,
@@ -66,6 +68,8 @@ const TIMEOUT_MS = 10_000;
 const PAGE_LIMIT = 200;
 const REQUEST_PAGE_LIMIT = 50;
 const CONTENT_IDS_PER_READ = 200;
+/** Least time between two requests of one listing or lookup */
+const REQUEST_REST_MS = 50;
 const STOP_REASON_MAX = 1024;
 const MESSAGE_MAX = 2048;
 const MESSAGE_TITLE_MAX = 256;
@@ -79,6 +83,11 @@ const RATE_LIMIT_WAIT_BUDGET_MS = 10_000;
 /** A poster lookup holds one of the image proxy's fetch slots while it waits */
 const POSTER_WAIT_BUDGET_MS = 2_000;
 const NO_POSTER_KEPT_MS = 5 * 60 * 1000;
+/** Longest wait for the request ahead: past this, a slow Silo would cost more time than sharing saves */
+const POSTER_JOIN_WAIT_MS = 20;
+/** What a build that lacks a request or its parameters, or a key without the scope, answers */
+const REFUSED = [400, 403, 404, 422];
+const REFUSAL_KEPT_MS = 60 * 60 * 1000;
 
 export const SILO_STOP_REFUSED = 'this Silo API key cannot stop streams';
 export const SILO_MESSAGE_UNDELIVERED =
@@ -104,6 +113,25 @@ function recordContract(url: string, info: SiloSystemInfo): void {
     );
   }
   contracts.set(url, { version: info.server_version, digest: info.contract_digest });
+}
+
+/**
+ * What a server refused a key, by server URL. Asked again after an hour, or once the build or the
+ * key is another.
+ */
+type Refusals = Map<string, { version: string | undefined; token: string }>;
+const countsRefused: Refusals = new Map();
+/** Posters of several titles in one request */
+const joinedPostersRefused: Refusals = new Map();
+
+function rememberRefusal(refusals: Refusals, url: string, token: string): void {
+  refusals.set(url, { version: contracts.get(url)?.version, token });
+  setTimeout(() => refusals.delete(url), REFUSAL_KEPT_MS).unref();
+}
+
+function isRefused(refusals: Refusals, url: string, token: string): boolean {
+  const refusal = refusals.get(url);
+  return refusal?.token === token && refusal.version === contracts.get(url)?.version;
 }
 
 /**
@@ -159,6 +187,27 @@ function heldPosterUrl(serverUrl: string, contentId: string): string | null | un
   return undefined;
 }
 
+/** Null when the posters have to be asked for one at a time */
+type PosterAnswer = Map<string, string | null> | null;
+
+interface PosterBatch {
+  ids: Set<string>;
+  openedAt: number;
+  answer: PromiseWithResolvers<PosterAnswer>;
+  waited: NodeJS.Timeout;
+}
+
+/**
+ * Poster lookups under way, by server URL and key. Silo allows a key 20 requests a second, so what
+ * is wanted while one runs waits for it a moment and goes out together. Each request has a poster
+ * waiting for it, so there are never more than the image proxy has slots. An entry lasts as long
+ * as its requests.
+ */
+const posterLookups = new Map<
+  string,
+  { running: number; limitedUntil: number; waiting: PosterBatch[] }
+>();
+
 function sweepPosterUrls(): void {
   const now = Date.now();
   for (const [key, { expiresAt }] of posterUrls) {
@@ -177,7 +226,8 @@ function rateLimitWaitMs(retryAfter: string | undefined): number {
 async function fetchSilo<T>(
   url: string,
   options: HttpRequestOptions,
-  waitBudgetMs = RATE_LIMIT_WAIT_BUDGET_MS
+  waitBudgetMs = RATE_LIMIT_WAIT_BUDGET_MS,
+  onRateLimit?: (waitMs: number) => void
 ): Promise<T> {
   let waitedMs = 0;
   for (let retries = 0; ; retries++) {
@@ -188,6 +238,7 @@ async function fetchSilo<T>(
       const waitMs = rateLimitWaitMs(error.retryAfter);
       if (waitedMs + waitMs > waitBudgetMs) throw error;
       waitedMs += waitMs;
+      onRateLimit?.(waitMs);
       await new Promise((resolve) => setTimeout(resolve, waitMs));
     }
   }
@@ -213,6 +264,20 @@ function pageOf(
   return { items: page, totalCount: items.length, rawCount: page.length };
 }
 
+/** The titles of each library by library id, or null when the answer is not one to count by */
+function titlesByLibrary(body: SiloLibraryInsights | null): Map<string, number> | null {
+  if (!Array.isArray(body?.libraries)) return null;
+  const titles = new Map<string, number>();
+  for (const { library_id: id, titles: count } of body.libraries) {
+    // Silo leaves an empty library out instead of answering zero
+    if (typeof id !== 'string' || !Number.isSafeInteger(count) || count <= 0) return null;
+    titles.set(id, count);
+  }
+  return titles;
+}
+
+const isoDay = (date: Date) => date.toISOString().slice(0, 10);
+
 export class SiloClient implements IMediaServerClient {
   public readonly serverType = 'silo' as const;
   readonly url: string;
@@ -223,6 +288,8 @@ export class SiloClient implements IMediaServerClient {
    * one library is held at once.
    */
   private readonly listings = new Map<string, Promise<SiloLibraryListing>>();
+  /** The counts could not be read, so the rest of the sync lists the titles without asking again */
+  private countsFailed = false;
   /** Profile lists getUsers read, each handed once to getAccountProfiles so a sync reads them once */
   private readonly readProfiles = new Map<string, SiloProfile[]>();
 
@@ -234,12 +301,14 @@ export class SiloClient implements IMediaServerClient {
   private request<T>(
     path: string,
     init: HttpRequestOptions = {},
-    waitBudgetMs?: number
+    waitBudgetMs?: number,
+    onRateLimit?: (waitMs: number) => void
   ): Promise<T> {
     return fetchSilo<T>(
       `${this.url}${API_PATH}${path}`,
       { ...init, headers: jsonHeaders(this.token) },
-      waitBudgetMs
+      waitBudgetMs,
+      onRateLimit
     );
   }
 
@@ -262,13 +331,16 @@ export class SiloClient implements IMediaServerClient {
     const separator = path.includes('?') ? '&' : '?';
     let cursor: string | undefined;
     do {
+      const requestedAt = Date.now();
       const page: SiloPage<T> = await this.request<SiloPage<T>>(
         `${path}${separator}limit=${limit}` +
           (cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''),
         { timeout }
       );
+      const answeredAt = Date.now();
       items.push(...page.items);
       cursor = page.page?.has_more && readOn(page.items) ? page.page.next_cursor : undefined;
+      if (cursor) await restAfterAnswer(requestedAt, answeredAt, REQUEST_REST_MS);
     } while (cursor);
     return items;
   }
@@ -522,41 +594,188 @@ export class SiloClient implements IMediaServerClient {
           `/admin/catalog/items?library_id=${encodeURIComponent(libraryId)}` +
             (since ? `&added_after=${encodeURIComponent(since)}` : '')
         );
-        sweepPosterUrls();
-        for (const item of catalog) {
-          const contentId = item.type === 'episode' ? item.series_id : item.content_id;
-          if (contentId) rememberPosterUrl(this.url, contentId, item.poster_url);
-        }
+        this.rememberPosters(catalog);
         return parseSiloLibraryListing(catalog, libraryId);
       }
     );
+  }
+
+  private rememberPosters(catalog: SiloCatalogItem[]): void {
+    sweepPosterUrls();
+    for (const item of catalog) {
+      const contentId = item.type === 'episode' ? item.series_id : item.content_id;
+      if (contentId) rememberPosterUrl(this.url, contentId, item.poster_url);
+    }
+  }
+
+  /**
+   * How many movies and series a library holds, without its episodes. Never zero for a number
+   * that could not be read: a library Silo gave no number for is empty only once its listing is.
+   */
+  private async countTitles(libraryId: string): Promise<number> {
+    const titles = await this.readTitleCounts();
+    const counted = titles?.get(libraryId);
+    if (counted !== undefined) return counted;
+    const library = `/admin/catalog/items?library_id=${encodeURIComponent(libraryId)}`;
+    if (titles) {
+      const { items } = await this.request<SiloPage<SiloCatalogItem>>(`${library}&limit=1`);
+      if (items.length === 0) return 0;
+    }
+    const series = await this.listAll<SiloCatalogItem>(`${library}&type=series`);
+    const movies = await this.listAll<SiloCatalogItem>(`${library}&type=movie`);
+    this.rememberPosters([...series, ...movies]);
+    return series.length + movies.length;
+  }
+
+  /**
+   * Null when Silo gave no counts to go by. A library that was just disabled may still be counted.
+   * An answer counts every library but serves one: what is added while that one is synced would
+   * hide a title gone from the next.
+   */
+  private async readTitleCounts(): Promise<Map<string, number> | null> {
+    if (this.countsFailed) return null;
+    if (isRefused(countsRefused, this.url, this.token)) return null;
+
+    const today = new Date();
+    // Silo counts the titles it first saw before the end of the window by its own clock, so the
+    // end lies far enough ahead for a clock that differs from this one
+    const inAYear = new Date(today);
+    inAYear.setUTCFullYear(today.getUTCFullYear() + 1);
+    let titles: Map<string, number> | null = null;
+    try {
+      const answer = await this.request<SiloLibraryInsights | null>(
+        `/admin/insights/library?range=custom&from_date=${isoDay(today)}&to_date=${isoDay(inAYear)}`
+      );
+      titles = titlesByLibrary(answer);
+      if (!titles) log.warn('Silo gave title counts that cannot be read, listing the titles');
+    } catch (error) {
+      if (isHttpStatus(error, ...REFUSED)) {
+        rememberRefusal(countsRefused, this.url, this.token);
+        log.info(`Silo at ${this.url} gives no title counts, listing the titles`, { err: error });
+      } else {
+        log.warn('Silo title counts could not be read, listing the titles', { err: error });
+      }
+    }
+    this.countsFailed = titles === null;
+    return titles;
   }
 
   /** A signed poster URL for an item, or null when Silo lists no poster for it on its own API */
   async getPosterUrl(contentId: string): Promise<string | null> {
     const held = heldPosterUrl(this.url, contentId);
     if (held !== undefined) return held;
-    const { items } = await this.request<SiloPage<SiloCatalogItem>>(
-      `/admin/catalog/items?content_ids=${encodeURIComponent(contentId)}`,
-      { timeout: TIMEOUT_MS },
-      POSTER_WAIT_BUDGET_MS
-    );
-    const posterUrl = items.find((item) => item.content_id === contentId)?.poster_url;
-    if (!posterUrl?.startsWith('/api/v2/')) {
-      posterUrls.set(posterKey(this.url, contentId), {
-        url: null,
-        expiresAt: Date.now() + NO_POSTER_KEPT_MS,
+    const answer = (await this.lookUpPoster(contentId)) ?? (await this.readPosterUrls([contentId]));
+    return answer?.get(contentId) ?? null;
+  }
+
+  private lookUpPoster(contentId: string): Promise<PosterAnswer> {
+    if (isRefused(joinedPostersRefused, this.url, this.token)) return Promise.resolve(null);
+    const key = `${this.url} ${this.token}`;
+    const lookups = posterLookups.getOrInsertComputed(key, () => ({
+      running: 0,
+      limitedUntil: 0,
+      waiting: [],
+    }));
+
+    const next = () => {
+      lookups.running--;
+      const [batch] = lookups.waiting;
+      if (batch) send(batch);
+      else if (lookups.running === 0) posterLookups.delete(key);
+    };
+    const run = (ids: string[], timeoutMs: number) => {
+      lookups.running++;
+      const answer = this.readPosterUrls(ids, timeoutMs, (waitMs) => {
+        lookups.limitedUntil = Date.now() + waitMs;
       });
+      answer.then(next, next);
+      return answer;
+    };
+    const send = (batch: PosterBatch) => {
+      clearTimeout(batch.waited);
+      lookups.waiting.splice(lookups.waiting.indexOf(batch), 1);
+      batch.answer.resolve(run([...batch.ids], TIMEOUT_MS - (Date.now() - batch.openedAt)));
+    };
+
+    // Asked now, Silo would refuse these too
+    const leave = (batch: PosterBatch) => {
+      const limitedMs = lookups.limitedUntil - Date.now();
+      if (limitedMs > 0) batch.waited = setTimeout(() => leave(batch), limitedMs);
+      else send(batch);
+    };
+
+    if (lookups.running === 0) return run([contentId], TIMEOUT_MS);
+    let batch = lookups.waiting.at(-1);
+    if (!batch || batch.ids.size === CONTENT_IDS_PER_READ) {
+      const opened: PosterBatch = {
+        ids: new Set(),
+        openedAt: Date.now(),
+        answer: Promise.withResolvers(),
+        waited: setTimeout(() => leave(opened), POSTER_JOIN_WAIT_MS),
+      };
+      lookups.waiting.push(opened);
+      batch = opened;
+    }
+    batch.ids.add(contentId);
+    return batch.answer.promise;
+  }
+
+  /**
+   * The poster of each id, null for one Silo lists none for. Null altogether for several ids that
+   * failed together or got other titles, as each may still be answered alone. Not after a timeout
+   * or a rate limit, which asking for each would only add to.
+   */
+  private async readPosterUrls(
+    contentIds: string[],
+    timeout = TIMEOUT_MS,
+    onRateLimit?: (waitMs: number) => void
+  ): Promise<PosterAnswer> {
+    const joined = contentIds.length > 1;
+    const query = contentIds.map((id) => `content_ids=${encodeURIComponent(id)}`).join('&');
+    let items: SiloCatalogItem[];
+    try {
+      ({ items } = await this.request<SiloPage<SiloCatalogItem>>(
+        `/admin/catalog/items?${query}` + (joined ? `&limit=${contentIds.length}` : ''),
+        { timeout },
+        POSTER_WAIT_BUDGET_MS,
+        onRateLimit
+      ));
+    } catch (error) {
+      const timedOut = error instanceof DOMException && error.name === 'TimeoutError';
+      if (!joined || timedOut || isHttpStatus(error, 429)) throw error;
+      if (isHttpStatus(error, ...REFUSED)) {
+        rememberRefusal(joinedPostersRefused, this.url, this.token);
+      }
       return null;
     }
-    rememberPosterUrl(this.url, contentId, posterUrl);
-    return posterUrl;
+    const listed = new Map(items.map((item) => [item.content_id, item.poster_url]));
+    if (joined && [...listed.keys()].some((id) => !contentIds.includes(id))) {
+      rememberRefusal(joinedPostersRefused, this.url, this.token);
+      return null;
+    }
+    return new Map(
+      contentIds.map((contentId) => {
+        const posterUrl = listed.get(contentId);
+        if (posterUrl?.startsWith('/api/v2/')) {
+          rememberPosterUrl(this.url, contentId, posterUrl);
+          return [contentId, posterUrl];
+        }
+        posterUrls.set(posterKey(this.url, contentId), {
+          url: null,
+          expiresAt: Date.now() + NO_POSTER_KEPT_MS,
+        });
+        return [contentId, null];
+      })
+    );
   }
 
   async getLibraryItems(
     libraryId: string,
-    options?: { offset?: number; limit?: number }
+    options?: { offset?: number; limit?: number; countOnly?: boolean }
   ): Promise<LibraryPage> {
+    if (options?.countOnly) {
+      return { items: [], totalCount: await this.countTitles(libraryId), rawCount: 0 };
+    }
     return pageOf((await this.listing(libraryId)).items, options);
   }
 
@@ -591,17 +810,15 @@ export class SiloClient implements IMediaServerClient {
   }
 
   /**
-   * A season is dated by its earliest episode, which only the whole listing knows: one built from
-   * the episodes added since would move an older season's date forward
+   * The seasons of the episodes added since, each dated by the earliest of those: only the sync
+   * knows whether a season has older ones
    */
   async getLibrarySeasonsSince(
     libraryId: string,
     since: SyncCursor
   ): Promise<{ items: MediaLibraryItem[]; totalCount: number }> {
-    const after = cursorDate(since);
-    const { seasons } = await this.listing(libraryId);
-    const added = seasons.filter((season) => season.addedAt >= after);
-    return { items: added, totalCount: added.length };
+    const { seasons } = await this.listing(libraryId, cursorDate(since));
+    return { items: seasons, totalCount: seasons.length };
   }
 
   // The sync finds removals with a full scan when the count drops
@@ -648,13 +865,19 @@ export class SiloClient implements IMediaServerClient {
     const ids = ratingKeys.filter((key) => !key.includes('/season/'));
     const found = new Set<string>();
     for (let start = 0; start < ids.length; start += CONTENT_IDS_PER_READ) {
+      const requestedAt = Date.now();
       const query = ids
         .slice(start, start + CONTENT_IDS_PER_READ)
         .map((id) => `content_ids=${encodeURIComponent(id)}`)
         .join('&');
-      for (const item of await this.listAll<SiloCatalogItem>(`/admin/catalog/items?${query}`)) {
+      const listed = await this.listAll<SiloCatalogItem>(`/admin/catalog/items?${query}`);
+      const answeredAt = Date.now();
+      for (const item of listed) {
         rememberPosterUrl(this.url, item.content_id, item.poster_url);
         if (item.library_ids.includes(library.id)) found.add(item.content_id);
+      }
+      if (start + CONTENT_IDS_PER_READ < ids.length) {
+        await restAfterAnswer(requestedAt, answeredAt, REQUEST_REST_MS);
       }
     }
     return found;

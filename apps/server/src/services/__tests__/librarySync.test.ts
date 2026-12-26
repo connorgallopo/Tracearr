@@ -2224,6 +2224,35 @@ describe('LibrarySyncService', () => {
       });
     });
 
+    it('scans in full for a total above the stored rows, whatever the next read of it says', async () => {
+      const mockServer = createMockServer({ id: serverId, type: 'jellyfin' });
+      initLibrarySyncRedis(
+        createMockRedis({
+          // 20 min ago: outside COUNT_CHECK_MIN_INTERVAL_MS so the drift check runs
+          get: syncStateReads(new Date(Date.now() - 20 * 60_000).toISOString(), '20'),
+        })
+      );
+      setupSelectForIncrementalTest(mockServer);
+      vi.mocked(db.execute).mockResolvedValue({ rows: [{ items: 20 }] } as never);
+      mockInsertChain([{ id: randomUUID() }]);
+      mockDeleteChain();
+      mockTransaction();
+      const client = mockMediaServerClient({
+        serverType: 'jellyfin',
+        libraries: [createMockLibrary()],
+        items: [createMockLibraryItem({ ratingKey: 'item-1' })],
+        totalCount: 19,
+      });
+      vi.mocked(client.getLibraryItems).mockResolvedValueOnce({ items: [], totalCount: 26 });
+
+      await new LibrarySyncService().syncServer(serverId);
+
+      expect(vi.mocked(client.getLibraryItems).mock.calls).toEqual([
+        ['1', { offset: 0, limit: 1, libraryType: 'movie' }],
+        ['1', { offset: 0, limit: 200, libraryType: 'movie' }],
+      ]);
+    });
+
     it('never escalates a music library, even with a local active count far below the server total', async () => {
       const mockServer = createMockServer({ id: serverId, type: 'jellyfin' });
       const mockRedis = createMockRedis({

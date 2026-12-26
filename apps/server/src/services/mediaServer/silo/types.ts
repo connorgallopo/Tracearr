@@ -153,6 +153,11 @@ export interface SiloCatalogItem {
   episode_number?: number;
 }
 
+/** The part of /admin/insights/library read here: a library with no movies or series is left out */
+export interface SiloLibraryInsights {
+  libraries: { library_id: string; titles: number }[];
+}
+
 export interface SiloSocketTicket {
   ticket: string;
   expires_in: number;
