@@ -93,7 +93,7 @@
   "time": {
     "today": "今天",
     "allTime": "所有时间",
-    "ago": ""
+    "ago": "{{age}}前"
   },
   "periods": {
     "last7Days": "最近 7 天",
@@ -114,7 +114,7 @@
     "platform": "平台",
     "location": "位置",
     "local": "本地",
-    "moreInfo": "",
+    "moreInfo": "更多信息",
     "ipAddress": "IP 地址",
     "quality": "品质",
     "status": "状态",
@@ -161,7 +161,7 @@
     "playback": "播放",
     "plays": "播放次数",
     "weekOf": "{{date}} 所在周",
-    "soFar": "",
+    "soFar": "截至目前",
     "viewers": "观看人数",
     "watchHours": "观看小时数",
     "completion": "完成度",
