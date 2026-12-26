@@ -165,7 +165,7 @@ export const libraryStaleRoute: FastifyPluginAsync = async (app) => {
         added_at: 'added_at',
       };
       const sortColumnName = sortColumnMap[sortBy] || 'file_size';
-      const sortDirStr = sortOrder === 'asc' ? 'ASC NULLS LAST' : 'DESC NULLS FIRST';
+      const sortDirStr = `${sortOrder === 'asc' ? 'ASC' : 'DESC'} NULLS LAST`;
       const orderByClause = sql.raw(`${sortColumnName} ${sortDirStr}, id`);
       const outerOrderByClause = sql.raw(`pi.${sortColumnName} ${sortDirStr}, pi.id`);
 
@@ -283,6 +283,16 @@ export const libraryStaleRoute: FastifyPluginAsync = async (app) => {
               AND (kp.keys_reused OR holder.id IS NULL)
           ) t
         ),
+        moved_tracks AS MATERIALIZED (
+          -- A track names no artist, so its artist is found through the track's item. On their own
+          -- first: the planner takes both sides for a handful of rows and would pair all of them.
+          SELECT track.server_id, track.rating_key, mp.last_watched, mp.plays
+          FROM moved_plays mp
+          JOIN library_items track ON track.server_id = mp.server_id
+            AND track.media_id = mp.title_id AND track.media_type = 'track'
+          WHERE NOT mp.holders_own
+            AND EXISTS (SELECT 1 FROM top_items WHERE media_type = 'artist')
+        ),
         title_credits AS (
           SELECT ident, last_watched, plays FROM key_plays WHERE certain
           UNION ALL
@@ -294,13 +304,9 @@ export const libraryStaleRoute: FastifyPluginAsync = async (app) => {
             ON i.ident = COALESCE(mp.show_title_id, mp.title_id)::text
           WHERE NOT mp.holders_own
           UNION ALL
-          -- A track names no artist, so its artist is found through the track's item
-          SELECT ik.ident, mp.last_watched, mp.plays
-          FROM moved_plays mp
-          JOIN library_items track ON track.server_id = mp.server_id
-            AND track.media_id = mp.title_id AND track.media_type = 'track'
-          JOIN ident_keys ik ON ik.server_id = track.server_id AND ik.rating_key = track.rating_key
-          WHERE NOT mp.holders_own
+          SELECT ik.ident, mt.last_watched, mt.plays
+          FROM moved_tracks mt
+          JOIN ident_keys ik ON ik.server_id = mt.server_id AND ik.rating_key = mt.rating_key
         ),
         ident_watch AS MATERIALIZED (
           -- Counted by play: a resumed one can span two titles, and an artist can hold a track twice

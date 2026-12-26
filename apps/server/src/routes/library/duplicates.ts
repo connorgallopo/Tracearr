@@ -350,7 +350,7 @@ export const libraryDuplicatesRoute: FastifyPluginAsync = async (app) => {
             (COUNT(*) FILTER (WHERE match_type = 'fuzzy') OVER ())::int AS fuzzy_groups,
             (COUNT(*) FILTER (WHERE match_type = 'version') OVER ())::int AS version_groups
           FROM filtered
-          ORDER BY savings_bytes DESC, group_key
+          ORDER BY filtered.savings_bytes DESC, group_key
           LIMIT ${pageSize} OFFSET ${offset}
         `);
         return result.rows as unknown as RawGroupRow[];
