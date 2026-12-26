@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { InlineErrorState } from '@/components/library/ErrorState';
 import { cn } from '@/lib/utils';
+import { wholePercent } from './percent';
 
 interface SeasonHeatPanelProps {
   seasons: SeasonHeatSeason[] | undefined;
@@ -71,7 +72,7 @@ export function SeasonHeatPanel({ seasons, isLoading, isError, onRetry }: Season
       ) : (
         <TooltipProvider delayDuration={100}>
           {seasons.map((season) => {
-            const percent = Math.round(season.watchedPct);
+            const percent = wholePercent(season.watchedPct);
             return (
               <div
                 key={season.seasonNumber ?? season.title}

@@ -17,6 +17,7 @@ import { InlineErrorState } from '@/components/library/ErrorState';
 import { formatCompactAge } from '@/lib/dateFormat';
 import { formatNumber } from '@/lib/formatters';
 import { getAvatarUrl } from '@/components/users/utils';
+import { wholePercent } from './percent';
 
 interface WatchersTableProps {
   watchers: MediaWatcherEntry[] | undefined;
@@ -24,7 +25,6 @@ interface WatchersTableProps {
   isError: boolean;
   onRetry: () => void;
   mediaType: string | undefined;
-  episodeCount: number | null | undefined;
 }
 
 function WatchersTableSkeleton() {
@@ -49,10 +49,9 @@ export function WatchersTable({
   isError,
   onRetry,
   mediaType,
-  episodeCount,
 }: WatchersTableProps) {
   const { t } = useTranslation(['pages', 'common']);
-  const showEpisodes = mediaType === 'show';
+  const showEpisodes = mediaType === 'show' || mediaType === 'season';
   const isArtist = mediaType === 'artist';
   const title = t(isArtist ? 'media.detail.watchers.titleMusic' : 'media.detail.watchers.title');
 
@@ -100,9 +99,9 @@ export function WatchersTable({
               {watchers.map((watcher) => {
                 const name = watcher.user.identityName ?? watcher.user.username ?? '?';
                 const pct =
-                  watcher.completionPct != null ? Math.round(watcher.completionPct) : null;
+                  watcher.completionPct != null ? wholePercent(watcher.completionPct) : null;
                 return (
-                  <TableRow key={watcher.user.serverUserId}>
+                  <TableRow key={watcher.user.userId}>
                     <TableCell>
                       {(() => {
                         const cell = (
@@ -141,24 +140,32 @@ export function WatchersTable({
                     </TableCell>
                     {showEpisodes && (
                       <TableCell className="text-right tabular-nums">
-                        {watcher.distinctEpisodesWatched ?? 0}
-                        {episodeCount != null ? ` / ${episodeCount}` : ''}
+                        {watcher.episodesAvailable
+                          ? `${watcher.episodesFinished ?? 0} / ${watcher.episodesAvailable}`
+                          : '—'}
                       </TableCell>
                     )}
                     <TableCell>
                       {pct != null ? (
-                        <div
-                          role="progressbar"
-                          aria-label={t('media.detail.watchers.completionLabel', { percent: pct })}
-                          aria-valuenow={Math.max(0, Math.min(100, pct))}
-                          aria-valuemin={0}
-                          aria-valuemax={100}
-                          className="bg-muted h-[5px] w-[110px] overflow-hidden rounded-full"
-                        >
+                        <div className="flex items-center gap-2">
                           <div
-                            className="bg-primary h-full rounded-full"
-                            style={{ width: `${Math.max(0, Math.min(100, pct))}%` }}
-                          />
+                            role="progressbar"
+                            aria-label={t('media.detail.watchers.completionLabel', {
+                              percent: pct,
+                            })}
+                            aria-valuenow={pct}
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            className="bg-muted h-[5px] w-[110px] overflow-hidden rounded-full max-sm:w-8"
+                          >
+                            <div
+                              className="bg-primary h-full rounded-full"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                          <span aria-hidden="true" className="tabular-nums">
+                            {pct}%
+                          </span>
                         </div>
                       ) : (
                         <span className="text-muted-foreground">—</span>

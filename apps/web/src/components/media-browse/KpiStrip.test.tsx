@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { initI18n } from '@tracearr/translations';
 import type { MediaStatsResponse, MediaWatcherEntry } from '@tracearr/shared';
-import { KpiStrip, MemberKpiStrip, averageCompletion, finishedEveryEpisodeCount } from './KpiStrip';
+import { KpiStrip, MemberKpiStrip, averageCompletion } from './KpiStrip';
 
 beforeAll(async () => {
   await initI18n({ lng: 'en' });
@@ -21,9 +21,11 @@ function watcher(overrides: Partial<MediaWatcherEntry> = {}): MediaWatcherEntry 
     },
     plays: 10,
     watchTimeMs: 1000,
+    finished: overrides.completionPct === undefined || overrides.completionPct === 100,
     completionPct: 100,
     lastWatchedDay: '2026-07-01',
-    distinctEpisodesWatched: 19,
+    episodesFinished: 19,
+    episodesAvailable: 19,
     ...overrides,
   };
 }
@@ -55,9 +57,23 @@ describe('averageCompletion', () => {
     expect(averageCompletion(watchers)).toBe(74);
   });
 
-  it('ignores watchers with a null completionPct', () => {
+  it('leaves out a null completionPct, but is not 100 while that person has not finished', () => {
     const watchers = [watcher({ completionPct: 100 }), watcher({ completionPct: null })];
-    expect(averageCompletion(watchers)).toBe(100);
+    expect(averageCompletion(watchers)).toBe(99);
+    expect(averageCompletion([watcher({ completionPct: 40 }), ...watchers.slice(1)])).toBe(40);
+  });
+
+  it('is at least 1 once anything has been finished', () => {
+    expect(averageCompletion([watcher({ completionPct: 0.4 })])).toBe(1);
+    expect(averageCompletion([watcher({ completionPct: 0 })])).toBe(0);
+  });
+
+  it('stays short of 100 until everyone has finished', () => {
+    const watchers = [
+      ...Array.from({ length: 9 }, () => watcher()),
+      watcher({ completionPct: 97 }),
+    ];
+    expect(averageCompletion(watchers)).toBe(99);
   });
 
   it('returns null when no watcher has a completion figure', () => {
@@ -66,17 +82,6 @@ describe('averageCompletion', () => {
 
   it('returns null for an empty watcher list', () => {
     expect(averageCompletion([])).toBeNull();
-  });
-});
-
-describe('finishedEveryEpisodeCount', () => {
-  it('counts only watchers at exactly 100%', () => {
-    const watchers = [
-      watcher({ completionPct: 100 }),
-      watcher({ completionPct: 100 }),
-      watcher({ completionPct: 99 }),
-    ];
-    expect(finishedEveryEpisodeCount(watchers)).toBe(2);
   });
 });
 
@@ -109,10 +114,10 @@ describe('KpiStrip', () => {
     expect(screen.getByText('2 of 4 finished every episode')).toBeInTheDocument();
   });
 
-  it('uses the movie-specific completion caption for a movie', () => {
+  it.each(['movie', 'episode'])('says watched to completion for one %s', (mediaType) => {
     render(
       <KpiStrip
-        mediaType="movie"
+        mediaType={mediaType}
         stats={stats()}
         statsLoading={false}
         statsError={false}
@@ -169,6 +174,25 @@ describe('KpiStrip', () => {
     expect(screen.getByText('100%')).toBeInTheDocument();
   });
 
+  it('claims nothing about episodes when none are in the library any more', () => {
+    render(
+      <KpiStrip
+        mediaType="show"
+        stats={stats()}
+        statsLoading={false}
+        statsError={false}
+        onRetryStats={vi.fn()}
+        watchers={[watcher({ completionPct: null, episodesFinished: 0, episodesAvailable: 0 })]}
+        watchersLoading={false}
+        watchersError={false}
+        onRetryWatchers={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('—')).toBeInTheDocument();
+    expect(screen.queryByText(/finished every episode/)).not.toBeInTheDocument();
+  });
+
   it('renders a dash for avg completion when no watcher has a completion figure', () => {
     render(
       <KpiStrip
@@ -193,7 +217,6 @@ describe('MemberKpiStrip', () => {
     render(
       <MemberKpiStrip
         mediaType="show"
-        episodeCount={22}
         watchers={[watcher({ plays: 5, watchTimeMs: 7_200_000, completionPct: 64 })]}
         watchersLoading={false}
         watchersError={false}
@@ -204,7 +227,11 @@ describe('MemberKpiStrip', () => {
     );
 
   it("shows the member's own plays, completion and episodes watched", () => {
-    render4({ watchers: [watcher({ plays: 5, completionPct: 64, distinctEpisodesWatched: 14 })] });
+    render4({
+      watchers: [
+        watcher({ plays: 5, completionPct: 63.6, episodesFinished: 14, episodesAvailable: 22 }),
+      ],
+    });
 
     expect(screen.getByText('Your plays')).toBeInTheDocument();
     expect(screen.getByText('5')).toBeInTheDocument();
@@ -215,7 +242,7 @@ describe('MemberKpiStrip', () => {
   });
 
   it("labels an artist's numbers as listening and playing", () => {
-    render4({ mediaType: 'artist', episodeCount: null });
+    render4({ mediaType: 'artist' });
 
     expect(screen.getByText('Your listen time')).toBeInTheDocument();
     expect(screen.getByText('Last played')).toBeInTheDocument();
@@ -230,7 +257,6 @@ describe('MemberKpiStrip', () => {
     rerender(
       <MemberKpiStrip
         mediaType="show"
-        episodeCount={22}
         watchers={[watcher()]}
         watchersLoading={false}
         watchersError={false}

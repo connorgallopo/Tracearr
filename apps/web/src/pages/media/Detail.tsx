@@ -458,7 +458,6 @@ export function MediaDetail() {
       {isMember ? (
         <MemberKpiStrip
           mediaType={mediaType}
-          episodeCount={detailQuery.data?.episodeCount}
           watchers={watchersQuery.data?.watchers}
           watchersLoading={watchersQuery.isLoading}
           watchersError={watchersQuery.isError}
@@ -485,7 +484,6 @@ export function MediaDetail() {
             isError={watchersQuery.isError}
             onRetry={() => void watchersQuery.refetch()}
             mediaType={mediaType}
-            episodeCount={detailQuery.data?.episodeCount}
           />
         </>
       )}

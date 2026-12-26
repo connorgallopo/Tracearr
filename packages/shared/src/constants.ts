@@ -246,7 +246,7 @@ export const REDIS_KEYS = {
   // Watched-filtered ordered candidate list shared by /catalog and
   // /catalog/letters (see getWatchedCandidates in catalog.ts)
   get LIBRARY_CATALOG_WATCHED() {
-    return `${_redisPrefix}tracearr:library:catalog-watched:v2`;
+    return `${_redisPrefix}tracearr:library:catalog-watched:v3`;
   },
   // Catalog COUNT + total file size per filter set - O(catalog) to compute,
   // so it must never run once per scroll page
@@ -396,7 +396,7 @@ export const REDIS_KEYS = {
   // cagg) and the keyset predicate reads MAX()/BOOL_OR(), so it can only run
   // after the group - paging it directly would re-aggregate everything per page.
   PUBLIC_WATCHED_MEDIA: (cacheKey: string) =>
-    `${_redisPrefix}tracearr:public:watched-media:v1:${cacheKey}`,
+    `${_redisPrefix}tracearr:public:watched-media:v2:${cacheKey}`,
 };
 
 // Cache TTLs in seconds

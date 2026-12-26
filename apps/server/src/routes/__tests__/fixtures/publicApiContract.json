@@ -419,6 +419,23 @@
                           "type": "string",
                           "nullable": true
                         },
+                        "profile": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "thumbUrl": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "removed": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": ["name", "removed", "thumbUrl"]
+                        },
                         "mediaTitle": {
                           "type": "string"
                         },
@@ -733,6 +750,7 @@
                         "player",
                         "posterUrl",
                         "product",
+                        "profile",
                         "progressMs",
                         "resolution",
                         "seasonNumber",
@@ -1697,6 +1715,23 @@
                         }
                       },
                       "required": ["avatarUrl", "id", "thumbUrl", "username"]
+                    },
+                    "profile": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "thumbUrl": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "removed": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": ["name", "removed", "thumbUrl"]
                     }
                   },
                   "required": [
@@ -1717,6 +1752,7 @@
                     "player",
                     "posterUrl",
                     "product",
+                    "profile",
                     "progressMs",
                     "resolution",
                     "seasonNumber",
@@ -2318,6 +2354,23 @@
                         }
                       },
                       "required": ["avatar_url", "id", "server_user_id", "thumb_url", "username"]
+                    },
+                    "profile": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "thumb_url": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "removed": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": ["name", "removed", "thumb_url"]
                     }
                   },
                   "required": [
@@ -2345,6 +2398,7 @@
                     "player",
                     "poster_url",
                     "product",
+                    "profile",
                     "progress_ms",
                     "rating_key",
                     "reference_id",
@@ -2468,6 +2522,23 @@
                     "user_avatar_url": {
                       "type": "string",
                       "nullable": true
+                    },
+                    "profile": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "thumb_url": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "removed": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": ["name", "removed", "thumb_url"]
                     },
                     "media_type": {
                       "type": "string",
@@ -2825,6 +2896,7 @@
                     "player",
                     "poster_url",
                     "product",
+                    "profile",
                     "progress_ms",
                     "rating_key",
                     "resolution",
@@ -3486,6 +3558,23 @@
                             "type": "string",
                             "nullable": true
                           },
+                          "profile": {
+                            "type": "object",
+                            "nullable": true,
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "thumb_url": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "removed": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": ["name", "removed", "thumb_url"]
+                          },
                           "media_type": {
                             "type": "string",
                             "enum": [
@@ -3850,6 +3939,7 @@
                           "player",
                           "poster_url",
                           "product",
+                          "profile",
                           "progress_ms",
                           "rating_key",
                           "resolution",
@@ -3937,6 +4027,23 @@
                             "type": "string",
                             "nullable": true
                           },
+                          "profile": {
+                            "type": "object",
+                            "nullable": true,
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "thumb_url": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "removed": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": ["name", "removed", "thumb_url"]
+                          },
                           "media_type": {
                             "type": "string",
                             "enum": [
@@ -4301,6 +4408,7 @@
                           "player",
                           "poster_url",
                           "product",
+                          "profile",
                           "progress_ms",
                           "rating_key",
                           "resolution",
@@ -4438,6 +4546,23 @@
                               "user_avatar_url": {
                                 "type": "string",
                                 "nullable": true
+                              },
+                              "profile": {
+                                "type": "object",
+                                "nullable": true,
+                                "properties": {
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "thumb_url": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "removed": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": ["name", "removed", "thumb_url"]
                               },
                               "media_type": {
                                 "type": "string",
@@ -4803,6 +4928,7 @@
                               "player",
                               "poster_url",
                               "product",
+                              "profile",
                               "progress_ms",
                               "rating_key",
                               "resolution",
@@ -5571,11 +5697,25 @@
                     "distinct_episodes_watched": {
                       "type": "integer",
                       "nullable": true
+                    },
+                    "finished": {
+                      "type": "boolean"
+                    },
+                    "episodes_finished": {
+                      "type": "integer",
+                      "nullable": true
+                    },
+                    "episodes_available": {
+                      "type": "integer",
+                      "nullable": true
                     }
                   },
                   "required": [
                     "completion_pct",
                     "distinct_episodes_watched",
+                    "episodes_available",
+                    "episodes_finished",
+                    "finished",
                     "last_watched_day",
                     "plays",
                     "user",
@@ -6021,6 +6161,23 @@
                         }
                       },
                       "required": ["avatar_url", "id", "server_user_id", "thumb_url", "username"]
+                    },
+                    "profile": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "thumb_url": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "removed": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": ["name", "removed", "thumb_url"]
                     }
                   },
                   "required": [
@@ -6048,6 +6205,7 @@
                     "player",
                     "poster_url",
                     "product",
+                    "profile",
                     "progress_ms",
                     "rating_key",
                     "reference_id",
@@ -6844,6 +7002,23 @@
                         }
                       },
                       "required": ["avatar_url", "id", "server_user_id", "thumb_url", "username"]
+                    },
+                    "profile": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "thumb_url": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "removed": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": ["name", "removed", "thumb_url"]
                     }
                   },
                   "required": [
@@ -6871,6 +7046,7 @@
                     "player",
                     "poster_url",
                     "product",
+                    "profile",
                     "progress_ms",
                     "rating_key",
                     "reference_id",

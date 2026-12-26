@@ -172,38 +172,70 @@ function toStatsWindow(w: MediaStatsWindowResult): MediaStatsWindow {
   };
 }
 
-function toWatcherEntry(r: MediaWatcherRow): MediaWatcherEntry {
-  return {
-    user: {
-      serverUserId: r.user.server_user_id,
-      userId: r.user.user_id,
-      serverId: r.user.server_id,
-      username: r.user.username,
-      identityName: r.user.person_name,
-      thumb: r.user.thumb,
-      thumbServerId: r.user.thumb_server_id,
-    },
-    plays: r.plays,
-    watchTimeMs: r.watch_time_ms,
-    completionPct: r.completion_pct,
-    lastWatchedDay: r.last_watched_day,
-    distinctEpisodesWatched: r.distinct_episodes_watched,
-  };
+/** A tenth of a percent, short of 100 until the title is finished and above 0 once anything is. */
+function completionPct({
+  person,
+  episodes_available: available,
+}: Pick<MediaWatcherRow, 'person' | 'episodes_available'>): number | null {
+  if (available === 0) return null;
+  if (person.finished) return 100;
+  const pct =
+    available === null ? person.furthest_pct : (100 * (person.episodes_finished ?? 0)) / available;
+  if (!pct) return pct;
+  return Math.min(99.9, Math.max(0.1, Math.round(pct * 10) / 10));
 }
 
-// The cache holds every watcher; a member gets their own rows, plus a count of the other people
-// when the owner shows members server activity.
-async function ownWatchers(
-  response: MediaWatchersResponse,
+/** Folds each person's accounts, which arrive most watched first, into one entry. */
+function toWatcherEntries(rows: MediaWatcherRow[]): MediaWatcherEntry[] {
+  return [...Map.groupBy(rows, (r) => r.user.user_id).values()]
+    .flatMap((accounts): MediaWatcherEntry[] => {
+      const [first] = accounts;
+      if (!first) return [];
+      return [
+        {
+          user: {
+            serverUserId: first.user.server_user_id,
+            userId: first.user.user_id,
+            serverId: first.user.server_id,
+            username: first.user.username,
+            identityName: first.user.person_name,
+            thumb: first.user.thumb,
+            thumbServerId: first.user.thumb_server_id,
+          },
+          plays: accounts.reduce((sum, r) => sum + r.plays, 0),
+          watchTimeMs: accounts.reduce((sum, r) => sum + r.watch_time_ms, 0),
+          finished: first.person.finished,
+          completionPct: completionPct(first),
+          lastWatchedDay: accounts.reduce<string | null>(
+            (latest, { last_watched_day: day }) =>
+              day && (!latest || day > latest) ? day : latest,
+            null
+          ),
+          episodesFinished: first.person.episodes_finished,
+          episodesAvailable: first.episodes_available,
+        },
+      ];
+    })
+    .sort((a, b) => b.watchTimeMs - a.watchTimeMs);
+}
+
+type CachedWatchers = Omit<MediaWatchersResponse, 'watchers' | 'othersCount'> & {
+  accounts: MediaWatcherRow[];
+};
+
+// The cache holds every account; a member gets the entry for their own, plus a count of the
+// other people when the owner shows members server activity.
+async function watchersFor(
+  { accounts, ...title }: CachedWatchers,
   scope: Scope
 ): Promise<MediaWatchersResponse> {
-  if (scope === 'all') return response;
-  const watchers = response.watchers.filter((w) => assertInScope(scope, w.user.serverUserId));
-  if (!(await seesServerActivity(scope))) return { ...response, watchers };
-  const others = new Set(
-    response.watchers.filter((w) => w.user.userId !== scope.userId).map((w) => w.user.userId)
-  );
-  return { ...response, watchers, othersCount: others.size };
+  if (scope === 'all') return { ...title, watchers: toWatcherEntries(accounts) };
+  const own = accounts.filter((r) => assertInScope(scope, r.user.server_user_id));
+  const response = { ...title, watchers: toWatcherEntries(own) };
+  if (!(await seesServerActivity(scope))) return response;
+  const others = new Set(accounts.map((r) => r.user.user_id));
+  others.delete(scope.userId);
+  return { ...response, othersCount: others.size };
 }
 
 function toPlatformEntry(r: MediaPlatformBreakdownRow): MediaPlatformBreakdownEntry {
@@ -467,7 +499,7 @@ export const libraryMediaRoute: FastifyPluginAsync = async (app) => {
   });
 
   /**
-   * GET /media/:id/watchers - Per server-user rollup, scoped to accessible
+   * GET /media/:id/watchers - One entry per person, scoped to accessible
    * servers. An explicit serverId query narrows further within that scope
    * (fail-closed 403 if the caller cannot reach it).
    */
@@ -490,20 +522,29 @@ export const libraryMediaRoute: FastifyPluginAsync = async (app) => {
     const scope = await buildMediaScope(canonical);
     if (!scope) return reply.notFound();
 
-    // watchers-v3: rows gained the picture's own server
-    const cacheKey = mediaCacheKey(canonical.id, `watchers-v3:${windowKey}`, resolvedIds);
-    const cached = await readCache<MediaWatchersResponse>(app.redis, cacheKey);
-    if (cached) return ownWatchers(cached, request.scope);
+    // watchers-v4: accounts, with finished by the watched flag and episodes out of those available
+    const cacheKey = mediaCacheKey(
+      canonical.id,
+      `watchers-v4:${windowKey}${libraryCacheSegment(request.scope)}`,
+      resolvedIds
+    );
+    const cached = await readCache<CachedWatchers>(app.redis, cacheKey);
+    if (cached) return watchersFor(cached, request.scope);
 
-    const watchers = await getMediaWatchers({ scope, windowKey, serverIds: resolvedIds });
-    const response: MediaWatchersResponse = {
+    const accounts = await getMediaWatchers({
+      scope,
+      windowKey,
+      serverIds: resolvedIds,
+      rowScope: request.scope,
+    });
+    const computed: CachedWatchers = {
       mediaId: canonical.id,
       mediaType: canonical.mediaType,
       window: windowKey,
-      watchers: watchers.map(toWatcherEntry),
+      accounts,
     };
-    await app.redis.setex(cacheKey, CACHE_TTL.LIBRARY_MEDIA_DETAIL, JSON.stringify(response));
-    return ownWatchers(response, request.scope);
+    await app.redis.setex(cacheKey, CACHE_TTL.LIBRARY_MEDIA_DETAIL, JSON.stringify(computed));
+    return watchersFor(computed, request.scope);
   });
 
   /**

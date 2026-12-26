@@ -348,8 +348,13 @@ describe('media detail for a member', () => {
       plays: 1,
       watch_time_ms: 0,
       completion_pct: null,
+      furthest_pct: null,
       last_watched_day: null,
       distinct_episodes_watched: null,
+      finished: false,
+      episodes_finished: null,
+      episodes_available: null,
+      person: { furthest_pct: null, finished: false, episodes_finished: null },
     });
     vi.mocked(getMediaWatchers).mockResolvedValue([
       watcher(OWN, 'u-member'),

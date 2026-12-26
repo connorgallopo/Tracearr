@@ -1420,7 +1420,13 @@ const Watcher = z
     completion_pct: z
       .number()
       .nullable()
-      .openapi({ description: 'Max progress vs content duration, 0-100, capped', example: 96.4 }),
+      .openapi({
+        description:
+          'Max progress vs content duration, 0-100, capped: the largest position reached over ' +
+          'the longest duration, across every version and, for a show or season, every episode ' +
+          'played. It does not say how much of a show was watched; read `episodes_finished`',
+        example: 96.4,
+      }),
     last_watched_day: z
       .string()
       .nullable()
@@ -1429,7 +1435,35 @@ const Watcher = z
       .number()
       .int()
       .nullable()
-      .openapi({ description: 'Shows and seasons only; null for movies and episodes' }),
+      .openapi({
+        description:
+          'Episodes with a counted play, finished or not, including ones since removed. Shows ' +
+          'and seasons only; null for movies and episodes',
+      }),
+    finished: z.boolean().openapi({
+      description:
+        'Whether this account finished the item in the window, by the stored watched flag. A ' +
+        'show or season is finished once every available episode is',
+    }),
+    episodes_finished: z
+      .number()
+      .int()
+      .nullable()
+      .openapi({
+        description:
+          'Distinct episodes this account finished in the window that are in the library now. ' +
+          'Shows and seasons only; null for movies and episodes',
+      }),
+    episodes_available: z
+      .number()
+      .int()
+      .nullable()
+      .openapi({
+        description:
+          'Episodes in the library now, specials included: on every server, or on `server_id` ' +
+          'when given. The same for every entry. Shows and seasons only; null for movies and ' +
+          'episodes',
+      }),
   })
   .openapi('Watcher');
 
@@ -1481,7 +1515,9 @@ registry.registerPath({
   tags: ['Media'],
   summary: 'Media watchers',
   description:
-    'One entry per server account that watched the item, ordered by watch time. Movies and ' +
+    'One entry per server account that watched the item, ordered by watch time. Entries are ' +
+    'accounts, not people: someone who watched on two servers has two entries with the same ' +
+    '`user_id`, each with only what that account played. Movies and ' +
     'episodes roll up by canonical media id; shows roll up their episodes; seasons compute live ' +
     'from raw sessions. ' +
     WINDOW_SEMANTICS +

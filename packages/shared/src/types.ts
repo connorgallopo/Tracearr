@@ -3434,8 +3434,10 @@ export interface MediaStatsResponse {
   windows: { all_time: MediaStatsWindow; last_30: MediaStatsWindow; last_7: MediaStatsWindow };
 }
 
+/** One person, whichever of their server accounts they watched on. */
 export interface MediaWatcherEntry {
   user: {
+    /** The account they watched it on most */
     serverUserId: string;
     userId: string;
     serverId: string;
@@ -3448,9 +3450,18 @@ export interface MediaWatcherEntry {
   };
   plays: number;
   watchTimeMs: number;
+  /** By the watched flag; a show or season is finished once every available episode is. */
+  finished: boolean;
+  /**
+   * 100 once finished and never before. Until then, finished episodes over available ones for a
+   * show or season, and the furthest one play got for anything else.
+   */
   completionPct: number | null;
   lastWatchedDay: string | null;
-  distinctEpisodesWatched: number | null;
+  /** Finished episodes now in the library; shows and seasons only. */
+  episodesFinished: number | null;
+  /** Episodes now in the library on the servers asked for; shows and seasons only. */
+  episodesAvailable: number | null;
 }
 
 export interface MediaWatchersResponse {

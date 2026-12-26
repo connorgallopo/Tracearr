@@ -814,6 +814,8 @@ interface WatcherAggRow {
   plays: string | number;
   watch_time_ms: string | number;
   completion_pct: number | null;
+  furthest_pct: number | null;
+  watched: boolean;
   last_watched_day: string | null;
   distinct_episodes_watched: number;
 }
@@ -832,8 +834,15 @@ export interface MediaWatcherRow {
   plays: number;
   watch_time_ms: number;
   completion_pct: number | null;
+  /** The furthest one play got through its own version, in percent. */
+  furthest_pct: number | null;
   last_watched_day: string | null;
   distinct_episodes_watched: number | null;
+  finished: boolean;
+  episodes_finished: number | null;
+  episodes_available: number | null;
+  /** The same three across every account of the person, never the sum of their accounts. */
+  person: Pick<MediaWatcherRow, 'furthest_pct' | 'finished' | 'episodes_finished'>;
 }
 
 export interface GetMediaWatchersArgs {
@@ -841,18 +850,84 @@ export interface GetMediaWatchersArgs {
   windowKey: StatsWindowKey;
   serverId?: string;
   serverIds: string[] | undefined;
+  /** Whose libraries count as available episodes; a member's may be some of a server's. */
+  rowScope?: Scope;
 }
 
-/** Per server-user rollup for a media item's scope, one entry per account. */
-export async function getMediaWatchers(args: GetMediaWatchersArgs): Promise<MediaWatcherRow[]> {
-  const { scope, windowKey, serverId, serverIds } = args;
-  const days = STATS_WINDOWS.find((w) => w.key === windowKey)?.days ?? null;
-  const isEpisodic = scope.kind === 'show' || scope.kind === 'season';
+interface FinishedEpisodes {
+  available: number;
+  /** By server account id and by person id. */
+  finished: Map<string, number>;
+}
 
-  let rows: WatcherAggRow[];
+/**
+ * Distinct finished episodes of a show or season, out of those in the library now. Episodes are
+ * the ones the season strip lists, and a play recorded before its episode was merged into
+ * another counts for the one that stayed.
+ */
+async function getFinishedEpisodes(
+  args: GetMediaWatchersArgs,
+  window: ReturnType<typeof lastDaysWindow>
+): Promise<FinishedEpisodes | null> {
+  const { scope, serverId, serverIds, rowScope = 'all' } = args;
+  if (scope.kind !== 'show' && scope.kind !== 'season') return null;
+  const showIds = idList(scope.kind === 'show' ? scope.aliases : scope.showAliases);
+  const seasonFilter =
+    scope.kind === 'season'
+      ? sql`AND li.media_type = 'episode' AND li.parent_index = ${scope.seasonNumber}`
+      : sql``;
+  const result = await db.execute(sql`
+    WITH available AS (
+      SELECT m.id
+      FROM media m
+      WHERE m.show_media_id IN (${showIds}) AND m.media_type = 'episode'
+        AND EXISTS (
+          SELECT 1 FROM library_items li
+          WHERE li.media_id = m.id AND li.removed_at IS NULL ${seasonFilter}
+            ${serverId ? sql`AND li.server_id = ${serverId}` : sql``}
+            ${libraryFragment(serverIds, rowScope, 'li')}
+        )
+    ),
+    episodes AS (
+      SELECT id AS any_id, id AS episode_id FROM available
+      UNION ALL
+      SELECT m.id, m.merged_into_id FROM media m JOIN available a ON a.id = m.merged_into_id
+    )
+    SELECT p.server_user_id, su.user_id, COUNT(DISTINCT e.episode_id)::int AS finished,
+           (SELECT COUNT(*)::int FROM available) AS available
+    FROM user_media_plays_daily p
+    JOIN episodes e ON e.any_id = p.media_id
+    JOIN server_users su ON su.id = p.server_user_id
+    WHERE p.show_media_id IN (${showIds}) AND p.any_watched
+      ${rollupDayWindowSql(window, sql`p.day`)}
+      ${serverId ? sql`AND p.server_id = ${serverId}` : sql``}
+      ${buildMultiServerFragment(serverIds, 'p.server_id')}
+    GROUP BY GROUPING SETS ((p.server_user_id), (su.user_id), ())
+  `);
+  const rows = result.rows as unknown as {
+    server_user_id: string | null;
+    user_id: string | null;
+    finished: number;
+    available: number;
+  }[];
+  const finished = new Map<string, number>();
+  for (const row of rows) {
+    const id = row.server_user_id ?? row.user_id;
+    if (id) finished.set(id, row.finished);
+  }
+  return { available: rows[0]?.available ?? 0, finished };
+}
+
+async function getWatcherAccounts(
+  args: GetMediaWatchersArgs,
+  window: ReturnType<typeof lastDaysWindow>
+): Promise<WatcherAggRow[]> {
+  const { scope, serverId, serverIds } = args;
   if (readsSessions(scope)) {
     const serverFilter = serverId ? sql` AND s.server_id = ${serverId}` : sql``;
     const authFragment = buildMultiServerFragment(serverIds, 's.server_id');
+    // Joined before grouping, unlike the rollup below: grouped by account alone, the planner
+    // gives up the parallel scan of the compressed chunks.
     const result = await db.execute(sql`
       SELECT
         s.server_user_id,
@@ -868,53 +943,87 @@ export async function getMediaWatchers(args: GetMediaWatchersArgs): Promise<Medi
         CASE WHEN MAX(s.progress_ms) IS NULL OR COALESCE(MAX(s.total_duration_ms), 0) = 0 THEN NULL
              ELSE LEAST(100, round(100.0 * MAX(s.progress_ms) / MAX(s.total_duration_ms), 1))
         END::float8 AS completion_pct,
+        MAX(100.0 * s.progress_ms / NULLIF(s.total_duration_ms, 0))::float8 AS furthest_pct,
+        BOOL_OR(s.watched) AS watched,
         MAX((s.started_at AT TIME ZONE 'utc')::date) FILTER (WHERE ${countedSessionSql('s')})::text AS last_watched_day,
         COUNT(DISTINCT s.media_id) FILTER (WHERE ${countedSessionSql('s')})::int AS distinct_episodes_watched
       FROM sessions s
       JOIN server_users su ON su.id = s.server_user_id
       LEFT JOIN users u ON u.id = su.user_id
       ${personPictureJoinSql()}
-      WHERE ${sql.join(scopeSessionConditions(scope), sql` AND `)}${rollupDayWindowSql(lastDaysWindow(days), sql`s.started_at`)} ${serverFilter} ${authFragment}
+      WHERE ${sql.join(scopeSessionConditions(scope), sql` AND `)}${rollupDayWindowSql(window, sql`s.started_at`)} ${serverFilter} ${authFragment}
       GROUP BY s.server_user_id, su.user_id, su.server_id, su.username, u.name, u.username, u.thumbnail, pic.server_id
       HAVING COUNT(DISTINCT COALESCE(s.reference_id, s.id)) FILTER (WHERE ${countedSessionSql('s')}) > 0
       ORDER BY watch_time_ms DESC, s.server_user_id
     `);
-    rows = result.rows as unknown as WatcherAggRow[];
-  } else {
-    const scopeFilter =
-      scope.kind === 'show'
-        ? sql`p.show_media_id IN (${idList(scope.aliases)})`
-        : sql`p.media_id IN (${idList(scope.aliases)})`;
-    const serverFilter = serverId ? sql` AND p.server_id = ${serverId}` : sql``;
-    const authFragment = buildMultiServerFragment(serverIds, 'p.server_id');
-    const result = await db.execute(sql`
+    return result.rows as unknown as WatcherAggRow[];
+  }
+
+  const scopeFilter =
+    scope.kind === 'show'
+      ? sql`p.show_media_id IN (${idList(scope.aliases)})`
+      : sql`p.media_id IN (${idList(scope.aliases)})`;
+  const serverFilter = serverId ? sql` AND p.server_id = ${serverId}` : sql``;
+  const authFragment = buildMultiServerFragment(serverIds, 'p.server_id');
+  const result = await db.execute(sql`
+    SELECT
+      w.*,
+      su.user_id,
+      su.server_id,
+      su.username,
+      u.name AS identity_name,
+      ${personNameSql()} AS person_name,
+      u.thumbnail AS thumb,
+      pic.server_id AS thumb_server_id
+    FROM (
       SELECT
         p.server_user_id,
-        su.user_id,
-        su.server_id,
-        su.username,
-        u.name AS identity_name,
-        ${personNameSql()} AS person_name,
-        u.thumbnail AS thumb,
-        pic.server_id AS thumb_server_id,
         COUNT(DISTINCT p.chain_id) FILTER (WHERE p.counted) AS plays,
         SUM(p.watched_ms) AS watch_time_ms,
         CASE WHEN MAX(p.max_progress_ms) IS NULL OR COALESCE(MAX(p.content_duration_ms), 0) = 0 THEN NULL
              ELSE LEAST(100, round(100.0 * MAX(p.max_progress_ms) / MAX(p.content_duration_ms), 1))
         END::float8 AS completion_pct,
+        MAX(100.0 * p.max_progress_ms / NULLIF(p.content_duration_ms, 0))::float8 AS furthest_pct,
+        BOOL_OR(p.any_watched) AS watched,
         MAX((p.day AT TIME ZONE 'utc')::date) FILTER (WHERE p.counted)::text AS last_watched_day,
         COUNT(DISTINCT p.media_id) FILTER (WHERE p.counted)::int AS distinct_episodes_watched
       FROM user_media_plays_daily p
-      JOIN server_users su ON su.id = p.server_user_id
-      LEFT JOIN users u ON u.id = su.user_id
-      ${personPictureJoinSql()}
-      WHERE ${scopeFilter}${rollupDayWindowSql(lastDaysWindow(days), sql`p.day`)} ${serverFilter} ${authFragment}
-      GROUP BY p.server_user_id, su.user_id, su.server_id, su.username, u.name, u.username, u.thumbnail, pic.server_id
+      WHERE ${scopeFilter}${rollupDayWindowSql(window, sql`p.day`)} ${serverFilter} ${authFragment}
+      GROUP BY p.server_user_id
       HAVING BOOL_OR(p.counted)
-      ORDER BY watch_time_ms DESC, p.server_user_id
-    `);
-    rows = result.rows as unknown as WatcherAggRow[];
-  }
+    ) w
+    JOIN server_users su ON su.id = w.server_user_id
+    LEFT JOIN users u ON u.id = su.user_id
+    ${personPictureJoinSql()}
+    ORDER BY w.watch_time_ms DESC, w.server_user_id
+  `);
+  return result.rows as unknown as WatcherAggRow[];
+}
+
+/**
+ * Per server-user rollup for a media item's scope, one entry per account. Finished follows the
+ * stored watched flag; for a show or season it is every episode now in the library.
+ */
+export async function getMediaWatchers(args: GetMediaWatchersArgs): Promise<MediaWatcherRow[]> {
+  const days = STATS_WINDOWS.find((w) => w.key === args.windowKey)?.days ?? null;
+  const window = lastDaysWindow(days);
+  const [rows, episodes] = await Promise.all([
+    getWatcherAccounts(args, window),
+    getFinishedEpisodes(args, window),
+  ]);
+
+  const completionOf = (accounts: WatcherAggRow[], id: string) => {
+    const furthest = accounts.flatMap((r) => (r.furthest_pct === null ? [] : [r.furthest_pct]));
+    const finishedEpisodes = episodes && (episodes.finished.get(id) ?? 0);
+    return {
+      furthest_pct: furthest.length > 0 ? Math.max(...furthest) : null,
+      finished: episodes
+        ? episodes.available > 0 && finishedEpisodes === episodes.available
+        : accounts.some((r) => r.watched),
+      episodes_finished: finishedEpisodes,
+    };
+  };
+  const accountsByPerson = Map.groupBy(rows, (r) => r.user_id);
 
   return rows.map((r) => ({
     user: {
@@ -931,7 +1040,10 @@ export async function getMediaWatchers(args: GetMediaWatchersArgs): Promise<Medi
     watch_time_ms: Number(r.watch_time_ms ?? 0),
     completion_pct: r.completion_pct,
     last_watched_day: r.last_watched_day,
-    distinct_episodes_watched: isEpisodic ? Number(r.distinct_episodes_watched ?? 0) : null,
+    distinct_episodes_watched: episodes ? Number(r.distinct_episodes_watched ?? 0) : null,
+    episodes_available: episodes && episodes.available,
+    ...completionOf([r], r.server_user_id),
+    person: completionOf(accountsByPerson.get(r.user_id) ?? [r], r.user_id),
   }));
 }
 

@@ -6,7 +6,7 @@ import { withComputeSingleFlight } from '../../routes/library/utils.js';
 import { encodeCursor } from '../../utils/cursor.js';
 import { buildMultiServerFragment } from '../../utils/serverFiltering.js';
 import { uuidArraySql } from '../../utils/sqlArrays.js';
-import { serverCacheSegment } from '../../lib/scope.js';
+import { libraryFragment, serverCacheSegment, type Scope } from '../../lib/scope.js';
 
 export interface WatchedProbeArgs {
   /** Canonical movie media ids, page-batched (caller keeps <=100). */
@@ -24,6 +24,8 @@ export interface WatchedProbeArgs {
    * episodeCounts must be built with the same restriction.
    */
   seasons?: number[];
+  /** Whose libraries count as available episodes; episodeCounts must be built with the same. */
+  scope?: Scope;
 }
 
 function seasonFragment(seasons: number[] | undefined): SQL {
@@ -152,49 +154,51 @@ async function fetchShowWatchedRows(
   showIds: string[],
   serverIds: string[] | undefined,
   lensUserId: string | null,
-  seasons: number[] | undefined
+  seasons: number[] | undefined,
+  scope: Scope
 ): Promise<ShowWatchedRow[]> {
   const aliasCte = buildAliasMapCte(showIds);
   const serverFragment = buildMultiServerFragment(serverIds, 'p.server_id');
-  const serverFragmentLi = buildMultiServerFragment(serverIds, 'li.server_id');
-  const seasonFilter = seasonFragment(seasons);
+  const inLibrary = sql`EXISTS (
+    SELECT 1 FROM library_items li
+    WHERE li.media_id = e.episode_id AND li.removed_at IS NULL
+      ${libraryFragment(serverIds, scope, 'li')} ${seasonFragment(seasons)}
+  )`;
   // Unfiltered, BOOL_OR(counted) spans the whole show and a watched season 1 reads as
   // a partial season 2.
-  const playsFilter =
-    !seasons || seasons.length === 0
-      ? sql``
-      : sql`FILTER (WHERE EXISTS (
-          SELECT 1 FROM library_items li
-          WHERE li.media_id = p.media_id AND li.removed_at IS NULL
-            ${serverFragmentLi} ${seasonFilter}
-        ))`;
-  // Same LATERAL/OFFSET 0 shape as the movie probe, keyed on show_media_id.
-  // eps_watched stays a single COUNT(DISTINCT) over every alias row's plays
-  // rather than a per-any_id count summed afterward, since a per-any_id sum
-  // would double count if an episode's media_id ever showed up under both
-  // the winner and loser show ids (episode rows aren't aliased themselves).
+  const playsFilter = !seasons || seasons.length === 0 ? sql`` : sql`FILTER (WHERE ${inLibrary})`;
+  // Same LATERAL/OFFSET 0 shape as the movie probe, keyed on show_media_id. Plays fold to
+  // one row per episode before the library lookup. An episode merged into another keeps its
+  // own id on the plays from before, so those count for the one that stayed, once; joining
+  // media for that lookup walks the whole table, so it stays a per-episode subquery.
   const result = await db.execute(sql`
-    ${aliasCte}
-    SELECT a.canonical_id,
-           COUNT(DISTINCT p.media_id) FILTER (
-             WHERE p.any_watched
-               AND EXISTS (
-                 SELECT 1 FROM library_items li
-                 WHERE li.media_id = p.media_id AND li.removed_at IS NULL
-                   ${serverFragmentLi} ${seasonFilter}
-               )
-           )::int AS eps_watched,
-           COALESCE(BOOL_OR(p.counted) ${playsFilter}, false) AS has_plays
-    FROM alias_map a
-    CROSS JOIN LATERAL (
-      SELECT p2.media_id, p2.any_watched, p2.counted, p2.server_user_id, p2.server_id
-      FROM user_media_plays_daily p2
-      WHERE p2.show_media_id = a.any_id
+    ${aliasCte},
+    episode_plays AS (
+      SELECT a.canonical_id, p.media_id,
+             BOOL_OR(p.any_watched) AS watched, BOOL_OR(p.counted) AS counted
+      FROM alias_map a
+      CROSS JOIN LATERAL (
+        SELECT p2.media_id, p2.any_watched, p2.counted, p2.server_user_id, p2.server_id
+        FROM user_media_plays_daily p2
+        WHERE p2.show_media_id = a.any_id
+        OFFSET 0
+      ) p
+      JOIN server_users su ON su.id = p.server_user_id
+      WHERE (${lensUserId}::uuid IS NULL OR su.user_id = ${lensUserId}) ${serverFragment}
+      GROUP BY a.canonical_id, p.media_id
+    )
+    SELECT e.canonical_id,
+           COUNT(DISTINCT e.episode_id) FILTER (WHERE e.watched AND ${inLibrary})::int AS eps_watched,
+           COALESCE(BOOL_OR(e.counted) ${playsFilter}, false) AS has_plays
+    FROM (
+      SELECT ep.canonical_id, ep.watched, ep.counted,
+             COALESCE(
+               (SELECT m.merged_into_id FROM media m WHERE m.id = ep.media_id), ep.media_id
+             ) AS episode_id
+      FROM episode_plays ep
       OFFSET 0
-    ) p
-    JOIN server_users su ON su.id = p.server_user_id
-    WHERE (${lensUserId}::uuid IS NULL OR su.user_id = ${lensUserId}) ${serverFragment}
-    GROUP BY a.canonical_id
+    ) e
+    GROUP BY e.canonical_id
   `);
   return result.rows as unknown as ShowWatchedRow[];
 }
@@ -203,11 +207,12 @@ async function fetchShowWatchedRows(
 export async function fetchEpisodeCounts(
   showIds: string[],
   serverIds: string[] | undefined,
-  seasons?: number[]
+  seasons?: number[],
+  scope: Scope = 'all'
 ): Promise<Map<string, number>> {
   const result = new Map<string, number>();
   if (showIds.length === 0) return result;
-  const serverFragmentLi = buildMultiServerFragment(serverIds, 'li.server_id');
+  const serverFragmentLi = libraryFragment(serverIds, scope, 'li');
   const seasonFilter = seasonFragment(seasons);
   const rows = await db.execute(sql`
     SELECT m.show_media_id AS show_id, COUNT(*) FILTER (WHERE m.media_type = 'episode')::int AS episode_count
@@ -233,7 +238,7 @@ export async function fetchEpisodeCounts(
 export async function resolveWatchedStates(
   args: WatchedProbeArgs
 ): Promise<Map<string, WatchedState>> {
-  const { movieIds, showIds, serverIds, lensUserId, episodeCounts, seasons } = args;
+  const { movieIds, showIds, serverIds, lensUserId, episodeCounts, seasons, scope = 'all' } = args;
   const result = new Map<string, WatchedState>();
 
   if (movieIds.length > 0) {
@@ -244,7 +249,7 @@ export async function resolveWatchedStates(
   }
 
   if (showIds.length > 0) {
-    const rows = await fetchShowWatchedRows(showIds, serverIds, lensUserId, seasons);
+    const rows = await fetchShowWatchedRows(showIds, serverIds, lensUserId, seasons, scope);
     for (const [id, state] of mapShowWatchedRows(showIds, rows, episodeCounts)) {
       result.set(id, state);
     }
@@ -401,7 +406,20 @@ export function buildMovieCandidateQuery(args: ListWatchedMediaArgs): SQL {
   `;
 }
 
-export function buildShowCandidateQuery(args: ListWatchedMediaArgs): SQL {
+/**
+ * Whether any episode has been merged into another. Its earlier plays keep the old id, and
+ * following them costs the show listing a few percent, so it asks this first.
+ */
+async function hasMergedEpisodes(): Promise<boolean> {
+  const result = await db.execute(sql`
+    SELECT EXISTS (
+      SELECT 1 FROM media WHERE merged_into_id IS NOT NULL AND media_type = 'episode'
+    ) AS merged
+  `);
+  return (result.rows[0] as { merged: boolean } | undefined)?.merged === true;
+}
+
+export function buildShowCandidateQuery(args: ListWatchedMediaArgs, mergedEpisodes: boolean): SQL {
   const { userId, serverIds, minState } = args;
   const serverFragment = buildMultiServerFragment(serverIds, 'p.server_id');
   const serverFragmentLi = buildMultiServerFragment(serverIds, 'li.server_id');
@@ -409,6 +427,14 @@ export function buildShowCandidateQuery(args: ListWatchedMediaArgs): SQL {
     minState === 'watched'
       ? sql`c.eps_watched_any >= ec.episode_count`
       : sql`(c.eps_watched_any > 0 OR c.has_plays_any)`;
+
+  const episodeIds = mergedEpisodes
+    ? sql`(
+        SELECT media_id AS any_id, media_id FROM active_episodes
+        UNION ALL
+        SELECT m.id, m.merged_into_id FROM media m JOIN active_episodes a ON a.media_id = m.merged_into_id
+      )`
+    : sql`(SELECT media_id AS any_id, media_id FROM active_episodes)`;
 
   return sql`
     WITH active_episodes AS (
@@ -425,16 +451,14 @@ export function buildShowCandidateQuery(args: ListWatchedMediaArgs): SQL {
     ),
     counted AS (
       SELECT COALESCE(am.merged_into_id, p.show_media_id) AS canonical_id,
-             COUNT(DISTINCT p.media_id) FILTER (
-               WHERE p.any_watched AND ae.media_id IS NOT NULL
-             )::int AS eps_watched_any,
+             COUNT(DISTINCT ei.media_id) FILTER (WHERE p.any_watched)::int AS eps_watched_any,
              BOOL_OR(p.counted) AS has_plays_any,
              COUNT(DISTINCT p.chain_id) FILTER (WHERE p.counted)::bigint AS plays,
              MAX(p.day) AS last_day
       FROM user_media_plays_daily p
       JOIN media am ON am.id = p.show_media_id
       JOIN server_users su ON su.id = p.server_user_id
-      LEFT JOIN active_episodes ae ON ae.media_id = p.media_id
+      LEFT JOIN ${episodeIds} ei ON ei.any_id = p.media_id
       WHERE p.show_media_id IS NOT NULL${userFragment(userId)} ${serverFragment}
       GROUP BY COALESCE(am.merged_into_id, p.show_media_id)
     )
@@ -495,7 +519,9 @@ function candidateCacheKey(args: ListWatchedMediaArgs): string {
 
 async function computeCandidates(args: ListWatchedMediaArgs): Promise<CandidateTuple[]> {
   const query =
-    args.kind === 'show' ? buildShowCandidateQuery(args) : buildMovieCandidateQuery(args);
+    args.kind === 'show'
+      ? buildShowCandidateQuery(args, await hasMergedEpisodes())
+      : buildMovieCandidateQuery(args);
   const rows = await db.transaction(async (tx) => {
     // SET LOCAL takes no parameters, so the value is raw-interpolated.
     await tx.execute(

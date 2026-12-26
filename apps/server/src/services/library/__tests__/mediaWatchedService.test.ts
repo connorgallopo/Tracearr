@@ -191,8 +191,8 @@ describe('buildShowCandidateQuery', () => {
     pageSize: 100,
     cursorValue: null,
   };
-  const render = (overrides = {}) =>
-    renderSql(buildShowCandidateQuery({ ...base, ...overrides }))
+  const render = (overrides = {}, mergedEpisodes = false) =>
+    renderSql(buildShowCandidateQuery({ ...base, ...overrides }, mergedEpisodes))
       .sql.replace(/\s+/g, ' ')
       .trim();
 
@@ -211,9 +211,16 @@ describe('buildShowCandidateQuery', () => {
   });
 
   it('counts an episode only when it is one of the active episodes', () => {
-    expect(render()).toContain(
-      'COUNT(DISTINCT p.media_id) FILTER ( WHERE p.any_watched AND ae.media_id IS NOT NULL )'
+    const query = render();
+    expect(query).toContain('COUNT(DISTINCT ei.media_id) FILTER (WHERE p.any_watched)');
+    expect(query).toContain(
+      'LEFT JOIN (SELECT media_id AS any_id, media_id FROM active_episodes) ei ON ei.any_id = p.media_id'
     );
+  });
+
+  it('looks for merged-away episodes only where there are some', () => {
+    expect(render({}, true)).toContain('SELECT m.id, m.merged_into_id FROM media m');
+    expect(render()).not.toContain('merged_into_id FROM media m');
   });
 
   it('scopes the watched episode count to one identity when a user is given', () => {
@@ -224,7 +231,7 @@ describe('buildShowCandidateQuery', () => {
 
   it('scopes both the plays and the episode count when a server is given', () => {
     const { sql: query, params } = renderSql(
-      buildShowCandidateQuery({ ...base, serverIds: ['srv-1'] })
+      buildShowCandidateQuery({ ...base, serverIds: ['srv-1'] }, false)
     );
     const normalized = query.replace(/\s+/g, ' ');
     // Scoping only the plays would resolve a show whose episodes and plays sit

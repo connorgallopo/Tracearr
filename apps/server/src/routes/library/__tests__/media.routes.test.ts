@@ -662,6 +662,8 @@ describe('GET /library/media/:id and sub-resources', () => {
           plays: '2',
           watch_time_ms: '600000',
           completion_pct: 85.5,
+          furthest_pct: 85.54,
+          watched: false,
           last_watched_day: '2024-01-02',
           distinct_episodes_watched: 0,
         },
@@ -684,9 +686,11 @@ describe('GET /library/media/:id and sub-resources', () => {
         },
         plays: 2,
         watchTimeMs: 600000,
+        finished: false,
         completionPct: 85.5,
         lastWatchedDay: '2024-01-02',
-        distinctEpisodesWatched: null,
+        episodesFinished: null,
+        episodesAvailable: null,
       },
     ]);
   });
@@ -778,8 +782,20 @@ describe('GET /library/media/:id and sub-resources', () => {
     queueSelect(
       [show],
       [
-        { id: season1Id, matchKey: `season:${show.id}:s1`, title: 'Season 1', year: 2020 },
-        { id: season2Id, matchKey: `season:${show.id}:s2`, title: 'Season 2', year: 2021 },
+        {
+          id: season1Id,
+          matchKey: `season:${show.id}:s1`,
+          title: 'Season 1',
+          year: 2020,
+          inOpenLibrary: true,
+        },
+        {
+          id: season2Id,
+          matchKey: `season:${show.id}:s2`,
+          title: 'Season 2',
+          year: 2021,
+          inOpenLibrary: true,
+        },
       ]
     );
     dbExecute

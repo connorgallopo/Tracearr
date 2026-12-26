@@ -45,6 +45,19 @@ describe('SeasonHeatPanel', () => {
     expect(screen.getByText('No season data yet')).toBeInTheDocument();
   });
 
+  it('does not round a season with an episode left up to 100%', () => {
+    const season = {
+      ...season1,
+      episodeCount: 300,
+      watchedCount: 299,
+      watchedPct: (299 / 300) * 100,
+    };
+    render(
+      <SeasonHeatPanel seasons={[season]} isLoading={false} isError={false} onRetry={vi.fn()} />
+    );
+    expect(screen.getByText('99% watched')).toBeInTheDocument();
+  });
+
   it('links each episode cell to its detail page', () => {
     render(
       <SeasonHeatPanel seasons={[season1]} isLoading={false} isError={false} onRetry={vi.fn()} />

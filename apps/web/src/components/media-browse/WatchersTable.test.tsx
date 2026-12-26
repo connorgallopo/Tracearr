@@ -22,9 +22,11 @@ function watcher(overrides: Partial<MediaWatcherEntry> = {}): MediaWatcherEntry 
     },
     plays: 38,
     watchTimeMs: 1000,
+    finished: true,
     completionPct: 100,
     lastWatchedDay: '2020-01-01',
-    distinctEpisodesWatched: 19,
+    episodesFinished: 19,
+    episodesAvailable: 19,
     ...overrides,
   };
 }
@@ -36,7 +38,6 @@ function renderTable(props: Partial<React.ComponentProps<typeof WatchersTable>> 
     isError: false,
     onRetry: vi.fn(),
     mediaType: 'show',
-    episodeCount: 19,
     ...props,
   };
   return render(
@@ -59,7 +60,7 @@ describe('WatchersTable', () => {
     expect(screen.getByText('No one has played this yet.')).toBeInTheDocument();
     empty.unmount();
 
-    renderTable({ mediaType: 'artist', episodeCount: null, watchers: [watcher()] });
+    renderTable({ mediaType: 'artist', watchers: [watcher()] });
     expect(screen.getByRole('columnheader', { name: 'Last played' })).toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'Last watched' })).toBeNull();
   });
@@ -79,6 +80,18 @@ describe('WatchersTable', () => {
     expect(bar).toHaveAttribute('aria-valuenow', '74');
     expect(bar).toHaveAttribute('aria-valuemin', '0');
     expect(bar).toHaveAttribute('aria-valuemax', '100');
+    expect(screen.getByText('74%')).toBeInTheDocument();
+  });
+
+  it('shows and says 1 for one finished episode of a long show', () => {
+    renderTable({
+      watchers: [watcher({ completionPct: 0.4, episodesFinished: 1, episodesAvailable: 250 })],
+    });
+
+    expect(screen.getByRole('progressbar', { name: '1% complete' })).toHaveAttribute(
+      'aria-valuenow',
+      '1'
+    );
   });
 
   it('links each watcher name to their user profile', () => {
@@ -96,15 +109,27 @@ describe('WatchersTable', () => {
     expect(screen.getByText('S')).toBeInTheDocument();
   });
 
-  it('renders an Episodes column for shows using the total episode count as denominator', () => {
-    renderTable({ watchers: [watcher({ distinctEpisodesWatched: 14 })] });
+  it.each(['show', 'season'])(
+    'counts finished episodes out of those available for a %s',
+    (mediaType) => {
+      renderTable({ mediaType, watchers: [watcher({ episodesFinished: 14 })] });
 
-    expect(screen.getByRole('columnheader', { name: 'Episodes' })).toBeInTheDocument();
-    expect(screen.getByText('14 / 19')).toBeInTheDocument();
+      expect(screen.getByRole('columnheader', { name: 'Episodes' })).toBeInTheDocument();
+      expect(screen.getByText('14 / 19')).toBeInTheDocument();
+    }
+  );
+
+  it('shows a dash when no episode is in the library any more', () => {
+    renderTable({
+      watchers: [watcher({ completionPct: null, episodesFinished: 0, episodesAvailable: 0 })],
+    });
+
+    expect(screen.getAllByText('—')).toHaveLength(2);
+    expect(screen.queryByText(/ \/ /)).not.toBeInTheDocument();
   });
 
   it('omits the Episodes column for a movie', () => {
-    renderTable({ watchers: [watcher()], mediaType: 'movie', episodeCount: null });
+    renderTable({ watchers: [watcher()], mediaType: 'movie' });
 
     expect(screen.queryByRole('columnheader', { name: 'Episodes' })).not.toBeInTheDocument();
   });

@@ -176,23 +176,30 @@ export function registerMediaRoutes(app: FastifyInstance, routeConfig: RouteConf
       if (!scope) return reply.notFound();
 
       const cache = getCacheService();
-      const cacheKey = `watchers:${canonical.id}:${windowKey}:${serverId ?? 'all'}`;
+      const cacheKey = `watchers:v2:${canonical.id}:${windowKey}:${serverId ?? 'all'}`;
       if (cache) {
         const cached = await cache.getMediaStats<unknown>(cacheKey);
         if (cached) return cached;
       }
 
-      // The internal detail page's avatar fields (server_id, thumb) stay off
-      // this documented v2 shape, so the user object is picked explicitly.
+      // The detail page's own fields (avatar, per-person figures) stay off this
+      // documented v2 shape, so each entry is picked explicitly.
       const rows = await getMediaWatchers({ scope, windowKey, serverId, serverIds: undefined });
       const watchers = rows.map((r) => ({
-        ...r,
         user: {
           server_user_id: r.user.server_user_id,
           user_id: r.user.user_id,
           username: r.user.username,
           identity_name: r.user.identity_name,
         },
+        plays: r.plays,
+        watch_time_ms: r.watch_time_ms,
+        completion_pct: r.completion_pct,
+        last_watched_day: r.last_watched_day,
+        distinct_episodes_watched: r.distinct_episodes_watched,
+        finished: r.finished,
+        episodes_finished: r.episodes_finished,
+        episodes_available: r.episodes_available,
       }));
 
       const response = {

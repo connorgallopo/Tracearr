@@ -1461,9 +1461,16 @@ describe('public API v2 /media/{ref}/stats, /watchers, /history', () => {
     expect(showWatcher.user.user_id).toBe(user.id);
     expect(showWatcher.distinct_episodes_watched).toBe(2);
     expect(showWatcher.plays).toBe(2);
+    expect(showWatcher).toMatchObject({
+      completion_pct: 100,
+      finished: true,
+      episodes_finished: 2,
+      episodes_available: 2,
+    });
     // Internal-only watcher fields must never reach the documented v2 shape.
     expect(showWatcher.user).not.toHaveProperty('server_id');
     expect(showWatcher.user).not.toHaveProperty('thumb');
+    expect(showWatcher).not.toHaveProperty('person');
 
     const childRes = await app.inject({
       method: 'GET',

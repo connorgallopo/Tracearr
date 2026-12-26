@@ -5,6 +5,7 @@ import { formatIsoDay, formatKpiHours } from '@/lib/dateFormat';
 import { StatCard } from '@/components/ui/stat-card';
 import { formatNumber } from '@/lib/formatters';
 import { InlineErrorState } from '@/components/library/ErrorState';
+import { wholePercent } from './percent';
 
 interface KpiStripProps {
   mediaType: string | undefined;
@@ -18,15 +19,15 @@ interface KpiStripProps {
   onRetryWatchers: () => void;
 }
 
-/** Mean of the watchers' non-null completionPct values, rounded; null when nobody has a completion figure yet. */
+/**
+ * Mean of the watchers' non-null completionPct values, 100 only when all of them have finished;
+ * null when nobody has a completion figure yet.
+ */
 export function averageCompletion(watchers: MediaWatcherEntry[]): number | null {
   const values = watchers.map((w) => w.completionPct).filter((p): p is number => p != null);
   if (values.length === 0) return null;
-  return Math.round(values.reduce((sum, value) => sum + value, 0) / values.length);
-}
-
-export function finishedEveryEpisodeCount(watchers: MediaWatcherEntry[]): number {
-  return watchers.filter((w) => w.completionPct === 100).length;
+  const mean = wholePercent(values.reduce((sum, value) => sum + value, 0) / values.length);
+  return watchers.every((w) => w.finished) ? mean : Math.min(99, mean);
 }
 
 export function KpiStrip({
@@ -44,10 +45,11 @@ export function KpiStrip({
 
   const watcherList = watchers ?? [];
   const avgCompletion = averageCompletion(watcherList);
-  const finishedCount = finishedEveryEpisodeCount(watcherList);
+  const finishedCount = watcherList.filter((w) => w.finished).length;
   const totalWatchers = watcherList.length;
+  const noEpisodesLeft = watcherList.some((w) => w.episodesAvailable === 0);
   const completionDetailKey =
-    mediaType === 'movie'
+    mediaType === 'movie' || mediaType === 'episode'
       ? 'media.detail.kpis.completion.detailMovie'
       : mediaType === 'artist'
         ? 'media.detail.kpis.completion.detailMusic'
@@ -112,7 +114,11 @@ export function KpiStrip({
           icon={CheckCircle2}
           label={t('media.detail.kpis.completion.label')}
           value={avgCompletion != null ? `${avgCompletion}%` : '—'}
-          subValue={t(completionDetailKey, { finished: finishedCount, total: totalWatchers })}
+          subValue={
+            noEpisodesLeft
+              ? undefined
+              : t(completionDetailKey, { finished: finishedCount, total: totalWatchers })
+          }
         />
       )}
     </div>
@@ -121,7 +127,6 @@ export function KpiStrip({
 
 interface MemberKpiStripProps {
   mediaType: string | undefined;
-  episodeCount: number | null | undefined;
   watchers: MediaWatcherEntry[] | undefined;
   watchersLoading: boolean;
   watchersError: boolean;
@@ -133,7 +138,6 @@ interface MemberKpiStripProps {
 /** A member's own numbers for this title; the server leaves every other watcher out. */
 export function MemberKpiStrip({
   mediaType,
-  episodeCount,
   watchers,
   watchersLoading,
   watchersError,
@@ -141,17 +145,7 @@ export function MemberKpiStrip({
   othersCount,
 }: MemberKpiStripProps) {
   const { t } = useTranslation('pages');
-  const own = watchers ?? [];
-  const plays = own.reduce((sum, w) => sum + w.plays, 0);
-  const watchTimeMs = own.reduce((sum, w) => sum + w.watchTimeMs, 0);
-  const completion = averageCompletion(own);
-  const lastWatchedDay = own.reduce<string | null>(
-    (latest, w) =>
-      w.lastWatchedDay && (!latest || w.lastWatchedDay > latest) ? w.lastWatchedDay : latest,
-    null
-  );
-  const episodesWatched = Math.max(0, ...own.map((w) => w.distinctEpisodesWatched ?? 0));
-  const showEpisodes = mediaType === 'show' && episodesWatched > 0 && !!episodeCount;
+  const own = watchers?.[0];
   const isArtist = mediaType === 'artist';
 
   return (
@@ -176,24 +170,24 @@ export function MemberKpiStrip({
           <StatCard
             icon={Play}
             label={t('media.detail.kpis.yourPlays')}
-            value={formatNumber(plays)}
+            value={formatNumber(own?.plays ?? 0)}
           />
           <StatCard
             icon={Clock}
             label={t(
               isArtist ? 'media.detail.kpis.yourListenTime' : 'media.detail.kpis.yourWatchTime'
             )}
-            value={formatKpiHours(watchTimeMs)}
+            value={formatKpiHours(own?.watchTimeMs ?? 0)}
           />
           <StatCard
             icon={CheckCircle2}
             label={t('media.detail.kpis.yourCompletion')}
-            value={completion != null ? `${completion}%` : '-'}
+            value={own?.completionPct != null ? `${wholePercent(own.completionPct)}%` : '-'}
             subValue={
-              showEpisodes
+              own?.episodesAvailable
                 ? t('media.detail.kpis.episodesOf', {
-                    watched: episodesWatched,
-                    total: episodeCount,
+                    watched: own.episodesFinished ?? 0,
+                    total: own.episodesAvailable,
                   })
                 : undefined
             }
@@ -201,7 +195,7 @@ export function MemberKpiStrip({
           <StatCard
             icon={Calendar}
             label={t(isArtist ? 'media.detail.kpis.lastPlayed' : 'media.detail.kpis.lastWatched')}
-            value={lastWatchedDay ? formatIsoDay(lastWatchedDay) : '-'}
+            value={own?.lastWatchedDay ? formatIsoDay(own.lastWatchedDay) : '-'}
           />
         </>
       )}
