@@ -21,7 +21,11 @@ import {
 import { and, desc, eq, gte, inArray, isNull, sql } from 'drizzle-orm';
 import { db } from '../../db/client.js';
 import { automationRuns, serverUsers, sessions, users } from '../../db/schema.js';
-import { ACTIVE_SESSION_CHUNK_BOUND_MS, sessionRowById } from '../../db/sessions/row.js';
+import {
+  ACTIVE_SESSION_CHUNK_BOUND_MS,
+  sessionRowById,
+  sessionRowsWhere,
+} from '../../db/sessions/row.js';
 import { toRuleSession } from '../../services/automations/events/contextAssembly.js';
 import { dispatch } from '../../services/automations/events/dispatcher.js';
 import { matchesTrigger } from '../../services/automations/events/evaluate.js';
@@ -1383,6 +1387,7 @@ export interface PollResultsInput {
       updatedSessions: ActiveSession[],
       watchedTransitionOccurred?: boolean
     ) => Promise<void>;
+    getActiveSessionIds: () => Promise<string[]>;
   } | null;
   /** PubSub service for broadcasting */
   pubSubService: {
@@ -1411,19 +1416,63 @@ function findStoppedSession(
 }
 
 /**
+ * A poll's results can wait seconds for its slowest server, and saving a stream that was stopped
+ * meanwhile would put it back. One that was on the active list when the poll began has left the
+ * list by then. One the poll added itself was never on it, so its row says whether it is still open.
+ */
+async function dropStoppedMeanwhile(
+  input: PollResultsInput
+): Promise<Pick<PollResultsInput, 'newSessions' | 'updatedSessions'>> {
+  const { newSessions, updatedSessions, cachedSessions, cacheService } = input;
+  if (!cacheService) return { newSessions, updatedSessions };
+
+  const cachedIds = new Set(cachedSessions.map((s) => s.id));
+  const results = [...newSessions, ...updatedSessions];
+  const stopped = new Set<string>();
+
+  // A pending session has no row yet.
+  const added = results.filter((s) => !cachedIds.has(s.id) && !s.pending);
+  if (added.length > 0) {
+    try {
+      const open = await db
+        .select({ id: sessions.id })
+        .from(sessions)
+        .where(and(isNull(sessions.stoppedAt), sessionRowsWhere(added)));
+      const openIds = new Set(open.map((row) => row.id));
+      for (const s of added) if (!openIds.has(s.id)) stopped.add(s.id);
+    } catch (error) {
+      // The results of every other server are saved with these.
+      console.error('[Poller] Could not check for plays stopped during the poll:', error);
+    }
+  }
+
+  // Read last, so nothing slow stands between the list and the save.
+  const listed = results.filter((s) => cachedIds.has(s.id));
+  if (listed.length > 0) {
+    const activeIds = new Set(await cacheService.getActiveSessionIds());
+    for (const s of listed) if (!activeIds.has(s.id)) stopped.add(s.id);
+  }
+
+  const isOpen = (s: ActiveSession) => !stopped.has(s.id);
+  return {
+    newSessions: newSessions.filter(isOpen),
+    updatedSessions: updatedSessions.filter(isOpen),
+  };
+}
+
+/**
  * Process poll results: sync cache and broadcast events.
  */
 export async function processPollResults(input: PollResultsInput): Promise<void> {
   const {
-    newSessions,
     stoppedKeys,
-    updatedSessions,
     watchedTransitionOccurred,
     cachedSessions,
     cacheService,
     pubSubService,
     confirmedFromPendingIds,
   } = input;
+  const { newSessions, updatedSessions } = await dropStoppedMeanwhile(input);
 
   // Extract stopped session IDs from the key format "serverId:sessionKey"
   const stoppedSessionIds: string[] = [];

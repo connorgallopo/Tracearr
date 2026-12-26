@@ -22,6 +22,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { POLLING_INTERVALS, type ActiveSession } from '@tracearr/shared';
 import type { CacheService, PubSubService } from '../../../services/cache.js';
+import type { MediaSession } from '../../../services/mediaServer/types.js';
 
 const mockDbSelect = vi.fn();
 const { mockCreateMediaServerClient, mockGetActiveAutomations, mockIsInFallback } = vi.hoisted(
@@ -432,6 +433,44 @@ describe('(c) hasActiveSessions only counts sessions on servers actually being p
       expect.any(Function),
       POLLING_INTERVALS.SESSIONS_IDLE
     );
+  });
+
+  it('stays active for a stream on a server that is polled beside the tick', async () => {
+    allServersRows = [serverRow1, serverRow2];
+    currentCachedSessions = [activeSessionOnServer1];
+    mockCreateMediaServerClient.mockImplementation(({ url }: { url: string }) =>
+      fakePlexClient({
+        getSessions:
+          url === serverRow1.url
+            ? vi.fn().mockRejectedValue(new Error('timed out'))
+            : vi.fn().mockResolvedValue([]),
+      })
+    );
+
+    startPoller();
+    await vi.waitFor(() =>
+      expect(setIntervalSpy).toHaveBeenCalledWith(
+        expect.any(Function),
+        POLLING_INTERVALS.SESSIONS_ACTIVE
+      )
+    );
+
+    setIntervalSpy.mockClear();
+    let answer!: (sessions: MediaSession[]) => void;
+    const open = new Promise<MediaSession[]>((resolve) => {
+      answer = resolve;
+    });
+    mockCreateMediaServerClient.mockReturnValue(fakePlexClient({ getSessions: () => open }));
+    allServersRows = [serverRow1];
+    const settled = await Promise.race([
+      triggerPoll().then(() => true),
+      new Promise((resolve) => setTimeout(resolve, 500, false)),
+    ]);
+
+    answer([]);
+
+    expect(settled).toBe(true);
+    expect(setIntervalSpy).not.toHaveBeenCalled();
   });
 });
 

@@ -367,6 +367,12 @@ function createPubSubService() {
 
 let cacheService: ReturnType<typeof createCacheService>;
 
+/** A server whose last read failed is polled beside the tick, which does not wait for it. */
+async function pollAndSettle(): Promise<void> {
+  await triggerPoll();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+}
+
 describe('per-session error isolation in processServerSessions', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -431,9 +437,9 @@ describe('per-session error isolation in processServerSessions', () => {
       })
     );
 
-    await triggerPoll();
-    await triggerPoll();
-    await triggerPoll();
+    await pollAndSettle();
+    await pollAndSettle();
+    await pollAndSettle();
 
     expect(cacheService.setServerHealth).toHaveBeenCalledWith('server-1', false, undefined);
   });
@@ -453,9 +459,9 @@ describe('per-session error isolation in processServerSessions', () => {
       })
     );
 
-    await triggerPoll();
-    await triggerPoll();
-    await triggerPoll();
+    await pollAndSettle();
+    await pollAndSettle();
+    await pollAndSettle();
 
     expect(cacheService.setServerHealth).toHaveBeenCalledWith('server-1', false, 'unauthorized');
     expect(mockDispatchServerHealth).toHaveBeenCalledWith(
@@ -475,9 +481,9 @@ describe('per-session error isolation in processServerSessions', () => {
       })
     );
 
-    await triggerPoll();
-    await triggerPoll();
-    await triggerPoll();
+    await pollAndSettle();
+    await pollAndSettle();
+    await pollAndSettle();
 
     expect(dispatchedOfType('server.down')).toEqual([
       {
@@ -498,16 +504,16 @@ describe('per-session error isolation in processServerSessions', () => {
         getSessions: vi.fn().mockRejectedValue(new Error('ECONNREFUSED')),
       })
     );
-    await triggerPoll();
-    await triggerPoll();
-    await triggerPoll();
+    await pollAndSettle();
+    await pollAndSettle();
+    await pollAndSettle();
 
     mockCreateMediaServerClient.mockReturnValue(
       fakePlexClient({
         getSessions: vi.fn().mockResolvedValue([]),
       })
     );
-    await triggerPoll();
+    await pollAndSettle();
 
     expect(dispatchedOfType('server.up')).toHaveLength(1);
   });
@@ -519,9 +525,9 @@ describe('per-session error isolation in processServerSessions', () => {
       })
     );
 
-    await triggerPoll();
-    await triggerPoll();
-    await triggerPoll();
+    await pollAndSettle();
+    await pollAndSettle();
+    await pollAndSettle();
 
     expect(dispatchedOfType('server.down')).toEqual([]);
   });

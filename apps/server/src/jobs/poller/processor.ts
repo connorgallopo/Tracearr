@@ -42,6 +42,7 @@ import { isLiveRow } from '../../services/liveServers.js';
 import type { CacheService, PubSubService, TerminationCooldown } from '../../services/cache.js';
 import { geoipService } from '../../services/geoip.js';
 import { createMediaServerClient } from '../../services/mediaServer/index.js';
+import type { MediaSession } from '../../services/mediaServer/types.js';
 import { serverWatchedThreshold } from '../../services/mediaServer/byServerType.js';
 import {
   profileSightings,
@@ -156,6 +157,17 @@ let cacheService: CacheService | null = null;
 let pubSubService: PubSubService | null = null;
 let previousPollHadSessions = false;
 let currentPollIntervalMs: number = POLLING_INTERVALS.SESSIONS_IDLE;
+
+// Servers polled beside the tick, with their count of fast reads in a row. A read that fails or
+// takes longer than the active interval puts a server here, because waiting for it would drop the
+// ticks every other server depends on. One fast read is not enough to return: a server that is
+// slow every other time would hold up every other tick.
+const fastReadsBesideTick = new Map<string, number>();
+const FAST_READS_TO_REJOIN_TICK = 5;
+
+// Aborted and replaced by stopPoller: a read still open at that moment must not be acted on, since
+// another instance may already be polling the same server.
+let pollerRun = new AbortController();
 
 const pollGuard = { running: false };
 const sweepGuard = { running: false };
@@ -595,8 +607,8 @@ async function sweepGracePeriod(
  *    sweepGracePeriod clears a DB-confirmed stop.
  * Runs unprotected by serverPollLocks: the entries pruned belong to servers
  * this tick will not touch, and sweepGracePeriod already tolerates a
- * missing snapshot if triggerServerPoll or triggerReconciliationPoll races
- * this delete for the same server.
+ * missing snapshot if triggerServerPoll, triggerReconciliationPoll or a poll
+ * still running beside the tick races this delete for the same server.
  */
 async function pruneMissedPollTracking(
   serversNeedingPoll: { id: string }[],
@@ -891,6 +903,38 @@ async function resolvePendingSession(
   return { status: 'confirmed', newSession };
 }
 
+/** Decides from one read whether the next poll of a server waits for it or runs beside the tick. */
+function recordReadSpeed(serverId: string, wasFast: boolean): void {
+  if (!wasFast) {
+    fastReadsBesideTick.set(serverId, 0);
+    return;
+  }
+  const fastReads = fastReadsBesideTick.get(serverId);
+  if (fastReads === undefined) return;
+  if (fastReads + 1 >= FAST_READS_TO_REJOIN_TICK) fastReadsBesideTick.delete(serverId);
+  else fastReadsBesideTick.set(serverId, fastReads + 1);
+}
+
+/** Reads a server's session list and records how fast it answered. */
+async function readSessions(
+  server: ServerWithToken,
+  signal?: AbortSignal
+): Promise<MediaSession[]> {
+  const startedAt = Date.now();
+  let wasFast = false;
+  try {
+    const mediaSessions = await createMediaServerClient({
+      type: server.type,
+      url: server.url,
+      token: server.token,
+    }).getSessions();
+    wasFast = Date.now() - startedAt <= POLLING_INTERVALS.SESSIONS_ACTIVE;
+    return mediaSessions;
+  } finally {
+    if (!signal?.aborted) recordReadSpeed(server.id, wasFast);
+  }
+}
+
 /**
  * Process a single server's sessions
  *
@@ -905,13 +949,15 @@ async function resolvePendingSession(
  * @param server - Server to poll
  * @param activeRules - Active rules for evaluation
  * @param cachedSessionKeys - Set of currently cached session keys
+ * @param signal - Once aborted, nothing more is written and the result is empty
  * @returns Processing results (new, updated, stopped sessions)
  */
 async function processServerSessions(
   server: ServerWithToken,
   activeAutomations: EngineAutomation[],
   cachedSessionKeys: Set<string>,
-  activeSessions: ActiveSession[] = []
+  activeSessions: ActiveSession[] = [],
+  signal?: AbortSignal
 ): Promise<ServerProcessingResult> {
   const newSessions: ActiveSession[] = [];
   const updatedSessions: ActiveSession[] = [];
@@ -923,13 +969,8 @@ async function processServerSessions(
   const { usePlexGeoip } = await getGeoIPSettings();
 
   try {
-    // Fetch sessions from server using unified adapter
-    const client = createMediaServerClient({
-      type: server.type,
-      url: server.url,
-      token: server.token,
-    });
-    const mediaSessions = await client.getSessions();
+    const mediaSessions = await readSessions(server, signal);
+    signal?.throwIfAborted();
     sseManager.nudgeReconnect(server.id);
     const { sessionIdentity } = SERVER_PROFILES[server.type];
     // Watched thresholds fetched once per cycle rather than per session (settings cache is 10s anyway)
@@ -978,6 +1019,8 @@ async function processServerSessions(
       const gone = [...killCooldowns.keys()].filter((key) => !listed.has(key));
       if (gone.length > 0) await cacheService?.clearTerminationCooldownsComposite(server.id, gone);
     };
+
+    signal?.throwIfAborted();
 
     // OPTIMIZATION: Early return if no active sessions from media server
     if (processedSessions.length === 0) {
@@ -1314,6 +1357,7 @@ async function processServerSessions(
 
     // Process each session
     for (const [i, processed] of processedSessions.entries()) {
+      signal?.throwIfAborted();
       const serverUserId = sessionServerUserIds[i];
       const sessionKey = buildCompositeKey({
         serverType: server.type,
@@ -2140,6 +2184,7 @@ async function processServerSessions(
       }
     }
 
+    signal?.throwIfAborted();
     await clearKillsNotListed(currentSessionKeys);
 
     // Clear grace period tracking for sessions that are present in this poll
@@ -2175,6 +2220,7 @@ async function processServerSessions(
       confirmedFromPendingIds,
     };
   } catch (error) {
+    if (signal?.aborted) return noSessionChanges(false);
     const unauthorized = error instanceof HttpClientError && error.statusCode === 401;
     if (unauthorized) {
       console.error(`[Poller] ${server.name} rejected Tracearr's token (401)`);
@@ -2215,12 +2261,16 @@ function resetAdaptivePollInterval(): void {
  * - Plex servers in fallback mode are polled
  * - Jellyfin/Emby servers without the SSE plugin are polled normally
  * - Jellyfin/Emby servers with an active SSE plugin connection skip polling
+ *
+ * Servers in fastReadsBesideTick get the same poll without the tick waiting for it, and save
+ * their own results.
  */
 async function pollServers(): Promise<void> {
   // Bail out if maintenance mode was activated while we were queued.
   // stopPoller() clears the interval but can't abort an in-flight call.
   if (isMaintenance()) return;
   if (!acquireRunGuard(pollGuard, 'poll tick')) return;
+  const { signal } = pollerRun;
 
   try {
     // Get all connected servers
@@ -2236,6 +2286,11 @@ async function pollServers(): Promise<void> {
     // no poll left to confirm or clear it. Runs even when allServers is empty,
     // since that means every remaining entry belongs to a deleted server.
     await pruneMissedPollTracking(serversNeedingPoll, allServers);
+    for (const serverId of fastReadsBesideTick.keys()) {
+      if (!serversNeedingPoll.some((server) => server.id === serverId)) {
+        fastReadsBesideTick.delete(serverId);
+      }
+    }
 
     if (serversNeedingPoll.length === 0) {
       // Nothing to poll: either every remaining server is handled by an
@@ -2260,32 +2315,33 @@ async function pollServers(): Promise<void> {
     let anyWatchedTransition = false;
 
     // Process each server with health tracking
-    const pollStartedAt = Date.now();
-    await runWithConcurrency(serversNeedingPoll, SERVER_POLL_CONCURRENCY, async (server) => {
+    const pollServer = async (
+      server: (typeof serversNeedingPoll)[number],
+      handleResult: (result: ServerProcessingResult) => void | Promise<void>
+    ): Promise<void> => {
+      if (signal.aborted) return;
       const serverWithToken = server as ServerWithToken;
 
       if (!acquireServerLock(server.id)) {
-        console.log(
-          `[Poller] Skipping ${server.name}, already being polled by another entry point`
-        );
+        // Its last poll beside the tick is usually the one still running.
+        if (!fastReadsBesideTick.has(server.id)) {
+          console.log(
+            `[Poller] Skipping ${server.name}, already being polled by another entry point`
+          );
+        }
         return;
       }
 
       try {
-        const {
-          success,
-          unauthorized,
-          newSessions,
-          stoppedSessionKeys,
-          updatedSessions,
-          watchedTransitionOccurred,
-          confirmedFromPendingIds,
-        } = await processServerSessions(
+        const result = await processServerSessions(
           serverWithToken,
           activeAutomations,
           cachedSessionKeys,
-          cachedSessions
+          cachedSessions,
+          signal
         );
+        if (signal.aborted) return;
+        const { success, unauthorized } = result;
 
         // Track health state and notify on transitions (with consecutive-failure threshold)
         if (cacheService) {
@@ -2317,15 +2373,42 @@ async function pollServers(): Promise<void> {
           }
         }
 
-        allNewSessions.push(...newSessions);
-        allStoppedKeys.push(...stoppedSessionKeys);
-        allUpdatedSessions.push(...updatedSessions);
-        for (const id of confirmedFromPendingIds) allConfirmedFromPendingIds.add(id);
-        if (watchedTransitionOccurred) anyWatchedTransition = true;
+        if (signal.aborted) return;
+        await handleResult(result);
       } finally {
         releaseServerLock(server.id);
       }
-    });
+    };
+
+    // Not limited like the tick: servers that do not answer would hold every slot.
+    const besideTick = serversNeedingPoll.filter((server) => fastReadsBesideTick.has(server.id));
+    void runWithConcurrency(besideTick, besideTick.length, (server) =>
+      pollServer(server, (result) =>
+        processPollResults({
+          newSessions: result.newSessions,
+          stoppedKeys: result.stoppedSessionKeys,
+          updatedSessions: result.updatedSessions,
+          watchedTransitionOccurred: result.watchedTransitionOccurred,
+          cachedSessions,
+          cacheService,
+          pubSubService,
+          confirmedFromPendingIds: result.confirmedFromPendingIds,
+        })
+      )
+    );
+
+    const pollStartedAt = Date.now();
+    const inTick = serversNeedingPoll.filter((server) => !besideTick.includes(server));
+    await runWithConcurrency(inTick, SERVER_POLL_CONCURRENCY, (server) =>
+      pollServer(server, (result) => {
+        allNewSessions.push(...result.newSessions);
+        allStoppedKeys.push(...result.stoppedSessionKeys);
+        allUpdatedSessions.push(...result.updatedSessions);
+        for (const id of result.confirmedFromPendingIds) allConfirmedFromPendingIds.add(id);
+        if (result.watchedTransitionOccurred) anyWatchedTransition = true;
+      })
+    );
+    if (signal.aborted) return;
 
     const pollElapsedMs = Date.now() - pollStartedAt;
     if (pollElapsedMs > currentPollIntervalMs) {
@@ -2600,6 +2683,9 @@ export function stopPoller(): void {
     unregisterService('stale-sweep');
     console.log('Stale session sweep stopped');
   }
+  pollerRun.abort();
+  pollerRun = new AbortController();
+  fastReadsBesideTick.clear();
   missedPollTracking.clear();
   resetDbWriteThrottle();
   previousPollHadSessions = false;
