@@ -115,6 +115,8 @@ const INTERNAL_DEFAULTS = {
     refreshFrom: null as string | null,
     breaker: null as { at: string; servers: RepairCount[] } | null,
   },
+  // TimescaleDB's jobs are off for a dump. A command that was killed cannot turn them on again
+  jobsStoppedForDump: false as boolean,
 };
 
 type InternalSettings = typeof INTERNAL_DEFAULTS;

@@ -65,6 +65,7 @@ import {
 } from '../db/librarySnapshotChunks.js';
 import { restoreExpiredSnapshots, writeBackStoredDays } from '../db/librarySnapshots.js';
 import { getCacheService, getPubSubService } from '../services/cache.js';
+import { resumeStoppedJobs } from '../services/databaseDump.js';
 import { getSetting, getSettings, setSetting } from '../services/settings.js';
 import { recomputeAllIdentityDates } from '../services/userService.js';
 import {
@@ -456,6 +457,10 @@ export function startMaintenanceWorker(): void {
     if (isMaintenance()) return;
     enqueueLibraryHistoryTrimIfNeeded().catch((err: unknown) =>
       console.warn('[Maintenance] Library snapshot cleanup check failed:', err)
+    );
+    // A backup command that was killed cannot turn them on again
+    resumeStoppedJobs().catch((err: unknown) =>
+      console.warn('[Maintenance] Check for jobs that a backup left off failed:', err)
     );
   }, CLEANUP_CHECK_MS);
   cleanupCheck.unref();

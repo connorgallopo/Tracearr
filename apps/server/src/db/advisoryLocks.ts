@@ -14,4 +14,5 @@ export const ADVISORY_LOCKS = {
   librarySnapshotCleanupSwitch: 875_100_008,
   expiredLibrarySnapshots: 875_100_009,
   librarySnapshotCleanupOff: 875_100_010,
+  databaseDump: 875_100_011,
 } as const;

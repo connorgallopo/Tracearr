@@ -62,6 +62,10 @@ vi.mock('../../services/cache.js', () => ({
   getPubSubService: vi.fn().mockReturnValue(null),
 }));
 
+vi.mock('../../services/databaseDump.js', () => ({
+  resumeStoppedJobs: vi.fn().mockResolvedValue(undefined),
+}));
+
 vi.mock('../../services/settings.js', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../services/settings.js')>()),
   getSetting: vi.fn(),
@@ -603,5 +607,29 @@ describe('library snapshot backfill', () => {
     expect(result).toMatchObject({ success: true, type: 'normalize_library_snapshots' });
     expect(job.moveToDelayed).not.toHaveBeenCalled();
     expect(setSetting).toHaveBeenCalledWith('snapshotsNormalizedAt', expect.any(String));
+  });
+});
+
+describe('the hourly check', () => {
+  it('turns on the jobs of TimescaleDB that a killed backup left off, but not in maintenance', async () => {
+    // The worker of the tests above has its check on real time
+    vi.resetModules();
+    const queue = await import('../maintenanceQueue.js');
+    const { setServerMode } = await import('../../serverState.js');
+    const { resumeStoppedJobs } = await import('../../services/databaseDump.js');
+    vi.useFakeTimers();
+    try {
+      queue.initMaintenanceQueue('redis://localhost:6379');
+      queue.startMaintenanceWorker();
+      setServerMode('maintenance');
+      await vi.advanceTimersByTimeAsync(60 * 60_000);
+      expect(resumeStoppedJobs).not.toHaveBeenCalled();
+
+      setServerMode('ready');
+      await vi.advanceTimersByTimeAsync(60 * 60_000);
+      expect(resumeStoppedJobs).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

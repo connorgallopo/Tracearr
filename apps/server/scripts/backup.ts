@@ -52,9 +52,24 @@ const srcPath = resolve(import.meta.dirname, '../src/services/backup.ts');
 const useSrc = existsSync(srcPath);
 const basePath = useSrc ? '../src' : '../dist';
 
-const { BACKUP_DIR, createBackup } = await import(`${basePath}/services/backup.js`);
+const { BACKUP_DIR, actAsBackupOwner, createBackup } = await import(
+  `${basePath}/services/backup.js`
+);
 
 const jsonMode = process.argv.includes('--json');
+
+// Ended before its time, it still ends pg_dump, turns TimescaleDB's jobs on and removes its files.
+// A second signal, or a database that is gone too, ends it at once: the server sees to the rest
+const EXIT_CODES = { SIGHUP: 129, SIGINT: 130, SIGTERM: 143 } as const;
+const stop = new AbortController();
+let exitCode = 1;
+for (const signal of Object.keys(EXIT_CODES) as (keyof typeof EXIT_CODES)[]) {
+  process.once(signal, () => {
+    exitCode = EXIT_CODES[signal];
+    stop.abort(new Error(`Stopped by ${signal}`));
+    setTimeout(() => process.exit(exitCode), 10_000);
+  });
+}
 
 async function main() {
   if (!jsonMode) {
@@ -66,7 +81,8 @@ async function main() {
   }
 
   try {
-    const { filePath, metadata } = await createBackup(BACKUP_DIR, 'manual');
+    await actAsBackupOwner();
+    const { filePath, metadata } = await createBackup(BACKUP_DIR, 'manual', stop.signal);
     const fileStat = await stat(filePath);
 
     if (jsonMode) {
@@ -91,7 +107,7 @@ async function main() {
       console.log(`  Sessions:          ${metadata.counts.sessions}`);
       console.log(`  Users:             ${metadata.counts.users}`);
       console.log(`  Servers:           ${metadata.counts.servers}`);
-      console.log(`  Rules:             ${metadata.counts.rules}`);
+      console.log(`  Automations:       ${metadata.counts.automations}`);
       console.log(`  Library items:     ${metadata.counts.libraryItems}`);
       console.log('');
     }
@@ -113,7 +129,7 @@ async function main() {
         console.error('  Unknown error occurred');
       }
     }
-    process.exit(1);
+    process.exit(exitCode);
   }
 }
 
