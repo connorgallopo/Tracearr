@@ -8,17 +8,12 @@
  * Run with: pnpm --filter @tracearr/server test:integration libraryHistoryTrim
  */
 
-import { randomUUID } from 'node:crypto';
-import { describe, it, expect, vi } from 'vitest';
-import type { Job } from 'bullmq';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { sql, type SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import { createTestServer } from '@tracearr/test-utils/factories';
 import { db } from '../../src/db/client.js';
-import {
-  LIBRARY_SNAPSHOT_WINDOW_DAYS,
-  dropChunksInWindows,
-} from '../../src/db/librarySnapshotChunks.js';
+import { dropChunksInWindows } from '../../src/db/librarySnapshotChunks.js';
 import { getSetting, setSetting } from '../../src/services/settings.js';
 import { LIBRARY_DATE_FLOOR } from '../../src/utils/libraryDates.js';
 import {
@@ -27,16 +22,18 @@ import {
   obliterateMaintenanceQueue,
   processTrimPreFloorLibraryHistoryJob,
   shutdownMaintenanceQueue,
-  type MaintenanceJobData,
 } from '../../src/jobs/maintenanceQueue.js';
 // After maintenanceQueue: the two queues import each other, and loading this
 // one first hands maintenanceQueue the unmocked module
 import { invalidateLibraryCaches } from '../../src/jobs/librarySyncQueue.js';
+import { endBackups, readPages, startBackup } from './libraryHistoryTestHelpers.js';
 import {
+  beforeEachStatement,
   holdTimescaleJobs,
   retentionScheduled,
   setRetentionScheduled,
   skipBatchPauses,
+  stubJob,
 } from './libraryTrimTestHelpers.js';
 
 vi.mock('../../src/jobs/librarySyncQueue.js', async (importOriginal) => ({
@@ -52,16 +49,6 @@ function utcDaysAgo(days: number): string {
   return new Date(Math.floor(Date.now() / DAY_MS) * DAY_MS - days * DAY_MS)
     .toISOString()
     .slice(0, 10);
-}
-
-function stubJob(): Job<MaintenanceJobData> {
-  return {
-    id: `test-trim-${randomUUID()}`,
-    token: 'test-token',
-    extendLock: async () => {},
-    updateProgress: async () => {},
-    data: { type: 'trim_pre_floor_library_history', userId: 'system' },
-  } as unknown as Job<MaintenanceJobData>;
 }
 
 async function insertSnapshot(serverId: string, day: string): Promise<void> {
@@ -106,6 +93,7 @@ async function clearPreFloorHistory(): Promise<void> {
 }
 
 holdTimescaleJobs();
+afterEach(endBackups);
 
 describe('processTrimPreFloorLibraryHistoryJob', () => {
   it('drops history before 2015 and raw snapshots past retention, leaving later aggregate rows untouched', async () => {
@@ -139,7 +127,9 @@ describe('processTrimPreFloorLibraryHistoryJob', () => {
     await setSetting('libraryHistoryFlooredAt', null);
     skipBatchPauses();
 
-    const result = await processTrimPreFloorLibraryHistoryJob(stubJob());
+    const result = await processTrimPreFloorLibraryHistoryJob(
+      stubJob('trim_pre_floor_library_history')
+    );
 
     expect(result.success).toBe(true);
     const pastRetention = await db.execute(
@@ -162,7 +152,9 @@ describe('processTrimPreFloorLibraryHistoryJob', () => {
     const stamp = await getSetting('libraryHistoryFlooredAt');
     expect(stamp).not.toBeNull();
 
-    const again = await processTrimPreFloorLibraryHistoryJob(stubJob());
+    const again = await processTrimPreFloorLibraryHistoryJob(
+      stubJob('trim_pre_floor_library_history')
+    );
     expect(again.success).toBe(true);
     expect(again.message).toContain('already');
     expect(await getSetting('libraryHistoryFlooredAt')).toBe(stamp);
@@ -180,18 +172,18 @@ describe('processTrimPreFloorLibraryHistoryJob', () => {
     await refreshAggregates();
     await setSetting('libraryHistoryFlooredAt', null);
     skipBatchPauses();
-    const dialect = new PgDialect();
-    const execute = vi.spyOn(db, 'execute');
+    const drops: unknown[] = [];
+    beforeEachStatement((text, params) => {
+      if (text.includes('drop_chunks')) drops.push(params[0]);
+    });
 
-    const result = await processTrimPreFloorLibraryHistoryJob(stubJob());
+    const result = await processTrimPreFloorLibraryHistoryJob(
+      stubJob('trim_pre_floor_library_history')
+    );
 
     expect(result.success).toBe(true);
     for (const name of AGGREGATES) {
-      const drops = execute.mock.calls.filter(([query]) => {
-        const { sql: text, params } = dialect.sqlToQuery(query as SQL);
-        return text.includes('drop_chunks') && params.includes(name);
-      });
-      expect(drops.length).toBeGreaterThan(1);
+      expect(drops.filter((relation) => relation === name).length).toBeGreaterThan(1);
       const left = await db.execute(
         sql`SELECT show_chunks(${name}::regclass, older_than => '2015-01-01'::timestamptz)`
       );
@@ -215,7 +207,9 @@ describe('processTrimPreFloorLibraryHistoryJob', () => {
         : realExecute(query)) as typeof db.execute);
 
     try {
-      const result = await processTrimPreFloorLibraryHistoryJob(stubJob());
+      const result = await processTrimPreFloorLibraryHistoryJob(
+        stubJob('trim_pre_floor_library_history')
+      );
 
       expect(result.success).toBe(false);
       expect(result.message).toContain('remains');
@@ -227,11 +221,35 @@ describe('processTrimPreFloorLibraryHistoryJob', () => {
     }
   });
 
+  it('waits for a backup to be done with the views without holding up a page', async () => {
+    const server = await createTestServer();
+    await insertSnapshot(server.id, '1970-01-01');
+    await refreshAggregates();
+    await db.execute(
+      sql`SELECT drop_chunks('library_snapshots', older_than => '2015-01-01'::timestamptz)`
+    );
+    await setSetting('libraryHistoryFlooredAt', null);
+    skipBatchPauses();
+    const endBackup = await startBackup();
+    const stopReading = readPages('library_stats_daily', 'content_quality_daily');
+    setTimeout(() => void endBackup(), 8000);
+
+    const result = await processTrimPreFloorLibraryHistoryJob(
+      stubJob('trim_pre_floor_library_history')
+    );
+
+    expect(await stopReading()).toBeLessThan(4000);
+    expect(result).toMatchObject({ success: true, errors: 0 });
+    expect(await getSetting('libraryHistoryFlooredAt')).not.toBeNull();
+  });
+
   it('resumes retention when the history is already trimmed', async () => {
     await setSetting('libraryHistoryFlooredAt', new Date().toISOString());
     await setRetentionScheduled(false);
 
-    const result = await processTrimPreFloorLibraryHistoryJob(stubJob());
+    const result = await processTrimPreFloorLibraryHistoryJob(
+      stubJob('trim_pre_floor_library_history')
+    );
 
     expect(result.message).toContain('already');
     expect(await retentionScheduled()).toBe(true);
@@ -252,7 +270,7 @@ describe('dropChunksInWindows', () => {
     try {
       await dropChunksInWindows(
         'library_snapshots',
-        LIBRARY_SNAPSHOT_WINDOW_DAYS,
+        30,
         new Date('2014-01-01T00:00:00Z'),
         LIBRARY_DATE_FLOOR
       );
@@ -289,7 +307,7 @@ describe('dropChunksInWindows', () => {
 
       await dropChunksInWindows(
         'trim_probe',
-        LIBRARY_SNAPSHOT_WINDOW_DAYS,
+        30,
         new Date('2014-01-01T00:00:00Z'),
         LIBRARY_DATE_FLOOR
       );
@@ -318,9 +336,17 @@ describe('enqueueLibraryHistoryTrimIfNeeded', () => {
   it('resumes retention left paused by a trim that stopped after its drops', async () => {
     await clearPreFloorHistory();
     await setRetentionScheduled(false);
-
-    expect(await enqueueLibraryHistoryTrimIfNeeded()).toBe(false);
+    initMaintenanceQueue(process.env.REDIS_URL ?? 'redis://localhost:6380');
+    try {
+      // Through the queue, where nothing else can be working from the raw snapshots
+      expect(await enqueueLibraryHistoryTrimIfNeeded()).toBe(true);
+    } finally {
+      await obliterateMaintenanceQueue();
+      await shutdownMaintenanceQueue();
+    }
     expect(await getSetting('libraryHistoryFlooredAt')).not.toBeNull();
+
+    await processTrimPreFloorLibraryHistoryJob(stubJob('trim_pre_floor_library_history'));
     expect(await retentionScheduled()).toBe(true);
   });
 

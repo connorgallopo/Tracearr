@@ -21,7 +21,7 @@
  *
  * Run with: pnpm test:integration
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { sql } from 'drizzle-orm';
 import { db } from '../client.js';
 import {
@@ -102,6 +102,12 @@ describe('aggregate backfill (version-mismatch startup path)', () => {
   beforeEach(async () => {
     await clearBackfillMarkerRaw();
     await setStoredVersionRaw(AGGREGATE_SCHEMA_VERSION);
+  });
+
+  // No backfill runs here to finish the rebuild, and later files on this worker would find it pending
+  afterEach(async () => {
+    await clearBackfillMarkerRaw();
+    await db.execute(sql`DROP MATERIALIZED VIEW IF EXISTS library_stats_daily_next CASCADE`);
   });
 
   it('performs a DDL-only rebuild synchronously and defers the historical backfill to the background', async () => {

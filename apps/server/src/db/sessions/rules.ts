@@ -85,6 +85,10 @@ export function historyMediaTypeDefault(alias = 's'): SQL {
 /** Raw watch time over every row, uncounted ones included: the users pages' total. */
 export const RAW_WATCH_TIME = sql<number>`coalesce(sum(duration_ms), 0)::bigint`;
 
+export function floorToUtcDay(date: Date): Date {
+  return new Date(Math.floor(date.getTime() / TIME_MS.DAY) * TIME_MS.DAY);
+}
+
 /** The first UTC midnight at or after a date; a date already on a midnight is unchanged. */
 export function ceilToUtcDay(date: Date): Date {
   return new Date(Math.ceil(date.getTime() / TIME_MS.DAY) * TIME_MS.DAY);

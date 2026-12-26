@@ -52,8 +52,14 @@ vi.mock('../../services/import/siloHistory.js', () => ({
   clearHistoryCursor: vi.fn(),
 }));
 
+vi.mock('../../db/timescale.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../db/timescale.js')>()),
+  refreshLibraryAggregates: vi.fn(async () => []),
+}));
+
 // Import mocked db and routes
 import { db } from '../../db/client.js';
+import { refreshLibraryAggregates } from '../../db/timescale.js';
 import { destinations } from '../../db/schema.js';
 import { getAuth } from '../../lib/auth.js';
 import { revokeMobileDeviceSession } from '../mobile.js';
@@ -705,8 +711,9 @@ describe('Debug Routes', () => {
       expect(body.success).toBe(true);
       expect(body.message).toBe('Aggregates refreshed (last 7 days)');
 
-      // One refresh per continuous aggregate defined in timescale.ts
-      expect(db.execute).toHaveBeenCalledTimes(5);
+      // One refresh per aggregate of sessions defined in timescale.ts, and the library ones apart
+      expect(db.execute).toHaveBeenCalledTimes(3);
+      expect(refreshLibraryAggregates).toHaveBeenCalledOnce();
     });
 
     it('handles individual aggregate refresh failure gracefully', async () => {

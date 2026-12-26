@@ -85,49 +85,63 @@ export async function latestSnapshotPerLibrary(filters: {
 
 const DAY_MS = 86_400_000;
 /** As the backfill writes them: each day is a chunk, and one insert locks every chunk it touches */
-const RESTORE_WINDOW_DAYS = 90;
+export const RESTORE_WINDOW_DAYS = 90;
 
 /**
- * Writes days from the given one on back as raw snapshots where only library_stats_daily still has
- * them, one row per library and day. Refreshing a day there works out every library's row from the
- * raw ones, so a job that adds old rows for one library would otherwise wipe what was seen of all
- * the others. The retention policy drops the restored rows again.
+ * Writes the days between two UTC midnights back as raw snapshots where only library_stats_daily
+ * still has them, one row per library and day.
+ */
+export async function writeBackStoredDays(
+  start: Date,
+  end: Date,
+  executor: Pick<typeof db, 'execute'> = db
+): Promise<number> {
+  const buckets = perResolutionBucket((bucket) => `count_${bucket}`);
+  // Null only where a view from an older release lacks the column, which the raw table cannot store
+  const storedBuckets = perResolutionBucket((bucket) => `COALESCE(lsd.count_${bucket}, 0)`);
+  const windowStart = sql`${start.toISOString()}::timestamptz`;
+  const windowEnd = sql`${end.toISOString()}::timestamptz`;
+  const result = await executor.execute(sql`
+    WITH raw_days AS (
+      SELECT DISTINCT server_id, library_id, time_bucket('1 day', snapshot_time) AS day
+      FROM library_snapshots
+      WHERE snapshot_time >= ${windowStart} AND snapshot_time < ${windowEnd}
+    )
+    INSERT INTO library_snapshots (
+      server_id, library_id, snapshot_time, item_count, total_size,
+      movie_count, episode_count, show_count, music_count,
+      ${buckets}, count_high_quality, version_count
+    )
+    SELECT lsd.server_id, lsd.library_id, lsd.day + INTERVAL '23 hours 59 minutes 59 seconds',
+      lsd.total_items, lsd.total_size_bytes,
+      lsd.movie_count, lsd.episode_count, lsd.show_count, COALESCE(lsd.music_count, 0),
+      ${storedBuckets}, lsd.count_high_quality, lsd.version_count
+    FROM library_stats_daily lsd
+    -- days of a deleted server stay in the aggregate
+    JOIN servers s ON s.id = lsd.server_id
+    WHERE lsd.day >= ${windowStart} AND lsd.day < ${windowEnd}
+      AND NOT EXISTS (
+        SELECT 1 FROM raw_days r
+        WHERE r.server_id = lsd.server_id AND r.library_id = lsd.library_id AND r.day = lsd.day
+      )
+    ON CONFLICT (server_id, library_id, snapshot_time) DO NOTHING
+  `);
+  return result.rowCount ?? 0;
+}
+
+/**
+ * Writes days from the given one on back as raw snapshots, for a job that adds old rows for one
+ * library and has to see which days the others were seen on. The refresh after it makes sure of
+ * them once more. The retention policy drops the restored rows again.
  */
 export async function restoreExpiredSnapshots(
   from: Date,
   onWindow: () => Promise<void>
 ): Promise<number> {
-  const buckets = perResolutionBucket((bucket) => `count_${bucket}`);
   let restored = 0;
   for (let start = from.getTime(); start < Date.now(); start += RESTORE_WINDOW_DAYS * DAY_MS) {
-    const windowStart = sql`${new Date(start).toISOString()}::timestamptz`;
-    const windowEnd = sql`${new Date(start + RESTORE_WINDOW_DAYS * DAY_MS).toISOString()}::timestamptz`;
-    const result = await db.execute(sql`
-      WITH raw_days AS (
-        SELECT DISTINCT server_id, library_id, time_bucket('1 day', snapshot_time) AS day
-        FROM library_snapshots
-        WHERE snapshot_time >= ${windowStart} AND snapshot_time < ${windowEnd}
-      )
-      INSERT INTO library_snapshots (
-        server_id, library_id, snapshot_time, item_count, total_size,
-        movie_count, episode_count, show_count, music_count,
-        ${buckets}, count_high_quality, version_count
-      )
-      SELECT lsd.server_id, lsd.library_id, lsd.day + INTERVAL '23 hours 59 minutes 59 seconds',
-        lsd.total_items, lsd.total_size_bytes,
-        lsd.movie_count, lsd.episode_count, lsd.show_count, lsd.music_count,
-        ${buckets}, lsd.count_high_quality, lsd.version_count
-      FROM library_stats_daily lsd
-      -- days of a deleted server stay in the aggregate
-      JOIN servers s ON s.id = lsd.server_id
-      WHERE lsd.day >= ${windowStart} AND lsd.day < ${windowEnd}
-        AND NOT EXISTS (
-          SELECT 1 FROM raw_days r
-          WHERE r.server_id = lsd.server_id AND r.library_id = lsd.library_id AND r.day = lsd.day
-        )
-      ON CONFLICT (server_id, library_id, snapshot_time) DO NOTHING
-    `);
-    restored += result.rowCount ?? 0;
+    const end = new Date(start + RESTORE_WINDOW_DAYS * DAY_MS);
+    restored += await writeBackStoredDays(new Date(start), end);
     await onWindow();
   }
   return restored;

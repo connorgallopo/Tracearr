@@ -7,7 +7,7 @@
  * Run with: pnpm --filter @tracearr/server test:integration historyStartedAtPage
  */
 
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeAll } from 'vitest';
 import { sql } from 'drizzle-orm';
 import { historyQuerySchema, type AuthUser } from '@tracearr/shared';
 import {
@@ -25,11 +25,15 @@ import {
   parseHistoryCursor,
   type HistoryPageParams,
 } from '../../src/routes/sessions/history.js';
+import { pauseAllTimescaleJobs } from './libraryTrimTestHelpers.js';
 import type { HistoryRow } from '../../src/routes/sessions/historyRow.js';
 
 const DAY_MS = 86_400_000;
 const PAGE_SIZE = 3;
 const owner: AuthUser = { userId: 'owner', username: 'owner', role: 'owner', serverIds: [] };
+
+// The compression policy could otherwise compress the seeded chunks between two statements
+beforeAll(pauseAllTimescaleJobs);
 
 afterEach(() => {
   vi.restoreAllMocks();

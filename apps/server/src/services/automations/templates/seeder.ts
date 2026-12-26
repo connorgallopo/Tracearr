@@ -11,6 +11,7 @@ import {
   type TemplateEnvelope,
   type TemplateInput,
 } from '@tracearr/shared';
+import { ADVISORY_LOCKS } from '../../../db/advisoryLocks.js';
 import { db, type Executor } from '../../../db/client.js';
 import {
   automations,
@@ -24,8 +25,7 @@ import { BUILTIN_ENVELOPES } from './builtin/index.js';
 
 const logger = createLogger('template-seeder');
 
-/** Distinct from destinations' 875_100_003 and the automation model's 875_100_004. */
-const LOCK_KEY = 875_100_005;
+const LOCK_KEY = ADVISORY_LOCKS.automationTemplates;
 
 export interface SeedCounts {
   inserted: number;

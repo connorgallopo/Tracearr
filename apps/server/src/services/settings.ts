@@ -77,6 +77,8 @@ const INTERNAL_DEFAULTS = {
   // ISO 8601 - set once when pre-changeover snapshot history has been
   // regenerated in multi-version semantics; retires the growth fit clamp
   snapshotsNormalizedAt: null as string | null,
+  // ISO 8601 - when that was tried and a library failed
+  snapshotNormalizationTries: [] as string[],
   // ISO 8601 - set once when library history before the 2015 date floor has
   // been dropped from library_snapshots and its aggregates
   libraryHistoryFlooredAt: null as string | null,

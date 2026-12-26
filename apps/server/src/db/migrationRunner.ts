@@ -12,18 +12,12 @@
 import type pg from 'pg';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
+import { ADVISORY_LOCKS } from './advisoryLocks.js';
 import { createRawPgClient } from './client.js';
 import * as schema from './schema.js';
 import { uncapDecompressionForSession } from './timescale.js';
 
-/**
- * Advisory lock key for the migration runner. Distinct from
- * BACKFILL_ADVISORY_LOCK_KEY (875_100_001, see timescale.ts) - both are just
- * shared integers each side agrees on; changing either doesn't migrate or
- * reset anything, it just stops matching a lock already held under the old
- * key.
- */
-export const MIGRATION_ADVISORY_LOCK_KEY = 875_100_002;
+export const MIGRATION_ADVISORY_LOCK_KEY = ADVISORY_LOCKS.schemaMigrations;
 
 /** Only allow Postgres interval literals here - interpolated into SET, which doesn't take bind params. */
 const INTERVAL_LITERAL_RE = /^[0-9]+(ms|s|min|h)?$/;

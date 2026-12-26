@@ -6,45 +6,31 @@
  * Run with: pnpm --filter @tracearr/server test:integration libraryHistoryTrimFailure
  */
 
-import { randomUUID } from 'node:crypto';
 import { describe, it, expect, vi } from 'vitest';
-import type { Job } from 'bullmq';
-import { sql, type SQL } from 'drizzle-orm';
-import { PgDialect } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
 import { createTestServer } from '@tracearr/test-utils/factories';
 import { db } from '../../src/db/client.js';
 import { getSetting, setSetting } from '../../src/services/settings.js';
+import { processTrimPreFloorLibraryHistoryJob } from '../../src/jobs/maintenanceQueue.js';
 import {
-  processTrimPreFloorLibraryHistoryJob,
-  type MaintenanceJobData,
-} from '../../src/jobs/maintenanceQueue.js';
-import {
+  beforeEachStatement,
   holdTimescaleJobs,
   retentionScheduled,
   skipBatchPauses,
+  stubJob,
 } from './libraryTrimTestHelpers.js';
 
 vi.mock('../../src/db/timescale.js', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../src/db/timescale.js')>()),
-  safeFullRefreshAggregate: async (aggregate: string, start: Date, end: Date) => [
+  refreshLibraryAggregates: async (start: Date, end: Date) => [
     {
-      aggregate,
+      aggregate: 'library_stats_daily',
       startDate: start.toISOString(),
       endDate: end.toISOString(),
       error: new Error('refresh failed'),
     },
   ],
 }));
-
-function stubJob(): Job<MaintenanceJobData> {
-  return {
-    id: `test-trim-failure-${randomUUID()}`,
-    token: 'test-token',
-    extendLock: async () => {},
-    updateProgress: async () => {},
-    data: { type: 'trim_pre_floor_library_history', userId: 'system' },
-  } as unknown as Job<MaintenanceJobData>;
-}
 
 holdTimescaleJobs();
 
@@ -58,7 +44,9 @@ describe('processTrimPreFloorLibraryHistoryJob when a refresh fails', () => {
     await setSetting('libraryHistoryFlooredAt', null);
     skipBatchPauses();
 
-    const result = await processTrimPreFloorLibraryHistoryJob(stubJob());
+    const result = await processTrimPreFloorLibraryHistoryJob(
+      stubJob('trim_pre_floor_library_history')
+    );
 
     expect(result.success).toBe(false);
     expect(await getSetting('libraryHistoryFlooredAt')).toBeNull();
@@ -78,19 +66,17 @@ describe('processTrimPreFloorLibraryHistoryJob when an aggregate drop fails', ()
     );
     await setSetting('libraryHistoryFlooredAt', null);
     skipBatchPauses();
-    const dialect = new PgDialect();
-    const realExecute = db.execute.bind(db);
     let failed = false;
-    vi.spyOn(db, 'execute').mockImplementation(((query: SQL) => {
-      const { sql: text, params } = dialect.sqlToQuery(query);
+    beforeEachStatement((text, params) => {
       if (!failed && text.includes('drop_chunks') && params.includes('library_stats_daily')) {
         failed = true;
-        return Promise.reject(new Error('out of shared memory'));
+        throw new Error('out of shared memory');
       }
-      return realExecute(query);
-    }) as typeof db.execute);
+    });
 
-    const result = await processTrimPreFloorLibraryHistoryJob(stubJob());
+    const result = await processTrimPreFloorLibraryHistoryJob(
+      stubJob('trim_pre_floor_library_history')
+    );
 
     expect(failed).toBe(true);
     expect(result.success).toBe(false);

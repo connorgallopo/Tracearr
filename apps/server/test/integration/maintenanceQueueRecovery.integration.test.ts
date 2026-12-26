@@ -59,6 +59,7 @@ vi.mock('../../src/db/timescale.js', async (importOriginal) => {
 });
 
 import { rebuildTimescaleViews } from '../../src/db/timescale.js';
+import { holdTimescaleJobs } from './libraryTrimTestHelpers.js';
 
 const REDIS_URL = process.env.REDIS_URL ?? 'redis://localhost:6380';
 const BULL_PREFIX = `${getRedisPrefix()}bull`;
@@ -94,6 +95,8 @@ async function crashActiveJob(): Promise<string> {
   await crashViaWorker();
   return jobId;
 }
+
+holdTimescaleJobs();
 
 describe('maintenance queue: clearStuckMaintenanceJobs on an active job', () => {
   afterEach(async () => {

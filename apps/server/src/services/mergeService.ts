@@ -38,6 +38,7 @@ import type {
   UserMergeResult,
 } from '@tracearr/shared';
 import { db } from '../db/client.js';
+import { floorToUtcDay } from '../db/sessions/rules.js';
 import {
   users,
   serverUsers,
@@ -60,7 +61,6 @@ import {
   dismissals,
 } from '../db/schema.js';
 import {
-  floorToUtcDay,
   getTimescaleStatus,
   safeFullRefreshAggregate,
   uncapDecompressionForTx,

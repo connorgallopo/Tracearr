@@ -7,6 +7,7 @@ import {
   type NotificationEventType,
   type AutomationActions,
 } from '@tracearr/shared';
+import { ADVISORY_LOCKS } from '../../db/advisoryLocks.js';
 import { db, type Executor } from '../../db/client.js';
 import { destinations, automations, settings } from '../../db/schema.js';
 import { invalidateAutomationsCache } from '../../jobs/poller/database.js';
@@ -35,8 +36,7 @@ export const SEVEN_KEYS = [
 ] as const;
 export type SevenKey = (typeof SEVEN_KEYS)[number];
 
-/** Distinct from the schema runner's 875_100_002 and timescale's backfill 875_100_001. */
-const LOCK_KEY = 875_100_003;
+const LOCK_KEY = ADVISORY_LOCKS.destinationsMigration;
 
 type WebhookKind = 'json_webhook' | 'ntfy' | 'gotify' | 'apprise';
 const WEBHOOK_NAMES: Record<WebhookKind, string> = {

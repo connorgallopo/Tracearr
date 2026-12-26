@@ -24,11 +24,12 @@ import {
 } from '../../src/jobs/maintenanceQueue.js';
 import { libraryStatusRoute } from '../../src/routes/library/status.js';
 import { permissionGuard } from '../../src/lib/scope.js';
+import { holdTimescaleJobs } from './libraryTrimTestHelpers.js';
 
 // The aggregate refresh after the backfill is not under test and runs in batches with pauses
 vi.mock('../../src/db/timescale.js', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../src/db/timescale.js')>()),
-  safeFullRefreshAggregate: async () => [],
+  refreshLibraryAggregates: async () => [],
 }));
 
 async function buildApp(): Promise<FastifyInstance> {
@@ -54,6 +55,8 @@ async function snapshotAt(serverId: string, snapshotTime: string): Promise<void>
     sql`CALL refresh_continuous_aggregate('library_stats_daily'::regclass, NULL, NULL)`
   );
 }
+
+holdTimescaleJobs();
 
 describe('library added dates before 2015', () => {
   it('starts the backfill span at the floor day', async () => {

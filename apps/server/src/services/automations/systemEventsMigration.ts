@@ -11,6 +11,7 @@ import {
   type NotificationEventType,
   type TriggerNode,
 } from '@tracearr/shared';
+import { ADVISORY_LOCKS } from '../../db/advisoryLocks.js';
 import { db, type Executor } from '../../db/client.js';
 import { automations, automationTemplates, destinations } from '../../db/schema.js';
 import { invalidateAutomationsCache } from '../../jobs/poller/database.js';
@@ -29,8 +30,7 @@ import { automationDefinition, canonicalEqual, insertAutomationVersion } from '.
 
 const logger = createLogger('system-events-migration');
 
-/** Distinct from destinations' 875_100_003, the model's 875_100_004 and the template seeder's 875_100_005. */
-const LOCK_KEY = 875_100_006;
+const LOCK_KEY = ADVISORY_LOCKS.systemEventsMigration;
 
 /** The subscription a destination used to carry, and the template that now delivers it. */
 const EVENT_TEMPLATES: ReadonlyArray<readonly [NotificationEventType, string]> = [

@@ -7,6 +7,7 @@ vi.mock('../client.js', () => ({
 }));
 
 import { db } from '../client.js';
+import { floorToUtcDay } from '../sessions/rules.js';
 import {
   withSessionsCompressionPaused,
   isCompressionPolicyDegraded,
@@ -15,7 +16,6 @@ import {
   getTimescaleStatus,
   invalidateTimescaleStatusCache,
   coerceRefreshBound,
-  floorToUtcDay,
   alignRefreshWindow,
   refreshAggregates,
   safeFullRefreshAggregate,
@@ -277,7 +277,7 @@ describe('safeFullRefreshAggregate / safeFullRefreshAllAggregates', () => {
     };
 
     await safeFullRefreshAggregate(
-      'library_stats_daily',
+      'user_media_plays_daily',
       new Date('2026-01-01T00:00:00Z'),
       new Date('2026-05-01T00:00:00Z'),
       { batchDays: 30, delayBetweenBatches: 0, pauseWhen }
@@ -285,6 +285,20 @@ describe('safeFullRefreshAggregate / safeFullRefreshAllAggregates', () => {
 
     expect(askedAfterBatches).toEqual([1, 2]);
     expect(executeMock()).toHaveBeenCalledTimes(2);
+  });
+
+  it('rests no longer than a batch took', async () => {
+    executeMock().mockImplementation(() => Promise.resolve({ rows: [] }) as never);
+    const rests = vi.spyOn(globalThis, 'setTimeout');
+
+    await safeFullRefreshAggregate(
+      'daily_content_engagement',
+      new Date('2026-01-01T00:00:00Z'),
+      new Date('2026-04-01T00:00:00Z')
+    );
+
+    expect(executeMock()).toHaveBeenCalledTimes(3);
+    expect(rests.mock.calls.filter(([, ms]) => (ms ?? 0) >= 1000)).toEqual([]);
   });
 
   it('returns no failures when every batch succeeds', async () => {
@@ -459,24 +473,6 @@ describe('refreshAggregates window wiring', () => {
   });
   afterEach(() => {
     vi.restoreAllMocks();
-  });
-
-  it('fullRefresh issues the unbounded NULL, NULL call', async () => {
-    executeMock().mockImplementation((q: unknown) => {
-      const s = executedSql([q]);
-      if (s.includes('pg_extension'))
-        return Promise.resolve({ rows: [{ installed: true }] }) as never;
-      if (s.includes('continuous_aggregates'))
-        return Promise.resolve({ rows: [{ view_name: 'daily_content_engagement' }] }) as never;
-      return Promise.resolve({ rows: [] }) as never;
-    });
-
-    await refreshAggregates({ fullRefresh: true });
-
-    const calls = executeMock().mock.calls.map((c: unknown[]) => executedSql(c));
-    const refreshCalls = calls.filter((s: string) => s.includes('refresh_continuous_aggregate'));
-    expect(refreshCalls).toHaveLength(1);
-    expect(refreshCalls[0]).toContain('NULL, NULL');
   });
 
   it('a same-day bounded window issues no refresh call at all', async () => {

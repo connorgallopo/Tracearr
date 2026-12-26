@@ -5,11 +5,14 @@
  * It runs on every server startup and is idempotent - safe to run multiple times.
  */
 
-import { createRawPgClient, db, recreatePool } from './client.js';
+import { ADVISORY_LOCKS } from './advisoryLocks.js';
+import { createRawPgClient, db, recreatePool, type Executor } from './client.js';
 import { sql, type SQL } from 'drizzle-orm';
 import type pg from 'pg';
 import { PRIMARY_MEDIA_TYPES_SQL_LITERAL } from '../constants/mediaTypes.js';
-import { countedSession, countedSessionSql } from './sessions/rules.js';
+import { RESTORE_WINDOW_DAYS, writeBackStoredDays } from './librarySnapshots.js';
+import { paceAfter } from '../utils/pacing.js';
+import { countedSession, countedSessionSql, floorToUtcDay } from './sessions/rules.js';
 import {
   isPlausibleLibraryDate,
   LIBRARY_DATE_FLOOR,
@@ -20,6 +23,8 @@ import {
  * Schema version for continuous aggregate definitions.
  * INCREMENT THIS when any continuous aggregate WHERE clause or structure changes.
  * This triggers automatic rebuild of all aggregates on next server startup.
+ * library_stats_daily is only replaced once the new view holds the values of the old one, so a
+ * column of it whose meaning changes needs a new name.
  *
  * Version history:
  * - 1: Initial version (no media_type filtering)
@@ -282,6 +287,13 @@ export const LIBRARY_AGGREGATES = ['library_stats_daily', 'content_quality_daily
 export const LIBRARY_SNAPSHOT_RETENTION_DAYS = 90;
 
 /**
+ * library_stats_daily is the only place that has the days whose raw snapshots expired, so a
+ * rebuild fills this view beside it and puts it in its place once it has them all. While it
+ * exists, a rebuild is unfinished.
+ */
+const LIBRARY_STATS_NEXT = 'library_stats_daily_next';
+
+/**
  * Create a single continuous aggregate from its definition.
  *
  * Note: We check existence before creating because TimescaleDB's
@@ -311,17 +323,25 @@ async function createAggregate(def: AggregateDefinition, skipLibraryInit = false
 }
 
 /**
- * Add refresh policy for a single aggregate
+ * Add refresh policy for a single aggregate. A new one first runs an hour later: TimescaleDB would
+ * start it at once, and then refuses the refresh of the whole history that follows a new view. Until
+ * a view has stored something it reads everything from the raw rows.
  */
-async function addRefreshPolicy(def: AggregateDefinition): Promise<void> {
-  await db.execute(
+async function addRefreshPolicy(
+  def: AggregateDefinition,
+  executor: Pick<typeof db, 'execute'> = db
+): Promise<void> {
+  await executor.execute(
     sql.raw(`
-    SELECT add_continuous_aggregate_policy('${def.name}',
-      start_offset => INTERVAL '${def.refreshPolicy.startOffset}',
-      end_offset => INTERVAL '${def.refreshPolicy.endOffset}',
-      schedule_interval => INTERVAL '${def.refreshPolicy.scheduleInterval}',
-      if_not_exists => true
+    WITH policy AS MATERIALIZED (
+      SELECT add_continuous_aggregate_policy('${def.name}',
+        start_offset => INTERVAL '${def.refreshPolicy.startOffset}',
+        end_offset => INTERVAL '${def.refreshPolicy.endOffset}',
+        schedule_interval => INTERVAL '${def.refreshPolicy.scheduleInterval}',
+        if_not_exists => true
+      ) AS id
     )
+    SELECT alter_job(id, next_start => now() + INTERVAL '1 hour') FROM policy WHERE id > 0
   `)
   );
 }
@@ -578,6 +598,19 @@ async function ensureMetadataTable(): Promise<void> {
   `);
 }
 
+async function writeMetadata(
+  key: string,
+  value: string,
+  executor: Pick<typeof db, 'execute'> = db
+): Promise<void> {
+  await ensureMetadataTable();
+  await executor.execute(sql`
+    INSERT INTO timescale_metadata (key, value, updated_at)
+    VALUES (${key}, ${value}, NOW())
+    ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()
+  `);
+}
+
 /**
  * Get the stored aggregate schema version
  * Returns 0 if no version is stored (first run or legacy install)
@@ -599,12 +632,7 @@ async function getStoredSchemaVersion(): Promise<number> {
  * Store the current aggregate schema version
  */
 async function setStoredSchemaVersion(version: number): Promise<void> {
-  await ensureMetadataTable();
-  await db.execute(sql`
-    INSERT INTO timescale_metadata (key, value, updated_at)
-    VALUES ('aggregate_schema_version', ${version.toString()}, NOW())
-    ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()
-  `);
+  await writeMetadata('aggregate_schema_version', version.toString());
 }
 
 const BACKFILL_MARKER_KEY = 'aggregate_backfill_pending';
@@ -612,6 +640,10 @@ const BACKFILL_MARKER_KEY = 'aggregate_backfill_pending';
 export interface AggregateBackfillMarker {
   targetVersion: number;
   startedAt: string;
+  /** Set while the background refresh of a startup has it in hand: from its setup until it gives up */
+  startup?: boolean;
+  /** Set once the plays are all refreshed: whoever finishes the library history is done with it */
+  onlyLibraryLeft?: boolean;
 }
 
 /**
@@ -642,13 +674,29 @@ export function shouldResumeBackfillInsteadOfRebuild(
   return marker !== null && marker.targetVersion === targetVersion && missingAggregateCount === 0;
 }
 
-async function setBackfillMarker(targetVersion: number): Promise<void> {
+async function setBackfillMarker(
+  targetVersion: number,
+  startup: boolean,
+  executor: Pick<typeof db, 'execute'> = db
+): Promise<void> {
+  const marker: AggregateBackfillMarker = {
+    targetVersion,
+    startedAt: new Date().toISOString(),
+    startup,
+  };
+  await writeMetadata(BACKFILL_MARKER_KEY, JSON.stringify(marker), executor);
+}
+
+/** Changes the marker if there is one. */
+async function updateBackfillMarker(
+  change: Partial<AggregateBackfillMarker>,
+  executor: Pick<typeof db, 'execute'> = db
+): Promise<void> {
   await ensureMetadataTable();
-  const marker: AggregateBackfillMarker = { targetVersion, startedAt: new Date().toISOString() };
-  await db.execute(sql`
-    INSERT INTO timescale_metadata (key, value, updated_at)
-    VALUES (${BACKFILL_MARKER_KEY}, ${JSON.stringify(marker)}, NOW())
-    ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()
+  await executor.execute(sql`
+    UPDATE timescale_metadata
+    SET value = (value::jsonb || ${JSON.stringify(change)}::jsonb)::text, updated_at = NOW()
+    WHERE key = ${BACKFILL_MARKER_KEY}
   `);
 }
 
@@ -937,12 +985,7 @@ async function markCompressionPolicyDegraded(reason: string): Promise<void> {
   degradedLocalHint = true;
   degradedCache = null;
   try {
-    await ensureMetadataTable();
-    await db.execute(sql`
-      INSERT INTO timescale_metadata (key, value, updated_at)
-      VALUES (${COMPRESSION_POLICY_DEGRADED_KEY}, ${reason}, NOW())
-      ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()
-    `);
+    await writeMetadata(COMPRESSION_POLICY_DEGRADED_KEY, reason);
   } catch (err) {
     console.error('[TimescaleDB] Failed to persist compression-policy-degraded flag:', err);
   }
@@ -1235,13 +1278,7 @@ export async function uncapDecompressionForSession(client: pg.Client): Promise<v
  */
 export interface RefreshAggregatesOptions {
   /**
-   * If true, refresh entire aggregate history (expensive - scans all chunks).
-   * Use for bulk imports or backfill scenarios.
-   * Default: false (uses time-bounded refresh for recent data only)
-   */
-  fullRefresh?: boolean;
-  /**
-   * Start of time range to refresh. Only used if fullRefresh is false.
+   * Start of time range to refresh.
    * Floored to the containing UTC day, since the aggregates bucket daily.
    * Default: 7 days ago
    */
@@ -1283,20 +1320,11 @@ export function coerceRefreshBound(
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * Floor to the UTC-midnight bucket boundary. Every managed continuous
- * aggregate buckets by UTC day, and refresh_continuous_aggregate rejects
- * windows narrower than one bucket ("refresh window too small") - so refresh
- * bounds are floored to whole UTC days, and a window that collapses to zero
- * width is skipped by callers: its sub-day tail is served by real-time
- * aggregation and must NOT be materialized (see the refresh-policy comment
- * below re advancing the watermark through today's bucket).
- */
-export function floorToUtcDay(d: Date): Date {
-  return new Date(Math.floor(d.getTime() / DAY_MS) * DAY_MS);
-}
-
-/**
- * Align a refresh window to whole UTC-day buckets, flooring both ends.
+ * Align a refresh window to whole UTC-day buckets, flooring both ends. Every managed continuous
+ * aggregate buckets by UTC day, and refresh_continuous_aggregate rejects windows narrower than
+ * one bucket ("refresh window too small"). A window that collapses to zero width must NOT be
+ * materialized (see the refresh-policy comment below re advancing the watermark through today's
+ * bucket).
  * Returns null when nothing bucket-complete remains to refresh - callers
  * skip the refresh entirely (real-time aggregation covers the tail).
  */
@@ -1307,87 +1335,63 @@ export function alignRefreshWindow(start: Date, end: Date): { start: Date; end: 
   return { start: alignedStart, end: alignedEnd };
 }
 
+const BUSY_ATTEMPTS = 100;
+const BUSY_RETRY_MS = 3000;
+
 /**
- * Refresh a specific list of continuous aggregates over a time range.
- * Shared by refreshAggregates (sessions hypertable) and
- * refreshLibrarySnapshotAggregates (library_snapshots hypertable) - the two
- * hypertables have disjoint aggregate lists, so callers pick which to refresh.
+ * Refreshes the days of one view between two UTC midnights, or all before the second. TimescaleDB
+ * refuses that while another refresh of the view, by its policy or a job of ours, has some of the
+ * same days. The days would then stay out of the view for good, so this tries again for five minutes.
  */
-async function refreshAggregateList(
-  aggregates: string[],
-  options?: RefreshAggregatesOptions
+async function refreshDays(
+  aggregate: string,
+  start: Date | null,
+  end: Date,
+  signal?: AbortSignal
 ): Promise<void> {
-  const fullRefresh = options?.fullRefresh ?? false;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      // Must use explicit timestamptz cast - CALL statements don't infer parameter types
+      await db.execute(
+        sql`CALL refresh_continuous_aggregate(${aggregate}::regclass, ${start?.toISOString() ?? null}::timestamptz, ${end.toISOString()}::timestamptz)`
+      );
+      return;
+    } catch (error) {
+      if (!isLockTimeout(error) || attempt >= BUSY_ATTEMPTS || signal?.aborted) throw error;
+    }
+    await new Promise((resolve) => setTimeout(resolve, BUSY_RETRY_MS));
+  }
+}
 
-  // Default time bounds: last 7 days to tomorrow
-  const defaultStart = new Date(Date.now() - 7 * DAY_MS);
-  const defaultEnd = new Date(Date.now() + DAY_MS);
-  const startTime = coerceRefreshBound(options?.startTime, defaultStart, 'startTime');
-  const endTime = coerceRefreshBound(options?.endTime, defaultEnd, 'endTime');
-
-  // A full refresh passes NULL bounds, so it needs no window at all.
-  const window = fullRefresh ? null : alignRefreshWindow(startTime, endTime);
-  if (!fullRefresh && !window) {
+/**
+ * Refreshes all continuous aggregates on the sessions hypertable over a time range, by default the
+ * last 7 days. refreshLibraryAggregates does those of library_snapshots.
+ *
+ * Does not throw when one fails: enqueuePlayHistoryRefillIfNeeded finds the days after the next start.
+ */
+export async function refreshAggregates(options: RefreshAggregatesOptions = {}): Promise<void> {
+  if (!(await isTimescaleInstalled())) return;
+  const startTime = coerceRefreshBound(
+    options.startTime,
+    new Date(Date.now() - 7 * DAY_MS),
+    'startTime'
+  );
+  const endTime = coerceRefreshBound(options.endTime, new Date(Date.now() + DAY_MS), 'endTime');
+  const window = alignRefreshWindow(startTime, endTime);
+  if (!window) {
     console.log(
       `[TimescaleDB] Refresh window ${startTime.toISOString()} → ${endTime.toISOString()} has no complete UTC-day bucket - skipping, real-time aggregation covers it`
     );
     return;
   }
 
-  for (const aggregate of aggregates) {
+  for (const aggregate of await getContinuousAggregates()) {
     try {
-      if (window) {
-        // Time-bounded refresh - only scans relevant chunks (default)
-        // Must use explicit timestamptz cast - CALL statements don't infer parameter types
-        const startStr = window.start.toISOString();
-        const endStr = window.end.toISOString();
-        await db.execute(
-          sql`CALL refresh_continuous_aggregate(${aggregate}::regclass, ${startStr}::timestamptz, ${endStr}::timestamptz)`
-        );
-      } else {
-        // Full refresh - scans all chunks (expensive, use for backfill)
-        await db.execute(
-          sql`CALL refresh_continuous_aggregate(${aggregate}::regclass, NULL, NULL)`
-        );
-      }
-    } catch (err) {
-      // Log but don't fail - aggregate might not have data yet
-      console.warn(`Failed to refresh aggregate ${aggregate}:`, err);
+      await refreshDays(aggregate, window.start, window.end);
+    } catch (error) {
+      console.warn(`Failed to refresh aggregate ${aggregate}:`, error);
     }
   }
-}
-
-/**
- * Manually refresh all continuous aggregates on the sessions hypertable.
- *
- * By default, uses time-bounded refresh (last 7 days) to avoid lock exhaustion.
- * For bulk imports/backfill, pass { fullRefresh: true } to refresh entire history.
- *
- * @param options - Refresh options (fullRefresh, startTime, endTime)
- */
-export async function refreshAggregates(options?: RefreshAggregatesOptions): Promise<void> {
-  const hasExtension = await isTimescaleInstalled();
-  if (!hasExtension) return;
-
-  const aggregates = await getContinuousAggregates();
-  await refreshAggregateList(aggregates, options);
-}
-
-/**
- * Manually refresh all continuous aggregates on the library_snapshots
- * hypertable (library_stats_daily, content_quality_daily). These are not
- * covered by refreshAggregates, which only looks at the sessions hypertable.
- *
- * @param options - Refresh options (fullRefresh, startTime, endTime)
- */
-export async function refreshLibrarySnapshotAggregates(
-  options?: RefreshAggregatesOptions
-): Promise<void> {
-  const hasExtension = await isTimescaleInstalled();
-  if (!hasExtension) return;
-
-  const aggregates = await getLibrarySnapshotAggregates();
-  await refreshAggregateList(aggregates, options);
 }
 
 /**
@@ -1396,7 +1400,7 @@ export async function refreshLibrarySnapshotAggregates(
 export interface SafeRefreshOptions {
   /** Days per batch (default: 30) */
   batchDays?: number;
-  /** Milliseconds delay between batches (default: 2000) */
+  /** Longest rest between batches in ms, each as long as its batch took (default: 2000) */
   delayBetweenBatches?: number;
   /** Progress callback */
   onProgress?: (progress: AggregateRefreshProgress) => void;
@@ -1425,7 +1429,12 @@ export interface AggregateRefreshProgress {
  * Earliest is clamped to the library date floor: a stored year 0001 or 1970
  * date would otherwise turn a refresh into decades of empty batches.
  */
-async function getDataDateRange(): Promise<{ earliest: Date | null; latest: Date | null }> {
+async function getDataDateRange(): Promise<{
+  earliest: Date | null;
+  latest: Date | null;
+  /** There is something before the earliest date given */
+  clamped: boolean;
+}> {
   const result = await db.execute(sql`
     SELECT
       LEAST(
@@ -1443,7 +1452,8 @@ async function getDataDateRange(): Promise<{ earliest: Date | null; latest: Date
   let earliest: Date | null = row.earliest ? new Date(row.earliest) : null;
   const latest: Date | null = row.latest ? new Date(row.latest) : null;
 
-  if (earliest && !isPlausibleLibraryDate(earliest)) {
+  const clamped = earliest !== null && !isPlausibleLibraryDate(earliest);
+  if (earliest && clamped) {
     const shown = isNaN(earliest.getTime()) ? row.earliest : earliest.toISOString();
     console.warn(
       `[TimescaleDB] Earliest date ${shown} is before ${LIBRARY_DATE_FLOOR_YEAR}, clamping to Jan 1 ${LIBRARY_DATE_FLOOR_YEAR}`
@@ -1451,7 +1461,7 @@ async function getDataDateRange(): Promise<{ earliest: Date | null; latest: Date
     earliest = new Date(LIBRARY_DATE_FLOOR);
   }
 
-  return { earliest, latest };
+  return { earliest, latest, clamped };
 }
 
 /**
@@ -1479,6 +1489,9 @@ export interface FailedRefreshBatch {
  * failure is collected and returned so the caller can decide whether the run
  * as a whole succeeded. Returns an empty array when every batch refreshed.
  *
+ * Not for the aggregates of library_snapshots, whose days outlive their raw rows: refreshing one of
+ * those days empties it unless refreshLibraryAggregates has written it back first.
+ *
  * @param aggregateName - Name of the aggregate to refresh
  * @param startDate - Start of date range
  * @param endDate - End of date range
@@ -1489,6 +1502,18 @@ export async function safeFullRefreshAggregate(
   startDate: Date,
   endDate: Date,
   options: SafeRefreshOptions = {}
+): Promise<FailedRefreshBatch[]> {
+  if ([...LIBRARY_AGGREGATES, LIBRARY_STATS_NEXT].includes(aggregateName)) {
+    throw new Error(`${aggregateName} is refreshed by refreshLibraryAggregates only`);
+  }
+  return refreshInBatches(aggregateName, startDate, endDate, options);
+}
+
+async function refreshInBatches(
+  aggregateName: string,
+  startDate: Date,
+  endDate: Date,
+  options: SafeRefreshOptions
 ): Promise<FailedRefreshBatch[]> {
   const { batchDays = 30, delayBetweenBatches = 2000, onProgress, signal, pauseWhen } = options;
 
@@ -1524,13 +1549,9 @@ export async function safeFullRefreshAggregate(
     );
 
     // Refresh this batch
+    const startedAt = Date.now();
     try {
-      // Must use explicit timestamptz cast - CALL statements don't infer parameter types
-      const startStr = batchStart.toISOString();
-      const endStr = batchEnd.toISOString();
-      await db.execute(
-        sql`CALL refresh_continuous_aggregate(${aggregateName}::regclass, ${startStr}::timestamptz, ${endStr}::timestamptz)`
-      );
+      await refreshDays(aggregateName, batchStart, batchEnd, signal);
     } catch (err) {
       console.warn(`[TimescaleDB] Batch refresh failed for ${aggregateName}:`, err);
       // Continue to next batch rather than failing entirely, but remember it happened.
@@ -1542,6 +1563,7 @@ export async function safeFullRefreshAggregate(
       });
     }
 
+    const tookMs = Date.now() - startedAt;
     currentBatch++;
 
     // Report progress
@@ -1563,32 +1585,652 @@ export async function safeFullRefreshAggregate(
     if (batchStart < alignedEnd && (await pauseWhen?.())) break;
 
     // Delay between batches to let system breathe
-    if (batchStart < alignedEnd && delayBetweenBatches > 0) {
-      await new Promise((resolve) => setTimeout(resolve, delayBetweenBatches));
-    }
+    if (batchStart < alignedEnd) await paceAfter(Date.now(), Math.min(delayBetweenBatches, tookMs));
   }
 
   return failedBatches;
 }
 
-/**
- * Older days of the library aggregates outlive their raw rows, and a refresh would empty them.
- * Asked right before each one, as the retention policy can drop a day while the others refresh.
- */
-async function libraryRefreshStart(earliest: Date, latest: Date): Promise<Date> {
-  const result = await db.execute(sql`SELECT MIN(snapshot_time) AS oldest FROM library_snapshots`);
+/** The oldest day in the raw rows or the stored days, whichever goes back further. */
+async function oldestLibraryDay(): Promise<Date | null> {
+  const result = await db.execute(sql`
+    SELECT LEAST(
+      (SELECT MIN(snapshot_time) FROM library_snapshots),
+      (SELECT MIN(day) FROM library_stats_daily)
+    ) AS oldest
+  `);
   const oldest = (result.rows[0] as { oldest: string | null } | undefined)?.oldest;
-  return oldest ? new Date(Math.max(earliest.getTime(), new Date(oldest).getTime())) : latest;
+  return oldest ? floorToUtcDay(new Date(oldest)) : null;
 }
 
 /**
+ * The first day whose raw snapshots nothing drops meanwhile. Refreshing an expired day works it
+ * out from raw rows that are gone, which empties it.
+ */
+function firstUnexpiredDay(): Date {
+  return floorToUtcDay(new Date(Date.now() - (LIBRARY_SNAPSHOT_RETENTION_DAYS - 1) * DAY_MS));
+}
+
+/** Whether a rebuild of library_stats_daily has yet to put its new view in place. */
+export async function libraryStatsRebuildPending(): Promise<boolean> {
+  const result = await db.execute(
+    sql`SELECT to_regclass(${LIBRARY_STATS_NEXT}) IS NOT NULL AS pending`
+  );
+  return (result.rows[0] as { pending: boolean } | undefined)?.pending === true;
+}
+
+interface AggregateRelations {
+  /** The table behind the view: what has been stored, without live rows on top */
+  stored: SQL;
+  /** The query of the view over the raw rows as they are now: what a refresh would store */
+  computed: SQL;
+  /** The columns both have, of a view and one of an earlier release alike */
+  columns: string[];
+}
+
+async function relationsOf(
+  view: string,
+  executor: Executor = db
+): Promise<AggregateRelations | null> {
+  const result = await executor.execute(sql`
+    SELECT h.schema_name, h.table_name, c.direct_view_schema, c.direct_view_name,
+      ARRAY(
+        SELECT stored.attname::text FROM pg_attribute stored
+        JOIN pg_attribute computed ON computed.attname = stored.attname AND computed.attnum > 0
+          AND computed.attrelid = format('%I.%I', c.direct_view_schema, c.direct_view_name)::regclass
+        WHERE stored.attrelid = format('%I.%I', h.schema_name, h.table_name)::regclass
+          AND stored.attnum > 0 AND NOT stored.attisdropped
+        ORDER BY stored.attnum
+      ) AS columns
+    FROM _timescaledb_catalog.continuous_agg c
+    JOIN _timescaledb_catalog.hypertable h ON h.id = c.mat_hypertable_id
+    WHERE c.user_view_name = ${view}
+  `);
+  const row = result.rows[0] as
+    | {
+        schema_name: string;
+        table_name: string;
+        direct_view_schema: string;
+        direct_view_name: string;
+        columns: string[];
+      }
+    | undefined;
+  if (!row) return null;
+  return {
+    stored: sql`${sql.identifier(row.schema_name)}.${sql.identifier(row.table_name)}`,
+    computed: sql`${sql.identifier(row.direct_view_schema)}.${sql.identifier(row.direct_view_name)}`,
+    columns: row.columns,
+  };
+}
+
+const columnList = (columns: string[]): SQL =>
+  sql.join(
+    columns.map((name) => sql.identifier(name)),
+    sql`, `
+  );
+
+/** Whether one side has a row between two days that the other lacks or has other values for. */
+async function hasRowsMissingFrom(
+  executor: Pick<typeof db, 'execute'>,
+  columns: string[],
+  rows: SQL,
+  other: SQL,
+  start: Date,
+  end: Date
+): Promise<boolean> {
+  if (end <= start) return false;
+  const list = columnList(columns);
+  const between = sql`day >= ${start.toISOString()}::timestamptz AND day < ${end.toISOString()}::timestamptz`;
+  // Days of a deleted server stay stored, and library_snapshots takes no rows for them
+  const result = await executor.execute(sql`
+    SELECT EXISTS (
+      SELECT ${list} FROM ${rows} WHERE ${between} AND server_id IN (SELECT id FROM servers)
+      EXCEPT
+      SELECT ${list} FROM ${other} WHERE ${between}
+    ) AS missing
+  `);
+  return (result.rows[0] as { missing: boolean } | undefined)?.missing !== false;
+}
+
+/** The first day that expired raw snapshots hold and library_stats_daily never stored. */
+async function firstUnstoredDay(): Promise<Date | null> {
+  const relations = await relationsOf('library_stats_daily');
+  if (!relations) return null;
+  const result = await db.execute(sql`
+    SELECT MIN(ls.snapshot_time) AS oldest FROM library_snapshots ls
+    WHERE ls.snapshot_time >= ${LIBRARY_DATE_FLOOR.toISOString()}::timestamptz
+      AND ls.snapshot_time < ${firstUnexpiredDay().toISOString()}::timestamptz
+      AND NOT EXISTS (
+        SELECT 1 FROM ${relations.stored} stored
+        WHERE stored.server_id = ls.server_id AND stored.library_id = ls.library_id
+          AND stored.day = time_bucket('1 day', ls.snapshot_time)
+      )
+  `);
+  const oldest = (result.rows[0] as { oldest: string | null } | undefined)?.oldest;
+  return oldest ? new Date(oldest) : null;
+}
+
+/**
+ * Whether raw snapshots are still needed past their 90 days: a rebuild is unfinished, or a history
+ * fill stopped before it refreshed the days it wrote.
+ */
+export async function hasUnsavedLibraryHistory(): Promise<boolean> {
+  return (await libraryStatsRebuildPending()) || (await firstUnstoredDay()) !== null;
+}
+
+/**
+ * Whether the refresh that startup runs in the background is to finish a rebuild. It writes back
+ * and drops expired raw snapshots as it goes, so nothing else may work from those meanwhile.
+ */
+export async function isStartupRebuildingLibraryStats(): Promise<boolean> {
+  return (await libraryStatsRebuildPending()) && (await getBackfillMarker())?.startup === true;
+}
+
+/**
+ * Someone else holds withExpiredSnapshotsLock, a run of the retention policy goes on for long, or a
+ * long reader such as a backup has what is to be dropped
+ */
+export class LibraryHistoryBusyError extends Error {
+  constructor(message = 'Library history is being refreshed elsewhere; try again later') {
+    super(message);
+  }
+}
+
+const IN_USE =
+  'Something is reading the library history for long, such as a backup; the rest is done after that';
+const LOCK_ATTEMPTS = 300;
+const LOCK_RETRY_MS = 1000;
+
+/**
+ * A transaction for what locks out readers. One that waits in line for such a lock behind a long
+ * reader holds up everyone who comes to read after it, so it is rolled back at once, tried again
+ * every second, and ended with a LibraryHistoryBusyError after five minutes.
+ */
+export async function withoutHoldingUpReaders<T>(
+  work: (tx: Executor) => Promise<T>,
+  attempts = LOCK_ATTEMPTS
+): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await db.transaction(async (tx) => {
+        await tx.execute(sql`SET LOCAL lock_timeout = '100ms'`);
+        return work(tx);
+      });
+    } catch (error) {
+      if (!isLockTimeout(error)) throw error;
+      if (attempt >= attempts) throw new LibraryHistoryBusyError(IN_USE);
+      if (attempt === 10) {
+        console.log('[TimescaleDB] Waiting for a long read, such as a backup, to finish');
+      }
+    }
+    await new Promise((resolve) => setTimeout(resolve, LOCK_RETRY_MS));
+  }
+}
+
+const LOCK_WAIT_MS = 30_000;
+const LOCK_ANSWER_MS = 5000;
+/** Long enough for several heartbeats, one every LOCK_ANSWER_MS */
+const LOCK_SILENCE_SECONDS = 20;
+
+/**
+ * Runs work with the lock that refreshing expired library days and dropping raw snapshots share, so
+ * that no process does one while another does either. Throws a LibraryHistoryBusyError when it is
+ * not free within half a minute, for a waiting job not to hold up its queue.
+ *
+ * The lock lives on a connection of its own, outside the pool, and is gone with it. Postgres ends
+ * that connection when nothing was heard for a while, as after a cut network or in a frozen
+ * process. `assertHeld` throws once it is gone, and is to be asked before each step relying on it.
+ */
+export async function withExpiredSnapshotsLock<T>(
+  work: (assertHeld: () => Promise<void>) => Promise<T>
+): Promise<T> {
+  const lock = await holdLibraryLock(
+    'pg_try_advisory_lock',
+    ADVISORY_LOCKS.expiredLibrarySnapshots
+  );
+  try {
+    return await work(lock.assertHeld);
+  } finally {
+    await lock.release();
+  }
+}
+
+/**
+ * Switches the cleanup of raw snapshots off for a job that works from them. Whoever else switches
+ * it on, it stays off until each such job, in any process, has released it or died.
+ */
+export async function holdLibrarySnapshotRetentionOff(): Promise<{ release: () => Promise<void> }> {
+  const lock = await holdLibraryLock(
+    'pg_try_advisory_lock_shared',
+    ADVISORY_LOCKS.librarySnapshotCleanupOff
+  );
+  try {
+    await setLibrarySnapshotRetentionScheduled(false);
+  } catch (error) {
+    await lock.release();
+    throw error;
+  }
+  return lock;
+}
+
+async function holdLibraryLock(
+  lockFunction: 'pg_try_advisory_lock' | 'pg_try_advisory_lock_shared',
+  key: number
+): Promise<{ assertHeld: () => Promise<void>; release: () => Promise<void> }> {
+  const client = createRawPgClient('library-history-lock');
+  const ask = (text: string, values?: unknown[]) =>
+    answeredInTime(client.query<Record<string, unknown>>(text, values));
+  let heartbeat: NodeJS.Timeout | undefined;
+  const release = async () => {
+    clearInterval(heartbeat);
+    await answeredInTime(client.end()).catch(() => {
+      /* ignore cleanup errors */
+    });
+  };
+  try {
+    await answeredInTime(client.connect());
+    await ask(`SET idle_session_timeout = '${LOCK_SILENCE_SECONDS}s'`);
+    for (const giveUpAt = Date.now() + LOCK_WAIT_MS; ;) {
+      const { rows } = await ask(`SELECT ${lockFunction}($1) AS acquired`, [key]);
+      if (rows[0]?.acquired === true) break;
+      if (Date.now() >= giveUpAt) throw new LibraryHistoryBusyError();
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+  } catch (error) {
+    await release();
+    throw error;
+  }
+  heartbeat = setInterval(() => void ask('SELECT 1').catch(() => undefined), LOCK_ANSWER_MS);
+  heartbeat.unref();
+  return {
+    assertHeld: async () => {
+      await ask('SELECT 1');
+    },
+    release,
+  };
+}
+
+/** A connection that died without a word would leave its query waiting for many minutes. */
+async function answeredInTime<T>(answer: Promise<T>): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const silence = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(
+      () => reject(new Error('The database did not answer on the lock connection')),
+      LOCK_ANSWER_MS
+    );
+  });
+  try {
+    return await Promise.race([answer, silence]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export interface LibraryRefreshOptions extends SafeRefreshOptions {
+  /** The views to refresh (default: library_stats_daily and content_quality_daily) */
+  views?: string[];
+  /** Drop the raw snapshots of expired days again once those are refreshed */
+  dropExpired?: boolean;
+  /** Raw snapshots of expired days hold new values on purpose, which replace the stored ones */
+  regenerated?: boolean;
+  /** Called before each stretch of days */
+  onStretch?: () => Promise<void>;
+}
+
+/** The aggregate chunk that spans the date floor starts at most this long before it */
+const PRE_FLOOR_MS = 31 * DAY_MS;
+
+/**
+ * The only way to refresh library_stats_daily and content_quality_daily. Their days outlive the raw
+ * snapshots, and a refresh works a day out from raw rows alone: one without them is emptied, for a
+ * deleted library for good. So each stretch of 90 days is done in this order, and the first that
+ * fails ends the run:
+ *
+ * 1. Every stored day of a library without raw rows is written back as one.
+ * 2. The raw rows are compared: each stored day is there, and an expired one gives the same values.
+ *    Raw rows of an expired day that do not are replaced by the stored one. Later days are not
+ *    touched, as their raw rows are the truth.
+ * 3. The views are refreshed.
+ * 4. With dropExpired, the raw rows of expired days go, once each is stored with the values they
+ *    give.
+ *
+ * Returns the batches that failed, a stretch that could not be written back among them. It throws
+ * for what the caller passes in, for a lost database, and when its own lock is lost. When another
+ * refresh of expired days has the lock, or a backup the snapshots to drop, for too long, that is a
+ * LibraryHistoryBusyError.
+ *
+ * Expired days are refreshed under withExpiredSnapshotsLock with the cleanup off. If that was on it
+ * is switched on again at the end, unless something failed or was left to do: then the raw rows may
+ * still be needed, and enqueueLibraryHistoryTrimIfNeeded sees to it.
+ *
+ * It starts at the oldest day there is, however early `from` is. Days before the date floor are not
+ * written back, so a refresh empties them.
+ */
+export async function refreshLibraryAggregates(
+  from: Date,
+  to: Date,
+  options: LibraryRefreshOptions = {}
+): Promise<FailedRefreshBatch[]> {
+  if (!(await isTimescaleInstalled())) return [];
+  const oldest = await oldestLibraryDay();
+  if (!oldest) return [];
+  const window = alignRefreshWindow(
+    new Date(
+      Math.max(from.getTime(), oldest.getTime(), LIBRARY_DATE_FLOOR.getTime() - PRE_FLOOR_MS)
+    ),
+    to
+  );
+  if (!window) return [];
+  if (window.start >= firstUnexpiredDay()) {
+    return (await refreshStretches(window, options, async () => undefined)).failed;
+  }
+
+  const { failed, finished, wasOn } = await withExpiredSnapshotsLock(async (assertHeld) => {
+    const paused = await isLibrarySnapshotRetentionPaused();
+    await setLibrarySnapshotRetentionScheduled(false);
+    return { ...(await refreshStretches(window, options, assertHeld)), wasOn: !paused };
+  });
+  if (wasOn && finished) await setLibrarySnapshotRetentionScheduled(true);
+  return failed;
+}
+
+async function refreshStretches(
+  window: { start: Date; end: Date },
+  options: LibraryRefreshOptions,
+  assertHeld: () => Promise<void>
+): Promise<{ failed: FailedRefreshBatch[]; finished: boolean }> {
+  const { views = LIBRARY_AGGREGATES, dropExpired, regenerated, onStretch, ...refresh } = options;
+  const { delayBetweenBatches = 2000, onProgress, pauseWhen } = refresh;
+  const expiredEnd = floorToUtcDay(new Date(Date.now() - LIBRARY_SNAPSHOT_RETENTION_DAYS * DAY_MS));
+  const totalMs = window.end.getTime() - window.start.getTime();
+  let paused = false;
+
+  let start = window.start;
+  while (start < window.end) {
+    const floored = start < LIBRARY_DATE_FLOOR;
+    const end = new Date(
+      Math.min(
+        start.getTime() + RESTORE_WINDOW_DAYS * DAY_MS,
+        window.end.getTime(),
+        floored ? LIBRARY_DATE_FLOOR.getTime() : Infinity
+      )
+    );
+    const failure = (error: unknown): { failed: FailedRefreshBatch[]; finished: boolean } => {
+      const [startDate, endDate] = [start.toISOString(), end.toISOString()];
+      console.warn(`[TimescaleDB] Library history ${startDate} → ${endDate} left as it is:`, error);
+      return {
+        failed: [{ aggregate: 'library_stats_daily', startDate, endDate, error }],
+        finished: false,
+      };
+    };
+
+    await onStretch?.();
+    await assertHeld();
+    const startedAt = Date.now();
+    if (!floored) {
+      const problem = await writeBack(start, end, regenerated ? start : expiredEnd).catch(
+        (error: unknown) => error ?? new Error('unknown error')
+      );
+      if (problem) return failure(problem);
+    }
+
+    for (const [index, view] of views.entries()) {
+      await assertHeld();
+      const beforeNextBatch = async () => {
+        paused = (await pauseWhen?.()) ?? false;
+        if (!paused) await assertHeld();
+        return paused;
+      };
+      const failed = await refreshInBatches(view, start, end, {
+        ...refresh,
+        onProgress: (progress) => {
+          const done = Date.parse(progress.currentBatchEnd) - window.start.getTime();
+          onProgress?.({
+            ...progress,
+            startDate: window.start.toISOString(),
+            endDate: window.end.toISOString(),
+            totalAggregates: views.length,
+            currentAggregateIndex: index,
+            percentComplete: Math.round((100 * done) / totalMs),
+          });
+        },
+        pauseWhen: beforeNextBatch,
+      });
+      if (failed.length > 0) return { failed, finished: false };
+      if (paused) return { failed: [], finished: false };
+    }
+
+    if (dropExpired) {
+      const dropEnd = end < expiredEnd ? end : expiredEnd;
+      try {
+        await dropLibrarySnapshotChunks({ from: start, end: dropEnd }, assertHeld, {
+          check: storedIn(views),
+        });
+      } catch (error) {
+        if (error instanceof LibraryHistoryBusyError) throw error;
+        return failure(error);
+      }
+    }
+    start = end;
+    if (start >= window.end) break;
+    if (await pauseWhen?.()) return { failed: [], finished: false };
+    await paceAfter(Date.now(), Math.min(delayBetweenBatches, Date.now() - startedAt));
+  }
+  return { failed: [], finished: true };
+}
+
+/**
+ * Writes the stored days back and compares; what is wrong with them, or null. The stored value of
+ * a day that expired before `expiredEnd` wins over raw rows that say otherwise, such as the
+ * estimates that the history fill of 3.4.0 wrote for recorded days too.
+ */
+async function writeBack(start: Date, end: Date, expiredEnd: Date): Promise<Error | null> {
+  await writeBackStoredDays(start, end);
+  const relations = await relationsOf('library_stats_daily');
+  if (!relations) return new Error('library_stats_daily is not a continuous aggregate');
+  const { columns, stored, computed } = relations;
+  if (
+    await hasRowsMissingFrom(db, ['server_id', 'library_id', 'day'], stored, computed, start, end)
+  ) {
+    return new Error('stored days could not be written back as raw snapshots');
+  }
+  const compareEnd = expiredEnd < end ? expiredEnd : end;
+  if (!(await hasRowsMissingFrom(db, columns, stored, computed, start, compareEnd))) return null;
+
+  await replaceContradictingSnapshots(relations, start, compareEnd);
+  return null;
+}
+
+/** All of it or nothing: a day has its old raw rows or the stored one, at any moment. */
+async function replaceContradictingSnapshots(
+  { columns, stored, computed }: AggregateRelations,
+  start: Date,
+  end: Date
+): Promise<void> {
+  const list = columnList(columns);
+  const from = sql`${start.toISOString()}::timestamptz`;
+  const to = sql`${end.toISOString()}::timestamptz`;
+  await db.transaction(async (tx) => {
+    await uncapDecompressionForTx(tx);
+    await tx.execute(sql`
+      DELETE FROM library_snapshots ls
+      USING (
+        SELECT ${list} FROM ${stored} WHERE day >= ${from} AND day < ${to}
+          AND server_id IN (SELECT id FROM servers)
+        EXCEPT
+        SELECT ${list} FROM ${computed} WHERE day >= ${from} AND day < ${to}
+      ) other
+      WHERE ls.snapshot_time >= ${from} AND ls.snapshot_time < ${to}
+        AND ls.server_id = other.server_id AND ls.library_id = other.library_id
+        AND time_bucket('1 day', ls.snapshot_time) = other.day
+    `);
+    await writeBackStoredDays(start, end, tx);
+    if (await hasRowsMissingFrom(tx, columns, stored, computed, start, end)) {
+      throw new Error('raw snapshots of expired days give other values than the stored ones');
+    }
+  });
+}
+
+/**
+ * Few at a time, as dropping one locks `servers`, which it refers to, and every page waits
+ * meanwhile. A whole stretch can also need more locks than a small install has.
+ */
+const DROP_CHUNKS = 5;
+
+/**
+ * Drops the raw snapshot chunks that lie between two days, or before the second alone, and returns
+ * how many. `check` is asked in the same transaction, with no new raw rows until it ends; what it
+ * finds wrong is thrown. Only for the holder of withExpiredSnapshotsLock.
+ */
+export async function dropLibrarySnapshotChunks(
+  days: { from?: Date; end: Date },
+  assertHeld: () => Promise<void>,
+  hooks: {
+    check?: (tx: Executor, start: Date, end: Date) => Promise<Error | null>;
+    onDropped?: (droppedSoFar: number, end: Date) => Promise<void>;
+  } = {}
+): Promise<number> {
+  const from = days.from ? sql`AND range_start >= ${days.from.toISOString()}::timestamptz` : sql``;
+  let dropped = 0;
+  for (;;) {
+    const next = await db.execute(sql`
+      SELECT MIN(range_start) AS start, MAX(range_end) AS end, COUNT(*)::int AS count,
+        string_agg(format('%I.%I', chunk_schema, chunk_name), ', ') AS chunks
+      FROM (
+        SELECT * FROM timescaledb_information.chunks
+        WHERE hypertable_name = 'library_snapshots' ${from}
+          AND range_end <= ${days.end.toISOString()}::timestamptz
+        ORDER BY range_start LIMIT ${DROP_CHUNKS}
+      ) oldest
+    `);
+    const batch = next.rows[0] as
+      { start: string; end: string; count: number; chunks: string } | undefined;
+    if (!batch?.count) return dropped;
+    const [start, end] = [new Date(batch.start), new Date(batch.end)];
+    await withoutHoldingUpReaders(async (tx) => {
+      await assertHeld();
+      await tx.execute(sql`LOCK TABLE ONLY library_snapshots IN SHARE ROW EXCLUSIVE MODE NOWAIT`);
+      const problem = await hooks.check?.(tx, start, end);
+      if (problem) throw problem;
+      await tx.execute(sql.raw(`LOCK TABLE ${batch.chunks} IN ACCESS EXCLUSIVE MODE NOWAIT`));
+      await tx.execute(sql`LOCK TABLE servers IN ACCESS EXCLUSIVE MODE NOWAIT`);
+      const { rows } = await tx.execute(sql`
+        SELECT drop_chunks('library_snapshots', older_than => ${end.toISOString()}::timestamptz,
+          newer_than => ${start.toISOString()}::timestamptz)
+      `);
+      if (rows.length === 0) throw new Error(`${batch.chunks} could not be dropped`);
+    });
+    dropped += batch.count;
+    await hooks.onDropped?.(dropped, end);
+  }
+}
+
+/** Whether every view has stored the raw snapshots of some days as they are now. */
+const storedIn =
+  (views: string[]) =>
+  async (tx: Executor, start: Date, end: Date): Promise<Error | null> => {
+    for (const view of views) {
+      const relations = await relationsOf(view, tx);
+      if (!relations) return new Error(`${view} is not a continuous aggregate`);
+      const { columns, stored, computed } = relations;
+      if (await hasRowsMissingFrom(tx, columns, computed, stored, start, end)) {
+        return new Error(`${view} did not store every raw snapshot`);
+      }
+    }
+    return null;
+  };
+
+/**
+ * Refreshes the library aggregates over the days the raw snapshots are kept for, and finishes a
+ * rebuild that has yet to put its view in place, over every day there is. `complete` is false when
+ * a batch failed or the rebuilt view could not take the place of the old one, which then stays.
+ *
+ * `unstored` first stores the days only expired raw snapshots have. Not for a refresh that can run
+ * beside a history fill: those days are what the fill is working on, and storing them drops them.
+ */
+export async function refreshLibraryHistory(
+  options: SafeRefreshOptions & { unstored?: boolean; onStretch?: () => Promise<void> } = {}
+): Promise<{ failed: FailedRefreshBatch[]; complete: boolean }> {
+  const { unstored = false, ...refresh } = options;
+  const rebuilding = await libraryStatsRebuildPending();
+  const everything = { ...refresh, dropExpired: true };
+  const now = new Date();
+  let failed: FailedRefreshBatch[] = [];
+  const unstoredFrom = rebuilding || unstored ? await firstUnstoredDay() : null;
+  if (unstoredFrom) {
+    failed = await refreshLibraryAggregates(unstoredFrom, now, everything);
+  } else if (!rebuilding) {
+    failed = await refreshLibraryAggregates(firstUnexpiredDay(), now, refresh);
+  }
+  if (rebuilding && failed.length === 0) {
+    const views = LIBRARY_AGGREGATES.map((name) =>
+      name === 'library_stats_daily' ? LIBRARY_STATS_NEXT : name
+    );
+    failed = await refreshLibraryAggregates(LIBRARY_DATE_FLOOR, now, { ...everything, views });
+  }
+  const complete = failed.length === 0 && (!rebuilding || (await replaceLibraryStats()));
+  if (complete && rebuilding) {
+    const marker = await getBackfillMarker();
+    if (marker?.onlyLibraryLeft) {
+      await setStoredSchemaVersion(marker.targetVersion);
+      await clearBackfillMarker();
+    }
+  }
+  return { failed, complete };
+}
+
+/**
+ * Refreshes the views of plays over all there is, in batches. Today is left to the raw plays, as a
+ * view that has stored it does not show those that begin later in the day.
+ */
+async function refreshPlayHistory(options: SafeRefreshOptions = {}): Promise<FailedRefreshBatch[]> {
+  const { onProgress, signal } = options;
+  const { earliest, latest, clamped } = await getDataDateRange();
+  if (!earliest || !latest) return [];
+  const aggregates = getActiveAggregateNames().filter((name) => !LIBRARY_AGGREGATES.includes(name));
+  const failed: FailedRefreshBatch[] = [];
+  for (const [i, aggregate] of aggregates.entries()) {
+    if (signal?.aborted) throw new Error('Refresh cancelled');
+    console.log(
+      `[TimescaleDB] Safe refresh ${i + 1}/${aggregates.length}: ${aggregate} from ${earliest.toISOString()} to ${latest.toISOString()}`
+    );
+    if (clamped) {
+      await refreshDays(aggregate, null, earliest, signal).catch((error: unknown) =>
+        failed.push({
+          aggregate,
+          startDate: 'the first play',
+          endDate: earliest.toISOString(),
+          error,
+        })
+      );
+    }
+    const batches = await safeFullRefreshAggregate(aggregate, earliest, latest, {
+      ...options,
+      onProgress: (progress) =>
+        onProgress?.({
+          ...progress,
+          totalAggregates: aggregates.length,
+          currentAggregateIndex: i,
+          percentComplete: Math.round(
+            (100 * (i + progress.percentComplete / 100)) / aggregates.length
+          ),
+        }),
+    });
+    failed.push(...batches);
+  }
+  return failed;
+}
+
+const failedRanges = (failed: FailedRefreshBatch[]): string =>
+  failed.map((f) => `${f.aggregate} [${f.startDate} → ${f.endDate}]`).join(', ');
+
+/**
  * Safely refresh ALL aggregates using batched processing.
- * This is the safe alternative to fullRefresh: true for full history rebuilds.
  *
  * Features:
  * - Processes one aggregate at a time
  * - Each aggregate is processed in 30-day batches
- * - 2-second delay between batches prevents lock exhaustion
+ * - A rest of up to 2 seconds between batches prevents lock exhaustion
  * - Progress tracking via callback
  * - Cancellable via AbortSignal
  *
@@ -1601,62 +2243,41 @@ async function libraryRefreshStart(earliest: Date, latest: Date): Promise<Date> 
  * @param options - Refresh options
  */
 export async function safeFullRefreshAllAggregates(
-  options: SafeRefreshOptions = {}
+  options: SafeRefreshOptions & { sessionsOnly?: boolean } = {}
 ): Promise<void> {
-  const { onProgress, signal } = options;
-
-  // Get date range from actual data
-  const dateRange = await getDataDateRange();
-  if (!dateRange.earliest || !dateRange.latest) {
-    console.log('[TimescaleDB] No data to refresh');
-    return;
-  }
+  const { onProgress, signal, sessionsOnly = false } = options;
 
   const aggregates = getActiveAggregateNames();
-  console.log(
-    `[TimescaleDB] Safe full refresh: ${aggregates.length} aggregates from ${dateRange.earliest.toISOString()} to ${dateRange.latest.toISOString()}`
-  );
+  const plays = aggregates.length - LIBRARY_AGGREGATES.length;
+  const reportAs = (first: number, count: number) => (progress: AggregateRefreshProgress) => {
+    onProgress?.({
+      ...progress,
+      totalAggregates: aggregates.length,
+      currentAggregateIndex: first + progress.currentAggregateIndex,
+      percentComplete: Math.round(
+        ((first + (progress.percentComplete / 100) * count) / aggregates.length) * 100
+      ),
+    });
+  };
 
-  const allFailedBatches: FailedRefreshBatch[] = [];
+  const allFailedBatches = await refreshPlayHistory({ ...options, onProgress: reportAs(0, plays) });
 
-  for (let i = 0; i < aggregates.length; i++) {
-    if (signal?.aborted) {
-      throw new Error('Refresh cancelled');
-    }
-
-    const aggregate = aggregates[i];
-    if (!aggregate) continue;
-
-    console.log(`[TimescaleDB] Safe refresh ${i + 1}/${aggregates.length}: ${aggregate}`);
-
-    const failedBatches = await safeFullRefreshAggregate(
-      aggregate,
-      LIBRARY_AGGREGATES.includes(aggregate)
-        ? await libraryRefreshStart(dateRange.earliest, dateRange.latest)
-        : dateRange.earliest,
-      dateRange.latest,
-      {
-        ...options,
-        onProgress: (progress) => {
-          onProgress?.({
-            ...progress,
-            totalAggregates: aggregates.length,
-            currentAggregateIndex: i,
-            percentComplete: Math.round(
-              ((i + progress.percentComplete / 100) / aggregates.length) * 100
-            ),
-          });
-        },
-      }
-    );
-    allFailedBatches.push(...failedBatches);
+  if (signal?.aborted) {
+    throw new Error('Refresh cancelled');
+  }
+  if (allFailedBatches.length === 0) await updateBackfillMarker({ onlyLibraryLeft: true });
+  if (!sessionsOnly) {
+    const { failed } = await refreshLibraryHistory({
+      ...options,
+      onProgress: reportAs(plays, LIBRARY_AGGREGATES.length),
+    });
+    allFailedBatches.push(...failed);
   }
 
   if (allFailedBatches.length > 0) {
-    const ranges = allFailedBatches
-      .map((f) => `${f.aggregate} [${f.startDate} → ${f.endDate}]`)
-      .join(', ');
-    throw new Error(`Aggregate refresh had ${allFailedBatches.length} failed batch(es): ${ranges}`);
+    throw new Error(
+      `Aggregate refresh had ${allFailedBatches.length} failed batch(es): ${failedRanges(allFailedBatches)}`
+    );
   }
 
   console.log('[TimescaleDB] Safe full refresh complete');
@@ -1673,17 +2294,6 @@ export interface BackfillRunOptions {
   /** Injectable for tests - simulate refresh failures without touching real data */
   refreshFn?: (options?: SafeRefreshOptions) => Promise<void>;
 }
-
-/**
- * Advisory lock key gating the background historical aggregate backfill.
- * Multi-instance deployments share one database, so without this, every
- * replica that boots with a pending backfill marker would kick off the same
- * expensive unbounded refresh concurrently. Value is arbitrary but must stay
- * stable across releases (it's just a shared integer both sides agree on -
- * changing it does not migrate or reset anything, it just stops matching
- * a lock already held under the old key).
- */
-const BACKFILL_ADVISORY_LOCK_KEY = 875_100_001;
 
 /**
  * Try to acquire the session-scoped backfill advisory lock on a dedicated
@@ -1703,7 +2313,7 @@ async function tryAcquireBackfillLock(): Promise<pg.Client | null> {
   const client = createRawPgClient('backfill-lock');
   await client.connect();
   const result = await client.query('SELECT pg_try_advisory_lock($1) AS acquired', [
-    BACKFILL_ADVISORY_LOCK_KEY,
+    ADVISORY_LOCKS.aggregateBackfill,
   ]);
   const acquired = (result.rows[0] as { acquired: boolean } | undefined)?.acquired ?? false;
   if (!acquired) {
@@ -1720,9 +2330,11 @@ async function releaseBackfillLock(client: pg.Client): Promise<void> {
     // The connection may already be dead (postgres restart during a long
     // backfill). The lock died with the session, so a failed unlock must not
     // replace the backfill's own result with a throw.
-    await client.query('SELECT pg_advisory_unlock($1)', [BACKFILL_ADVISORY_LOCK_KEY]).catch(() => {
-      /* ignore cleanup errors */
-    });
+    await client
+      .query('SELECT pg_advisory_unlock($1)', [ADVISORY_LOCKS.aggregateBackfill])
+      .catch(() => {
+        /* ignore cleanup errors */
+      });
   } finally {
     await client.end().catch(() => {
       /* ignore cleanup errors */
@@ -1739,9 +2351,9 @@ async function releaseBackfillLock(client: pg.Client): Promise<void> {
  * runs the expensive unbounded refresh (safeFullRefreshAllAggregates) without
  * blocking startup or the deploy platform's startup probe.
  *
- * Guarded by a Postgres session-scoped advisory lock (BACKFILL_ADVISORY_LOCK_KEY)
- * so that in a multi-instance deployment only one replica actually runs the
- * backfill at a time. A replica that fails to acquire the lock returns
+ * Guarded by a Postgres session-scoped advisory lock so that in a
+ * multi-instance deployment only one replica actually runs the backfill
+ * at a time. A replica that fails to acquire the lock returns
  * immediately (`skipped: true`) without touching the marker or the stored
  * schema version - it will re-check the marker on its own next restart, same
  * as today's already-implemented leftover-marker path in initTimescaleDB.
@@ -1826,6 +2438,8 @@ export async function runAggregateBackfill(
       }
     }
 
+    // The maintenance queue may finish the library part now; the rest waits for the next start
+    await updateBackfillMarker({ startup: false }).catch(() => undefined);
     return { success: false, attempts: maxAttempts };
   } finally {
     await releaseBackfillLock(lockClient);
@@ -2214,6 +2828,7 @@ export async function initTimescaleDB(): Promise<{
 
     if (canResumeInsteadOfRebuild && leftoverMarker) {
       // Definitions were already rebuilt for this version; don't throw that materialized work away with another DROP CASCADE.
+      await setBackfillMarker(leftoverMarker.targetVersion, true);
       backfillPending = leftoverMarker;
       actions.push(
         `Schema version changed (${storedVersion} → ${AGGREGATE_SCHEMA_VERSION}) but definitions were already rebuilt for this version - resuming pending backfill instead of recreating`
@@ -2233,7 +2848,8 @@ export async function initTimescaleDB(): Promise<{
       );
       const ddlStart = Date.now();
       try {
-        await rebuildAggregateDefinitions();
+        // Nobody reads from a server that is starting, and it needs the new definitions
+        await rebuildAggregateDefinitions({ attempts: Infinity });
         // Bounded refresh (~7 day window) so recently-viewed dashboards aren't empty
         // while the background historical backfill runs. endTime is capped at the
         // start of today (UTC, matching the aggregates' own `time_bucket('1 day', ...)`
@@ -2251,9 +2867,13 @@ export async function initTimescaleDB(): Promise<{
         // data is available.
         const startOfTodayUtc = floorToUtcDay(new Date());
         await refreshAggregates({ endTime: startOfTodayUtc });
-        await refreshLibrarySnapshotAggregates({ endTime: startOfTodayUtc });
+        await refreshLibraryAggregates(
+          new Date(startOfTodayUtc.getTime() - 7 * DAY_MS),
+          startOfTodayUtc,
+          { delayBetweenBatches: 0 }
+        );
         const ddlMs = Date.now() - ddlStart;
-        await setBackfillMarker(AGGREGATE_SCHEMA_VERSION);
+        await setBackfillMarker(AGGREGATE_SCHEMA_VERSION, true);
         backfillPending = {
           targetVersion: AGGREGATE_SCHEMA_VERSION,
           startedAt: new Date().toISOString(),
@@ -2283,12 +2903,16 @@ export async function initTimescaleDB(): Promise<{
       await setStoredSchemaVersion(AGGREGATE_SCHEMA_VERSION);
     }
     actions.push('All continuous aggregates exist and up-to-date');
+  }
 
+  if (!needsRebuild) {
     // A previous boot may have completed the DDL rebuild above but crashed or
-    // restarted before the background backfill finished - resume it instead
+    // restarted before the background backfill finished, or the rebuild job may
+    // have died between dropping views and refreshing them - resume it instead
     // of silently leaving aggregates with only partial history forever.
     const existingMarker = await getBackfillMarker();
     if (existingMarker) {
+      await setBackfillMarker(existingMarker.targetVersion, true);
       backfillPending = existingMarker;
       actions.push(
         `Found pending aggregate backfill from a previous startup (target v${existingMarker.targetVersion}) - resuming in background`
@@ -2409,6 +3033,19 @@ async function engagementViewsExist(): Promise<boolean> {
   }
 }
 
+// media_id-leading composite for per-item watched probes; the cagg's default (media_id, day) can't serve it
+async function ensureUserMediaPlaysIndex(executor: Executor = db): Promise<void> {
+  await executor.execute(sql`
+    CREATE INDEX IF NOT EXISTS idx_user_media_plays_media_user_chain
+    ON user_media_plays_daily (media_id, server_user_id, chain_id)
+  `);
+  await executor.execute(sql`
+    CREATE INDEX IF NOT EXISTS idx_user_media_plays_show_user_chain
+    ON user_media_plays_daily (show_media_id, server_user_id, chain_id)
+    WHERE show_media_id IS NOT NULL
+  `);
+}
+
 /**
  * Ensure all engagement views exist
  *
@@ -2419,22 +3056,9 @@ async function engagementViewsExist(): Promise<boolean> {
  * 1. After rebuildTimescaleViews() recreates aggregates
  * 2. At the end of initTimescaleDB() to fix broken installs and ensure fresh installs have views
  */
-// media_id-leading composite for per-item watched probes; the cagg's default (media_id, day) can't serve it
-async function ensureUserMediaPlaysIndex(): Promise<void> {
-  await db.execute(sql`
-    CREATE INDEX IF NOT EXISTS idx_user_media_plays_media_user_chain
-    ON user_media_plays_daily (media_id, server_user_id, chain_id)
-  `);
-  await db.execute(sql`
-    CREATE INDEX IF NOT EXISTS idx_user_media_plays_show_user_chain
-    ON user_media_plays_daily (show_media_id, server_user_id, chain_id)
-    WHERE show_media_id IS NOT NULL
-  `);
-}
-
-async function ensureEngagementViews(): Promise<void> {
+async function ensureEngagementViews(executor: Executor = db): Promise<void> {
   // Create content_engagement_summary view
-  await db.execute(sql`
+  await executor.execute(sql`
     CREATE OR REPLACE VIEW content_engagement_summary AS
     SELECT
       server_user_id,
@@ -2488,10 +3112,10 @@ async function ensureEngagementViews(): Promise<void> {
     GROUP BY server_user_id, rating_key
   `);
 
-  await ensureUserMediaPlaysIndex();
+  await ensureUserMediaPlaysIndex(executor);
 
   // Per-media-day rollup of user_media_plays_daily with a distinct-user count
-  await db.execute(sql`
+  await executor.execute(sql`
     CREATE OR REPLACE VIEW media_plays_daily AS
     SELECT
       day,
@@ -2507,7 +3131,7 @@ async function ensureEngagementViews(): Promise<void> {
   `);
 
   // Create episode_continuity_stats view (for consecutive episode detection)
-  await db.execute(sql`
+  await executor.execute(sql`
     CREATE OR REPLACE VIEW episode_continuity_stats AS
     WITH episode_timeline AS (
       SELECT
@@ -2542,7 +3166,7 @@ async function ensureEngagementViews(): Promise<void> {
   `);
 
   // Create daily_show_intensity view
-  await db.execute(sql`
+  await executor.execute(sql`
     CREATE OR REPLACE VIEW daily_show_intensity AS
     SELECT
       server_user_id,
@@ -2557,7 +3181,7 @@ async function ensureEngagementViews(): Promise<void> {
   `);
 
   // Create show_engagement_summary view with intensity metrics
-  await db.execute(sql`
+  await executor.execute(sql`
     CREATE OR REPLACE VIEW show_engagement_summary AS
     WITH intensity_stats AS (
       SELECT
@@ -2599,7 +3223,7 @@ async function ensureEngagementViews(): Promise<void> {
   `);
 
   // Create top_content_by_plays view
-  await db.execute(sql`
+  await executor.execute(sql`
     CREATE OR REPLACE VIEW top_content_by_plays AS
     SELECT
       rating_key,
@@ -2629,7 +3253,7 @@ async function ensureEngagementViews(): Promise<void> {
   `);
 
   // Create top_shows_by_engagement with enhanced binge score
-  await db.execute(sql`
+  await executor.execute(sql`
     CREATE OR REPLACE VIEW top_shows_by_engagement AS
     SELECT
       ses.show_title,
@@ -2677,7 +3301,7 @@ async function ensureEngagementViews(): Promise<void> {
   `);
 
   // Create user_engagement_profile view
-  await db.execute(sql`
+  await executor.execute(sql`
     CREATE OR REPLACE VIEW user_engagement_profile AS
     SELECT
       server_user_id,
@@ -2708,29 +3332,159 @@ async function ensureEngagementViews(): Promise<void> {
 }
 
 /**
+ * Creates the empty view a rebuild fills beside library_stats_daily, in place of one an earlier
+ * rebuild left unfinished. Columns the old view lacks read as null from it until it is replaced,
+ * so that pages asking for them keep working and show the whole history meanwhile.
+ */
+async function startLibraryStats(def: AggregateDefinition): Promise<void> {
+  await withoutHoldingUpReaders(async (tx) => {
+    await switchLibrarySnapshotRetention(tx, false);
+    await tx.execute(sql.raw(`DROP MATERIALIZED VIEW IF EXISTS ${LIBRARY_STATS_NEXT} CASCADE`));
+    await tx.execute(sql.raw(def.sql.replace(def.name, LIBRARY_STATS_NEXT)));
+    const result = await tx.execute(sql`
+      SELECT string_agg(
+          format(', NULL::%s AS %I', format_type(new.atttypid, new.atttypmod), new.attname),
+          '' ORDER BY new.attnum
+        ) AS columns,
+        rtrim(pg_get_viewdef('library_stats_daily'::regclass), ';') AS definition
+      FROM pg_attribute new
+      WHERE new.attrelid = ${LIBRARY_STATS_NEXT}::regclass AND new.attnum > 0
+        AND NOT EXISTS (
+          SELECT 1 FROM pg_attribute old
+          WHERE old.attrelid = 'library_stats_daily'::regclass AND old.attname = new.attname
+        )
+    `);
+    const missing = result.rows[0] as { columns: string | null; definition: string } | undefined;
+    if (missing?.columns) {
+      await tx.execute(
+        sql.raw(
+          `CREATE OR REPLACE VIEW library_stats_daily AS SELECT old.*${missing.columns} FROM (${missing.definition}) old`
+        )
+      );
+    }
+  }, Infinity);
+}
+
+let differenceReported = false;
+const SWAP_ATTEMPTS = 10;
+
+/**
+ * Puts the view a rebuild filled in the place of library_stats_daily, if it has every day the old
+ * one stored for each library, with the same value in each column both have. Left out of that are
+ * days before the date floor, which no view should have, and those of deleted servers, for which
+ * library_snapshots takes no rows. False when it does not, and then the old view stays.
+ */
+async function replaceLibraryStats(): Promise<boolean> {
+  const def = getAggregateDefinitions().find(({ name }) => name === 'library_stats_daily');
+  if (!def) return false;
+  let outcome: 'replaced' | 'differs' | 'in use' = 'in use';
+  for (let attempt = 1; attempt <= SWAP_ATTEMPTS && outcome === 'in use'; attempt++) {
+    if (attempt > 1) await new Promise((resolve) => setTimeout(resolve, 10_000));
+    outcome = await db
+      .transaction(async (tx) => {
+        await tx.execute(
+          sql`SELECT pg_advisory_xact_lock(${ADVISORY_LOCKS.librarySnapshotCleanupSwitch})`
+        );
+        const next = await relationsOf(LIBRARY_STATS_NEXT, tx);
+        const old = await relationsOf('library_stats_daily', tx);
+        if (!next || !old) return next ? 'differs' : 'replaced';
+        const columns = old.columns.filter((name) => next.columns.includes(name));
+        const today = floorToUtcDay(new Date());
+        if (
+          await hasRowsMissingFrom(tx, columns, old.stored, next.stored, LIBRARY_DATE_FLOOR, today)
+        ) {
+          return 'differs';
+        }
+        // Behind a long reader, such as a backup, every page that reads the view would queue too
+        await tx.execute(sql`SET LOCAL lock_timeout = '2s'`);
+        await tx.execute(sql`DROP MATERIALIZED VIEW library_stats_daily CASCADE`);
+        await tx.execute(
+          sql.raw(`ALTER MATERIALIZED VIEW ${LIBRARY_STATS_NEXT} RENAME TO library_stats_daily`)
+        );
+        await addRefreshPolicy(def, tx);
+        return 'replaced';
+      })
+      .catch((error: unknown) => {
+        if (isLockTimeout(error)) return 'in use';
+        throw error;
+      });
+  }
+
+  if (outcome === 'in use') {
+    console.warn('[TimescaleDB] library_stats_daily was in use throughout; replacing it later');
+  } else if (outcome === 'differs' && !differenceReported) {
+    differenceReported = true;
+    console.error(
+      '[TimescaleDB] The rebuilt library_stats_daily differs from the one in use, which stays. ' +
+        'Old library snapshots are kept until a later try matches.'
+    );
+  }
+  return outcome === 'replaced';
+}
+
+function isLockTimeout(error: unknown): boolean {
+  const cause = error instanceof Error && error.cause ? error.cause : error;
+  return (cause as { code?: string }).code === '55P03';
+}
+
+/**
  * Drop and recreate all continuous aggregate definitions plus dependent
  * engagement views (steps 1-4 of a full rebuild). This is DDL-only - no
  * historical data is refreshed - so it completes in seconds even on large
  * installs. Shared by rebuildTimescaleViews() and the startup version-mismatch
  * path in initTimescaleDB(), which schedules the (potentially slow) historical
  * refresh separately via runAggregateBackfill() after the server is listening.
+ *
+ * A view goes together with `onFirstDrop` or not at all. While a long reader such as a backup has
+ * the first one, nothing has changed, and `attempts` says when to give up with a
+ * LibraryHistoryBusyError. From then on it waits for as long as it takes, as the engagement views
+ * are missing until the end.
  */
 async function rebuildAggregateDefinitions(
-  report?: (step: number, message: string) => void
+  options: {
+    report?: (step: number, message: string) => void;
+    attempts?: number;
+    onFirstDrop?: (tx: Executor) => Promise<void>;
+  } = {}
 ): Promise<void> {
+  const { report, attempts, onFirstDrop } = options;
   const definitions = getAggregateDefinitions();
 
-  // Step 1: Drop ALL existing continuous aggregates (CASCADE will drop dependent views)
-  report?.(1, 'Dropping all existing continuous aggregates...');
+  // Step 1: Replace the existing continuous aggregates (CASCADE will drop dependent views)
+  report?.(1, 'Replacing existing continuous aggregates...');
+  let dropped = false;
+  let libraryStats: AggregateDefinition | undefined;
   for (const def of definitions) {
-    await db.execute(sql.raw(`DROP MATERIALIZED VIEW IF EXISTS ${def.name} CASCADE`));
+    if (!(await continuousAggregateExists(def.name))) continue;
+    if (def.name === 'library_stats_daily') {
+      libraryStats = def;
+      continue;
+    }
+    await withoutHoldingUpReaders(
+      async (tx) => {
+        if (!dropped) await onFirstDrop?.(tx);
+        await tx.execute(sql.raw(`DROP MATERIALIZED VIEW ${def.name} CASCADE`));
+        await tx.execute(sql.raw(def.sql));
+      },
+      dropped ? Infinity : attempts
+    ).catch((error: unknown) => {
+      if (!(error instanceof LibraryHistoryBusyError)) throw error;
+      throw new LibraryHistoryBusyError(
+        'Something is reading the views for long, such as a backup, so nothing was rebuilt. Try again after that.'
+      );
+    });
+    dropped = true;
   }
+  if (!dropped) await onFirstDrop?.(db);
+  // library_stats_daily stays in use until the view started beside it can replace it
+  if (libraryStats) await startLibraryStats(libraryStats);
 
-  // Step 2: Recreate all continuous aggregates with current definitions
-  report?.(2, 'Creating continuous aggregates with updated definitions...');
+  // Step 2: Create those that were missing
+  report?.(2, 'Creating missing continuous aggregates...');
   for (const def of definitions) {
     await createAggregate(def);
   }
+  await initLibrarySnapshotsHypertable();
 
   // Step 3: Add refresh policies for all aggregates
   report?.(3, 'Setting up refresh policies...');
@@ -2740,12 +3494,12 @@ async function rebuildAggregateDefinitions(
 
   // Step 4: Create all engagement views
   report?.(4, 'Creating engagement views...');
-  await ensureEngagementViews();
+  await withoutHoldingUpReaders(ensureEngagementViews, Infinity);
 }
 
 /** Options for rebuildTimescaleViews */
 export interface RebuildTimescaleViewsOptions {
-  /** If true, refresh all historical data after rebuild (can take minutes/hours) */
+  /** Refresh all historical data after the rebuild (can take minutes/hours), or at the next start */
   fullRefresh?: boolean;
   /** Optional callback for progress updates */
   progressCallback?: (step: number, total: number, message: string) => void;
@@ -2779,17 +3533,48 @@ export async function rebuildTimescaleViews(
     progressCallback?.(step, totalSteps, msg);
   };
 
+  const lock = await tryAcquireBackfillLock();
+  if (!lock) {
+    return {
+      success: false,
+      message:
+        'The views are still being filled after the last start. Try again when that is done.',
+    };
+  }
   try {
-    await rebuildAggregateDefinitions(report);
+    // The next startup refreshes everything if this process dies halfway. With an older version
+    // stored it recreates the definitions anyway, which a marker would keep it from doing.
+    const marks = (await getStoredSchemaVersion()) === AGGREGATE_SCHEMA_VERSION;
+    await rebuildAggregateDefinitions({
+      report,
+      onFirstDrop: async (tx) => {
+        if (marks) await setBackfillMarker(AGGREGATE_SCHEMA_VERSION, false, tx);
+        else await updateBackfillMarker({ onlyLibraryLeft: false }, tx);
+      },
+    });
 
     // Step 5: Optionally refresh historical data
     if (fullRefresh) {
       report(5, 'Refreshing historical data (this may take a while)...');
-      await refreshAggregates({ fullRefresh: true });
-      report(6, 'Historical data refresh complete');
+      const failed = await refreshPlayHistory({
+        onProgress: ({ percentComplete }) => report(5, `Refreshing plays: ${percentComplete}%`),
+      });
+      if (failed.length > 0) {
+        throw new Error(`${failedRanges(failed)} could not be refreshed`);
+      }
+      await updateBackfillMarker({ onlyLibraryLeft: true });
     } else {
-      report(5, 'Skipping historical refresh - policies will catch up automatically');
+      report(5, 'Skipping historical refresh - the next start does it');
     }
+    const { failed } = await refreshLibraryHistory({
+      onProgress: ({ percentComplete }) =>
+        report(5, `Refreshing library history: ${percentComplete}%`),
+    });
+    if (failed.length > 0) {
+      throw new Error(`${failed.length} batch(es) of library history could not be refreshed`);
+    }
+    if (marks && fullRefresh) await clearBackfillMarker();
+    if (fullRefresh) report(6, 'Historical data refresh complete');
 
     invalidateTimescaleStatusCache();
 
@@ -2800,12 +3585,15 @@ export async function rebuildTimescaleViews(
         : 'Successfully rebuilt all TimescaleDB views',
     };
   } catch (error) {
+    if (error instanceof LibraryHistoryBusyError) throw error;
     const message = error instanceof Error ? error.message : 'Unknown error';
     console.error('[TimescaleDB] Failed to rebuild views:', error);
     return {
       success: false,
       message: `Failed to rebuild views: ${message}`,
     };
+  } finally {
+    await releaseBackfillLock(lock);
   }
 }
 
@@ -2903,6 +3691,81 @@ async function enableLibrarySnapshotsCompression(): Promise<void> {
   `);
 }
 
+const POLICY_START_MS = 1000;
+const POLICY_WAIT_MS = 60_000;
+
+/**
+ * alter_job fails when another session changes the same job at that moment, so every switch waits
+ * its turn. The policy stays off while a rebuild of library_stats_daily is unfinished, expired days
+ * are refreshed, or a job holds it off.
+ */
+async function switchLibrarySnapshotRetention(
+  tx: Pick<typeof db, 'execute'>,
+  scheduled: boolean
+): Promise<void> {
+  await tx.execute(
+    sql`SELECT pg_advisory_xact_lock(${ADVISORY_LOCKS.librarySnapshotCleanupSwitch})`
+  );
+  await tx.execute(sql`
+    SELECT alter_job(job_id, scheduled => ${scheduled})
+    FROM timescaledb_information.jobs
+    WHERE proc_name = 'policy_retention' AND hypertable_name = 'library_snapshots'
+      ${
+        scheduled
+          ? sql`AND to_regclass(${LIBRARY_STATS_NEXT}) IS NULL
+              AND pg_try_advisory_xact_lock(${ADVISORY_LOCKS.expiredLibrarySnapshots})
+              AND pg_try_advisory_xact_lock(${ADVISORY_LOCKS.librarySnapshotCleanupOff})`
+          : sql``
+      }
+  `);
+}
+
+/**
+ * Switches the cleanup of raw snapshots on or off. Off returns once no run of the policy is going,
+ * as that would go on dropping. On does nothing while expired days are refreshed anywhere or a
+ * rebuild is unfinished.
+ */
+export async function setLibrarySnapshotRetentionScheduled(scheduled: boolean): Promise<void> {
+  const wasScheduled = await db.transaction(async (tx) => {
+    const paused = await isLibrarySnapshotRetentionPaused(tx);
+    await switchLibrarySnapshotRetention(tx, scheduled);
+    return !paused;
+  });
+  if (scheduled) return;
+  // The scheduler may be starting a run it picked up right before the switch
+  if (wasScheduled) await new Promise((resolve) => setTimeout(resolve, POLICY_START_MS));
+  for (let waited = 0; await isLibrarySnapshotRetentionRunning(); waited += POLICY_START_MS) {
+    if (waited >= POLICY_WAIT_MS) throw new LibraryHistoryBusyError();
+    await new Promise((resolve) => setTimeout(resolve, POLICY_START_MS));
+  }
+}
+
+/** By its process: job_stats goes on saying a run is going when the database died during it. */
+async function isLibrarySnapshotRetentionRunning(): Promise<boolean> {
+  const result = await db.execute(sql`
+    SELECT EXISTS (
+      SELECT 1 FROM timescaledb_information.jobs j
+      JOIN pg_stat_activity a ON a.application_name = j.application_name
+      WHERE j.proc_name = 'policy_retention' AND j.hypertable_name = 'library_snapshots'
+        AND a.datname = current_database()
+    ) AS running
+  `);
+  return (result.rows[0] as { running: boolean } | undefined)?.running === true;
+}
+
+export async function isLibrarySnapshotRetentionPaused(
+  executor: Pick<typeof db, 'execute'> = db
+): Promise<boolean> {
+  const result = await executor.execute(sql`
+    SELECT EXISTS (
+      SELECT 1 FROM timescaledb_information.jobs
+      WHERE proc_name = 'policy_retention' AND hypertable_name = 'library_snapshots'
+        AND NOT scheduled
+    ) AS paused
+  `);
+  return (result.rows[0] as { paused: boolean } | undefined)?.paused === true;
+}
+
 /**
  * Add retention policy to library_snapshots hypertable
  *
@@ -2911,20 +3774,24 @@ async function enableLibrarySnapshotsCompression(): Promise<void> {
  * Matches manual cleanup_old_chunks job retention period.
  */
 async function addLibrarySnapshotsRetention(): Promise<void> {
-  // Remove any existing policy first to ensure we update the interval
-  // (add_retention_policy with if_not_exists won't change existing policies)
-  try {
-    await db.execute(sql`SELECT remove_retention_policy('library_snapshots', if_exists => true)`);
-  } catch {
-    // Ignore errors - policy may not exist
-  }
-  await db.execute(sql`
-    SELECT add_retention_policy(
-      'library_snapshots',
-      make_interval(days => ${LIBRARY_SNAPSHOT_RETENTION_DAYS}),
-      if_not_exists => true
-    )
-  `);
+  await db.transaction(async (tx) => {
+    await tx.execute(
+      sql`SELECT pg_advisory_xact_lock(${ADVISORY_LOCKS.librarySnapshotCleanupSwitch})`
+    );
+    const paused = await isLibrarySnapshotRetentionPaused(tx);
+    // Remove any existing policy first to ensure we update the interval
+    // (add_retention_policy with if_not_exists won't change existing policies)
+    await tx.execute(sql`SELECT remove_retention_policy('library_snapshots', if_exists => true)`);
+    await tx.execute(sql`
+      SELECT add_retention_policy(
+        'library_snapshots',
+        make_interval(days => ${LIBRARY_SNAPSHOT_RETENTION_DAYS}),
+        if_not_exists => true
+      )
+    `);
+    // Whatever switched it off still needs the raw snapshots, and a new policy runs right away
+    if (paused) await switchLibrarySnapshotRetention(tx, false);
+  });
 }
 
 /**
@@ -2949,9 +3816,11 @@ async function isLibrarySnapshotsCompressionEnabled(): Promise<boolean> {
  * This function is idempotent and safe to run multiple times:
  * - Converts table to hypertable with 1-day chunks
  * - Enables compression after 3-day window (allows enrichment to complete)
- * - Adds 90-day retention policy
+ * - Adds 90-day retention policy, switched off if the one before it was
  *
- * Called from initTimescaleDB() on server startup.
+ * Runs only when a library aggregate has to be created: on a fresh install, when one is missing,
+ * and in a rebuild. An ordinary startup does not come here, so a policy left switched off is
+ * switched on again by enqueueLibraryHistoryTrimIfNeeded instead.
  */
 export async function initLibrarySnapshotsHypertable(): Promise<{
   success: boolean;

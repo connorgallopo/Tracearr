@@ -3,25 +3,29 @@ import { db } from './client.js';
 import {
   LIBRARY_AGGREGATES,
   LIBRARY_SNAPSHOT_RETENTION_DAYS,
+  LibraryHistoryBusyError,
+  dropLibrarySnapshotChunks,
   getTimescaleStatus,
-  safeFullRefreshAggregate,
+  holdLibrarySnapshotRetentionOff,
+  refreshLibraryAggregates,
+  setLibrarySnapshotRetentionScheduled,
+  withExpiredSnapshotsLock,
+  withoutHoldingUpReaders,
 } from './timescale.js';
-import { LIBRARY_DATE_FLOOR, LIBRARY_DATE_FLOOR_YEAR } from '../utils/libraryDates.js';
+import { floorToUtcDay } from './sessions/rules.js';
+import { LIBRARY_DATE_FLOOR } from '../utils/libraryDates.js';
 
 const DAY_MS = 86_400_000;
-// One drop_chunks over thousands of 1-day chunks holds every chunk lock in one
-// transaction and can exhaust max_locks_per_transaction or the container's memory
-export const LIBRARY_SNAPSHOT_WINDOW_DAYS = 30;
 // About 36 of the 10-day aggregate chunks at about 8 locks each, near 300 locks a call
 const AGGREGATE_WINDOW_DAYS = 360;
-// Covers the 10-day aggregate chunk that spans the floor
-const FLOOR_REFRESH_START = new Date(Date.UTC(LIBRARY_DATE_FLOOR_YEAR - 1, 11, 1));
 
-type OnBatch = (droppedSoFar: number, batchEnd: Date, errorsSoFar: number) => Promise<void>;
+type OnBatch = (droppedSoFar: number, batchEnd: Date) => Promise<void>;
 
 /**
  * Drops the relation's chunks wholly before `to`, stepping older_than from
- * `from` by windowDays. onBatch runs after every window except one that ran out
+ * `from` by windowDays: one drop_chunks over thousands of chunks holds every
+ * chunk lock in one transaction and can exhaust max_locks_per_transaction or
+ * the container's memory. onBatch runs after every window except one that ran out
  * of lock memory, which stops the loop.
  */
 export async function dropChunksInWindows(
@@ -42,11 +46,14 @@ export async function dropChunksInWindows(
       // Literal bound: a filter built from now() is not known at plan time. No
       // newer_than: it skips a chunk the previous window's end cut through, which
       // chunks of uneven intervals (a changed chunk interval) put on any boundary
-      const result = await db.execute(sql`
-        SELECT drop_chunks(${relation}::regclass, older_than => ${batchEnd.toISOString()}::timestamptz)
-      `);
+      const result = await withoutHoldingUpReaders((tx) =>
+        tx.execute(sql`
+          SELECT drop_chunks(${relation}::regclass, older_than => ${batchEnd.toISOString()}::timestamptz)
+        `)
+      );
       dropped += result.rowCount ?? 0;
     } catch (error) {
+      if (error instanceof LibraryHistoryBusyError) throw error;
       console.error(
         `[Maintenance] Error dropping ${relation} chunks for ${currentDate.toISOString()} to ${batchEnd.toISOString()}:`,
         error
@@ -60,7 +67,7 @@ export async function dropChunksInWindows(
       }
     }
 
-    await onBatch?.(dropped, batchEnd, errors);
+    await onBatch?.(dropped, batchEnd);
     currentDate = new Date(batchEnd);
     // Small delay between batches to let other operations through
     await new Promise((resolve) => setTimeout(resolve, 100));
@@ -113,8 +120,22 @@ async function oldestChunkStart(relation: string): Promise<Date | null> {
 }
 
 /**
+ * Drops the raw chunks the retention policy would drop, and any before the date floor, a few at a
+ * time: the policy's own single drop_chunks over years of them can run out of lock memory. Waits
+ * for a refresh of expired days to end, which needs them.
+ */
+export async function dropExpiredLibrarySnapshots(onBatch?: OnBatch): Promise<number> {
+  const retentionStart =
+    floorToUtcDay(new Date()).getTime() - LIBRARY_SNAPSHOT_RETENTION_DAYS * DAY_MS;
+  const end = new Date(Math.max(LIBRARY_DATE_FLOOR.getTime(), retentionStart));
+  return withExpiredSnapshotsLock((assertHeld) =>
+    dropLibrarySnapshotChunks({ end }, assertHeld, { onDropped: onBatch })
+  );
+}
+
+/**
  * Drops library history before the date floor, plus raw chunks the retention
- * policy would drop: raw chunks in 30-day windows, aggregate chunks wholly
+ * policy would drop: raw chunks a few at a time, aggregate chunks wholly
  * before the floor in 360-day windows, then a refresh of the month
  * before the floor so the aggregate chunk spanning it loses its pre-floor rows.
  * The retention policy is paused meanwhile, since its own single drop_chunks
@@ -132,57 +153,37 @@ export async function trimPreFloorLibraryHistory(
     return { dropped: result.rowCount ?? 0, errors: 0, refreshFailures: 0 };
   }
 
-  await setLibrarySnapshotRetentionScheduled(false);
+  const cleanup = await holdLibrarySnapshotRetentionOff();
   try {
-    let dropped = 0;
+    let dropped = await dropExpiredLibrarySnapshots(onBatch);
     let errors = 0;
-    const drop = async (relation: string, windowDays: number, from: Date, to: Date) => {
-      const before = { dropped, errors };
+    for (const name of LIBRARY_AGGREGATES) {
+      const oldest = await oldestChunkStart(name);
+      if (!oldest) continue;
+      const before = dropped;
       const result = await dropChunksInWindows(
-        relation,
-        windowDays,
-        from,
-        to,
-        onBatch &&
-          ((droppedSoFar, batchEnd, errorsSoFar) =>
-            onBatch(before.dropped + droppedSoFar, batchEnd, before.errors + errorsSoFar))
+        name,
+        AGGREGATE_WINDOW_DAYS,
+        oldest,
+        LIBRARY_DATE_FLOOR,
+        onBatch && ((droppedSoFar, batchEnd) => onBatch(before + droppedSoFar, batchEnd))
       );
       dropped += result.dropped;
       errors += result.errors;
-    };
-
-    const retentionStart =
-      Math.floor(Date.now() / DAY_MS) * DAY_MS - LIBRARY_SNAPSHOT_RETENTION_DAYS * DAY_MS;
-    const rawOldest = await oldestChunkStart('library_snapshots');
-    if (rawOldest) {
-      const rawEnd = new Date(Math.max(LIBRARY_DATE_FLOOR.getTime(), retentionStart));
-      await drop('library_snapshots', LIBRARY_SNAPSHOT_WINDOW_DAYS, rawOldest, rawEnd);
-    }
-    for (const name of LIBRARY_AGGREGATES) {
-      const oldest = await oldestChunkStart(name);
-      if (oldest) await drop(name, AGGREGATE_WINDOW_DAYS, oldest, LIBRARY_DATE_FLOOR);
     }
 
-    let refreshFailures = 0;
-    for (const name of LIBRARY_AGGREGATES) {
-      const failed = await safeFullRefreshAggregate(name, FLOOR_REFRESH_START, LIBRARY_DATE_FLOOR);
-      refreshFailures += failed.length;
-    }
-    return { dropped, errors, refreshFailures };
+    const failed = await refreshLibraryAggregates(new Date(0), LIBRARY_DATE_FLOOR);
+    return { dropped, errors, refreshFailures: failed.length };
   } finally {
+    await cleanup.release();
     await setLibrarySnapshotRetentionScheduled(true);
   }
 }
 
-async function setLibrarySnapshotRetentionScheduled(scheduled: boolean): Promise<void> {
-  await db.execute(sql`
-    SELECT alter_job(job_id, scheduled => ${scheduled})
-    FROM timescaledb_information.jobs
-    WHERE proc_name = 'policy_retention' AND hypertable_name = 'library_snapshots'
-  `);
-}
-
-/** Pauses or resumes the retention policy a trim pauses; a no-op without TimescaleDB. */
+/**
+ * Pauses or resumes the retention policy of the raw snapshots; a no-op without TimescaleDB. It is
+ * not resumed while a rebuild of library_stats_daily is unfinished.
+ */
 export async function scheduleLibrarySnapshotRetention(scheduled: boolean): Promise<void> {
   if (!(await getTimescaleStatus()).extensionInstalled) return;
   await setLibrarySnapshotRetentionScheduled(scheduled);

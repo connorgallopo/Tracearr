@@ -35,6 +35,7 @@ import {
   enqueueLibraryHistoryTrimIfNeeded,
   enqueueMaintenanceJob,
   maybeEnqueueMaintenanceJob,
+  snapshotNormalizationIsDue,
 } from './maintenanceQueue.js';
 import {
   WORKER_DEFAULTS,
@@ -523,6 +524,7 @@ async function maybeTriggerSnapshotNormalization(): Promise<void> {
     normalizationConfirmed = true;
     return;
   }
+  if (!(await snapshotNormalizationIsDue())) return;
   const enqueued = await maybeEnqueueMaintenanceJob('normalize_library_snapshots', 'system');
   if (enqueued) {
     console.log('[LibrarySync] Snapshot normalization job queued');
@@ -587,10 +589,12 @@ async function checkAndTriggerSnapshotBackfill(): Promise<void> {
     if (behind || isStale) {
       // A pending normalization includes a full backfill; running the plain
       // backfill first would fill the gap with rows normalization is about
-      // to drop and regenerate anyway
+      // to drop and regenerate anyway. One that waits a day for its next try
+      // does not keep a new server from its history
       if (
         (await getSetting('mediaVersionsBackfilledAt')) !== null &&
-        (await getSetting('snapshotsNormalizedAt')) === null
+        (await getSetting('snapshotsNormalizedAt')) === null &&
+        (await snapshotNormalizationIsDue())
       ) {
         console.log(
           '[LibrarySync] Snapshot backfill needed but normalization is pending; deferring to it'

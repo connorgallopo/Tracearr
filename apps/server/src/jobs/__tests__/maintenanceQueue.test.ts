@@ -41,7 +41,15 @@ vi.mock('../../db/timescale.js', () => ({
   withSessionsCompressionPaused: vi.fn(async (fn: () => Promise<unknown>) => fn()),
   getTimescaleStatus: vi.fn(),
   safeFullRefreshAggregate: vi.fn(),
+  LibraryHistoryBusyError: class extends Error {},
+  refreshLibraryAggregates: vi.fn(),
+  withExpiredSnapshotsLock: vi.fn((work: () => Promise<unknown>) => work()),
   aggregatesReadingSessionColumns: vi.fn(),
+  dropLibrarySnapshotChunks: vi.fn(async () => 0),
+  hasUnsavedLibraryHistory: vi.fn(async () => false),
+  holdLibrarySnapshotRetentionOff: vi.fn(async () => ({ release: async () => undefined })),
+  isStartupRebuildingLibraryStats: vi.fn(async () => false),
+  setLibrarySnapshotRetentionScheduled: vi.fn(),
 }));
 
 vi.mock('../sessionNormalize.js', async (importOriginal) => ({
@@ -82,7 +90,9 @@ import { db } from '../../db/client.js';
 import {
   aggregatesReadingSessionColumns,
   getTimescaleStatus,
+  refreshLibraryAggregates,
   safeFullRefreshAggregate,
+  setLibrarySnapshotRetentionScheduled,
 } from '../../db/timescale.js';
 import { PROGRESS_COLUMNS, walkFixImportedProgress } from '../sessionNormalize.js';
 import { queryChain } from '../../test/helpers.js';
@@ -516,7 +526,7 @@ describe('library snapshot backfill', () => {
   beforeEach(() => {
     vi.mocked(extendJobLock).mockResolvedValue(undefined);
     vi.mocked(db.execute).mockResolvedValue({ rows: [{ count: 3 }] } as never);
-    vi.mocked(safeFullRefreshAggregate).mockImplementation(async (_name, _start, _end, options) => {
+    vi.mocked(refreshLibraryAggregates).mockImplementation(async (_from, _to, options) => {
       options?.onProgress?.({ currentBatchEnd: '2024-01-31T00:00:00.000Z' } as never);
       await options?.pauseWhen?.();
       return [];
@@ -529,8 +539,7 @@ describe('library snapshot backfill', () => {
 
     await expect(processBackfillLibrarySnapshotsJob(job)).rejects.toBeInstanceOf(DelayedError);
 
-    expect(safeFullRefreshAggregate).toHaveBeenCalledWith(
-      'library_stats_daily',
+    expect(refreshLibraryAggregates).toHaveBeenCalledWith(
       new Date(resume.refreshFrom),
       expect.any(Date),
       expect.any(Object)
@@ -541,6 +550,8 @@ describe('library snapshot backfill', () => {
       })
     );
     expect(job.moveToDelayed).toHaveBeenCalledOnce();
+    // It comes back for the raw snapshots, so their cleanup stays off
+    expect(setLibrarySnapshotRetentionScheduled).not.toHaveBeenCalledWith(true);
   });
 
   it('finishes a resumed run with the counts and start time of the run it continues', async () => {
@@ -558,6 +569,7 @@ describe('library snapshot backfill', () => {
       durationMs: 90_000,
     });
     expect(job.moveToDelayed).not.toHaveBeenCalled();
+    expect(setLibrarySnapshotRetentionScheduled).toHaveBeenLastCalledWith(true);
   });
 
   it('refreshes a snapshot normalization through to its stamp while an import waits', async () => {

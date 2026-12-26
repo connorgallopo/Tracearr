@@ -12,7 +12,11 @@ import { join } from 'node:path';
 import { ZipArchive } from 'archiver';
 import { and, eq, sql } from 'drizzle-orm';
 import { db } from '../db/client.js';
-import { getActiveAggregateNames } from '../db/timescale.js';
+import {
+  LIBRARY_AGGREGATES,
+  getActiveAggregateNames,
+  refreshLibraryAggregates,
+} from '../db/timescale.js';
 import {
   clearStuckMaintenanceJobs,
   obliterateMaintenanceQueue,
@@ -643,7 +647,9 @@ export const debugRoutes: FastifyPluginAsync = async (app) => {
       const startTime = new Date(endTime.getTime() - 7 * 24 * 60 * 60 * 1000); // Last 7 days
 
       // Use the centralized aggregate list to stay in sync with timescale.ts
-      const aggregates = getActiveAggregateNames();
+      const aggregates = getActiveAggregateNames().filter(
+        (name) => !LIBRARY_AGGREGATES.includes(name)
+      );
 
       // Convert to ISO strings - CALL statements need explicit type hints
       const startStr = startTime.toISOString();
@@ -659,6 +665,7 @@ export const debugRoutes: FastifyPluginAsync = async (app) => {
           // Individual aggregate might not exist - continue with others
         }
       }
+      await refreshLibraryAggregates(startTime, endTime, { delayBetweenBatches: 0 });
 
       return { success: true, message: 'Aggregates refreshed (last 7 days)' };
     } catch {

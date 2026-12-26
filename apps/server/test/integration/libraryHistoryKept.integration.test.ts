@@ -28,14 +28,15 @@ import { createMediaServerClient } from '../../src/services/mediaServer/index.js
 import { initLibrarySyncRedis, librarySyncService } from '../../src/services/librarySync.js';
 import type { MediaLibraryItem } from '../../src/services/mediaServer/types.js';
 import { fakeJellyfinClient } from '../../src/test/mediaServerFakes.js';
+import { holdTimescaleJobs } from './libraryTrimTestHelpers.js';
 
 vi.mock('../../src/services/mediaServer/index.js', () => ({ createMediaServerClient: vi.fn() }));
 
 vi.mock('../../src/db/timescale.js', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../src/db/timescale.js')>();
-  const refresh: typeof actual.safeFullRefreshAggregate = (name, start, end, options) =>
-    actual.safeFullRefreshAggregate(name, start, end, { ...options, delayBetweenBatches: 0 });
-  return { ...actual, safeFullRefreshAggregate: refresh };
+  const refresh: typeof actual.refreshLibraryAggregates = (from, to, options) =>
+    actual.refreshLibraryAggregates(from, to, { ...options, delayBetweenBatches: 0 });
+  return { ...actual, refreshLibraryAggregates: refresh };
 });
 
 const HOUR_MS = 3_600_000;
@@ -158,6 +159,8 @@ async function currentStats(serverId: string): Promise<LibraryStatsResponse> {
     await app.close();
   }
 }
+
+holdTimescaleJobs();
 
 describe('library history older than the raw snapshots', () => {
   it('stays as it was seen on every server when one of them loses a library', async () => {

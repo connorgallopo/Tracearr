@@ -1,5 +1,6 @@
 import { eq, isNull, notExists, sql } from 'drizzle-orm';
 import type { Action, KillStreamAction, AutomationActions } from '@tracearr/shared';
+import { ADVISORY_LOCKS } from '../../db/advisoryLocks.js';
 import { db, type Executor } from '../../db/client.js';
 import { automations, automationVersions } from '../../db/schema.js';
 import { invalidateAutomationsCache } from '../../jobs/poller/database.js';
@@ -11,8 +12,7 @@ import { automationDefinition } from './versions.js';
 
 const logger = createLogger('automation-migration');
 
-/** Distinct from timescale's 875_100_001, the schema runner's 875_100_002 and destinations' 875_100_003. */
-const LOCK_KEY = 875_100_004;
+const LOCK_KEY = ADVISORY_LOCKS.automationModelMigration;
 
 export interface PendingWork {
   legacy: number;

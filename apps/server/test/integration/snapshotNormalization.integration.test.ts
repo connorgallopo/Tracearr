@@ -12,9 +12,7 @@
  * Run with: pnpm --filter @tracearr/server test:integration snapshotNormalization
  */
 
-import { randomUUID } from 'node:crypto';
-import { describe, it, expect, beforeEach } from 'vitest';
-import type { Job } from 'bullmq';
+import { afterEach, describe, it, expect, beforeEach, vi } from 'vitest';
 import { sql } from 'drizzle-orm';
 import { LEGACY_VERSION_SENTINEL } from '@tracearr/shared';
 import {
@@ -23,24 +21,47 @@ import {
   createTestLibraryItemVersion,
 } from '@tracearr/test-utils/factories';
 import { db } from '../../src/db/client.js';
+import { dropExpiredLibrarySnapshots } from '../../src/db/librarySnapshotChunks.js';
+import { LibraryHistoryBusyError } from '../../src/db/timescale.js';
 import { getSetting, setSetting } from '../../src/services/settings.js';
 import {
+  getMaintenanceJobStatus,
+  initMaintenanceQueue,
+  maybeEnqueueMaintenanceJob,
+  obliterateMaintenanceQueue,
+  processBackfillLibrarySnapshotsJob,
   processNormalizeLibrarySnapshotsJob,
   seedSnapshotsNormalizedAt,
-  type MaintenanceJobData,
+  shutdownMaintenanceQueue,
+  snapshotNormalizationIsDue,
+  startMaintenanceWorker,
 } from '../../src/jobs/maintenanceQueue.js';
+import {
+  endBackups,
+  readPages,
+  recordedDays,
+  recordedHistory,
+  startBackup,
+  utcDay,
+} from './libraryHistoryTestHelpers.js';
+import {
+  beforeEachStatement,
+  holdTimescaleJobs,
+  skipBatchPauses,
+  stubJob,
+} from './libraryTrimTestHelpers.js';
 
 const DAY_MS = 86_400_000;
 
-function stubJob(): Job<MaintenanceJobData> {
-  return {
-    id: `test-normalize-${randomUUID()}`,
-    token: 'test-token',
-    extendLock: async () => {},
-    updateProgress: async () => {},
-    data: { type: 'normalize_library_snapshots', userId: 'system' },
-  } as unknown as Job<MaintenanceJobData>;
-}
+holdTimescaleJobs();
+beforeEach(async () => {
+  await setSetting('snapshotNormalizationTries', []);
+  await setSetting('lastRestore', null);
+});
+afterEach(async () => {
+  vi.restoreAllMocks();
+  await endBackups();
+});
 
 describe('processNormalizeLibrarySnapshotsJob', () => {
   it('regenerates pre-stamp history in current semantics and stamps the marker once', async () => {
@@ -69,7 +90,9 @@ describe('processNormalizeLibrarySnapshotsJob', () => {
     await setSetting('mediaVersionsBackfilledAt', stamp);
     await setSetting('snapshotsNormalizedAt', null);
 
-    const result = await processNormalizeLibrarySnapshotsJob(stubJob());
+    const result = await processNormalizeLibrarySnapshotsJob(
+      stubJob('normalize_library_snapshots')
+    );
     expect(result.success).toBe(true);
     expect(result.type).toBe('normalize_library_snapshots');
 
@@ -88,17 +111,221 @@ describe('processNormalizeLibrarySnapshotsJob', () => {
     // Marker set exactly once, and a re-run is a no-op
     const marker = await getSetting('snapshotsNormalizedAt');
     expect(marker).not.toBeNull();
-    const again = await processNormalizeLibrarySnapshotsJob(stubJob());
+    const again = await processNormalizeLibrarySnapshotsJob(stubJob('normalize_library_snapshots'));
     expect(again.success).toBe(true);
     expect(again.message).toContain('already normalized');
     expect(await getSetting('snapshotsNormalizedAt')).toBe(marker);
   });
 
+  it('works out every recorded day of a library anew, and keeps those of a deleted one', async () => {
+    const server = await recordedHistory(150);
+    const before = await recordedDays(server);
+    // Came back under a new id, so on days it has no value for it was seen under the old one
+    await createTestLibraryItem({
+      serverId: server,
+      libraryId: 'gone again',
+      fileSize: 100,
+      createdAt: utcDay(140),
+    });
+    await setSetting('mediaVersionsBackfilledAt', new Date(Date.now() - DAY_MS).toISOString());
+    await setSetting('snapshotsNormalizedAt', null);
+    skipBatchPauses();
+
+    expect(
+      await processNormalizeLibrarySnapshotsJob(stubJob('normalize_library_snapshots'))
+    ).toMatchObject({ success: true });
+
+    const after = await recordedDays(server);
+    const of = (rows: Record<string, unknown>[], library: string) =>
+      rows.filter((row) => row.library_id === library);
+    expect(of(after, 'gone')).toEqual(of(before, 'gone'));
+    expect(of(after, 'gone again')).toEqual([]);
+    const anew = of(after, 'kept').filter((row) => new Date(String(row.day)) < utcDay(2));
+    expect(anew).toHaveLength(148);
+    expect(new Set(anew.map((row) => Number(row.total_items)))).toEqual(new Set([1]));
+    expect(await getSetting('snapshotsNormalizedAt')).not.toBeNull();
+  }, 60_000);
+
+  /** Every try to work out the libraries of one server fails until the mock is restored */
+  function failLibrariesOf(server: string): void {
+    beforeEachStatement((text, params) => {
+      if (text.includes('INTO backfill_cumulative') && params.includes(server)) {
+        throw new Error('out of memory');
+      }
+    });
+  }
+
+  const aDayPasses = async () =>
+    setSetting(
+      'snapshotNormalizationTries',
+      (await getSetting('snapshotNormalizationTries')).map((at) =>
+        new Date(Date.parse(at) - DAY_MS).toISOString()
+      )
+    );
+
+  it('is tried again a day later when a library could not be worked out, three times at most', async () => {
+    const server = await recordedHistory(130, 10);
+    const before = await recordedDays(server);
+    await setSetting('mediaVersionsBackfilledAt', new Date(Date.now() - DAY_MS).toISOString());
+    await setSetting('snapshotsNormalizedAt', null);
+    skipBatchPauses();
+    const said = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    failLibrariesOf(server);
+
+    for (const day of [1, 2, 3]) {
+      expect(await snapshotNormalizationIsDue()).toBe(true);
+      expect(
+        (await processNormalizeLibrarySnapshotsJob(stubJob('normalize_library_snapshots'))).errors
+      ).toBe(1);
+      if (day === 3) break;
+      expect(await getSetting('snapshotsNormalizedAt')).toBeNull();
+      expect(await snapshotNormalizationIsDue()).toBe(false);
+      await aDayPasses();
+    }
+
+    expect(await getSetting('snapshotsNormalizedAt')).not.toBeNull();
+    const kept = said.mock.calls.filter(([text]) => String(text).includes('keeps its old values'));
+    expect(kept).toHaveLength(1);
+    expect(String(kept[0]?.[0])).toContain(`${server}/kept`);
+    expect(await recordedDays(server)).toEqual(before);
+  }, 60_000);
+
+  it('counts a run that fails as a whole once its own retries are used up', async () => {
+    await recordedHistory(130, 10);
+    await setSetting('mediaVersionsBackfilledAt', new Date(Date.now() - DAY_MS).toISOString());
+    await setSetting('snapshotsNormalizedAt', null);
+    skipBatchPauses();
+    const said = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    beforeEachStatement((text, params) => {
+      if (text.includes('refresh_continuous') && params.includes('library_stats_daily')) {
+        throw new Error('out of memory');
+      }
+    });
+    initMaintenanceQueue(process.env.REDIS_URL ?? 'redis://localhost:6380');
+    startMaintenanceWorker();
+    const tries = async () => (await getSetting('snapshotNormalizationTries')).length;
+    // A job that has just ended can still have the only place in the queue
+    const run = (attempts: number) =>
+      vi.waitFor(async () => {
+        const id = await maybeEnqueueMaintenanceJob(
+          'normalize_library_snapshots',
+          'system',
+          undefined,
+          { attempts }
+        );
+        if (!id) throw new Error('not queued');
+        return id;
+      }, 30_000);
+    try {
+      const first = await run(2);
+      await vi.waitFor(
+        async () => expect((await getMaintenanceJobStatus(first))?.state).toBe('delayed'),
+        { timeout: 30_000, interval: 50 }
+      );
+      expect(await tries()).toBe(0);
+      await vi.waitFor(async () => expect(await tries()).toBe(1), 60_000);
+      expect(await snapshotNormalizationIsDue()).toBe(false);
+
+      await aDayPasses();
+      await run(1);
+      await vi.waitFor(async () => expect(await tries()).toBe(2), 60_000);
+      expect(await getSetting('snapshotsNormalizedAt')).toBeNull();
+
+      await aDayPasses();
+      await run(1);
+      await vi.waitFor(
+        async () => expect(await getSetting('snapshotsNormalizedAt')).not.toBeNull(),
+        60_000
+      );
+    } finally {
+      await obliterateMaintenanceQueue();
+      await shutdownMaintenanceQueue();
+    }
+    const kept = said.mock.calls.filter(([text]) => String(text).includes('keeps its old values'));
+    expect(kept).toHaveLength(1);
+  }, 240_000);
+
+  it('is not held up by a try dated in the future', async () => {
+    await setSetting('snapshotNormalizationTries', ['2199-01-01T00:00:00.000Z']);
+
+    expect(await snapshotNormalizationIsDue()).toBe(true);
+  });
+
+  it('does not count the tries that came with a restored backup', async () => {
+    const old = new Date(Date.now() - 1000).toISOString();
+    await setSetting('snapshotNormalizationTries', [old, old]);
+    expect(await snapshotNormalizationIsDue()).toBe(false);
+
+    await setSetting('lastRestore', {
+      at: new Date().toISOString(),
+      backupCreatedAt: old,
+      backupVersion: '3.4.1',
+      outcome: 'restored',
+      reason: null,
+      keptDatabase: null,
+    });
+
+    expect(await snapshotNormalizationIsDue()).toBe(true);
+  });
+
+  it('shares its days with a history fill for a new server between two tries', async () => {
+    const server = await recordedHistory(130);
+    const before = await recordedDays(server);
+    await setSetting('mediaVersionsBackfilledAt', new Date(Date.now() - DAY_MS).toISOString());
+    await setSetting('snapshotsNormalizedAt', null);
+    skipBatchPauses();
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    failLibrariesOf(server);
+    await processNormalizeLibrarySnapshotsJob(stubJob('normalize_library_snapshots'));
+    vi.restoreAllMocks();
+    skipBatchPauses();
+    const added = await createTestServer({ type: 'jellyfin' });
+    await createTestLibraryItem({ serverId: added.id, fileSize: 7, createdAt: utcDay(120) });
+
+    await dropExpiredLibrarySnapshots();
+    await processBackfillLibrarySnapshotsJob(stubJob('backfill_library_snapshots'));
+
+    expect(await recordedDays(server)).toEqual(before);
+    const filled = await recordedDays(added.id);
+    expect(filled).toHaveLength(120);
+    await dropExpiredLibrarySnapshots();
+
+    await processNormalizeLibrarySnapshotsJob(stubJob('normalize_library_snapshots'));
+
+    expect(await getSetting('snapshotsNormalizedAt')).not.toBeNull();
+    expect(await recordedDays(added.id)).toEqual(filled);
+    const after = await recordedDays(server);
+    expect(after).toHaveLength(before.length);
+    const gone = (rows: Record<string, unknown>[]) => rows.filter((r) => r.library_id === 'gone');
+    expect(gone(after)).toEqual(gone(before));
+  }, 60_000);
+
+  it('leaves the snapshots to a backup without holding up a page', async () => {
+    await recordedHistory(130, 10);
+    await setSetting('mediaVersionsBackfilledAt', new Date(Date.now() - DAY_MS).toISOString());
+    await setSetting('snapshotsNormalizedAt', null);
+    skipBatchPauses(1000);
+    const endBackup = await startBackup();
+    const stopReading = readPages('servers', 'library_stats_daily');
+    const release = setTimeout(() => void endBackup(), 120_000);
+
+    await expect(
+      processNormalizeLibrarySnapshotsJob(stubJob('normalize_library_snapshots'))
+    ).rejects.toThrow(LibraryHistoryBusyError);
+
+    clearTimeout(release);
+    expect(await stopReading()).toBeLessThan(4000);
+    await endBackup();
+    expect(await getSetting('snapshotsNormalizedAt')).toBeNull();
+  }, 180_000);
+
   it('does nothing before the version backfill has stamped', async () => {
     await setSetting('mediaVersionsBackfilledAt', null);
     await setSetting('snapshotsNormalizedAt', null);
 
-    const result = await processNormalizeLibrarySnapshotsJob(stubJob());
+    const result = await processNormalizeLibrarySnapshotsJob(
+      stubJob('normalize_library_snapshots')
+    );
 
     expect(result.success).toBe(true);
     expect(result.message).toContain('nothing to normalize');

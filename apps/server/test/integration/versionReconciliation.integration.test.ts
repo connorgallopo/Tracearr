@@ -280,6 +280,10 @@ describe('rebuildSnapshotFromDb aggregates in SQL', () => {
     `);
     const lowered = { movie_count: 1, total_size: '4100000000', count_4k: 0 };
     expect(snapshots.rows).toEqual([lowered, lowered]);
+    // Another suite on this worker's database can have refreshed the view past today
+    await db.execute(
+      sql`CALL refresh_continuous_aggregate('library_stats_daily', date_trunc('day', now(), 'UTC'), date_trunc('day', now(), 'UTC') + interval '1 day')`
+    );
     const daily = await db.execute(sql`
       SELECT movie_count, total_size_bytes::text AS total_size, count_4k FROM library_stats_daily
       WHERE library_id = ${libraryId}
