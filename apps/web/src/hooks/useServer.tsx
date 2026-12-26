@@ -8,15 +8,20 @@ import {
   useRef,
   type ReactNode,
 } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import type { Server } from '@tracearr/shared';
 import { api } from '@/lib/api';
+import {
+  clearServerChoice,
+  EVERY_SERVER,
+  isListOf,
+  pickServers,
+  readServerChoice,
+  saveServerChoice,
+  serversOfChoice,
+  updateServerChoice,
+} from '@/lib/serverChoice';
 import { useAuth } from './useAuth';
-
-// Local storage keys
-const SELECTED_SERVERS_KEY = 'tracearr_selected_servers';
-const LEGACY_SELECTED_SERVER_KEY = 'tracearr_selected_server';
-const SELECTION_OWNER_KEY = 'tracearr_selected_servers_user';
 
 interface ServerContextValue {
   servers: Server[];
@@ -52,27 +57,16 @@ const ServerContext = createContext<ServerContextValue | null>(null);
 
 export function ServerProvider({ children }: { children: ReactNode }) {
   const { isAuthenticated, isSignedOut, user } = useAuth();
-  const queryClient = useQueryClient();
 
   // The stored selection is the owner's own; a preview of someone else must not rewrite it
   const persistSelection = !user?.impersonatedBy;
 
-  const [selectedServerIds, setSelectedServerIds] = useState<string[]>(() => {
-    try {
-      const stored = localStorage.getItem(SELECTED_SERVERS_KEY);
-      if (stored) return JSON.parse(stored) as string[];
-    } catch {
-      /* ignore parse errors */
-    }
-    // Fall back to legacy single-server key
-    const legacy = localStorage.getItem(LEGACY_SELECTED_SERVER_KEY);
-    return legacy ? [legacy] : [];
-  });
+  const [choice, setChoice] = useState(readServerChoice);
 
   // Fetch available servers (only when authenticated). Same key as `useServers`,
   // so adding or removing a server refreshes the scope everywhere at once.
   const {
-    data: servers = [],
+    data: servers,
     isLoading,
     isFetching,
     refetch,
@@ -85,54 +79,33 @@ export function ServerProvider({ children }: { children: ReactNode }) {
 
   // Filter servers by user's accessible serverIds (non-owners only see assigned servers)
   const accessibleServers = useMemo(() => {
-    if (!user) return [];
+    if (!user || !servers) return [];
     if (user.role === 'owner') return servers;
     return servers.filter((s) => user.serverIds.includes(s.id));
   }, [servers, user]);
 
-  // The stored pick belongs to whoever wrote it; another account signing in starts clean
-  const userId = user && !user.impersonatedBy ? user.userId : null;
+  // The stored choice belongs to whoever picked it; another account signing in starts clean. The
+  // same goes for this tab's copy, which a preview may have changed.
+  const userId = persistSelection ? user?.userId : undefined;
   useEffect(() => {
     if (!userId) return;
-    const storedOwner = localStorage.getItem(SELECTION_OWNER_KEY);
-    if (storedOwner !== null && storedOwner !== userId) {
-      setSelectedServerIds([]);
-      localStorage.removeItem(SELECTED_SERVERS_KEY);
-      localStorage.removeItem(LEGACY_SELECTED_SERVER_KEY);
-    }
-    localStorage.setItem(SELECTION_OWNER_KEY, userId);
+    const stored = readServerChoice();
+    const isTheirs = !stored.userId || stored.userId === userId;
+    if (!isTheirs) clearServerChoice();
+    setChoice(isTheirs ? stored : EVERY_SERVER);
   }, [userId]);
 
-  // Validate selection when servers load
+  // The stored choice is brought up to date on its own: another tab may have picked something else
+  // since, or another account may have signed in there.
+  const listIsTheirs = !!user && !!servers && isListOf(user, servers);
   useEffect(() => {
-    if (isLoading || !user) return;
-
-    if (accessibleServers.length === 0) {
-      if (selectedServerIds.length > 0) {
-        setSelectedServerIds([]);
-        if (persistSelection) {
-          localStorage.removeItem(SELECTED_SERVERS_KEY);
-          localStorage.removeItem(LEGACY_SELECTED_SERVER_KEY);
-        }
-      }
-      return;
-    }
-
-    // Remove any IDs not in accessible servers
-    const accessibleIds = new Set(accessibleServers.map((s) => s.id));
-    const validated = selectedServerIds.filter((id) => accessibleIds.has(id));
-
-    // If result is empty, select all accessible servers (default)
-    const next = validated.length > 0 ? validated : accessibleServers.map((s) => s.id);
-
-    if (
-      next.length !== selectedServerIds.length ||
-      next.some((id, i) => id !== selectedServerIds[i])
-    ) {
-      setSelectedServerIds(next);
-      if (persistSelection) localStorage.setItem(SELECTED_SERVERS_KEY, JSON.stringify(next));
-    }
-  }, [accessibleServers, selectedServerIds, isLoading, user, persistSelection]);
+    if (!userId) return;
+    setChoice((prev) => updateServerChoice(prev, accessibleServers, listIsTheirs));
+    const stored = readServerChoice();
+    if (stored.userId && stored.userId !== userId) return;
+    const updated = updateServerChoice(stored, accessibleServers, listIsTheirs);
+    if (updated !== stored) saveServerChoice({ ...updated, userId });
+  }, [accessibleServers, listIsTheirs, userId]);
 
   // Stopping a preview empties the auth cache a moment before the page navigates away
   const wasPreviewing = useRef(false);
@@ -144,49 +117,48 @@ export function ServerProvider({ children }: { children: ReactNode }) {
   // as signed out while it loads and when the server cannot be reached; neither counts.
   useEffect(() => {
     if (isSignedOut && !wasPreviewing.current) {
-      setSelectedServerIds([]);
-      localStorage.removeItem(SELECTED_SERVERS_KEY);
-      localStorage.removeItem(LEGACY_SELECTED_SERVER_KEY);
-      localStorage.removeItem(SELECTION_OWNER_KEY);
+      setChoice(EVERY_SERVER);
+      clearServerChoice();
     }
   }, [isSignedOut]);
 
-  const invalidateServerQueries = useCallback(() => {
-    void queryClient.invalidateQueries({
-      predicate: (query) => query.queryKey[0] !== 'servers',
-    });
-  }, [queryClient]);
+  const selectedServerIds = useMemo(
+    () => (user && servers ? serversOfChoice(choice, accessibleServers) : choice.lastIds),
+    [user, servers, choice, accessibleServers]
+  );
+
+  const selectServers = useCallback(
+    (serverIds: string[]) => {
+      if (!user || accessibleServers.length === 0) return;
+      const next = {
+        ...pickServers(choice, serverIds, accessibleServers, user.serverIds),
+        userId,
+      };
+      setChoice(next);
+      if (persistSelection) saveServerChoice(next);
+    },
+    [accessibleServers, choice, persistSelection, user, userId]
+  );
 
   const toggleServer = useCallback(
     (serverId: string) => {
-      setSelectedServerIds((prev) => {
-        const next = prev.includes(serverId)
-          ? prev.filter((id) => id !== serverId)
-          : [...prev, serverId];
-        // Prevent empty selection
-        if (next.length === 0) return prev;
-        if (persistSelection) localStorage.setItem(SELECTED_SERVERS_KEY, JSON.stringify(next));
-        return next;
-      });
-      invalidateServerQueries();
+      const next = selectedServerIds.includes(serverId)
+        ? selectedServerIds.filter((id) => id !== serverId)
+        : [...selectedServerIds, serverId];
+      // Prevent empty selection
+      if (next.length > 0) selectServers(next);
     },
-    [invalidateServerQueries, persistSelection]
+    [selectedServerIds, selectServers]
   );
 
-  const selectAllServers = useCallback(() => {
-    const allIds = accessibleServers.map((s) => s.id);
-    setSelectedServerIds(allIds);
-    if (persistSelection) localStorage.setItem(SELECTED_SERVERS_KEY, JSON.stringify(allIds));
-    invalidateServerQueries();
-  }, [accessibleServers, invalidateServerQueries, persistSelection]);
+  const selectAllServers = useCallback(
+    () => selectServers(accessibleServers.map((s) => s.id)),
+    [accessibleServers, selectServers]
+  );
 
   const deselectAllExcept = useCallback(
-    (serverId: string) => {
-      setSelectedServerIds([serverId]);
-      if (persistSelection) localStorage.setItem(SELECTED_SERVERS_KEY, JSON.stringify([serverId]));
-      invalidateServerQueries();
-    },
-    [invalidateServerQueries, persistSelection]
+    (serverId: string) => selectServers([serverId]),
+    [selectServers]
   );
 
   // Backward compat: selectServer sets single selection
@@ -257,18 +229,4 @@ export function useServer(): ServerContextValue {
     throw new Error('useServer must be used within a ServerProvider');
   }
   return context;
-}
-
-// Convenience hook to get just the selected server IDs
-export function useSelectedServerIds(): string[] {
-  const { selectedServerIds } = useServer();
-  return selectedServerIds;
-}
-
-/**
- * @deprecated Use `useSelectedServerIds()` and the multi-server query pattern.
- */
-export function useSelectedServerId(): string | null {
-  const { selectedServerId } = useServer();
-  return selectedServerId;
 }
