@@ -31,7 +31,7 @@ import { MEDIA_TYPE_SQL_FILTER, PLAYS_MEDIA_TYPE_SQL_FILTER } from '../../consta
 import { activeSessionFloor } from '../../db/sessions/row.js';
 import { countedSessionSql, localSessionSql } from '../../db/sessions/rules.js';
 import { playbackDecisionSql } from '../../utils/playbackDecisionSql.js';
-import { bandStepKbps, seriesBucketOf, type DateRange } from './utils.js';
+import { bandStepKbps, localBucketSql, seriesBucketOf, type DateRange } from './utils.js';
 
 /** Movies and episodes only, unless the caller counts every media type like the plays aggregate. */
 function primaryMediaFilter(allMediaTypes: boolean | undefined): SQL {
@@ -103,8 +103,12 @@ export async function queryPlaysOverTime(params: {
   withDuration?: boolean;
   /** Leave out an hour bucket the clocks skip, which would share its instant with the next. */
   omitSkippedHours?: boolean;
+  /** The buckets the caller draws, when no play may fall outside them. */
+  labels?: string[] | null;
 }): Promise<PlayStats[]> {
   const { rangeStart, timezone, bucketInterval, serverFilter, endDate, mediaTypeFilter } = params;
+  const bucketOf = (instant: SQL) =>
+    localBucketSql(instant, bucketInterval, timezone, params.labels);
   const group = mediaGroupFragments(params.groupByMediaType, params.allMediaTypes);
   const duration = params.withDuration
     ? {
@@ -121,7 +125,7 @@ export async function queryPlaysOverTime(params: {
 
   const interval = sql`${bucketInterval}::interval`;
   const firstBucket = rangeStart
-    ? sql`time_bucket(${interval}, ${rangeStart}::timestamptz AT TIME ZONE ${timezone})`
+    ? bucketOf(sql`${rangeStart}::timestamptz`)
     : sql`(SELECT MIN(bucket) FROM counted)`;
   const lastInstant = endDate
     ? sql`(${endDate}::timestamptz - interval '1 microsecond')`
@@ -132,7 +136,7 @@ export async function queryPlaysOverTime(params: {
   const result = await db.execute(sql`
     WITH counted AS (
       SELECT
-        time_bucket(${interval}, started_at AT TIME ZONE ${timezone}) AS bucket,
+        ${bucketOf(sql`started_at`)} AS bucket,
         server_id,
         COUNT(DISTINCT COALESCE(reference_id, id))::int AS count${duration.column}${group.column}
       FROM sessions
@@ -149,7 +153,7 @@ export async function queryPlaysOverTime(params: {
       COALESCE(count, 0)::int AS count${duration.output}${group.key}
     FROM generate_series(
       ${firstBucket},
-      time_bucket(${interval}, ${lastInstant} AT TIME ZONE ${timezone}),
+      ${bucketOf(lastInstant)},
       ${interval}
     ) AS bucket
     CROSS JOIN (SELECT DISTINCT server_id${group.key} FROM counted) AS series

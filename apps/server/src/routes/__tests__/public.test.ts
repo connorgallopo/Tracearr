@@ -483,6 +483,27 @@ describe('GET /api/v1/public/history', () => {
     expect(where.params).toContain('trailer');
   });
 
+  it.each([
+    ['America/New_York', '2026-12-10', '2026-12-10T05:00:00.000Z', '2026-12-11T05:00:00.000Z'],
+    ['America/New_York', '2026-03-08', '2026-03-08T05:00:00.000Z', '2026-03-09T04:00:00.000Z'],
+    ['America/New_York', '2026-11-01', '2026-11-01T04:00:00.000Z', '2026-11-02T05:00:00.000Z'],
+    ['Asia/Tokyo', '2026-12-10', '2026-12-09T15:00:00.000Z', '2026-12-10T15:00:00.000Z'],
+  ])('reads a plain date as that day in %s, %s', async (timezone, day, start, end) => {
+    const where = await countQueryWhere(`?startDate=${day}&endDate=${day}&timezone=${timezone}`);
+    expect(where.params.filter((param) => param instanceof Date)).toEqual([
+      new Date(start),
+      new Date(end),
+    ]);
+    expect(where.text).toMatch(/s\.started_at >= \$\d+ AND s\.started_at < \$\d+/);
+  });
+
+  it('reads a date with a time as the local day it falls in', async () => {
+    const where = await countQueryWhere(
+      '?startDate=2026-12-10T02:00:00Z&timezone=America/New_York'
+    );
+    expect(where.params).toContainEqual(new Date('2026-12-09T05:00:00.000Z'));
+  });
+
   it('reads profile_id only when a server keeps profiles', async () => {
     const pageQuery = async () => {
       vi.mocked(db.execute).mockClear();

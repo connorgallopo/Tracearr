@@ -113,6 +113,30 @@ describe('resolvePeopleWindow', () => {
   });
 });
 
+describe.each([
+  ['the People table', resolvePeopleWindow],
+  ['the user page', resolveIdentityWindow],
+])('the window of %s with a timezone', (_, resolve) => {
+  it.each([
+    ['America/New_York', '2026-03-07T05:00:00Z', '2026-03-10T04:00:00Z'],
+    ['Asia/Kolkata', '2026-03-06T18:30:00Z', '2026-03-09T18:30:00Z'],
+  ])('covers the picked days as %s has them', (timezone, start, end) => {
+    const { range } = resolve({
+      period: 'custom',
+      startDate: '2026-03-07T00:00:00Z',
+      endDate: '2026-03-09T00:00:00Z',
+      timezone,
+    });
+    expect(range).toEqual({ start: new Date(start), end: new Date(end) });
+  });
+
+  it('counts a preset back from now, as the other stats do', () => {
+    const now = new Date('2026-10-18T16:30:00Z');
+    const { range } = resolve({ period: 'week', timezone: 'America/New_York' }, now);
+    expect(range).toEqual({ start: new Date('2026-10-11T16:30:00Z'), end: now });
+  });
+});
+
 describe('resolveIdentityWindow', () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -260,8 +284,8 @@ describe('queryIdentityRangeStats', () => {
     const now = new Date('2026-10-18T16:30:00Z');
     vi.useFakeTimers({ now });
     vi.mocked(db.execute).mockImplementation((async (query: SQL) =>
-      render(query).includes('AS active_days')
-        ? { rows: [{ local_days: ['2026-10-17'], active_days: 1 }] }
+      render(query).includes('AS local_days')
+        ? { rows: [{ local_days: ['2026-10-17'] }] }
         : { rows: [] }) as never);
 
     const stats = await queryIdentityRangeStats({
@@ -272,11 +296,32 @@ describe('queryIdentityRangeStats', () => {
     });
     vi.useRealTimers();
 
-    const days = executedSql().find((text) => text.includes('AS active_days'));
-    expect(days).toContain("COUNT(DISTINCT (s.started_at AT TIME ZONE 'UTC')::date)");
+    const days = executedSql().find((text) => text.includes('AS local_days'));
     expect(days).toContain('(COALESCE(s.duration_ms, 0) >= 120000 OR s.watched)');
     expect(stats.activeDays).toBe(1);
     expect(stats.daysInRange).toBe(8);
+  });
+
+  it('counts active days and the picked days as local dates when given a timezone', async () => {
+    vi.mocked(db.execute).mockImplementation((async (query: SQL) =>
+      render(query).includes('AS local_days')
+        ? { rows: [{ local_days: ['2026-10-10', '2026-10-11'] }] }
+        : { rows: [] }) as never);
+
+    const stats = await queryIdentityRangeStats({
+      serverUserIds: [A],
+      hasProfiles: false,
+      resolvedServerIds: undefined,
+      window: resolveIdentityWindow({
+        period: 'custom',
+        startDate: '2026-10-10T00:00:00Z',
+        endDate: '2026-10-14T00:00:00Z',
+        timezone: 'America/New_York',
+      }),
+    });
+
+    expect(stats.activeDays).toBe(2);
+    expect(stats.daysInRange).toBe(5);
   });
 
   it('counts a window that starts at UTC midnight as its whole days', async () => {
@@ -361,8 +406,8 @@ describe('queryIdentityRangeStats', () => {
     );
     // The custom end day is included, so the eight-day range gets an eight-day prior.
     expect(window.prior).toEqual({
-      start: new Date('2019-02-21T00:00:00Z'),
-      end: new Date('2019-03-01T00:00:00Z'),
+      start: new Date('2019-02-21T05:00:00Z'),
+      end: new Date('2019-03-01T05:00:00Z'),
     });
 
     const stats = await queryIdentityRangeStats({
@@ -371,7 +416,7 @@ describe('queryIdentityRangeStats', () => {
       resolvedServerIds: undefined,
       window,
     });
-    // Custom ranges bucket by Monday-aligned weeks; the prior opens Thursday 19:00 in New York.
+    // Custom ranges bucket by Monday-aligned weeks; the prior opens on a Thursday.
     expect(stats.priorPlaysByDay).toEqual([
       { date: '2019-02-18 00:00:00', count: 0 },
       { date: '2019-02-25 00:00:00', count: 0 },

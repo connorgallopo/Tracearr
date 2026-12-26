@@ -3,7 +3,6 @@
  *
  * Tests pure utility functions from routes/stats/utils.ts:
  * - resolveDateRange: Calculate date range based on period and optional custom dates
- * - getDateRange: (deprecated) Calculate start date based on period string
  * - getStartOfDayInTimezone / getStartOfNextDayInTimezone: DST-safe local day boundaries
  * - getBucketInterval: time_bucket width for a period
  * - rangeBucket: bucket size for a range
@@ -14,14 +13,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 import {
-  getDateRange,
   resolveDateRange,
-  buildDateRangeFilter,
-  resetCachedState,
-  hasAggregates,
-  hasHyperLogLog,
   getStartOfDayInTimezone,
   getStartOfNextDayInTimezone,
+  localDayStart,
   previousRange,
   getBucketInterval,
   rangeBucket,
@@ -108,137 +103,6 @@ describe('resolveDateRange', () => {
   });
 });
 
-// Tests for deprecated getDateRange (kept for backwards compatibility)
-/* eslint-disable @typescript-eslint/no-deprecated */
-describe('getDateRange (deprecated)', () => {
-  beforeEach(() => {
-    // Fix time to 2024-06-15 12:00:00 UTC for predictable tests
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date('2024-06-15T12:00:00Z'));
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  describe('period calculations', () => {
-    it('should return date 1 day ago for "day" period', () => {
-      const result = getDateRange('day');
-      expect(result).toEqual(new Date('2024-06-14T12:00:00Z'));
-    });
-
-    it('should return date 7 days ago for "week" period', () => {
-      const result = getDateRange('week');
-      expect(result).toEqual(new Date('2024-06-08T12:00:00Z'));
-    });
-
-    it('should return date 30 days ago for "month" period', () => {
-      const result = getDateRange('month');
-      expect(result).toEqual(new Date('2024-05-16T12:00:00Z'));
-    });
-
-    it('should return date 365 days ago for "year" period', () => {
-      const result = getDateRange('year');
-      expect(result).toEqual(new Date('2023-06-16T12:00:00Z'));
-    });
-  });
-
-  describe('return type', () => {
-    it('should return a Date object', () => {
-      const result = getDateRange('day');
-      expect(result).toBeInstanceOf(Date);
-    });
-  });
-
-  describe('relative time correctness', () => {
-    it('should calculate milliseconds correctly for day', () => {
-      const now = new Date('2024-06-15T12:00:00Z');
-      const result = getDateRange('day');
-      const diffMs = now.getTime() - result.getTime();
-      expect(diffMs).toBe(24 * 60 * 60 * 1000); // 1 day in ms
-    });
-
-    it('should calculate milliseconds correctly for week', () => {
-      const now = new Date('2024-06-15T12:00:00Z');
-      const result = getDateRange('week');
-      const diffMs = now.getTime() - result.getTime();
-      expect(diffMs).toBe(7 * 24 * 60 * 60 * 1000); // 7 days in ms
-    });
-
-    it('should calculate milliseconds correctly for month', () => {
-      const now = new Date('2024-06-15T12:00:00Z');
-      const result = getDateRange('month');
-      const diffMs = now.getTime() - result.getTime();
-      expect(diffMs).toBe(30 * 24 * 60 * 60 * 1000); // 30 days in ms
-    });
-
-    it('should calculate milliseconds correctly for year', () => {
-      const now = new Date('2024-06-15T12:00:00Z');
-      const result = getDateRange('year');
-      const diffMs = now.getTime() - result.getTime();
-      expect(diffMs).toBe(365 * 24 * 60 * 60 * 1000); // 365 days in ms
-    });
-  });
-});
-/* eslint-enable @typescript-eslint/no-deprecated */
-
-describe('buildDateRangeFilter', () => {
-  // Helper to extract SQL string parts from drizzle sql template result
-  // Drizzle uses StringChunk objects with value arrays for string parts
-  const getSqlStrings = (sqlResult: ReturnType<typeof buildDateRangeFilter>) => {
-    return sqlResult.queryChunks
-      .map((chunk) => {
-        // StringChunk has { value: string[] }
-        if (chunk && typeof chunk === 'object' && 'value' in chunk) {
-          return (chunk as { value: string[] }).value.join('');
-        }
-        return '';
-      })
-      .join('');
-  };
-
-  it('should return empty SQL for null start (all-time)', () => {
-    const range = { start: null, end: new Date('2024-06-15T12:00:00Z') };
-    const result = buildDateRangeFilter(range);
-    const sqlStrings = getSqlStrings(result);
-    expect(sqlStrings.trim()).toBe('');
-  });
-
-  it('should return lower bound only for preset periods', () => {
-    const start = new Date('2024-06-14T12:00:00Z');
-    const end = new Date('2024-06-15T12:00:00Z');
-    const range = { start, end };
-    const result = buildDateRangeFilter(range);
-    const sqlStrings = getSqlStrings(result);
-    expect(sqlStrings).toContain('AND started_at >=');
-    expect(sqlStrings).not.toContain('AND started_at <');
-  });
-
-  it('should return both bounds when includeEndBound is true', () => {
-    const start = new Date('2024-01-01T00:00:00Z');
-    const end = new Date('2024-01-31T23:59:59Z');
-    const range = { start, end };
-    const result = buildDateRangeFilter(range, true);
-    const sqlStrings = getSqlStrings(result);
-    expect(sqlStrings).toContain('AND started_at >=');
-    expect(sqlStrings).toContain('AND started_at <');
-  });
-
-  it('should work with resolveDateRange output for week', () => {
-    const range = resolveDateRange('week');
-    const result = buildDateRangeFilter(range);
-    const sqlStrings = getSqlStrings(result);
-    expect(sqlStrings).toContain('AND started_at >=');
-  });
-
-  it('should work with all-time from resolveDateRange', () => {
-    const range = resolveDateRange('all');
-    const result = buildDateRangeFilter(range);
-    const sqlStrings = getSqlStrings(result);
-    expect(sqlStrings.trim()).toBe('');
-  });
-});
-
 describe('previousRange', () => {
   it('returns the equal-length window ending at the range start', () => {
     const range = {
@@ -253,127 +117,6 @@ describe('previousRange', () => {
 
   it('returns null for an open range', () => {
     expect(previousRange({ start: null, end: new Date() })).toBeNull();
-  });
-});
-
-describe('resetCachedState', () => {
-  it('should reset cached state without error', () => {
-    // This function resets internal cache variables - just verify it runs
-    expect(() => resetCachedState()).not.toThrow();
-  });
-
-  it('should be callable multiple times', () => {
-    // Should be safe to call multiple times
-    resetCachedState();
-    resetCachedState();
-    expect(() => resetCachedState()).not.toThrow();
-  });
-});
-
-describe('hasAggregates', () => {
-  beforeEach(() => {
-    resetCachedState();
-    vi.clearAllMocks();
-  });
-
-  it('should return true when 3+ aggregates exist', async () => {
-    const { getTimescaleStatus } = await import('../../../db/timescale.js');
-    vi.mocked(getTimescaleStatus).mockResolvedValueOnce({
-      extensionInstalled: true,
-      sessionsIsHypertable: true,
-      compressionEnabled: false,
-      continuousAggregates: ['agg1', 'agg2', 'agg3'],
-      chunkCount: 0,
-    });
-    const result = await hasAggregates();
-    expect(result).toBe(true);
-  });
-
-  it('should return false when fewer than 3 aggregates', async () => {
-    const { getTimescaleStatus } = await import('../../../db/timescale.js');
-    vi.mocked(getTimescaleStatus).mockResolvedValueOnce({
-      extensionInstalled: true,
-      sessionsIsHypertable: true,
-      compressionEnabled: false,
-      continuousAggregates: ['agg1'],
-      chunkCount: 0,
-    });
-    const result = await hasAggregates();
-    expect(result).toBe(false);
-  });
-
-  it('should return false on error', async () => {
-    const { getTimescaleStatus } = await import('../../../db/timescale.js');
-    vi.mocked(getTimescaleStatus).mockRejectedValueOnce(new Error('DB error'));
-    const result = await hasAggregates();
-    expect(result).toBe(false);
-  });
-
-  it('should cache the result', async () => {
-    const { getTimescaleStatus } = await import('../../../db/timescale.js');
-    vi.mocked(getTimescaleStatus).mockResolvedValueOnce({
-      extensionInstalled: true,
-      sessionsIsHypertable: true,
-      compressionEnabled: false,
-      continuousAggregates: ['agg1', 'agg2', 'agg3'],
-      chunkCount: 0,
-    });
-    await hasAggregates();
-    await hasAggregates();
-    // Should only call getTimescaleStatus once due to caching
-    expect(getTimescaleStatus).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('hasHyperLogLog', () => {
-  beforeEach(() => {
-    resetCachedState();
-    vi.clearAllMocks();
-  });
-
-  it('should return true when extension and column exist', async () => {
-    const { db } = await import('../../../db/client.js');
-    vi.mocked(db.execute).mockResolvedValueOnce({
-      rows: [{ extension_installed: true, hll_column_exists: true }],
-    } as never);
-    const result = await hasHyperLogLog();
-    expect(result).toBe(true);
-  });
-
-  it('should return false when extension missing', async () => {
-    const { db } = await import('../../../db/client.js');
-    vi.mocked(db.execute).mockResolvedValueOnce({
-      rows: [{ extension_installed: false, hll_column_exists: true }],
-    } as never);
-    const result = await hasHyperLogLog();
-    expect(result).toBe(false);
-  });
-
-  it('should return false when column missing', async () => {
-    const { db } = await import('../../../db/client.js');
-    vi.mocked(db.execute).mockResolvedValueOnce({
-      rows: [{ extension_installed: true, hll_column_exists: false }],
-    } as never);
-    const result = await hasHyperLogLog();
-    expect(result).toBe(false);
-  });
-
-  it('should return false on error', async () => {
-    const { db } = await import('../../../db/client.js');
-    vi.mocked(db.execute).mockRejectedValueOnce(new Error('DB error'));
-    const result = await hasHyperLogLog();
-    expect(result).toBe(false);
-  });
-
-  it('should cache the result', async () => {
-    const { db } = await import('../../../db/client.js');
-    vi.mocked(db.execute).mockResolvedValueOnce({
-      rows: [{ extension_installed: true, hll_column_exists: true }],
-    } as never);
-    await hasHyperLogLog();
-    await hasHyperLogLog();
-    // Should only call db.execute once due to caching
-    expect(db.execute).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -527,6 +270,20 @@ describe('getStartOfNextDayInTimezone', () => {
     const todayEnd = getStartOfNextDayInTimezone('Asia/Kolkata', todayStart);
     expect(todayEnd.toISOString()).toBe('2026-01-01T18:30:00.000Z');
     expect(todayEnd.getTime() - todayStart.getTime()).toBe(24 * 60 * 60 * 1000);
+  });
+});
+
+describe('localDayStart', () => {
+  it.each([
+    ['a 23-hour day', 'America/New_York', '2026-03-08', '2026-03-08T05:00:00Z', 23],
+    ['a 25-hour day', 'America/New_York', '2026-11-01', '2026-11-01T04:00:00Z', 25],
+    ['a zone east of UTC', 'Asia/Kolkata', '2026-12-10', '2026-12-09T18:30:00Z', 24],
+    ['a day with no midnight', 'America/Santiago', '2026-09-06', '2026-09-06T04:00:00Z', 23],
+    ['a midnight that comes twice', 'America/Havana', '2026-11-01', '2026-11-01T04:00:00Z', 25],
+  ])('finds both ends of %s', (_name, tz, day, start, hours) => {
+    const first = localDayStart(tz, new Date(day));
+    expect(first).toEqual(new Date(start));
+    expect(localDayStart(tz, new Date(day), 1).getTime() - first.getTime()).toBe(hours * 3_600_000);
   });
 });
 

@@ -1,9 +1,8 @@
 /**
  * Per-person range stats: one identity's numbers for the user page, and the ranked People
- * table on the stats page. The People table reads plays, watch time and finishes from
- * user_media_plays_daily, one row per chain per UTC day, over whole UTC days. The user page
- * reads everything from sessions over the exact window, so its prior window is the same
- * length and meets it at the same instant.
+ * table on the stats page. Both read sessions over the window the cards beside them use: a
+ * preset counts back from now, and picked days are the viewer's own when the request names a
+ * timezone. The prior window is the same length and meets it at the same instant.
  */
 
 import { eq, sql, type SQL } from 'drizzle-orm';
@@ -34,7 +33,11 @@ import {
   queryPlaysOverTime,
 } from '../../routes/stats/queries.js';
 import {
+  dayInRangeSql,
   getBucketInterval,
+  localBucketSql,
+  localDay,
+  localDayStart,
   previousRange,
   resolveDateRange,
   type DateRange,
@@ -46,7 +49,6 @@ import {
   FINISHED_SQL,
   TREND_BUCKETS,
   alignToUtcDays,
-  startOfUtcDay,
   TREND_BUCKETS_SQL,
   bucketLabels,
   percent,
@@ -80,16 +82,22 @@ function toWindow(query: WindowQuery, range: DateRange, now: Date): PeopleWindow
   };
 }
 
+/** The People table's window. Without a timezone it is whole UTC days, presets included. */
 export function resolvePeopleWindow(query: WindowQuery, now = new Date()): PeopleWindow {
-  const range = resolveDateRange(query.period, query.startDate, query.endDate);
+  if (query.timezone) return resolveIdentityWindow(query, now);
+  const range = resolveDateRange(query.period, query.startDate, query.endDate, now);
   return toWindow(query, alignToUtcDays(query.period, range), now);
 }
 
-/** The exact window for one identity's stats, with no alignment to UTC days. */
+/**
+ * The exact window for one identity's stats. A custom range arrives as the UTC midnights of its
+ * first and last day, and covers those calendar days in the request's timezone.
+ */
 export function resolveIdentityWindow(query: WindowQuery, now = new Date()): PeopleWindow {
-  const range = resolveDateRange(query.period, query.startDate, query.endDate);
+  const range = resolveDateRange(query.period, query.startDate, query.endDate, now);
   if (query.period === 'custom') {
-    range.end = new Date(startOfUtcDay(range.end) + TIME_MS.DAY);
+    if (query.timezone && range.start) range.start = localDayStart(query.timezone, range.start);
+    range.end = localDayStart(query.timezone ?? 'UTC', range.end, 1);
   }
   return toWindow(query, range, now);
 }
@@ -299,6 +307,10 @@ export async function queryIdentityRangeStats(input: {
   const bucketInterval = getBucketInterval(window.period);
   const personFilter = sql`${buildMultiServerFragment(resolvedServerIds)} AND ${serverUserIdAnyFragment(serverUserIds, 'server_user_id')}`;
   const serverFilter = buildMultiServerFragment(resolvedServerIds);
+  const labels = range.start
+    ? bucketLabels(range.start, range.end, bucketInterval, timezone)
+    : null;
+  const priorLabels = prior ? bucketLabels(prior.start, prior.end, bucketInterval, timezone) : null;
   const seriesRange = {
     rangeStart: range.start,
     timezone,
@@ -369,14 +381,13 @@ export async function queryIdentityRangeStats(input: {
     db.execute(sql`
       SELECT
         COALESCE(
-          ARRAY_AGG(DISTINCT to_char((s.started_at AT TIME ZONE ${timezone})::date, 'YYYY-MM-DD')),
+          ARRAY_AGG(DISTINCT to_char(${dayInRangeSql(sql`(s.started_at AT TIME ZONE ${timezone})::date`, timezone, range)}, 'YYYY-MM-DD')),
           '{}'
-        ) AS local_days,
-        COUNT(DISTINCT (s.started_at AT TIME ZONE 'UTC')::date)::int AS active_days
+        ) AS local_days
       FROM sessions s
       WHERE ${where} AND ${countedSessionSql('s')}
     `),
-    queryPlaysOverTime({ ...seriesRange, bucketInterval, serverFilter: personFilter }),
+    queryPlaysOverTime({ ...seriesRange, bucketInterval, labels, serverFilter: personFilter }),
     prior
       ? queryPlaysOverTime({
           rangeStart: prior.start,
@@ -384,12 +395,13 @@ export async function queryIdentityRangeStats(input: {
           allMediaTypes: true,
           timezone,
           bucketInterval,
+          labels: priorLabels,
           serverFilter: personFilter,
         })
       : [],
     db.execute(sql`
       SELECT
-        time_bucket(${bucketInterval}::interval, s.started_at AT TIME ZONE ${timezone})::text AS date,
+        ${localBucketSql(sql`s.started_at`, bucketInterval, timezone, labels)}::text AS date,
         ROUND(
           COUNT(DISTINCT ${CHAIN_S}) FILTER (WHERE ${countedSessionSql('s')})::numeric
             / NULLIF(${countedViewersSql(countedSessionSql('s'))}, 0),
@@ -421,10 +433,8 @@ export async function queryIdentityRangeStats(input: {
   const judged = (t?.finished ?? 0) + (t?.abandoned ?? 0);
   const sessionPlays = st?.plays ?? 0;
   const transcodes = st?.transcodes ?? 0;
-  const activity = days.rows[0] as { local_days: string[]; active_days: number } | undefined;
-  const labels = range.start
-    ? bucketLabels(range.start, range.end, bucketInterval, timezone)
-    : null;
+  const activeDays = (days.rows[0] as { local_days: string[] } | undefined)?.local_days ?? [];
+  const dayNumber = (instant: Date) => Date.parse(localDay(timezone, instant)) / TIME_MS.DAY;
 
   return {
     range: {
@@ -444,17 +454,13 @@ export async function queryIdentityRangeStats(input: {
     localShare: percent(st?.local_plays ?? 0, sessionPlays),
     bytes: Number(st?.bytes ?? 0),
     avgBitrateKbps: st?.avg_bitrate == null ? null : Number(st.avg_bitrate),
-    activeDays: activity?.active_days ?? 0,
+    activeDays: activeDays.length,
     daysInRange: range.start
-      ? (startOfUtcDay(new Date(range.end.getTime() - 1)) - startOfUtcDay(range.start)) /
-          TIME_MS.DAY +
-        1
+      ? dayNumber(new Date(range.end.getTime() - 1)) - dayNumber(range.start) + 1
       : null,
-    currentStreak: computeStreaks(activity?.local_days ?? [], now, timezone).currentStreak,
+    currentStreak: computeStreaks(activeDays, now, timezone).currentStreak,
     playsByDay: toSeries(series, labels),
-    priorPlaysByDay: prior
-      ? toSeries(priorSeries, bucketLabels(prior.start, prior.end, bucketInterval, timezone))
-      : [],
+    priorPlaysByDay: prior ? toSeries(priorSeries, priorLabels) : [],
     serverAvgPlaysByDay: toSeries(serverAvg.rows as { date: string; count: number }[], labels),
     playsByDow,
     playsByHour,

@@ -1,100 +1,12 @@
 /**
  * Stats Route Utilities
  *
- * Shared helpers for statistics routes including date range calculation
- * and TimescaleDB aggregate availability checking.
+ * Shared helpers for statistics routes: date ranges, local days and time buckets.
  */
 
 import { SERIES_BUCKETS, TIME_MS, type SeriesBucket } from '@tracearr/shared';
 import { sql, type SQL } from 'drizzle-orm';
 import { db } from '../../db/client.js';
-import { getTimescaleStatus } from '../../db/timescale.js';
-
-// Cache whether aggregates are available (checked once at startup)
-let aggregatesAvailable: boolean | null = null;
-let hyperLogLogAvailable: boolean | null = null;
-
-/**
- * Check if TimescaleDB continuous aggregates are available.
- * Result is cached after first check.
- */
-export async function hasAggregates(): Promise<boolean> {
-  if (aggregatesAvailable !== null) {
-    return aggregatesAvailable;
-  }
-  try {
-    const status = await getTimescaleStatus();
-    aggregatesAvailable = status.continuousAggregates.length >= 3;
-    return aggregatesAvailable;
-  } catch {
-    aggregatesAvailable = false;
-    return false;
-  }
-}
-
-/**
- * Check if TimescaleDB Toolkit (HyperLogLog) is available AND the aggregates
- * have HLL columns. This is important because:
- * 1. Extension might be installed but aggregates created without HLL
- * 2. Aggregates might exist but without HLL columns if toolkit wasn't available at migration time
- *
- * Result is cached after first check.
- */
-export async function hasHyperLogLog(): Promise<boolean> {
-  if (hyperLogLogAvailable !== null) {
-    return hyperLogLogAvailable;
-  }
-  try {
-    // Check both: extension installed AND aggregate has plays_hll column
-    // Note: Uses daily_content_engagement (active aggregate) instead of deprecated daily_stats_summary
-    const result = await db.execute(sql`
-      SELECT
-        EXISTS(SELECT 1 FROM pg_extension WHERE extname = 'timescaledb_toolkit') as extension_installed,
-        EXISTS(
-          SELECT 1
-          FROM information_schema.columns
-          WHERE table_name = 'daily_content_engagement'
-            AND column_name = 'plays_hll'
-        ) as hll_column_exists
-    `);
-    const row = result.rows[0] as
-      { extension_installed: boolean; hll_column_exists: boolean } | undefined;
-    hyperLogLogAvailable = (row?.extension_installed && row?.hll_column_exists) ?? false;
-    return hyperLogLogAvailable;
-  } catch {
-    hyperLogLogAvailable = false;
-    return false;
-  }
-}
-
-/**
- * Reset cached state (useful for testing)
- */
-export function resetCachedState(): void {
-  aggregatesAvailable = null;
-  hyperLogLogAvailable = null;
-}
-
-/**
- * Calculate start date based on period string.
- *
- * @param period - Time period: 'day', 'week', 'month', or 'year'
- * @returns Date representing the start of the period
- * @deprecated Use resolveDateRange() instead for new code
- */
-export function getDateRange(period: 'day' | 'week' | 'month' | 'year'): Date {
-  const now = new Date();
-  switch (period) {
-    case 'day':
-      return new Date(now.getTime() - TIME_MS.DAY);
-    case 'week':
-      return new Date(now.getTime() - TIME_MS.WEEK);
-    case 'month':
-      return new Date(now.getTime() - 30 * TIME_MS.DAY);
-    case 'year':
-      return new Date(now.getTime() - 365 * TIME_MS.DAY);
-  }
-}
 
 // ============================================================================
 // Timezone Utilities
@@ -148,28 +60,39 @@ export function getLocalDateTimeParts(tz: string, date: Date): LocalDateTimePart
  * guess, checks what wall-clock instant that guess actually lands on in
  * `tz`, and corrects by the discrepancy - which converges in at most two
  * passes since real-world DST shifts are always a small, fixed number of
- * hours.
+ * hours. Where the clocks skip midnight the day starts after the gap.
  */
 function zonedMidnightToUtc(tz: string, year: number, month: number, day: number): Date {
   const targetUtcMs = Date.UTC(year, month - 1, day, 0, 0, 0);
-  let guessMs = targetUtcMs;
-
-  for (let i = 0; i < 2; i++) {
-    const parts = getLocalDateTimeParts(tz, new Date(guessMs));
-    const guessAsUtcMs = Date.UTC(
-      parts.year,
-      parts.month - 1,
-      parts.day,
-      parts.hour,
-      parts.minute,
-      parts.second
+  const distance = (ms: number) => {
+    const parts = getLocalDateTimeParts(tz, new Date(ms));
+    return (
+      Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second) -
+      targetUtcMs
     );
-    const diff = guessAsUtcMs - targetUtcMs;
-    if (diff === 0) break;
+  };
+
+  let guessMs = targetUtcMs;
+  for (let i = 0; i < 2; i++) {
+    const diff = distance(guessMs);
+    if (diff === 0) return new Date(guessMs);
     guessMs -= diff;
   }
 
-  return new Date(guessMs);
+  return new Date(guessMs - Math.min(0, distance(guessMs)));
+}
+
+/**
+ * The instant a calendar day begins in `tz`. The day is read off `date` in UTC, the form a
+ * plain "2026-12-10" parses to; `addDays` moves along the calendar.
+ */
+export function localDayStart(tz: string, date: Date, addDays = 0): Date {
+  return zonedMidnightToUtc(
+    tz,
+    date.getUTCFullYear(),
+    date.getUTCMonth() + 1,
+    date.getUTCDate() + addDays
+  );
 }
 
 const databaseZones = new Map<string, string>();
@@ -199,6 +122,13 @@ export async function databaseZone(tz: string): Promise<string> {
   }
   databaseZones.set(key, zone);
   return zone;
+}
+
+/** The calendar day an instant falls on in `tz`, as YYYY-MM-DD. */
+export function localDay(tz: string, date: Date): string {
+  const { year, month, day } = getLocalDateTimeParts(tz, date);
+  const pad = (part: number, length: number) => String(part).padStart(length, '0');
+  return `${pad(year, 4)}-${pad(month, 2)}-${pad(day, 2)}`;
 }
 
 /**
@@ -281,37 +211,37 @@ export function resolveDateRange(
   }
 }
 
+/**
+ * `day`, a date Postgres read off a play in `range`, held to the range's own days. Node sets where
+ * a local day starts, and when Postgres has older timezone rules it puts the first hour of the
+ * range on the day before.
+ */
+export function dayInRangeSql(day: SQL, tz: string, range: DateRange): SQL {
+  const last = localDay(tz, new Date(range.end.getTime() - 1));
+  const upTo = sql`LEAST(${day}, ${last}::date)`;
+  return range.start ? sql`GREATEST(${upTo}, ${localDay(tz, range.start)}::date)` : upTo;
+}
+
+/**
+ * The local time bucket an instant falls in. With `labels`, the buckets Node gives a range, it is
+ * held to the first and last of them, for the reason dayInRangeSql gives.
+ */
+export function localBucketSql(
+  instant: SQL,
+  interval: string,
+  tz: string,
+  labels?: string[] | null
+): SQL {
+  const bucket = sql`time_bucket(${interval}::interval, ${instant} AT TIME ZONE ${tz})`;
+  if (!labels?.length) return bucket;
+  return sql`GREATEST(LEAST(${bucket}, ${labels.at(-1)}::timestamp), ${labels[0]}::timestamp)`;
+}
+
 /** The window of equal length ending where `range` starts, for period-over-period comparison. */
 export function previousRange(range: DateRange): { start: Date; end: Date } | null {
   if (!range.start) return null;
   const length = range.end.getTime() - range.start.getTime();
   return { start: new Date(range.start.getTime() - length), end: range.start };
-}
-
-/**
- * Builds SQL WHERE clause fragment for date range filtering.
- *
- * For preset periods (day, week, month, year): WHERE started_at >= ${start}
- * For all-time (start is null): Returns empty SQL (no time filter)
- * For custom range: WHERE started_at >= ${start} AND started_at < ${end}
- *
- * @param range - DateRange from resolveDateRange()
- * @param includeEndBound - Whether to include upper bound (for custom ranges)
- * @returns SQL fragment to append to WHERE clause (includes leading AND)
- */
-export function buildDateRangeFilter(range: DateRange, includeEndBound = false): SQL {
-  if (!range.start) {
-    // All-time: no time filter
-    return sql``;
-  }
-
-  if (includeEndBound) {
-    // Custom range: filter both bounds
-    return sql` AND started_at >= ${range.start} AND started_at < ${range.end}`;
-  }
-
-  // Preset period: only lower bound (end is always "now")
-  return sql` AND started_at >= ${range.start}`;
 }
 
 /**

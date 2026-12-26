@@ -30,9 +30,3 @@ export const statsRoutes: FastifyPluginAsync = async (app) => {
   await app.register(peopleRoutes);
   await app.register(downloadsRoutes);
 };
-
-// Re-export utilities for potential use by other modules
-export { resolveDateRange, hasAggregates } from './utils.js';
-// Deprecated - kept for backwards compatibility
-// eslint-disable-next-line @typescript-eslint/no-deprecated
-export { getDateRange } from './utils.js';

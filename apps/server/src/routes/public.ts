@@ -76,7 +76,7 @@ import {
   queryPlaysOverTime,
   queryQualityBreakdown,
 } from './stats/queries.js';
-import { databaseZone, getBucketInterval } from './stats/utils.js';
+import { databaseZone, getBucketInterval, localDay, localDayStart } from './stats/utils.js';
 
 interface StreamCodecData {
   sourceVideoCodec: string | null;
@@ -113,44 +113,27 @@ const timezoneSchema = z
   .refine(isValidTimezone, { message: 'Invalid IANA timezone identifier' })
   .default('UTC');
 
-/**
- * Convert a date to start of day in the specified timezone, returned as UTC.
- * e.g., 2026-02-07 in America/New_York → 2026-02-07T05:00:00.000Z
- */
-function toStartOfDayUTC(date: Date, timezone: string): Date {
-  // Format the date as YYYY-MM-DD in the target timezone
-  const formatter = new Intl.DateTimeFormat('en-CA', {
-    timeZone: timezone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  });
-  const dateStr = formatter.format(date); // e.g., "2026-02-07"
-  // Parse as midnight in the target timezone and convert to UTC
-  const parts = dateStr.split('-');
-  const year = parseInt(parts[0] ?? '0', 10);
-  const month = parseInt(parts[1] ?? '0', 10) - 1;
-  const day = parseInt(parts[2] ?? '0', 10);
+const PLAIN_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-  // Create a date string that will be parsed as the target timezone
-  const tzDate = new Date(
-    `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}T00:00:00`
-  );
-  // Get the offset for this timezone at this date
-  const utcDate = new Date(tzDate.toLocaleString('en-US', { timeZone: 'UTC' }));
-  const tzOffsetDate = new Date(tzDate.toLocaleString('en-US', { timeZone: timezone }));
-  const offsetMs = utcDate.getTime() - tzOffsetDate.getTime();
+// A plain date names that day in any timezone. A value with a time is an instant, and stands
+// for the local day it falls in.
+const dayParamSchema = z.string().transform((value, ctx) => {
+  const instant = new Date(value);
+  if (Number.isNaN(instant.getTime())) {
+    ctx.addIssue({ code: 'custom', message: 'Invalid date' });
+    return z.NEVER;
+  }
+  return { instant, isPlainDate: PLAIN_DATE.test(value) };
+});
 
-  return new Date(tzDate.getTime() + offsetMs);
-}
-
-/**
- * Convert a date to end of day (23:59:59.999) in the specified timezone, returned as UTC.
- */
-function toEndOfDayUTC(date: Date, timezone: string): Date {
-  const startOfDay = toStartOfDayUTC(date, timezone);
-  // Add 23:59:59.999 to get end of day
-  return new Date(startOfDay.getTime() + 24 * 60 * 60 * 1000 - 1);
+/** The start of a day parameter's local day, or of the day `addDays` after it. */
+function dayParamStart(
+  { instant, isPlainDate }: z.infer<typeof dayParamSchema>,
+  timezone: string,
+  addDays = 0
+): Date {
+  const day = isPlainDate ? instant : new Date(localDay(timezone, instant));
+  return localDayStart(timezone, day, addDays);
 }
 
 // Common filter schema
@@ -635,8 +618,8 @@ export const publicRoutes: FastifyPluginAsync = async (app) => {
       mediaType: z
         .enum(['movie', 'episode', 'track', 'live', 'photo', 'trailer', 'unknown'])
         .optional(),
-      startDate: z.coerce.date().optional(),
-      endDate: z.coerce.date().optional(),
+      startDate: dayParamSchema.optional(),
+      endDate: dayParamSchema.optional(),
       timezone: timezoneSchema,
     });
 
@@ -649,7 +632,7 @@ export const publicRoutes: FastifyPluginAsync = async (app) => {
     const offset = (page - 1) * pageSize;
 
     // Validate date range
-    if (startDate && endDate && startDate > endDate) {
+    if (startDate && endDate && startDate.instant > endDate.instant) {
       return reply.badRequest('startDate must be before or equal to endDate');
     }
 
@@ -661,10 +644,10 @@ export const publicRoutes: FastifyPluginAsync = async (app) => {
     conditions.push(mediaType ? sql`s.media_type = ${mediaType}` : historyMediaTypeDefault());
     const windowConditions: SQL[] = [];
     if (startDate) {
-      windowConditions.push(sql`s.started_at >= ${toStartOfDayUTC(startDate, timezone)}`);
+      windowConditions.push(sql`s.started_at >= ${dayParamStart(startDate, timezone)}`);
     }
     if (endDate) {
-      windowConditions.push(sql`s.started_at <= ${toEndOfDayUTC(endDate, timezone)}`);
+      windowConditions.push(sql`s.started_at < ${dayParamStart(endDate, timezone, 1)}`);
     }
     conditions.push(...windowConditions);
 

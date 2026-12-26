@@ -2683,7 +2683,6 @@ export interface DailyBandwidthRow {
 // Daily bandwidth response
 export interface DailyBandwidthResponse {
   data: DailyBandwidthRow[];
-  usingAggregate: boolean;
 }
 
 // Top bandwidth user
