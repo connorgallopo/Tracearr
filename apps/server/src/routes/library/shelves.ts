@@ -1,12 +1,11 @@
 /**
  * Library command center endpoint
  *
- * GET /shelves - Windowed library overview for the Media landing page: four
- * type-split shelves (recently added / most popular, movies / shows), a KPI
- * strip (watched-in-period, hours watched, newly added, dead weight), and a
- * dead-weight module (top storage-reclaim candidates). All-users aggregate -
- * there is no per-viewer lens, so the whole response is cacheable verbatim
- * per (server scope, period).
+ * GET /shelves - Windowed library overview for the Media landing page:
+ * recently added, recently updated and most popular titles by type, the two
+ * music shelves, title counts, and a dead-weight module (top storage-reclaim
+ * candidates). All-users aggregate - there is no per-viewer lens, so the whole
+ * response is cacheable verbatim per (server scope, period).
  */
 
 import type { FastifyPluginAsync } from 'fastify';
@@ -50,7 +49,6 @@ import { alignToUtcDays } from '../../services/stats/windows.js';
 import {
   libraryCacheSegment,
   libraryFragment,
-  seesServerActivity,
   type Scope,
   serverCacheSegment,
 } from '../../lib/scope.js';
@@ -395,11 +393,10 @@ interface DeadWeightCandidate {
 }
 
 /**
- * ALL never-watched canonical titles of one type (no LIMIT - the caller needs
- * an exact all-time count/size total, not just the display page), by
- * neverPlayedSql. No poster/servers lookup here - that's deferred to the
- * detail query for only the top DEAD_WEIGHT_LIMIT candidates, so this stays
- * one correlated subquery (file size) per row instead of three.
+ * The largest never-watched canonical titles of one type, by neverPlayedSql.
+ * No poster/servers lookup here - that's deferred to the detail query for only
+ * the top DEAD_WEIGHT_LIMIT candidates, so this stays one correlated subquery
+ * (file size) per row instead of three.
  */
 async function fetchDeadWeightCandidatesForType(
   type: 'movie' | 'show',
@@ -419,6 +416,8 @@ async function fetchDeadWeightCandidatesForType(
         WHERE li.media_id = m.id AND li.removed_at IS NULL ${serverFragmentLi}
       )
       AND ${neverPlayedSql(type, sql`m.id`, serverIds)}
+    ORDER BY total_file_size DESC, m.id
+    LIMIT ${DEAD_WEIGHT_LIMIT}
   `);
   return (result.rows as { canonical_id: string; total_file_size: string | number }[]).map(
     (row) => ({
@@ -428,32 +427,18 @@ async function fetchDeadWeightCandidatesForType(
   );
 }
 
-interface DeadWeightResult {
-  rows: CachedDeadWeightRow[];
-  count: number;
-  totalBytes: number;
-}
-
-/**
- * Combines both types' never-watched candidates for the all-time count/size
- * totals (kpis.deadWeight), then fetches full display detail for only the
- * top DEAD_WEIGHT_LIMIT by size (the dead-weight module itself).
- */
+/** The DEAD_WEIGHT_LIMIT largest never-watched titles across both types, with display detail. */
 async function fetchDeadWeight(
   serverIds: string[] | undefined,
   scope: Scope,
   preferredPosterServerId: string | null
-): Promise<DeadWeightResult> {
+): Promise<CachedDeadWeightRow[]> {
   const movies = await fetchDeadWeightCandidatesForType('movie', serverIds, scope);
   const shows = await fetchDeadWeightCandidatesForType('show', serverIds, scope);
-  const all = [...movies, ...shows];
-  const count = all.length;
-  const totalBytes = all.reduce((sum, c) => sum + c.totalFileSize, 0);
-
-  const top = [...all]
+  const top = [...movies, ...shows]
     .sort((a, b) => b.totalFileSize - a.totalFileSize)
     .slice(0, DEAD_WEIGHT_LIMIT);
-  if (top.length === 0) return { rows: [], count, totalBytes };
+  if (top.length === 0) return [];
 
   const sizeById = new Map(top.map((c) => [c.canonicalId, c.totalFileSize]));
   const ids = top.map((c) => c.canonicalId);
@@ -479,17 +464,10 @@ async function fetchDeadWeight(
       addedAt: detail.latest_added_at ? new Date(detail.latest_added_at).toISOString() : null,
     });
   }
-  return { rows, count, totalBytes };
+  return rows;
 }
 
-/** Timestamp-column window predicate for KPI queries outside the plays cagg. */
-function buildTimestampWindowFragment(column: SQL, dateRange: DateRange): SQL {
-  if (!dateRange.start) return sql``;
-  return sql`AND ${column} >= ${dateRange.start} AND ${column} < ${dateRange.end}`;
-}
-
-/** Bare boolean (no leading AND) mirror of buildTimestampWindowFragment, for
- * a FILTER (WHERE ...) clause rather than a WHERE/JOIN predicate. */
+/** Bare boolean (no leading AND), for a FILTER (WHERE ...) clause. */
 function buildTimestampWindowCondition(column: SQL, dateRange: DateRange): SQL {
   if (!dateRange.start) return sql`true`;
   return sql`${column} >= ${dateRange.start} AND ${column} < ${dateRange.end}`;
@@ -498,10 +476,8 @@ function buildTimestampWindowCondition(column: SQL, dateRange: DateRange): SQL {
 /**
  * EXISTS predicate requiring an active (non-removed) library_items row for a
  * canonical id, scoped to serverIds - the same active-item gate fetchMeta and
- * the dead-weight candidates already apply. Reused wherever a plays-derived
- * result set needs to stay a subset of the active-item population (mostPopular
- * detail, titlesTouched), so a title removed from the library can't inflate
- * either past totalTitles.
+ * the dead-weight candidates already apply, so a title removed from the library
+ * drops out of mostPopular too.
  */
 function buildActiveItemFragment(
   idColumn: SQL,
@@ -514,135 +490,18 @@ function buildActiveItemFragment(
   )`;
 }
 
-interface WatchedAggregate {
-  titlesTouched: number;
-  watchedMs: number;
-}
-
-/**
- * kpis.watchedInPeriod.titlesTouched and kpis.hoursWatched: distinct canonical
- * titles (movies + shows) with >=1 play in the window, and total watched_ms
- * across the window (not gated on plays>0 - a session can register watched
- * time via a "continued" row without counting as a fresh play). titlesTouched
- * additionally requires an active library_items row, matching totalTitles'
- * gate (fetchMeta), so a title removed from the library can't push the
- * numerator past the denominator.
- */
-async function fetchWatchedAggregate(
-  serverIds: string[] | undefined,
-  scope: Scope,
-  dateRange: DateRange
-): Promise<WatchedAggregate> {
-  const movieCte = buildValueRollupCte('movie', serverIds, undefined, dateRange);
-  const showCte = buildValueRollupCte('show', serverIds, undefined, dateRange);
-  const activeItemFragment = buildActiveItemFragment(
-    sql`value_rollup.canonical_id`,
-    serverIds,
-    scope
-  );
-  const movieAgg = await db.execute(sql`
-    WITH ${movieCte}
-    SELECT COUNT(*) FILTER (WHERE plays > 0 ${activeItemFragment})::bigint AS titles_touched,
-           COALESCE(SUM(watch_time_ms), 0)::bigint AS watched_ms
-    FROM value_rollup
-  `);
-  const showAgg = await db.execute(sql`
-    WITH ${showCte}
-    SELECT COUNT(*) FILTER (WHERE plays > 0 ${activeItemFragment})::bigint AS titles_touched,
-           COALESCE(SUM(watch_time_ms), 0)::bigint AS watched_ms
-    FROM value_rollup
-  `);
-  const mRow = movieAgg.rows[0] as { titles_touched: string; watched_ms: string } | undefined;
-  const sRow = showAgg.rows[0] as { titles_touched: string; watched_ms: string } | undefined;
-  return {
-    titlesTouched: Number(mRow?.titles_touched ?? 0) + Number(sRow?.titles_touched ?? 0),
-    watchedMs: Number(mRow?.watched_ms ?? 0) + Number(sRow?.watched_ms ?? 0),
-  };
-}
-
-interface NewlyAddedKpi {
-  count: number;
-  totalBytes: number;
-  playedCount: number;
-}
-
-/**
- * kpis.newlyAdded: canonical movies/shows added (by library_items.created_at,
- * not media.latest_added_at) within the window, their total file size, and
- * how many have been played since being added. playedCount is scoped to
- * plays on/after the title's own added_at, not all-time: a canonical media
- * id survives a remove-then-re-add cycle (re-resolved by external ids onto
- * the same row), and Tautulli/Jellystat imports backfill started_at
- * timestamps that can predate tracking - either can leave old, unrelated
- * plays sitting under a title that was only just added, which an unscoped
- * "ever played" check would wrongly count as fresh traction.
- *
- * Like playedCount, the byte total is not a point-in-time snapshot: a show
- * counted as newly-added in the window reports its current full episode
- * rollup, so a show that gains episodes after the window closes will report
- * a larger total than what actually landed during the window.
- */
-async function fetchNewlyAdded(
-  serverIds: string[] | undefined,
-  scope: Scope,
-  dateRange: DateRange
-): Promise<NewlyAddedKpi> {
-  const windowFragment = buildTimestampWindowFragment(sql`li.created_at`, dateRange);
-  const serverFragmentLi = libraryFragment(serverIds, scope, 'li');
-  const serverFragmentLi2 = libraryFragment(serverIds, scope, 'li2');
-  const result = await db.execute(sql`
-    WITH added_in_window AS (
-      SELECT li.media_id AS canonical_id, m.media_type, MIN(li.created_at) AS added_at
-      FROM library_items li
-      JOIN media m ON m.id = li.media_id AND m.merged_into_id IS NULL
-      WHERE li.removed_at IS NULL
-        AND m.media_type IN ('movie', 'show')
-        ${windowFragment}
-        ${serverFragmentLi}
-      GROUP BY li.media_id, m.media_type
-    )
-    SELECT
-      COUNT(*)::bigint AS count,
-      COALESCE(SUM(sub.file_size), 0)::bigint AS total_bytes,
-      COUNT(*) FILTER (WHERE sub.has_plays)::bigint AS played_count
-    FROM added_in_window aiw
-    CROSS JOIN LATERAL (
-      SELECT
-        ${mediaSizeSubquery(sql`aiw.canonical_id`, serverFragmentLi2)} AS file_size,
-        EXISTS (
-          SELECT 1 FROM user_media_plays_daily p
-          WHERE (
-            (aiw.media_type = 'movie' AND p.media_id = aiw.canonical_id)
-            OR (aiw.media_type = 'show' AND p.show_media_id = aiw.canonical_id)
-          )
-          AND p.day >= date_trunc('day', aiw.added_at)
-        ) AS has_plays
-    ) sub
-  `);
-  const row = result.rows[0] as
-    { count: string; total_bytes: string; played_count: string } | undefined;
-  return {
-    count: Number(row?.count ?? 0),
-    totalBytes: Number(row?.total_bytes ?? 0),
-    playedCount: Number(row?.played_count ?? 0),
-  };
-}
-
 /** Scope-wide, all-time header counts - independent of the requested window. */
 async function fetchMeta(
   serverIds: string[] | undefined,
   scope: Scope
 ): Promise<ShelvesResponse['meta']> {
   const serverFragmentLi = libraryFragment(serverIds, scope, 'li');
-  const serverFragmentLi2 = libraryFragment(serverIds, scope, 'li2');
   const result = await db.execute(sql`
     SELECT
       COUNT(*) FILTER (WHERE m.media_type = 'movie')::bigint AS movies,
       COUNT(*) FILTER (WHERE m.media_type = 'show')::bigint AS shows,
       COUNT(*) FILTER (WHERE m.media_type = 'artist')::bigint AS artists,
-      COUNT(*) FILTER (WHERE m.media_type = 'album')::bigint AS albums,
-      COALESCE(SUM(CASE WHEN m.media_type IN ('movie', 'show')
-        THEN ${mediaSizeSubquery(sql`m.id`, serverFragmentLi2)} END), 0)::bigint AS total_file_size
+      COUNT(*) FILTER (WHERE m.media_type = 'album')::bigint AS albums
     FROM media m
     WHERE m.merged_into_id IS NULL
       AND m.media_type IN ('movie', 'show', 'artist', 'album')
@@ -652,14 +511,12 @@ async function fetchMeta(
       )
   `);
   const row = result.rows[0] as
-    | { movies: string; shows: string; artists: string; albums: string; total_file_size: string }
-    | undefined;
+    { movies: string; shows: string; artists: string; albums: string } | undefined;
   return {
     movies: Number(row?.movies ?? 0),
     shows: Number(row?.shows ?? 0),
     artists: Number(row?.artists ?? 0),
     albums: Number(row?.albums ?? 0),
-    totalFileSize: Number(row?.total_file_size ?? 0),
   };
 }
 
@@ -708,9 +565,7 @@ async function computeShelves(
   const recentlyUpdated = [...movies.updated, ...updatedShows]
     .sort((a, b) => (b.sortAt ?? '').localeCompare(a.sortAt ?? ''))
     .slice(0, SHELF_LIMIT);
-  const [newlyAdded, watchedAgg, meta, recentlyAddedAlbums, mostPlayedArtists] = await Promise.all([
-    fetchNewlyAdded(serverIds, scope, dateRange),
-    fetchWatchedAggregate(serverIds, scope, dateRange),
+  const [meta, recentlyAddedAlbums, mostPlayedArtists] = await Promise.all([
     fetchMeta(serverIds, scope),
     fetchRecentlyAddedAlbums(serverIds, scope),
     fetchMostPopular('artist', serverIds, scope, dateRange, preferredPosterServerId),
@@ -746,18 +601,7 @@ async function computeShelves(
     recentlyAddedAlbums,
     mostPlayedArtists: mostPlayedArtists.map((row) => withWatched(row, watchedStates)),
     // Dead weight is never-watched by definition - no probe needed.
-    deadWeight: deadWeight?.rows.map((row) => ({ ...row, watchedState: 'unwatched' as const })),
-    kpis: {
-      watchedInPeriod: {
-        titlesTouched: watchedAgg.titlesTouched,
-        totalTitles: meta.movies + meta.shows,
-      },
-      hoursWatched: Math.floor(watchedAgg.watchedMs / 1000),
-      newlyAdded,
-      deadWeight: deadWeight
-        ? { count: deadWeight.count, totalBytes: deadWeight.totalBytes }
-        : undefined,
-    },
+    deadWeight: deadWeight?.map((row) => ({ ...row, watchedState: 'unwatched' as const })),
     meta,
   };
 }
@@ -766,13 +610,12 @@ async function computeShelves(
  * The cached shelves are everyone's. A member gets each title's watched state as their own, the
  * Most Popular and Most Played Artists shelves whatever the owner's activity switch says but
  * never their play and viewer counts, no Recently Updated (a replaced file is the owner's
- * business), and the server's watched figures only with the switch on.
+ * business), and no dead weight, which is judged from everyone's plays.
  */
 async function forMember(
   response: ShelvesResponse,
-  userId: string,
-  serverIds: string[] | undefined,
-  showActivity: boolean
+  scope: Exclude<Scope, 'all'>,
+  serverIds: string[] | undefined
 ): Promise<ShelvesResponse> {
   const movieIds = new Set<string>();
   const showIds = new Set<string>();
@@ -787,21 +630,12 @@ async function forMember(
     movieIds: [...movieIds],
     showIds: showIdList,
     serverIds,
-    lensUserId: userId,
     episodeCounts: await fetchEpisodeCounts(showIdList, serverIds),
+    lensUserId: scope.userId,
   });
-  // Dead weight is the titles nobody watched, judged from everyone's plays.
-  const { deadWeight: _everyone, hoursWatched, watchedInPeriod, ...kpis } = response.kpis;
-  // playedCount counts titles anyone played.
-  if (!showActivity)
-    kpis.newlyAdded = { count: kpis.newlyAdded.count, totalBytes: kpis.newlyAdded.totalBytes };
-  const activity = showActivity
-    ? { hoursWatched, watchedInPeriod }
-    : { watchedInPeriod: { totalTitles: watchedInPeriod.totalTitles } };
   return {
     ...response,
     deadWeight: undefined,
-    kpis: { ...kpis, ...activity },
     recentlyAddedMovies: response.recentlyAddedMovies.map((r) => withWatched(r, watchedStates)),
     recentlyAddedShows: response.recentlyAddedShows.map((r) => withWatched(r, watchedStates)),
     recentlyUpdated: [],
@@ -852,8 +686,8 @@ export const libraryShelvesRoute: FastifyPluginAsync = async (app) => {
         period === 'custom'
           ? `custom:${dateRange.start?.toISOString() ?? 'none'}:${dateRange.end.toISOString()}`
           : period;
-      // v2 suffix: the response shape changed (four type-split shelves + kpis
-      // + dead-weight module, no lens), so a v1-cached payload must never be
+      // v2 suffix: the response shape changed (four type-split shelves and
+      // dead-weight module, no lens), so a v1-cached payload must never be
       // served back as v2. The poster preference is folded into the key too
       // (rather than invalidated on settings update) so a change takes effect
       // on the next request without touching PATCH /settings.
@@ -870,8 +704,11 @@ export const libraryShelvesRoute: FastifyPluginAsync = async (app) => {
       // v10: recentlyAddedAlbums, mostPlayedArtists and the music meta counts.
       // v11: album rows carry posterVersion, and artist and album art is square.
       // v12: the day window and viewer counts changed.
+      // v13: a v12 payload still holds server-wide watched figures, which
+      // forMember no longer strips, and watched states that miss merged
+      // episodes and count libraries the viewer cannot open.
       const cacheKey = buildLibraryCacheKey(
-        `${REDIS_KEYS.LIBRARY_SHELVES}:v12`,
+        `${REDIS_KEYS.LIBRARY_SHELVES}:v13`,
         serverCacheKey,
         periodCacheKey,
         undefined,
@@ -880,9 +717,7 @@ export const libraryShelvesRoute: FastifyPluginAsync = async (app) => {
 
       const scope = request.scope;
       const forViewer = async (response: ShelvesResponse) =>
-        scope === 'all'
-          ? response
-          : forMember(response, scope.userId, resolvedIds, await seesServerActivity(scope));
+        scope === 'all' ? response : forMember(response, scope, resolvedIds);
 
       const cachedRaw = await app.redis.get(cacheKey);
       let cached: ShelvesResponse | null = null;

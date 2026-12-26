@@ -116,9 +116,6 @@ const isRecentlyAddedAlbums = (text: string) => text.includes('artist_media_id')
 const isDetailQuery = (text: string) =>
   text.includes('m.id = ANY(') && text.includes('AND EXISTS (');
 const isDeadWeightCandidates = (text: string) => text.includes('NOT EXISTS (');
-const isNewlyAdded = (text: string) => text.includes('added_in_window AS');
-const isWatchedAggregate = (text: string) =>
-  text.includes('value_rollup') && text.includes('titles_touched');
 const isMeta = (text: string) => text.includes("COUNT(*) FILTER (WHERE m.media_type = 'movie')");
 const isEpisodeCounts = (text: string) => text.includes('episode_count');
 const isMovieWatchedProbe = (text: string) =>
@@ -156,15 +153,9 @@ describe('GET /library/shelves', () => {
       recentlyAddedAlbums: [],
       mostPlayedArtists: [],
       deadWeight: [],
-      kpis: {
-        watchedInPeriod: { titlesTouched: 0, totalTitles: 0 },
-        hoursWatched: 0,
-        newlyAdded: { count: 0, totalBytes: 0, playedCount: 0 },
-        deadWeight: { count: 0, totalBytes: 0 },
-      },
-      meta: { movies: 0, shows: 0, artists: 0, albums: 0, totalFileSize: 0 },
+      meta: { movies: 0, shows: 0, artists: 0, albums: 0 },
     });
-    expect(dbExecute).toHaveBeenCalledTimes(13);
+    expect(dbExecute).toHaveBeenCalledTimes(10);
   });
 
   it('includeDeadWeight=false skips the dead-weight compute and omits it from the response', async () => {
@@ -179,9 +170,8 @@ describe('GET /library/shelves', () => {
     expect(response.statusCode).toBe(200);
     const body: ShelvesResponse = response.json();
     expect(body.deadWeight).toBeUndefined();
-    expect(body.kpis.deadWeight).toBeUndefined();
     // Two fewer queries than the default (movie + show dead-weight candidates skipped).
-    expect(dbExecute).toHaveBeenCalledTimes(11);
+    expect(dbExecute).toHaveBeenCalledTimes(8);
   });
 
   it('includeDeadWeight=false does not reuse (or pollute) the default request cache entry', async () => {
@@ -190,7 +180,7 @@ describe('GET /library/shelves', () => {
     mockEmptyCompute();
 
     await app.inject({ method: 'GET', url: '/library/shelves' });
-    expect(dbExecute).toHaveBeenCalledTimes(13);
+    expect(dbExecute).toHaveBeenCalledTimes(10);
 
     dbExecute.mockClear();
     const withoutDeadWeight = await app.inject({
@@ -199,7 +189,7 @@ describe('GET /library/shelves', () => {
     });
     expect(withoutDeadWeight.statusCode).toBe(200);
     // Distinct cache key -> full recompute, not a hit off the default entry.
-    expect(dbExecute).toHaveBeenCalledTimes(11);
+    expect(dbExecute).toHaveBeenCalledTimes(8);
     expect(redis.setex).toHaveBeenCalledTimes(2);
   });
 
@@ -220,7 +210,7 @@ describe('GET /library/shelves', () => {
     expect(recentlyAddedShowsSql).not.toContain('COUNT(*)::int AS new_episodes');
   });
 
-  it('shapes a populated response: type-split shelves, watched overlay, kpis', async () => {
+  it('shapes a populated response: type-split shelves, watched overlay, counts', async () => {
     const redis = createSpyRedis();
     app = await buildTestApp(createOwnerUser(), redis);
     const movieId = randomUUID();
@@ -255,18 +245,9 @@ describe('GET /library/shelves', () => {
       if (isDeadWeightCandidates(text)) {
         return Promise.resolve({ rows: [] });
       }
-      if (isNewlyAdded(text)) {
-        return Promise.resolve({ rows: [{ count: '1', total_bytes: '1000', played_count: '1' }] });
-      }
-      if (isWatchedAggregate(text) && isMovieGuard(text)) {
-        return Promise.resolve({ rows: [{ titles_touched: '1', watched_ms: '300000' }] });
-      }
-      if (isWatchedAggregate(text) && isShowGuard(text)) {
-        return Promise.resolve({ rows: [{ titles_touched: '1', watched_ms: '600000' }] });
-      }
       if (isMeta(text)) {
         return Promise.resolve({
-          rows: [{ movies: '5', shows: '2', artists: '0', albums: '0', total_file_size: '1000' }],
+          rows: [{ movies: '5', shows: '2', artists: '0', albums: '0' }],
         });
       }
       if (isEpisodeCounts(text)) {
@@ -312,13 +293,7 @@ describe('GET /library/shelves', () => {
       }),
     ]);
     expect(body.deadWeight).toEqual([]);
-    expect(body.kpis).toEqual({
-      watchedInPeriod: { titlesTouched: 2, totalTitles: 7 },
-      hoursWatched: 900,
-      newlyAdded: { count: 1, totalBytes: 1000, playedCount: 1 },
-      deadWeight: { count: 0, totalBytes: 0 },
-    });
-    expect(body.meta).toEqual({ movies: 5, shows: 2, artists: 0, albums: 0, totalFileSize: 1000 });
+    expect(body.meta).toEqual({ movies: 5, shows: 2, artists: 0, albums: 0 });
   });
 
   it('adds the music shelves: newest albums with their artist, most played artists, music counts', async () => {
@@ -357,7 +332,7 @@ describe('GET /library/shelves', () => {
       }
       if (isMeta(text)) {
         return Promise.resolve({
-          rows: [{ movies: '0', shows: '0', artists: '1', albums: '2', total_file_size: '0' }],
+          rows: [{ movies: '0', shows: '0', artists: '1', albums: '2' }],
         });
       }
       return Promise.resolve({ rows: [] });
@@ -390,7 +365,6 @@ describe('GET /library/shelves', () => {
       }),
     ]);
     expect(body.meta).toMatchObject({ artists: 1, albums: 2 });
-    expect(body.kpis.watchedInPeriod.totalTitles).toBe(0);
   });
 
   it('numbers popular ranks after dropping candidates with no active copy', async () => {
@@ -430,7 +404,7 @@ describe('GET /library/shelves', () => {
 
     const first = await app.inject({ method: 'GET', url: '/library/shelves?period=week' });
     expect(first.statusCode).toBe(200);
-    expect(dbExecute).toHaveBeenCalledTimes(13);
+    expect(dbExecute).toHaveBeenCalledTimes(10);
     expect(redis.setex).toHaveBeenCalledTimes(1);
 
     dbExecute.mockClear();
@@ -447,13 +421,13 @@ describe('GET /library/shelves', () => {
     app = await buildTestApp(createOwnerUser(), redis);
     mockEmptyCompute();
     await app.inject({ method: 'GET', url: '/library/shelves?period=week' });
-    expect(dbExecute).toHaveBeenCalledTimes(13);
+    expect(dbExecute).toHaveBeenCalledTimes(10);
 
     dbExecute.mockClear();
     const response = await app.inject({ method: 'GET', url: '/library/shelves?period=year' });
     expect(response.statusCode).toBe(200);
     // Different cache key -> full recompute, not a hit off the week entry.
-    expect(dbExecute).toHaveBeenCalledTimes(13);
+    expect(dbExecute).toHaveBeenCalledTimes(10);
     expect(redis.setex).toHaveBeenCalledTimes(2);
   });
 
@@ -461,7 +435,7 @@ describe('GET /library/shelves', () => {
     const redis = createSpyRedis();
     app = await buildTestApp(createOwnerUser(), redis);
     // Simulate a stale v1 entry sitting under the OLD (unversioned) cache key -
-    // the v2 route must never read it, since v1 lacks kpis/deadWeight/period.
+    // the v2 route must never read it, since v1 lacks deadWeight and period.
     await redis.setex(
       'tracearr:library:shelves:all:month',
       300,
@@ -472,10 +446,25 @@ describe('GET /library/shelves', () => {
     const response = await app.inject({ method: 'GET', url: '/library/shelves' });
     expect(response.statusCode).toBe(200);
     const body: ShelvesResponse = response.json();
-    expect(body.kpis).toBeDefined();
+    expect(body.deadWeight).toEqual([]);
     expect(body.period).toBe('month');
     // A full recompute happened - the v1 entry under the old key was never touched.
-    expect(dbExecute).toHaveBeenCalledTimes(13);
+    expect(dbExecute).toHaveBeenCalledTimes(10);
+  });
+
+  it('never serves an entry cached by the version that still carried the watched figures', async () => {
+    const redis = createSpyRedis();
+    app = await buildTestApp(createOwnerUser(), redis);
+    await redis.setex(
+      'tracearr:library:shelves:v12:all:month:auto:dw1',
+      300,
+      JSON.stringify({ period: 'month', kpis: { hoursWatched: 900 }, meta: {} })
+    );
+    mockEmptyCompute();
+
+    const response = await app.inject({ method: 'GET', url: '/library/shelves' });
+    expect(response.json()).not.toHaveProperty('kpis');
+    expect(dbExecute).toHaveBeenCalledTimes(10);
   });
 
   it('orders every poster_copy pick by known art before server and age', async () => {
@@ -516,7 +505,7 @@ describe('GET /library/shelves', () => {
     getSettingMock.mockResolvedValueOnce(null);
     mockEmptyCompute();
     await app.inject({ method: 'GET', url: '/library/shelves?period=week' });
-    expect(dbExecute).toHaveBeenCalledTimes(13);
+    expect(dbExecute).toHaveBeenCalledTimes(10);
     expect(redis.setex).toHaveBeenCalledTimes(2);
   });
 
@@ -579,7 +568,7 @@ describe('GET /library/shelves', () => {
       const response = await app.inject({ method: 'GET', url: '/library/shelves' });
       expect(response.statusCode).toBe(200);
       // Fail-open: computed directly instead of blocking on the broken lock.
-      expect(dbExecute).toHaveBeenCalledTimes(13);
+      expect(dbExecute).toHaveBeenCalledTimes(10);
       expect(redis.setex).toHaveBeenCalledTimes(1);
     });
 
@@ -597,7 +586,7 @@ describe('GET /library/shelves', () => {
       const response = await pending;
 
       expect(response.statusCode).toBe(200);
-      expect(dbExecute).toHaveBeenCalledTimes(13);
+      expect(dbExecute).toHaveBeenCalledTimes(10);
     });
   });
 });

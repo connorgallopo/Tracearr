@@ -279,13 +279,7 @@ describe('browse hooks forward the full serverIds selection', () => {
         mostPopularMovies: [],
         mostPopularShows: [],
         deadWeight: [],
-        kpis: {
-          watchedInPeriod: { titlesTouched: 0, totalTitles: 0 },
-          hoursWatched: 0,
-          newlyAdded: { count: 0, totalBytes: 0, playedCount: 0 },
-          deadWeight: { count: 0, totalBytes: 0 },
-        },
-        meta: { movies: 0, shows: 0, artists: 0, albums: 0, totalFileSize: 0 },
+        meta: { movies: 0, shows: 0, artists: 0, albums: 0 },
       })
     );
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -598,13 +592,7 @@ describe('findCachedMediaStub', () => {
         },
       ],
       deadWeight: [],
-      kpis: {
-        watchedInPeriod: { titlesTouched: 0, totalTitles: 0 },
-        hoursWatched: 0,
-        newlyAdded: { count: 0, totalBytes: 0, playedCount: 0 },
-        deadWeight: { count: 0, totalBytes: 0 },
-      },
-      meta: { movies: 0, shows: 0, artists: 0, albums: 0, totalFileSize: 0 },
+      meta: { movies: 0, shows: 0, artists: 0, albums: 0 },
     };
     client.setQueryData(['media', 'shelves', 'server-a', 'month'], shelves);
 

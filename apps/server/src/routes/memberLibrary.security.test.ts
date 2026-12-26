@@ -385,12 +385,6 @@ describe('browse and shelves for a member', () => {
     recentlyAddedAlbums: [{ serverId: SERVER, ratingKey: 'album-1', title: 'Discovery' }],
     mostPlayedArtists: [{ ...shelf(MEDIA), mediaType: 'artist', plays: 7, viewers: 3, rank: 1 }],
     deadWeight: [shelf(MEDIA)],
-    kpis: {
-      hoursWatched: 1,
-      watchedInPeriod: { titlesTouched: 2, totalTitles: 5 },
-      deadWeight: { count: 1, totalBytes: 10 },
-      newlyAdded: { count: 3, totalBytes: 30, playedCount: 2 },
-    },
     meta: {},
   };
 
@@ -415,17 +409,8 @@ describe('browse and shelves for a member', () => {
     expect(body.mostPopularMovies).toHaveLength(1);
     expect(body.mostPopularMovies[0].watchedState).toBe('watched');
     expect(body.recentlyUpdated).toEqual([]);
-    expect(body.kpis).not.toHaveProperty('hoursWatched');
-    expect(body.kpis.watchedInPeriod).toEqual({ totalTitles: 5 });
-    expect(body.kpis.newlyAdded).toEqual({ count: 3, totalBytes: 30 });
-    expect(withActivity.kpis.newlyAdded.playedCount).toBe(2);
-    expect(withActivity.kpis).toMatchObject({
-      hoursWatched: 1,
-      watchedInPeriod: { titlesTouched: 2, totalTitles: 5 },
-    });
     for (const shelves of [body, withActivity]) {
       expect(shelves).not.toHaveProperty('deadWeight');
-      expect(shelves.kpis).not.toHaveProperty('deadWeight');
       expect(shelves.mostPopularMovies[0]).toMatchObject({ mediaId: MEDIA, rank: 1 });
       expect(shelves.mostPopularMovies[0]).not.toHaveProperty('plays');
       expect(shelves.mostPopularMovies[0]).not.toHaveProperty('viewers');

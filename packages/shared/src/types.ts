@@ -3133,7 +3133,7 @@ export interface CatalogCodecOptionsResponse {
 }
 
 // Shelves endpoint (GET /library/shelves) - windowed library command center:
-// four type-split shelves, a KPI strip, and a dead-weight (storage reclaim)
+// type-split shelves, title counts, and a dead-weight (storage reclaim)
 // module. All-users aggregate (no per-viewer lens) so the whole payload is
 // cacheable verbatim per (scope, period).
 
@@ -3175,48 +3175,11 @@ export interface DeadWeightRow extends ShelfRow {
   addedAt: string | null;
 }
 
-export interface ShelvesKpiWatchedInPeriod {
-  /**
-   * Distinct canonical titles (movies + shows) with >=1 play in the window. Absent for a member
-   * while the owner's memberServerActivity is off.
-   */
-  titlesTouched?: number;
-  /** Total canonical titles (movies + shows) in scope, all-time. */
-  totalTitles: number;
-}
-
-export interface ShelvesKpiNewlyAdded {
-  /** Canonical titles (movies + shows) added within the window. */
-  count: number;
-  totalBytes: number;
-  /** Of the titles added in the window, how many have ever been played. Omitted for members without server activity. */
-  playedCount?: number;
-}
-
-export interface ShelvesKpiDeadWeight {
-  /** All-time never-watched canonical title count (not window-scoped). */
-  count: number;
-  totalBytes: number;
-}
-
-export interface ShelvesKpis {
-  watchedInPeriod: ShelvesKpiWatchedInPeriod;
-  /**
-   * Total watched time across the window, in seconds. Absent for a member while the owner's
-   * memberServerActivity is off.
-   */
-  hoursWatched?: number;
-  newlyAdded: ShelvesKpiNewlyAdded;
-  /** Omitted when the request opts out via includeDeadWeight=false. */
-  deadWeight?: ShelvesKpiDeadWeight;
-}
-
 export interface ShelvesResponseMeta {
   movies: number;
   shows: number;
   artists: number;
   albums: number;
-  totalFileSize: number;
 }
 
 /** One server's album row; albums do not fold across servers here. */
@@ -3243,7 +3206,6 @@ export interface ShelvesResponse {
   recentlyAddedAlbums: AlbumShelfRow[];
   mostPlayedArtists: MostPopularShelfRow[];
   deadWeight?: DeadWeightRow[];
-  kpis: ShelvesKpis;
   meta: ShelvesResponseMeta;
 }
 

@@ -3,7 +3,7 @@
  *
  * shelves.routes.test.ts mocks db.execute, so it proves handler mechanics but
  * never the SQL itself: window parameterization, type-split shelves (movie vs
- * show, episode plays rolling up to their show), KPI math, dead-weight
+ * show, episode plays rolling up to their show), dead-weight
  * ordering, and the versioned cache contract all live in the query and
  * caching logic exercised here.
  *
@@ -260,7 +260,7 @@ async function fetchShelves(
 }
 
 describe('shelves command center endpoint against a real database', () => {
-  it('a play inside the week window counts toward mostPopular/kpis; a play outside it does not - "all" includes both', async () => {
+  it('a play inside the week window counts toward mostPopular; a play outside it does not - "all" includes both', async () => {
     const server = await createTestServer({ type: 'plex' });
     const user = await createTestUser();
     const account = await createTestServerUser({ serverId: server.id, userId: user.id });
@@ -303,15 +303,13 @@ describe('shelves command center endpoint against a real database', () => {
     const { statusCode, body } = await fetchShelves(app, '?period=week');
     expect(statusCode).toBe(200);
     const popularIds = body.mostPopularMovies.map((r) => r.mediaId);
-    expect(popularIds).toContain(insideMovie);
-    expect(popularIds).not.toContain(outsideMovie);
-    expect(body.kpis.watchedInPeriod.titlesTouched).toBe(1);
+    expect(popularIds).toEqual([insideMovie]);
 
     const { body: allBody } = await fetchShelves(app, '?period=all');
     const allPopularIds = allBody.mostPopularMovies.map((r) => r.mediaId);
     expect(allPopularIds).toContain(insideMovie);
     expect(allPopularIds).toContain(outsideMovie);
-    expect(allBody.kpis.watchedInPeriod.titlesTouched).toBe(2);
+    expect(allPopularIds).toHaveLength(2);
   });
 
   it('period=week covers 7 UTC days ending today: midnight 6 days back is in, noon 7 days back is out', async () => {
@@ -357,9 +355,7 @@ describe('shelves command center endpoint against a real database', () => {
     const { statusCode, body } = await fetchShelves(app, '?period=week');
     expect(statusCode).toBe(200);
     const popularIds = body.mostPopularMovies.map((r) => r.mediaId);
-    expect(popularIds).toContain(inside);
-    expect(popularIds).not.toContain(outside);
-    expect(body.kpis.watchedInPeriod.titlesTouched).toBe(1);
+    expect(popularIds).toEqual([inside]);
   });
 
   it("period=day covers today's UTC day only", async () => {
@@ -405,9 +401,7 @@ describe('shelves command center endpoint against a real database', () => {
     const { statusCode, body } = await fetchShelves(app, '?period=day');
     expect(statusCode).toBe(200);
     const popularIds = body.mostPopularMovies.map((r) => r.mediaId);
-    expect(popularIds).toContain(todayMovie);
-    expect(popularIds).not.toContain(yesterdayMovie);
-    expect(body.kpis.watchedInPeriod.titlesTouched).toBe(1);
+    expect(popularIds).toEqual([todayMovie]);
   });
 
   it('custom range covers its first to last day inclusive', async () => {
@@ -446,6 +440,42 @@ describe('shelves command center endpoint against a real database', () => {
     );
     expect(statusCode).toBe(200);
     expect(body.mostPopularMovies.find((r) => r.mediaId === movie)?.plays).toBe(2);
+  });
+
+  it('counts episodes added on the last day of a custom range, a single day included', async () => {
+    const server = await createTestServer({ type: 'plex' });
+    const { app } = await buildApp(ownerFor());
+    const show = await seedShow({
+      serverId: server.id,
+      ratingKey: 'custom-added-show',
+      title: 'Custom Added Show',
+      year: 2015,
+      tvdbId: 902_101,
+    });
+    const day = (n: number, ms = 0) => new Date(Date.UTC(2026, 8, n) + ms);
+    for (const [i, addedAt] of [day(1), day(3), day(4, -1), day(4)].entries()) {
+      await seedEpisode({
+        serverId: server.id,
+        ratingKey: `custom-added-${i}`,
+        title: `Custom Added Episode ${i}`,
+        year: 2015,
+        tvdbId: 902_111 + i,
+        showMediaId: show,
+        addedAt,
+      });
+    }
+
+    const newEpisodes = async (first: Date, last: Date) => {
+      const { statusCode, body } = await fetchShelves(
+        app,
+        `?period=custom&startDate=${first.toISOString()}&endDate=${last.toISOString()}`
+      );
+      expect(statusCode).toBe(200);
+      return body.recentlyAddedShows.find((r) => r.mediaId === show)?.newEpisodes;
+    };
+
+    expect(await newEpisodes(day(1), day(3))).toBe(3);
+    expect(await newEpisodes(day(3), day(3))).toBe(2);
   });
 
   it('the shelf, top-movies and media stats cover the same days for the 30-day preset', async () => {
@@ -545,7 +575,7 @@ describe('shelves command center endpoint against a real database', () => {
     expect.soft(top.items.find((r) => r.title === 'Custom Edge Movie')?.totalPlays).toBe(2);
   });
 
-  it('a title played in-window but removed from the library does not surface in mostPopular or count toward titlesTouched', async () => {
+  it('a title played in-window but removed from the library does not surface in mostPopular or the title counts', async () => {
     const server = await createTestServer({ type: 'plex' });
     const user = await createTestUser();
     const account = await createTestServerUser({ serverId: server.id, userId: user.id });
@@ -571,12 +601,8 @@ describe('shelves command center endpoint against a real database', () => {
 
     const { statusCode, body } = await fetchShelves(app, '?period=all');
     expect(statusCode).toBe(200);
-    expect(body.mostPopularMovies.map((r) => r.mediaId)).not.toContain(movie);
-    // No active copy at all in this scope, so totalTitles is 0 too - the bug
-    // this guards against is titlesTouched exceeding totalTitles (a ">100%
-    // watched" ratio), which only this movie could trigger here.
-    expect(body.kpis.watchedInPeriod.titlesTouched).toBe(0);
-    expect(body.kpis.watchedInPeriod.totalTitles).toBe(0);
+    expect(body.mostPopularMovies).toEqual([]);
+    expect(body.meta.movies).toBe(0);
   });
 
   it('type-split shelves: a movie only appears in movie shelves, a show only in show shelves, an episode play rolls up to its show', async () => {
@@ -812,7 +838,7 @@ describe('shelves command center endpoint against a real database', () => {
     expect(row?.resolutionBest).toBe('1080p');
   });
 
-  it('newlyAdded counts titles added in the window, their bytes, and how many have ever been played', async () => {
+  it('recentlyAddedMovies is not bound by the period, carries each file size, and marks what was played', async () => {
     const server = await createTestServer({ type: 'plex' });
     const user = await createTestUser();
     const account = await createTestServerUser({ serverId: server.id, userId: user.id });
@@ -836,18 +862,17 @@ describe('shelves command center endpoint against a real database', () => {
       startedAt: new Date(Date.now() - 1 * DAY_MS),
     });
 
-    await seedMovie({
+    const unplayedRecent = await seedMovie({
       serverId: server.id,
       ratingKey: 'newly-unplayed',
       title: 'Newly Added Unplayed',
       year: 2022,
       tmdbId: 902_002,
-      addedAt: new Date(Date.now() - 1 * DAY_MS),
+      addedAt: new Date(Date.now() - 2 * DAY_MS),
       fileSize: 6_000_000,
     });
 
-    // Added well before the window - must not count toward newlyAdded.
-    await seedMovie({
+    const oldAddition = await seedMovie({
       serverId: server.id,
       ratingKey: 'newly-old',
       title: 'Old Addition',
@@ -861,14 +886,16 @@ describe('shelves command center endpoint against a real database', () => {
 
     const { statusCode, body } = await fetchShelves(app, '?period=week');
     expect(statusCode).toBe(200);
-    expect(body.kpis.newlyAdded).toEqual({
-      count: 2,
-      totalBytes: 10_000_000,
-      playedCount: 1,
-    });
+    expect(
+      body.recentlyAddedMovies.map((r) => [r.mediaId, r.servers[0]?.fileSize, r.watchedState])
+    ).toEqual([
+      [playedRecent, 4_000_000, 'watched'],
+      [unplayedRecent, 6_000_000, 'unwatched'],
+      [oldAddition, 9_000_000, 'unwatched'],
+    ]);
   });
 
-  it('newlyAdded.playedCount only counts plays on/after the titles own added date, not older history under the same canonical id', async () => {
+  it('a new copy of a title played long ago is not popular this week, and its older play still keeps it out of deadWeight', async () => {
     const server = await createTestServer({ type: 'plex' });
     const user = await createTestUser();
     const account = await createTestServerUser({ serverId: server.id, userId: user.id });
@@ -876,9 +903,8 @@ describe('shelves command center endpoint against a real database', () => {
 
     const addedAt = new Date(Date.now() - 2 * DAY_MS);
 
-    // Simulates a re-add (same canonical media id resolved via external ids)
-    // or an imported history backfill: the only play predates this title's
-    // own library_items row, so it should NOT count as "played since added".
+    // A re-add resolves to the same canonical media row, and an import can
+    // bring in plays from before the library_items row existed.
     const staleHistoryOnly = await seedMovie({
       serverId: server.id,
       ratingKey: 'newly-stale-history',
@@ -917,8 +943,9 @@ describe('shelves command center endpoint against a real database', () => {
 
     const { statusCode, body } = await fetchShelves(app, '?period=week');
     expect(statusCode).toBe(200);
-    expect(body.kpis.newlyAdded.count).toBe(2);
-    expect(body.kpis.newlyAdded.playedCount).toBe(1);
+    expect(body.mostPopularMovies.map((r) => r.mediaId)).toEqual([freshlyWatched]);
+    expect(body.recentlyAddedMovies.map((r) => r.mediaId)).toContain(staleHistoryOnly);
+    expect(body.deadWeight).toEqual([]);
   });
 
   it('deadWeight is all-time (unaffected by a narrow window), orders by size desc, and excludes played titles', async () => {
@@ -966,21 +993,17 @@ describe('shelves command center endpoint against a real database', () => {
 
     await refreshPlaysAggregate();
 
-    // Narrow window (day) - deadWeight totals must still cover all-time never-watched titles.
+    // Narrow window (day) - deadWeight must still cover all-time never-watched titles.
     const { statusCode, body } = await fetchShelves(app, '?period=day');
     expect(statusCode).toBe(200);
-    const deadIds = body.deadWeight.map((r) => r.mediaId);
-    expect(deadIds).not.toContain(played);
-    expect(deadIds).toContain(big);
-    expect(deadIds).toContain(small);
-    expect(body.deadWeight.findIndex((r) => r.mediaId === big)).toBeLessThan(
-      body.deadWeight.findIndex((r) => r.mediaId === small)
-    );
-    expect(body.kpis.deadWeight).toEqual({ count: 2, totalBytes: 21_000_000 });
+    expect(body.deadWeight.map((r) => [r.mediaId, r.fileBytes])).toEqual([
+      [big, 20_000_000],
+      [small, 1_000_000],
+    ]);
     for (const row of body.deadWeight) expect(row.watchedState).toBe('unwatched');
   });
 
-  it('deadWeight uses the same play test as the watched badge: an abandoned open is not a play', async () => {
+  it('deadWeight and mostPopular use the same play test as the watched badge: an abandoned open is not a play', async () => {
     const server = await createTestServer({ type: 'plex' });
     const user = await createTestUser();
     const account = await createTestServerUser({ serverId: server.id, userId: user.id });
@@ -1030,6 +1053,9 @@ describe('shelves command center endpoint against a real database', () => {
     const deadIds = body.deadWeight.map((r) => r.mediaId);
     expect(deadIds).toContain(abandoned);
     expect(deadIds).not.toContain(shortFinish);
+
+    const { body: allTime } = await fetchShelves(app, '?period=all');
+    expect(allTime.mostPopularMovies.map((r) => r.mediaId)).toEqual([shortFinish]);
   });
 
   it('reports a null addedAt (not an empty string) for a dead-weight title with no latest_added_at', async () => {
@@ -1074,11 +1100,10 @@ describe('shelves command center endpoint against a real database', () => {
 
     const { statusCode, body } = await fetchShelves(app, '?period=month');
     expect(statusCode).toBe(200);
-    expect(body.kpis).toBeDefined();
     expect(body.recentlyAddedMovies.map((r) => r.title)).toContain('V1 Cache Movie');
 
     const versionedKey = buildLibraryCacheKey(
-      `${REDIS_KEYS.LIBRARY_SHELVES}:v12`,
+      `${REDIS_KEYS.LIBRARY_SHELVES}:v13`,
       'all',
       'month',
       undefined,
@@ -1102,21 +1127,21 @@ describe('shelves command center endpoint against a real database', () => {
     });
 
     const weekKey = buildLibraryCacheKey(
-      `${REDIS_KEYS.LIBRARY_SHELVES}:v12`,
+      `${REDIS_KEYS.LIBRARY_SHELVES}:v13`,
       'all',
       'week',
       undefined,
       'auto:dw1'
     );
     const weekKeyDw0 = buildLibraryCacheKey(
-      `${REDIS_KEYS.LIBRARY_SHELVES}:v12`,
+      `${REDIS_KEYS.LIBRARY_SHELVES}:v13`,
       'all',
       'week',
       undefined,
       'auto:dw0'
     );
     const yearKey = buildLibraryCacheKey(
-      `${REDIS_KEYS.LIBRARY_SHELVES}:v12`,
+      `${REDIS_KEYS.LIBRARY_SHELVES}:v13`,
       'all',
       'year',
       undefined,
@@ -1154,7 +1179,7 @@ describe('shelves command center endpoint against a real database', () => {
     expect(await redis.get(yearKey)).not.toBeNull();
   });
 
-  it('reports meta counts and total size matching exactly the seeded scoped set', async () => {
+  it('reports meta counts matching exactly the seeded scoped set', async () => {
     const server = await createTestServer({ type: 'plex' });
     const { app } = await buildApp(ownerFor());
 
@@ -1190,9 +1215,7 @@ describe('shelves command center endpoint against a real database', () => {
       shows: 1,
       artists: 0,
       albums: 0,
-      totalFileSize: 3_000_000,
     });
-    expect(body.kpis.watchedInPeriod.totalTitles).toBe(3);
   });
 
   it('scopes plays and shelves to the caller server, hiding another servers activity', async () => {
@@ -1230,15 +1253,14 @@ describe('shelves command center endpoint against a real database', () => {
   });
 });
 
-describe('shelves size totals dedupe mirrored copies across servers (identical file_size = same physical file)', () => {
+describe('shelves sizes dedupe mirrored copies across servers (identical file_size = same physical file)', () => {
   const GB = 1_000_000_000;
 
   /** Seven canonical movies covering every dedupe case the rule has to get
    * right: a mirrored copy, distinct renditions, same-server editions, a
    * mirror-and-rendition mix, a real zero-byte size, a null size, and an
-   * unaffected single copy. None are ever played, so they double as
-   * deadWeight candidates; all are added "now", so they double as
-   * newlyAdded candidates too. */
+   * unaffected single copy. None are ever played, so all seven are
+   * deadWeight candidates. */
   async function seedSizeScenarios(serverA: string, serverB: string): Promise<void> {
     // M1 mirror: identical size on both servers counts once.
     await seedMovie({
@@ -1375,7 +1397,7 @@ describe('shelves size totals dedupe mirrored copies across servers (identical f
     });
   }
 
-  it('all-server scope: meta, newlyAdded and deadWeight totals all sum each medias DISTINCT file sizes', async () => {
+  it('all-server scope: deadWeight sums each medias DISTINCT file sizes', async () => {
     const serverA = await createTestServer({ type: 'plex' });
     const serverB = await createTestServer({ type: 'jellyfin' });
     const { app } = await buildApp(ownerFor());
@@ -1385,13 +1407,7 @@ describe('shelves size totals dedupe mirrored copies across servers (identical f
     const { statusCode, body } = await fetchShelves(app, '?period=week');
     expect(statusCode).toBe(200);
 
-    // 10 + 24 + 17 + 24 + 12 + 5 + 7 = 99 GB
-    expect(body.meta.totalFileSize).toBe(99 * GB);
-    expect(body.kpis.newlyAdded.count).toBe(7);
-    expect(body.kpis.newlyAdded.totalBytes).toBe(99 * GB);
-    expect(body.kpis.deadWeight.count).toBe(7);
-    expect(body.kpis.deadWeight.totalBytes).toBe(99 * GB);
-
+    expect(body.deadWeight).toHaveLength(7);
     const bytesByTitle = new Map(body.deadWeight.map((r) => [r.title, r.fileBytes]));
     expect(bytesByTitle.get('Shelf M1 Mirror')).toBe(10 * GB);
     expect(bytesByTitle.get('Shelf M2 Rendition')).toBe(24 * GB);
@@ -1412,13 +1428,10 @@ describe('shelves size totals dedupe mirrored copies across servers (identical f
     const { statusCode, body } = await fetchShelves(app, `?period=week&serverIds=${serverA.id}`);
     expect(statusCode).toBe(200);
 
-    // 10 + 4 + 17 + 24 + 12 + 0 + 7 = 74 GB
-    expect(body.meta.totalFileSize).toBe(74 * GB);
-    expect(body.kpis.deadWeight.totalBytes).toBe(74 * GB);
-
     const bytesByTitle = new Map(body.deadWeight.map((r) => [r.title, r.fileBytes]));
     expect(bytesByTitle.get('Shelf M1 Mirror')).toBe(10 * GB);
     expect(bytesByTitle.get('Shelf M2 Rendition')).toBe(4 * GB);
+    expect(bytesByTitle.get('Shelf M3 Editions')).toBe(17 * GB);
     expect(bytesByTitle.get('Shelf M4 Both')).toBe(24 * GB);
     expect(bytesByTitle.get('Shelf M5 Ghost')).toBe(12 * GB);
     expect(bytesByTitle.get('Shelf M6 Null')).toBe(0);
@@ -1429,7 +1442,7 @@ describe('shelves size totals dedupe mirrored copies across servers (identical f
 describe('TV show sizes roll up their episode files', () => {
   const GB = 1_000_000_000;
 
-  it('all-server scope: show sizes sum each episodes DISTINCT-mirrored size; empty/null shows contribute zero; movie sizes stay unchanged; totals fold both types together', async () => {
+  it('all-server scope: show sizes sum each episodes DISTINCT-mirrored size; empty/null shows contribute zero; movie sizes stay unchanged; both types share one list', async () => {
     const serverA = await createTestServer({ type: 'plex' });
     const serverB = await createTestServer({ type: 'jellyfin' });
     const { app } = await buildApp(ownerFor());
@@ -1583,15 +1596,7 @@ describe('TV show sizes roll up their episode files', () => {
     expect(bytesByTitle.get('TV Rollup Empty Show')).toBe(0);
     expect(bytesByTitle.get('TV Rollup Null Episode')).toBe(0);
     expect(bytesByTitle.get('TV Rollup Regression Movie')).toBe(10 * GB);
-
-    // None of these six titles were ever played, and all were just added - so
-    // the header, dead-weight, and newly-added totals must all agree.
-    // 7 + 24 + 6 + 0 + 0 + 10 = 47 GB.
-    expect(body.meta.totalFileSize).toBe(47 * GB);
-    expect(body.kpis.deadWeight.count).toBe(6);
-    expect(body.kpis.deadWeight.totalBytes).toBe(47 * GB);
-    expect(body.kpis.newlyAdded.count).toBe(6);
-    expect(body.kpis.newlyAdded.totalBytes).toBe(47 * GB);
+    expect(body.deadWeight).toHaveLength(6);
   });
 
   it('server-scoped request: a shows size only counts episode copies present on the requested server', async () => {
@@ -1718,9 +1723,6 @@ describe('TV show sizes roll up their episode files', () => {
     expect(statusCode).toBe(200);
     const bytesByTitle = new Map(body.deadWeight.map((r) => [r.title, r.fileBytes]));
     expect(bytesByTitle.get('TV Rollup Container Size Guard')).toBe(11 * GB);
-    expect(body.meta.totalFileSize).toBe(11 * GB);
-    expect(body.kpis.deadWeight.totalBytes).toBe(11 * GB);
-    expect(body.kpis.newlyAdded.totalBytes).toBe(11 * GB);
   });
 });
 
@@ -1762,7 +1764,7 @@ describe('shelves preferred poster source', () => {
     expect(autoRow.posterUrl).toContain(`v=${autoRow.posterVersion}`);
 
     const autoKey = buildLibraryCacheKey(
-      `${REDIS_KEYS.LIBRARY_SHELVES}:v12`,
+      `${REDIS_KEYS.LIBRARY_SHELVES}:v13`,
       'all',
       'year',
       undefined,
@@ -1775,7 +1777,7 @@ describe('shelves preferred poster source', () => {
     // back server B's already-cached poster.
     await setSetting('preferredPosterServerId', serverA.id);
     const preferredKey = buildLibraryCacheKey(
-      `${REDIS_KEYS.LIBRARY_SHELVES}:v12`,
+      `${REDIS_KEYS.LIBRARY_SHELVES}:v13`,
       'all',
       'year',
       undefined,
@@ -1801,7 +1803,7 @@ describe('shelves cache invalidation on library sync', () => {
 
   it('a sync invalidates the versioned cached shelves key', async () => {
     initLibrarySyncQueue(process.env.REDIS_URL ?? 'redis://localhost:6380');
-    const key = buildLibraryCacheKey(`${REDIS_KEYS.LIBRARY_SHELVES}:v12`, 'all', 'month');
+    const key = buildLibraryCacheKey(`${REDIS_KEYS.LIBRARY_SHELVES}:v13`, 'all', 'month');
     const { getRedis } = await import('../../src/lib/redisShared.js');
     const redis = getRedis();
     await redis.set(key, JSON.stringify({ marker: true }));
