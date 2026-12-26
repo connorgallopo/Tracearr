@@ -326,7 +326,7 @@ importers:
         version: 1.7.30(@opentelemetry/api@1.9.1)(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.10)(pg@8.23.1))(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2)(vue@3.5.48(typescript@7.1.2))
       bullmq:
         specifier: ^6.7.7
-        version: 6.9.1(ioredis@6.2.0)(pg@8.23.1)
+        version: 6.9.2(ioredis@6.2.0)(pg@8.23.1)
       cacheable-lookup:
         specifier: ^7.0.0
         version: 7.0.0
@@ -3945,8 +3945,8 @@ packages:
   builtin-status-codes@3.0.0:
     resolution: {integrity: sha512-HpGFw18DgFWlncDfjTa2rcQ4W88O1mC8e8yZ2AvQY5KDaktSTwo+KRf6nHK6FRI5FyRyb/5T6+TSxfP7QyGsmQ==}
 
-  bullmq@6.9.1:
-    resolution: {integrity: sha512-ns6HMRJWsoioGb+MAZ3B8HXxZSv1jpHhmf4fHIyIfFPoshk2bo36qs6UqIM7JKK+yyscjHRxROL5KiP5VGWYCw==}
+  bullmq@6.9.2:
+    resolution: {integrity: sha512-jZegPBQTfbl4OqFqacO0q7FkKb9koPgtd4eASAZFF8kJnWB9/2lpL6kKfZZvkagqUp6MCGd6W1bNc6hvswRPUg==}
     engines: {node: '>=14.18.0'}
     peerDependencies:
       bullmq-otel: '>=2.0.0'
@@ -10515,7 +10515,7 @@ snapshots:
 
   builtin-status-codes@3.0.0: {}
 
-  bullmq@6.9.1(ioredis@6.2.0)(pg@8.23.1):
+  bullmq@6.9.2(ioredis@6.2.0)(pg@8.23.1):
     dependencies:
       cron-parser: 5.10.7
       msgpackr: 2.1.4
