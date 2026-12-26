@@ -1,32 +1,28 @@
 # Contributing to Tracearr
 
-Thanks for considering a contribution. This document is how we work and what we expect. It is stricter than it used to be: two people maintain Tracearr in their spare time, and most of that time had started going to submissions that were generated, undiscussed, or both. The rules below are the fix. None of them are aimed at you, and all of them are cheap to satisfy.
+Thanks for considering a contribution. This document is how we work and what we expect. It is stricter than it used to be: two people maintain Tracearr in their spare time, and most of that time had started going to submissions that were generated, undiscussed, or both. The rules below are the fix. None of them are aimed at you.
 
 Throughout, "maintainer" means an account with write access to this repository.
 
 ## Talk to Us First
 
-Every change starts on GitHub, before any code is written.
+Pull requests are closed for now. GitHub only lets maintainers open them on this repository. Everything else is open:
 
 - **Bugs**: file a bug report with the issue template.
-- **Everything else**: open a thread in [Discussions](https://github.com/connorgallopo/Tracearr/discussions).
+- **Feature requests and questions**: open a thread in [Discussions](https://github.com/connorgallopo/Tracearr/discussions).
+- **Changes you want to build yourself**: open a Discussion written as an RFC (next section).
 
-"Everything else" means anything that adds or changes a route, a setting, a background job, a migration, a UI surface, a dependency, or a translation, and any refactor. If you aren't sure whether your change counts, it does. Discord is a good place to ask questions, but agreement is recorded on GitHub because that's where the label goes (next section).
-
-An unrequested change carries design decisions nobody agreed to, and reviewing it costs more than the discussion would have. So a PR with no prior agreement is closed regardless of code quality, whether it's a feature or a one-line bug fix. "Found this on my own install, can open an issue if you want" is closed the same way. There is no size below which this stops applying; for a small fix, the issue takes two minutes to file and usually gets labelled quickly.
-
-The one exception is documentation-only PRs (typos, README wording): open them directly. Your account still has to be vouched.
+Discord is a good place to ask questions, but agreement is recorded on GitHub.
 
 ## Getting to Yes
 
-The whole path, in order. Each step is one action from a maintainer.
+If you want to build something, propose it before you write the code. Open a [Discussion](https://github.com/connorgallopo/Tracearr/discussions) that covers:
 
-1. **You post in the right place** (above). If you want to write the code yourself, say so in the same post.
-2. **A maintainer labels it `planned`.** Only maintainers can label, so the label is the agreement. No label, no PR. If a maintainer replies "sounds good" and no label appears, ask for one; the bots only read labels.
-3. **A maintainer vouches for your account** by commenting `!vouch`. Pull requests stay open only for vouched accounts ([Vouch](https://github.com/mitchellh/vouch); the list is `.github/VOUCHED.td`). A PR from an unvouched account is closed automatically with a note linking here. That says nothing about the code, which hasn't been read. Once vouched, reopen it. Vouching happens once per account and does not replace step 2: every PR still needs an accepted issue or discussion behind it.
-4. **You open the PR** with the template filled in and the accepted issue or discussion linked. CodeRabbit runs the policy checks; a maintainer reviews the code once they pass.
+- the problem, and who has it
+- the architecture: which routes, jobs, tables, settings or pages change, and how they fit what is already there
+- the plan: the steps, what happens to existing installs on upgrade, and how you'd test it
 
-Want to help but don't have a specific bug or feature in mind? Open a [Vouch request](https://github.com/connorgallopo/Tracearr/discussions/categories/vouch-requests) in your own words and we'll point you at something.
+Write it yourself; the rules on AI further down apply here too. If we agree, a maintainer labels it `planned` and works out with you how the code gets in. Without that label, assume the answer is not yet.
 
 Expect replies in days, not hours. If a week passes with nothing, one ping on the thread is welcome.
 
@@ -61,7 +57,7 @@ pnpm dev
 
 ## Pull Requests
 
-Every PR:
+For maintainers, and for anyone whose RFC was agreed. Every PR:
 
 - Links the issue or discussion labelled `planned`.
 - Stays inside the scope agreed there. A PR that grows past it is sent back to be split.
@@ -107,7 +103,7 @@ We don't accept contributions from autonomous agents. Pull requests and issues w
 
 The human-shaped version gets the same treatment: someone pointed an AI at something they wanted, opened whatever came out, and can't explain the diff. That gets closed too. Bug reports as well: fill in the template with what happened and attach logs. A report that swaps the template for an AI-written diagnosis and a suggested fix is closed, because generated analysis is not evidence.
 
-**Escalation** is the same for all of the above. The first time, the submission is closed with a link to this document. The second time, a maintainer comments `!denounce`, and from then on that account's issues and PRs are closed the moment they open. Separately, maintainers may close any issue, discussion, or PR at their discretion, without explanation.
+**Escalation** is the same for all of the above. The first time, the submission is closed with a link to this document. The second time, the account is blocked from the repository. Separately, maintainers may close any issue, discussion, or PR at their discretion, without explanation.
 
 ## Testing
 

@@ -14,8 +14,6 @@
 
 <!-- Link the issue or discussion a maintainer labelled `planned`.
      Every PR needs one, bug fixes included. Documentation-only PRs are exempt.
-     Your account also has to be vouched (a maintainer commented `!vouch`) or
-     this PR closes automatically.
      See CONTRIBUTING.md, "Getting to Yes". -->
 
 Closes #

@@ -29,8 +29,6 @@ reviews:
     - '!RELEASE_NOTES_*.md'
     # Crowdin PRs touch every locale at once. CI checks key parity already.
     - '!packages/translations/src/locales/**'
-    # Maintained by the Vouch bot, one handle per line. Nothing to review.
-    - '!.github/VOUCHED.td'
 
   # Supplements the built-in review; doesn't replace it. Only rules that get
   # missed or that CI can't see.
@@ -127,9 +125,6 @@ reviews:
     # Renovate PRs are reviewed. Dependency policy is enforced below.
     ignore_usernames:
       - connorgallopo
-    # Vouch's auto-merged VOUCHED.td PRs (see .github/workflows/vouch-*.yml).
-    ignore_title_keywords:
-      - 'Update VOUCHED list'
 
   pre_merge_checks:
     # PR authors can't clear their own failing checks. Only requested

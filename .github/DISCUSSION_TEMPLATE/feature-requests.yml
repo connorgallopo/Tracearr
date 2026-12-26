@@ -8,10 +8,8 @@ body:
 
         **Before submitting:** Search [existing requests](https://github.com/connorgallopo/Tracearr/discussions/categories/feature-requests) to avoid duplicates.
 
-        This is where features get discussed before anyone writes code. A pull request
-        needs a request here that a maintainer labelled `planned`.
-        Agreement on Discord doesn't count, because only GitHub carries the label.
-        PRs without it get closed, so starting here is the fast path, not the slow one.
+        Pull requests are closed for now. If you want to build this yourself, write the request
+        as an RFC with the architecture and a plan. [CONTRIBUTING.md](https://github.com/connorgallopo/Tracearr/blob/main/CONTRIBUTING.md) says what to cover.
 
         Write it yourself. Requests that paste AI-generated specs get closed.
 
