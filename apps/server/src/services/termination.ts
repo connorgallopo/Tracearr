@@ -12,9 +12,8 @@ import { readSessionRow, sessionRowById } from '../db/sessions/row.js';
 import { createMediaServerClient } from './mediaServer/index.js';
 import { stopRefusal } from './mediaServer/byServerType.js';
 import { getCacheService, getPubSubService } from './cache.js';
-import { toRuleSession } from './automations/events/contextAssembly.js';
-import { dispatchSessionStopped } from './automations/events/producers.js';
 import { clearDbWriteTracking } from '../jobs/poller/dbWriteThrottle.js';
+import { stopSessionAtomic } from '../jobs/poller/sessionLifecycle.js';
 import { buildCompositeKey, terminationSessionId } from '../jobs/poller/sessionIdentity.js';
 
 // ============================================================================
@@ -200,28 +199,29 @@ export async function terminateSession(
     }
   }
 
+  let announce = false;
+
   // If termination was successful (or session already gone), clean up locally
   if (success) {
     const now = new Date();
-    const startedAt = session.startedAt ? new Date(session.startedAt) : now;
-    const durationMs = now.getTime() - startedAt.getTime();
+    const { wasUpdated, needsRetry, retryData } = await stopSessionAtomic({
+      session,
+      stoppedAt: now,
+      forceStopped: true,
+    });
+    // Whatever closed the row first announced it, and the retry of a failed write does not
+    announce = wasUpdated || needsRetry === true;
 
-    // Update database
-    await db
-      .update(sessions)
-      .set({
-        state: 'stopped',
-        stoppedAt: now,
-        durationMs,
-        forceStopped: true,
-      })
-      .where(sessionRowById(session));
-
-    await dispatchSessionStopped(
-      toRuleSession(session, { state: 'stopped', stoppedAt: now, durationMs }),
-      durationMs,
-      now
-    );
+    // The server's own stop event can close the row first. Its times stand, but the row still has
+    // to say Tracearr ended the stream.
+    if (!wasUpdated && !needsRetry) {
+      try {
+        await db.update(sessions).set({ forceStopped: true }).where(sessionRowById(session));
+      } catch (flagErr) {
+        // The stream is stopped and the termination log below says by whom
+        console.error('[Termination] Failed to mark the closed session as forced:', flagErr);
+      }
+    }
 
     clearDbWriteTracking(session.id);
 
@@ -229,6 +229,14 @@ export async function terminateSession(
     const cacheService = getCacheService();
     if (cacheService) {
       try {
+        if (needsRetry && retryData) {
+          await cacheService.addSessionWriteRetry(
+            session.id,
+            session.startedAt.getTime(),
+            retryData
+          );
+        }
+
         const live = await cacheService.getSessionById(session.id);
         await cacheService.removeActiveSession(session.id);
 
@@ -272,9 +280,8 @@ export async function terminateSession(
       }
     }
 
-    // Broadcast stop event
     const pubSubService = getPubSubService();
-    if (pubSubService) {
+    if (pubSubService && announce) {
       try {
         await pubSubService.publish('session:stopped', session.id);
       } catch (pubSubErr) {

@@ -34,19 +34,15 @@ vi.mock('../mediaServer/index.js', () => ({
   createMediaServerClient: vi.fn(),
 }));
 
-vi.mock('../automations/events/dispatcher.js', () => ({
-  dispatch: vi.fn().mockResolvedValue({ violations: [], outcomes: [] }),
-}));
-
-vi.mock('../automations/events/producers.js', () => ({
-  dispatchSessionStopped: vi.fn().mockResolvedValue(undefined),
+vi.mock('../../jobs/poller/sessionLifecycle.js', () => ({
+  stopSessionAtomic: vi.fn(),
 }));
 
 // Import after mocking
 import { db } from '../../db/client.js';
 import { getCacheService, getPubSubService } from '../cache.js';
 import { createMediaServerClient } from '../mediaServer/index.js';
-import { dispatchSessionStopped } from '../automations/events/producers.js';
+import { stopSessionAtomic } from '../../jobs/poller/sessionLifecycle.js';
 import { terminateSession } from '../termination.js';
 import {
   fakeEmbyClient,
@@ -119,6 +115,7 @@ describe('terminateSession', () => {
   const mockCacheService = {
     getSessionById: vi.fn().mockResolvedValue(null),
     removeActiveSession: vi.fn().mockResolvedValue(undefined),
+    addSessionWriteRetry: vi.fn().mockResolvedValue(undefined),
     setTerminationCooldown: vi.fn().mockResolvedValue(undefined),
     setTerminationCooldownComposite: vi.fn().mockResolvedValue(undefined),
   };
@@ -142,6 +139,13 @@ describe('terminateSession', () => {
     vi.mocked(createMediaServerClient).mockImplementation((options) =>
       fakeClients[options.type](mockMediaClient)
     );
+
+    vi.mocked(stopSessionAtomic).mockResolvedValue({
+      durationMs: 600_000,
+      watched: false,
+      shortSession: false,
+      wasUpdated: true,
+    });
 
     // Setup default DB mocks
     mockDbUpdateChain();
@@ -190,7 +194,7 @@ describe('terminateSession', () => {
       expect(mockPubSubService.publish).toHaveBeenCalledWith('session:stopped', mockSession.id);
     });
 
-    it('should dispatch session.stopped with the stopped session and its duration', async () => {
+    it('closes the row through the shared stop, marked as forced', async () => {
       const mockSession = createMockSession();
       mockSessionFindFirst.mockResolvedValue(mockSession);
       mockMediaClient.terminateSession.mockResolvedValue(true);
@@ -200,34 +204,64 @@ describe('terminateSession', () => {
         trigger: 'manual',
       });
 
-      expect(dispatchSessionStopped).toHaveBeenCalledTimes(1);
-      const [session, durationMs, at] = vi.mocked(dispatchSessionStopped).mock.calls[0] ?? [];
-      expect(session).toMatchObject({
-        id: mockSession.id,
-        serverId: mockSession.serverId,
-        state: 'stopped',
+      expect(stopSessionAtomic).toHaveBeenCalledExactlyOnceWith({
+        session: mockSession,
+        stoppedAt: expect.any(Date),
+        forceStopped: true,
       });
-      expect(durationMs).toBeGreaterThan(0);
-      expect(at).toBeInstanceOf(Date);
+      expect(db.update).not.toHaveBeenCalled();
     });
 
-    it('should update session state to stopped in database', async () => {
-      const mockSession = createMockSession();
+    it('still holds the replay off, logs the stop and reports it when marking a closed row fails', async () => {
+      const mockSession = createMockSession({ ratingKey: 'item-1' });
+      const insertChain = mockDbInsertChain('log-1');
       mockSessionFindFirst.mockResolvedValue(mockSession);
       mockMediaClient.terminateSession.mockResolvedValue(true);
-      const updateChain = mockDbUpdateChain();
+      vi.mocked(stopSessionAtomic).mockResolvedValue({
+        durationMs: 600_000,
+        watched: false,
+        shortSession: false,
+        wasUpdated: false,
+      });
+      mockDbUpdateChain().where.mockRejectedValue(new Error('connection lost'));
 
-      await terminateSession({
-        sessionId: mockSession.id,
-        trigger: 'manual',
+      const result = await terminateSession({ sessionId: mockSession.id, trigger: 'manual' });
+
+      expect(result).toMatchObject({
+        success: true,
+        outcome: 'terminated',
+        terminationLogId: 'log-1',
+      });
+      expect(mockCacheService.setTerminationCooldown).toHaveBeenCalled();
+      expect(insertChain.values).toHaveBeenCalledWith(expect.objectContaining({ success: true }));
+    });
+
+    it('queues a row write that failed for another try, and still announces the stop, which the retry does not', async () => {
+      const mockSession = createMockSession();
+      const retryData = { stoppedAt: Date.now(), forceStopped: true };
+      mockSessionFindFirst.mockResolvedValue(mockSession);
+      mockMediaClient.terminateSession.mockResolvedValue(true);
+      vi.mocked(stopSessionAtomic).mockResolvedValue({
+        durationMs: 600_000,
+        watched: false,
+        shortSession: false,
+        wasUpdated: false,
+        needsRetry: true,
+        retryData,
       });
 
-      expect(db.update).toHaveBeenCalled();
-      expect(updateChain.set).toHaveBeenCalledWith(
-        expect.objectContaining({
-          state: 'stopped',
-          forceStopped: true,
-        })
+      const result = await terminateSession({ sessionId: mockSession.id, trigger: 'manual' });
+
+      expect(result.outcome).toBe('terminated');
+      expect(mockCacheService.addSessionWriteRetry).toHaveBeenCalledWith(
+        mockSession.id,
+        mockSession.startedAt.getTime(),
+        retryData
+      );
+      expect(mockCacheService.removeActiveSession).toHaveBeenCalledWith(mockSession.id);
+      expect(mockPubSubService.publish).toHaveBeenCalledExactlyOnceWith(
+        'session:stopped',
+        mockSession.id
       );
     });
 
@@ -329,23 +363,18 @@ describe('terminateSession', () => {
       expect(mockPubSubService.publish).toHaveBeenCalledWith('session:stopped', mockSession.id);
     });
 
-    it('should still update database state when session already gone', async () => {
+    it('should still close the row when session already gone', async () => {
       const mockSession = createMockSession();
       mockSessionFindFirst.mockResolvedValue(mockSession);
       mockMediaClient.terminateSession.mockRejectedValue(new Error('not found'));
-      const updateChain = mockDbUpdateChain();
 
       await terminateSession({
         sessionId: mockSession.id,
         trigger: 'manual',
       });
 
-      expect(db.update).toHaveBeenCalled();
-      expect(updateChain.set).toHaveBeenCalledWith(
-        expect.objectContaining({
-          state: 'stopped',
-          forceStopped: true,
-        })
+      expect(stopSessionAtomic).toHaveBeenCalledWith(
+        expect.objectContaining({ session: mockSession, forceStopped: true })
       );
     });
   });
@@ -392,7 +421,7 @@ describe('terminateSession', () => {
       expect(mockPubSubService.publish).not.toHaveBeenCalled();
     });
 
-    it('should NOT dispatch session.stopped on failure', async () => {
+    it('should NOT close the row on failure', async () => {
       const mockSession = createMockSession();
       mockSessionFindFirst.mockResolvedValue(mockSession);
       mockMediaClient.terminateSession.mockRejectedValue(new Error('Server error'));
@@ -402,7 +431,7 @@ describe('terminateSession', () => {
         trigger: 'manual',
       });
 
-      expect(dispatchSessionStopped).not.toHaveBeenCalled();
+      expect(stopSessionAtomic).not.toHaveBeenCalled();
     });
 
     it('should still log the failed termination attempt', async () => {
@@ -692,6 +721,7 @@ describe('terminateSession', () => {
       });
 
       // The session is still actually playing - state must not be touched.
+      expect(stopSessionAtomic).not.toHaveBeenCalled();
       expect(db.update).not.toHaveBeenCalled();
       // No session:stopped event for a session that never stopped.
       expect(mockPubSubService.publish).not.toHaveBeenCalled();
