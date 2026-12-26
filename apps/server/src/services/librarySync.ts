@@ -554,9 +554,14 @@ function unsettledLevels(now: SettledCounts, settled: SettledCounts | null): Lib
 }
 
 /** Reading changed items one page at a time stops paying off past a share of the library. */
-function requireUnderCap(changed: number, held: number): void {
+function isOverCap(changed: number, held: number): boolean {
   const cap = Math.floor(held * INCREMENTAL_CAP_RATIO);
-  if (cap > 0 && changed > cap) {
+  return cap > 0 && changed > cap;
+}
+
+function requireUnderCap(changed: number, held: number): void {
+  if (isOverCap(changed, held)) {
+    const cap = Math.floor(held * INCREMENTAL_CAP_RATIO);
     throw new FullSyncRequiredError(`${changed} of ${held} items to read (cap: ${cap})`);
   }
 }
@@ -1033,7 +1038,14 @@ export class LibrarySyncService {
     // =========================================================================
     if (isIncremental) {
       try {
-        const changes = await this.readChanges(client, library, cursor, serverCounts, totalCount);
+        const changes = await this.readChanges(
+          client,
+          serverId,
+          library,
+          cursor,
+          serverCounts,
+          totalCount
+        );
         const { items: changedItems, feed } = changes;
 
         const { skippedEmpty, placeholderParents } = await this.upsertIncremental(
@@ -1493,6 +1505,7 @@ export class LibrarySyncService {
    */
   private async readChanges(
     client: ReturnType<typeof createMediaServerClient>,
+    serverId: string,
     library: { id: string; name: string; type: string },
     cursor: SyncCursor,
     serverCounts: LibraryCounts | NotNeeded,
@@ -1547,7 +1560,13 @@ export class LibrarySyncService {
     }
 
     const count = top.totalCount + leaves.length + containers.length;
-    requireUnderCap(count, held);
+    if (serverCounts !== NOT_NEEDED) {
+      requireUnderCap(count, held);
+    } else if (isOverCap(count, held)) {
+      // The total of a TV library is its shows alone, while count has their seasons and episodes
+      const stored = await this.countStoredItems(serverId, library.id);
+      requireUnderCap(count, Math.max(held, sumCounts(stored)));
+    }
     return { items: [...top.items, ...containers, ...leaves], count, feed: top.feed, complete };
   }
 
