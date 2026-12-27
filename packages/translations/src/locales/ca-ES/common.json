@@ -276,6 +276,7 @@
     "noSessionsFound": "No s'ha trobat cap sessió",
     "noUserData": "No hi ha dades d'usuari disponibles",
     "noPlayData": "No hi ha dades de reproducció disponibles",
+    "nothingPlayedInRange": "",
     "noLocationData": "No hi ha dades de localització disponibles"
   },
   "confirmations": {

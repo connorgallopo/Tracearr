@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
+import { useElementWidth } from '@/hooks/useElementWidth';
 import {
   NARROW_HIDDEN_COLUMNS,
   getTableMinWidth,
@@ -21,21 +22,11 @@ export function useFittedColumns(
     chosen = NO_CHOSEN_COLUMNS,
   }: { isMultiServer?: boolean; showProfile?: boolean; chosen?: readonly HistoryColumnId[] }
 ) {
-  const [width, setWidth] = useState(0);
-
-  const fitRef = useCallback((element: HTMLElement | null) => {
-    if (!element) return;
-    setWidth(element.clientWidth);
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry) setWidth(entry.contentRect.width);
-    });
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
+  const { ref: fitRef, width } = useElementWidth();
 
   const fits = useCallback(
     (visibility: ColumnVisibility) =>
-      // An element with no layout yet, such as one in a hidden tab, has no width to fit
+      // An element with no layout has no width to fit
       width === 0 ||
       getTableMinWidth(getVisibleColumns(visibility, isMultiServer, showProfile)) <= width,
     [width, isMultiServer, showProfile]

@@ -498,7 +498,6 @@
     "overview": {
       "lastUpdated": "Ultima actualizare:",
       "totalItems": "Total articole",
-      "shows": "spectacole",
       "added": "Adăugat",
       "libraryGrowth": "Creștere bibliotecă",
       "failedToLoad": "Încărcarea statisticilor bibliotecii nu a reușit",
@@ -580,7 +579,6 @@
       "duplicatesTitle": "",
       "duplicatesSubtitle": "",
       "growthPreChangeover": "",
-      "loadingDuplicates": "",
       "duplicatesFailed": "",
       "noDuplicatesTitle": "",
       "noDuplicatesDesc": "",

@@ -316,6 +316,7 @@
     "noSessionsFound": "Сеансів не знайдено",
     "noUserData": "Немає даних користувача",
     "noPlayData": "",
+    "nothingPlayedInRange": "",
     "noLocationData": ""
   },
   "confirmations": {

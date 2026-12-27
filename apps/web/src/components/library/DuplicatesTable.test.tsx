@@ -103,8 +103,11 @@ describe('DuplicatesTable', () => {
     expect(useDuplicateFiles).not.toHaveBeenCalled();
     expect(screen.queryByText('BR2049.2160p.mkv')).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByText('Blade Runner 2049'));
+    const opener = screen.getByRole('button', { name: /Blade Runner 2049/ });
+    opener.focus();
+    await userEvent.keyboard('{Enter}');
 
+    expect(opener).toHaveAttribute('aria-expanded', 'true');
     expect(useDuplicateFiles).toHaveBeenLastCalledWith([ITEM_ID], true);
     expect(screen.getByText('BR2049.2160p.mkv')).toBeInTheDocument();
     expect(screen.getByText('BR2049.1080p.mkv')).toBeInTheDocument();

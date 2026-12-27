@@ -450,7 +450,6 @@
     "overview": {
       "lastUpdated": "마지막 업데이트:",
       "totalItems": "전체 항목",
-      "shows": "프로그램",
       "added": "추가됨",
       "libraryGrowth": "라이브러리 증가",
       "failedToLoad": "라이브러리 통계를 불러오지 못했습니다",
@@ -522,7 +521,6 @@
       "duplicatesTitle": "중복",
       "duplicatesSubtitle": "서버, 라이브러리 및 버전 전반에 걸쳐 두 개 이상의 실제 파일로 저장된 타이틀",
       "growthPreChangeover": "업데이트 이전 기록 기준",
-      "loadingDuplicates": "중복 항목 불러오는 중...",
       "duplicatesFailed": "중복 항목을 불러오지 못했습니다.",
       "noDuplicatesTitle": "중복된 항목이 없습니다.",
       "noDuplicatesDesc": "실제 파일이 2개 이상인 콘텐츠가 없습니다.",

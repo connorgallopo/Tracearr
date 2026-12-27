@@ -316,6 +316,7 @@
     "noSessionsFound": "Nenalezeny žádné relace",
     "noUserData": "Nejsou k dispozici žádná uživatelská data",
     "noPlayData": "",
+    "nothingPlayedInRange": "",
     "noLocationData": ""
   },
   "confirmations": {

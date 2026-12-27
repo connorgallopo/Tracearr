@@ -95,7 +95,6 @@ export function LibraryStorage() {
         (storageMulti.byServer.get(server.id)?.data?.libraries ?? []).map((library) => ({
           ...library,
           serverId: server.id,
-          serverName: server.name,
         }))
       ),
     [selectedServers, storageMulti.byServer]
@@ -302,7 +301,7 @@ export function LibraryStorage() {
         </Card>
       )}
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <StatCard
           icon={HardDrive}
           label={t('library.storage.totalStorage')}
@@ -354,7 +353,11 @@ export function LibraryStorage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <StorageLibrariesTable rows={libraryRows} isLoading={storageMulti.isLoading} />
+          <StorageLibrariesTable
+            rows={libraryRows}
+            servers={selectedServers}
+            isLoading={storageMulti.isLoading}
+          />
           {failedStorageServers.length > 0 && (
             <div className="mt-4">
               <InlineErrorState
@@ -404,6 +407,7 @@ export function LibraryStorage() {
               <div className="flex items-center gap-2">
                 <Switch
                   id="show-predictions"
+                  className="relative after:absolute after:-inset-x-2 after:-inset-y-3.5 md:after:-inset-y-1"
                   checked={showPredictions}
                   onCheckedChange={setShowPredictions}
                 />
@@ -487,7 +491,7 @@ export function LibraryStorage() {
         <CardHeader>
           <CardTitle className="text-base font-medium">{t('library.storage.contentROI')}</CardTitle>
           <p className="text-muted-foreground text-sm">
-            {t('library.storage.contentROIDesc')} · {rangeLabel}
+            {t('library.storage.contentROIDesc')} {rangeLabel}.
           </p>
           {roi.data?.summary && (
             <CardAction className="text-right">

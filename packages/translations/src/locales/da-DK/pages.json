@@ -474,7 +474,6 @@
     "overview": {
       "lastUpdated": "Sidst opdateret:",
       "totalItems": "Varer I Alt",
-      "shows": "serier",
       "added": "Tilføjet",
       "libraryGrowth": "Biblioteks Vækst",
       "failedToLoad": "Kunne ikke indlæse biblioteksstatistik",
@@ -551,7 +550,6 @@
       "duplicatesTitle": "",
       "duplicatesSubtitle": "",
       "growthPreChangeover": "",
-      "loadingDuplicates": "",
       "duplicatesFailed": "",
       "noDuplicatesTitle": "",
       "noDuplicatesDesc": "",

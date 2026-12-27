@@ -276,6 +276,7 @@
     "noSessionsFound": "Inga sessioner hittades",
     "noUserData": "Inga användardata tillgängliga",
     "noPlayData": "",
+    "nothingPlayedInRange": "",
     "noLocationData": ""
   },
   "confirmations": {

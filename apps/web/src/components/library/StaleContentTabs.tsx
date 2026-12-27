@@ -1,11 +1,10 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Archive, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
+import { Archive } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
-import { formatMediaTech, type StaleResponse } from '@tracearr/shared';
-import type { Server } from '@tracearr/shared';
+import { formatMediaTech, type Server, type StaleItem } from '@tracearr/shared';
 import { Badge } from '@/components/ui/badge';
-import { DataTablePager } from '@/components/ui/data-table';
+import { nextSortOrder, type SortOrder } from '@/components/ui/sortable-table-head';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Select,
@@ -14,26 +13,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
 import { useLibraryStale } from '@/hooks/queries/useLibrary';
-import { useServerColorMap } from '@/hooks/useServerColorMap';
-import { ServerColumnCell } from '@/components/server';
 import { formatStaleTime } from '@/lib/dateFormat';
 import { formatBytes } from '@/lib/formatters';
-import { cn } from '@/lib/utils';
-import { EmptyState } from '@/components/ui/empty-state';
-import { MediaTypeBadge } from './badges';
+import { TitlesTable } from './TitlesTable';
 
 type MediaTypeFilter = 'all' | 'movie' | 'show' | 'artist';
 type SortBy = 'size' | 'title' | 'days_stale' | 'added_at';
-type SortOrder = 'asc' | 'desc';
 
 /** Neutral under a year, warning to two years, danger past that. */
 function StaleBadge({ daysStale }: { daysStale: number }) {
@@ -41,29 +27,6 @@ function StaleBadge({ daysStale }: { daysStale: number }) {
   const variant = daysStale > 730 ? 'danger' : daysStale > 365 ? 'warning' : 'secondary';
 
   return <Badge variant={variant}>{formatStaleTime(daysStale, t)}</Badge>;
-}
-
-interface SortButtonProps {
-  column: SortBy;
-  sortBy: SortBy;
-  sortOrder: SortOrder;
-  onSort: (column: SortBy) => void;
-  className?: string;
-  children: ReactNode;
-}
-
-function SortButton({ column, sortBy, sortOrder, onSort, className, children }: SortButtonProps) {
-  const active = sortBy === column;
-  const Icon = !active ? ArrowUpDown : sortOrder === 'asc' ? ArrowUp : ArrowDown;
-  return (
-    <button
-      className={cn('hover:text-foreground flex items-center gap-1', className)}
-      onClick={() => onSort(column)}
-    >
-      {children}
-      <Icon className={cn('h-4 w-4', !active && 'opacity-50')} />
-    </button>
-  );
 }
 
 interface StaleContentTabsProps {
@@ -93,8 +56,6 @@ export function StaleContentTabs({
   const [sortBy, setSortBy] = useState<SortBy>('size');
   const [sortOrder, setSortOrder] = useState<SortOrder>('desc');
 
-  const colorMap = useServerColorMap();
-
   const resetPages = () => {
     setNeverWatchedPage(1);
     setStalePage(1);
@@ -106,12 +67,8 @@ export function StaleContentTabs({
   // Handle sort click
   const handleSort = (column: SortBy) => {
     resetPages();
-    if (sortBy === column) {
-      setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
-    } else {
-      setSortBy(column);
-      setSortOrder(column === 'title' ? 'asc' : 'desc'); // Default: title asc, others desc
-    }
+    setSortBy(column);
+    setSortOrder(nextSortOrder(column, sortBy, sortOrder, column === 'title' ? 'asc' : 'desc'));
   };
 
   // Fetch both to avoid flicker on tab switch
@@ -138,155 +95,87 @@ export function StaleContentTabs({
     sortOrder
   );
 
-  const sort = { sortBy, sortOrder, onSort: handleSort };
-
   const handleTabChange = (value: string) => {
     setActiveTab(value as 'never-watched' | 'stale');
   };
 
   const renderTable = (
-    data: StaleResponse | undefined,
-    isLoading: boolean,
+    { data, isLoading }: ReturnType<typeof useLibraryStale>,
     page: number,
     onPageChange: (page: number) => void,
     showStaleColumn: boolean
-  ) => {
-    if (isLoading) {
-      return (
-        <div className="flex h-48 items-center justify-center">
-          <div className="text-muted-foreground">{t('common:states.loading')}</div>
-        </div>
-      );
-    }
-
-    if (!data?.items?.length) {
-      return (
-        <EmptyState
-          icon={Archive}
-          title={t('library.storage.stale.empty.title')}
-          description={t('library.storage.stale.empty.description')}
-        />
-      );
-    }
-
-    const totalPages = Math.ceil(data.pagination.total / data.pagination.pageSize);
-
-    return (
-      <div className="space-y-4">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-[60px]">{t('common:labels.type')}</TableHead>
-              <TableHead>
-                <SortButton column="title" {...sort}>
-                  {t('library.storage.colTitle')}
-                </SortButton>
-              </TableHead>
-              {isMultiServer && <TableHead>{t('common:labels.server')}</TableHead>}
-              <TableHead className="text-right">
-                <SortButton column="size" className="ml-auto" {...sort}>
-                  {t('common:labels.size')}
-                </SortButton>
-              </TableHead>
-              <TableHead>
-                <SortButton column="added_at" {...sort}>
-                  {t('library.overview.added')}
-                </SortButton>
-              </TableHead>
-              {showStaleColumn && (
-                <TableHead>
-                  <SortButton column="days_stale" {...sort}>
-                    {t('library.storage.stale.columns.staleFor')}
-                  </SortButton>
-                </TableHead>
-              )}
-              <TableHead>{t('common:labels.quality')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {data.items.map((item) => {
-              const serverColor = isMultiServer ? (colorMap.get(item.serverId) ?? null) : null;
-              const accentStyle = serverColor
-                ? { boxShadow: `inset 3px 0 0 0 ${serverColor}` }
-                : undefined;
-              const rowServer = isMultiServer
-                ? (selectedServers.find((s) => s.id === item.serverId) ?? null)
-                : null;
-
-              return (
-                <TableRow key={item.id} style={accentStyle}>
-                  <TableCell>
-                    <MediaTypeBadge mediaType={item.mediaType} />
-                  </TableCell>
-                  <TableCell>
-                    <span className="font-medium">{item.title}</span>
-                    {item.year && <span className="text-muted-foreground ml-1">({item.year})</span>}
-                  </TableCell>
-                  {isMultiServer && (
-                    <TableCell>
-                      {rowServer ? (
-                        <ServerColumnCell server={rowServer} />
-                      ) : (
-                        <Badge variant="outline">{item.serverName}</Badge>
-                      )}
-                    </TableCell>
-                  )}
-                  <TableCell className="text-right">{formatBytes(item.fileSize)}</TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {formatDistanceToNow(new Date(item.addedAt), { addSuffix: true })}
-                  </TableCell>
-                  {showStaleColumn && (
-                    <TableCell>
-                      <StaleBadge daysStale={item.daysStale} />
-                    </TableCell>
-                  )}
-                  <TableCell className="text-muted-foreground">
-                    {formatMediaTech(item.resolution)}
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
-
-        <DataTablePager
-          page={page}
-          pageCount={totalPages}
-          canPrevious={page > 1}
-          canNext={page < totalPages}
-          onPrevious={() => onPageChange(page - 1)}
-          onNext={() => onPageChange(page + 1)}
-          onPage={onPageChange}
-          labels={{
-            navigation: t('common:table.pagination'),
-            status: t('common:table.pageOf', { page, total: totalPages }),
-            previous: t('common:actions.previous'),
-            next: t('common:actions.next'),
-            goToPage: t('common:table.goToPage'),
-          }}
-          className="px-2"
-        />
-      </div>
-    );
-  };
+  ) => (
+    <TitlesTable
+      items={data?.items}
+      isLoading={isLoading}
+      paging={{ page, pagination: data?.pagination, onPageChange }}
+      sort={{ sortBy, sortOrder, onSort: handleSort }}
+      titleHeader={t('library.storage.colTitle')}
+      titleField="title"
+      titleOf={(item) => ({ ...item, serverIds: [item.serverId] })}
+      stackedGrid={showStaleColumn ? 'grid-cols-4' : 'grid-cols-3'}
+      columns={[
+        {
+          id: 'size',
+          field: 'size',
+          header: t('common:labels.size'),
+          cell: (item) => formatBytes(item.fileSize, 1, { emptyValue: '-' }),
+        },
+        {
+          id: 'added',
+          field: 'added_at',
+          header: t('library.overview.added'),
+          cell: (item) => (
+            <span className="text-muted-foreground">
+              {formatDistanceToNow(new Date(item.addedAt), { addSuffix: true })}
+            </span>
+          ),
+        },
+        ...(showStaleColumn
+          ? [
+              {
+                id: 'staleFor',
+                field: 'days_stale' as const,
+                header: t('library.storage.stale.columns.staleFor'),
+                cell: (item: StaleItem) => <StaleBadge daysStale={item.daysStale} />,
+              },
+            ]
+          : []),
+        {
+          id: 'quality',
+          header: t('common:labels.quality'),
+          cell: (item) => (
+            <span className="text-muted-foreground">{formatMediaTech(item.resolution)}</span>
+          ),
+        },
+      ]}
+      empty={{
+        icon: Archive,
+        title: t('library.storage.stale.empty.title'),
+        description: t('library.storage.stale.empty.description'),
+      }}
+      selectedServers={selectedServers}
+      isMultiServer={isMultiServer}
+    />
+  );
 
   return (
     <Tabs value={activeTab} onValueChange={handleTabChange}>
-      <div className="mb-4 flex items-center justify-between">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <TabsList>
-          <TabsTrigger value="never-watched">
+          <TabsTrigger value="never-watched" className="max-sm:px-2">
             {t('library.storage.stale.tabs.neverWatched', {
               count: neverWatched.data?.summary.neverWatched.count ?? 0,
             })}
           </TabsTrigger>
-          <TabsTrigger value="stale">
+          <TabsTrigger value="stale" className="max-sm:px-2">
             {t('library.storage.stale.tabs.stale', {
               count: stale.data?.summary.stale.count ?? 0,
             })}
           </TabsTrigger>
         </TabsList>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {/* Media type filter */}
           <Select
             value={mediaTypeFilter}
@@ -330,17 +219,9 @@ export function StaleContentTabs({
       </div>
 
       <TabsContent value="never-watched">
-        {renderTable(
-          neverWatched.data,
-          neverWatched.isLoading,
-          neverWatchedPage,
-          setNeverWatchedPage,
-          false
-        )}
+        {renderTable(neverWatched, neverWatchedPage, setNeverWatchedPage, false)}
       </TabsContent>
-      <TabsContent value="stale">
-        {renderTable(stale.data, stale.isLoading, stalePage, setStalePage, true)}
-      </TabsContent>
+      <TabsContent value="stale">{renderTable(stale, stalePage, setStalePage, true)}</TabsContent>
     </Tabs>
   );
 }

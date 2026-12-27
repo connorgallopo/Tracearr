@@ -13,8 +13,6 @@ vi.mock('react-i18next', () => ({
 
 const mockUseLibraryStale = vi.hoisted(() => vi.fn());
 vi.mock('@/hooks/queries/useLibrary', () => ({ useLibraryStale: mockUseLibraryStale }));
-vi.mock('@/hooks/useServerColorMap', () => ({ useServerColorMap: () => new Map() }));
-vi.mock('@/components/server', () => ({ ServerColumnCell: () => null }));
 
 const item: StaleItem = {
   id: 'i-1',
@@ -68,7 +66,6 @@ describe('StaleContentTabs', () => {
       screen.getByRole('tab', { name: 'library.storage.stale.tabs.stale:{"count":7}' })
     ).toBeInTheDocument();
     for (const name of [
-      'common:labels.type',
       'library.storage.colTitle',
       'common:labels.size',
       'library.overview.added',
@@ -103,7 +100,7 @@ describe('StaleContentTabs', () => {
     };
     renderTabs();
 
-    await userEvent.click(screen.getByRole('button', { name: 'common:actions.next' }));
+    await userEvent.click(screen.getByRole('button', { name: 'actions.next' }));
     expect(neverWatchedPage()).toBe(2);
 
     await userEvent.click(screen.getByRole('button', { name: 'library.storage.colTitle' }));

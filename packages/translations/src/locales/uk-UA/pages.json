@@ -522,7 +522,6 @@
     "overview": {
       "lastUpdated": "Останнє оновлення:",
       "totalItems": "Всього позицій",
-      "shows": "серіали",
       "added": "Додано",
       "libraryGrowth": "Зростання бібліотеки",
       "failedToLoad": "Не вдалося завантажити статистику бібліотеки",
@@ -609,7 +608,6 @@
       "duplicatesTitle": "",
       "duplicatesSubtitle": "",
       "growthPreChangeover": "",
-      "loadingDuplicates": "",
       "duplicatesFailed": "",
       "noDuplicatesTitle": "",
       "noDuplicatesDesc": "",

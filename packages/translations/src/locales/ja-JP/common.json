@@ -256,6 +256,7 @@
     "noSessionsFound": "セッションが見つかりません",
     "noUserData": "利用可能なユーザーデータがありません",
     "noPlayData": "",
+    "nothingPlayedInRange": "",
     "noLocationData": ""
   },
   "confirmations": {

@@ -10,6 +10,8 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
+const layout = vi.hoisted(() => ({ narrow: false }));
+vi.mock('@/hooks/useIsNarrow', () => ({ useIsNarrow: () => layout.narrow }));
 vi.mock('@/hooks/queries', () => ({
   usePeople: vi.fn(),
   useRequestsConfigured: vi.fn(),
@@ -150,6 +152,18 @@ describe('StatsPeople', () => {
 
     expect(screen.getByTestId('location')).toHaveTextContent('/stats/people?period=week&rank=data');
     expect(lastOptions()).toMatchObject({ rank: 'data', page: 1 });
+  });
+
+  it('offers the ranks in a list where they do not fit beside each other', async () => {
+    layout.narrow = true;
+    renderPage('/stats/people?period=week');
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'statsUsers.rankBy' }));
+    await userEvent.click(screen.getByRole('option', { name: 'common:labels.data' }));
+
+    expect(screen.getByTestId('location')).toHaveTextContent('/stats/people?period=week&rank=data');
+    layout.narrow = false;
   });
 
   it('offers the requests rank and column when a request service is configured', () => {

@@ -93,7 +93,8 @@ export function UserDetailHeader({
           </AvatarFallback>
         </Avatar>
 
-        <div className="min-w-0 flex-1 space-y-1">
+        {/* The buttons go under it before it gets narrow, and it stays beside the avatar on a phone */}
+        <div className="min-w-0 grow basis-[min(22rem,calc(100%-5rem))] space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <h1
               className={cn(
@@ -126,15 +127,14 @@ export function UserDetailHeader({
           </div>
           <div
             data-testid="user-facts"
-            className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-sm"
+            className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 text-sm"
           >
-            {user.email && <span>{user.email} ·</span>}
+            {user.email && <span>{user.email}</span>}
             <span>{t(ROLE_LABEL_KEYS[user.role])}</span>
             <span>
-              · {t('common:labels.joined')}{' '}
+              {t('common:labels.joined')}{' '}
               {formatDate(new Date(user.joinedAt ?? user.createdAt), { dateStyle: 'medium' })}
             </span>
-            <span>·</span>
             {servers.map((server) => (
               <ServerColumnCell key={server.id} server={server} />
             ))}

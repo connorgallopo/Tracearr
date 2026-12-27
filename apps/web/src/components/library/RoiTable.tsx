@@ -2,7 +2,6 @@ import { BarChart } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { LibraryRoiQueryInput, RoiResponse, Server } from '@tracearr/shared';
 import { formatIsoDay } from '@/lib/dateFormat';
-import { DataTablePager } from '@/components/ui/data-table';
 import {
   Select,
   SelectContent,
@@ -10,22 +9,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import { ServerColumnCell } from '@/components/server';
-import { EmptyState } from '@/components/ui/empty-state';
-import { MediaTypeBadge } from './badges';
-import {
-  SortableTableHead,
-  nextSortOrder,
-  type SortOrder,
-} from '@/components/ui/sortable-table-head';
+import { nextSortOrder, type SortOrder } from '@/components/ui/sortable-table-head';
+import { formatBytes, formatDecimal } from '@/lib/formatters';
+import { TitlesTable } from './TitlesTable';
 
 type SortBy = LibraryRoiQueryInput['sortBy'];
 type MediaTypeFilter = LibraryRoiQueryInput['mediaType'];
@@ -80,132 +66,53 @@ export function RoiTable({
     </Select>
   );
 
-  if (isLoading) {
-    return (
-      <div className="space-y-4">
-        <div className="flex items-center justify-end">{filterSelect}</div>
-        <div className="flex h-48 items-center justify-center">
-          <div className="text-muted-foreground">{t('common:states.loading')}</div>
-        </div>
-      </div>
-    );
-  }
-
-  if (!data?.items?.length) {
-    return (
-      <div className="space-y-4">
-        <div className="flex items-center justify-end">{filterSelect}</div>
-        <EmptyState
-          icon={BarChart}
-          title={t('library.storage.roi.empty.title')}
-          description={t('library.storage.roi.empty.description')}
-        />
-      </div>
-    );
-  }
-
-  const totalPages = Math.ceil(data.pagination.total / data.pagination.pageSize);
-
   return (
     <div className="space-y-4">
-      {/* Filter controls */}
       <div className="flex items-center justify-end">{filterSelect}</div>
 
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead className="w-[60px]">{t('common:labels.type')}</TableHead>
-            <SortableTableHead
-              field="title"
-              sortBy={sortBy}
-              sortOrder={sortOrder}
-              onSort={handleSort}
-            >
-              {t('library.storage.colTitle')}
-            </SortableTableHead>
-            {isMultiServer && <TableHead>{t('common:labels.server')}</TableHead>}
-            <SortableTableHead
-              field="file_size"
-              sortBy={sortBy}
-              sortOrder={sortOrder}
-              onSort={handleSort}
-            >
-              {t('common:labels.size')}
-            </SortableTableHead>
-            <SortableTableHead
-              field="watch_hours"
-              sortBy={sortBy}
-              sortOrder={sortOrder}
-              onSort={handleSort}
-            >
-              {t('common:labels.watchHours')}
-            </SortableTableHead>
-            <SortableTableHead
-              field="watch_hours_per_gb"
-              sortBy={sortBy}
-              sortOrder={sortOrder}
-              onSort={handleSort}
-            >
-              {t('library.storage.roi.columns.hoursPerGb')}
-            </SortableTableHead>
-            <SortableTableHead
-              field="last_watched"
-              sortBy={sortBy}
-              sortOrder={sortOrder}
-              onSort={handleSort}
-            >
-              {t('library.storage.roi.columns.lastWatched')}
-            </SortableTableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {data.items.map((item) => (
-            <TableRow key={item.id}>
-              <TableCell>
-                <MediaTypeBadge mediaType={item.mediaType} />
-              </TableCell>
-              <TableCell>
-                <span className="font-medium">{item.title}</span>
-                {item.year && <span className="text-muted-foreground ml-1">({item.year})</span>}
-              </TableCell>
-              {isMultiServer && (
-                <TableCell>
-                  <div className="flex flex-wrap gap-1">
-                    {item.serverIds.map((sid) => {
-                      const server = selectedServers.find((s) => s.id === sid);
-                      if (!server) return null;
-                      return <ServerColumnCell key={sid} server={server} />;
-                    })}
-                  </div>
-                </TableCell>
-              )}
-              <TableCell>{item.fileSizeGb.toFixed(1)} GB</TableCell>
-              <TableCell>{item.totalWatchHours.toFixed(1)}</TableCell>
-              <TableCell>{item.watchHoursPerGb.toFixed(2)}</TableCell>
-              <TableCell>
-                {item.lastWatchedAt ? formatIsoDay(item.lastWatchedAt) : t('common:labels.never')}
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-
-      <DataTablePager
-        page={page}
-        pageCount={totalPages}
-        canPrevious={page > 1}
-        canNext={page < totalPages}
-        onPrevious={() => onPageChange(page - 1)}
-        onNext={() => onPageChange(page + 1)}
-        onPage={onPageChange}
-        labels={{
-          navigation: t('common:table.pagination'),
-          status: t('common:table.pageOf', { page, total: totalPages }),
-          previous: t('common:actions.previous'),
-          next: t('common:actions.next'),
-          goToPage: t('common:table.goToPage'),
+      <TitlesTable
+        items={data?.items}
+        isLoading={isLoading}
+        paging={{ page, pagination: data?.pagination, onPageChange }}
+        sort={{ sortBy, sortOrder, onSort: handleSort }}
+        titleHeader={t('library.storage.colTitle')}
+        titleField="title"
+        titleOf={(item) => item}
+        stackedGrid="grid-cols-[4fr_4fr_4fr_5fr]"
+        columns={[
+          {
+            id: 'size',
+            field: 'file_size',
+            header: t('common:labels.size'),
+            cell: (item) => formatBytes(item.fileSizeBytes),
+          },
+          {
+            id: 'watchHours',
+            field: 'watch_hours',
+            header: t('common:labels.watchHours'),
+            cell: (item) => formatDecimal(item.totalWatchHours),
+          },
+          {
+            id: 'hoursPerGb',
+            field: 'watch_hours_per_gb',
+            header: t('library.storage.roi.columns.hoursPerGb'),
+            cell: (item) => formatDecimal(item.watchHoursPerGb, 2),
+          },
+          {
+            id: 'lastWatched',
+            field: 'last_watched',
+            header: t('library.storage.roi.columns.lastWatched'),
+            cell: (item) =>
+              item.lastWatchedAt ? formatIsoDay(item.lastWatchedAt) : t('common:labels.never'),
+          },
+        ]}
+        empty={{
+          icon: BarChart,
+          title: t('library.storage.roi.empty.title'),
+          description: t('library.storage.roi.empty.description'),
         }}
-        className="px-2"
+        selectedServers={selectedServers}
+        isMultiServer={isMultiServer}
       />
     </div>
   );

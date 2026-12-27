@@ -118,7 +118,7 @@ describe('LibraryStorage', () => {
 
     expect(screen.getByText('library.storage.libraries.title')).toBeInTheDocument();
     expect(mockLibrariesTable.mock.lastCall?.[0]).toMatchObject({
-      rows: [{ ...movies, serverId: 'srv-1', serverName: 'Den' }],
+      rows: [{ ...movies, serverId: 'srv-1' }],
       isLoading: false,
     });
   });
@@ -150,7 +150,7 @@ describe('LibraryStorage', () => {
     renderAt('/library/storage');
 
     expect(mockLibrariesTable.mock.lastCall?.[0]).toMatchObject({
-      rows: [{ ...movies, serverId: 'srv-1', serverName: 'Den' }],
+      rows: [{ ...movies, serverId: 'srv-1' }],
     });
     expect(
       screen.getByText('library.storage.libraries.serverFailed:{"servers":"Loft"}')

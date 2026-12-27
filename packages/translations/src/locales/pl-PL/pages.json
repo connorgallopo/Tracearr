@@ -522,7 +522,6 @@
     "overview": {
       "lastUpdated": "Ostatnia aktualizacja:",
       "totalItems": "Łącznie elementów",
-      "shows": "seriale",
       "added": "Dodano",
       "libraryGrowth": "Wzrost biblioteki",
       "failedToLoad": "Nie udało się załadować statystyk biblioteki",
@@ -609,7 +608,6 @@
       "duplicatesTitle": "Duplikaty",
       "duplicatesSubtitle": "Tytuły zapisane w więcej niż jednym fizycznym pliku – na różnych serwerach, w różnych bibliotekach i wersjach.",
       "growthPreChangeover": "na podstawie historii sprzed aktualizacji",
-      "loadingDuplicates": "Ładowanie duplikatów...",
       "duplicatesFailed": "Nie udało się załadować duplikatów",
       "noDuplicatesTitle": "Nie znaleziono duplikatów",
       "noDuplicatesDesc": "Brak tytułów z więcej niż jednym fizycznym plikiem.",

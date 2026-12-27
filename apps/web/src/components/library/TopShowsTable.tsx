@@ -1,23 +1,10 @@
 import { Zap } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Server, TopShowsResponse } from '@tracearr/shared';
-import { DataTablePager } from '@/components/ui/data-table';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import { ServerBadge } from '@/components/server';
-import { EmptyState } from '@/components/ui/empty-state';
-import { getCompletionBadge, MediaTypeBadge } from './badges';
-import {
-  SortableTableHead,
-  nextSortOrder,
-  type SortOrder,
-} from '@/components/ui/sortable-table-head';
+import { nextSortOrder, type SortOrder } from '@/components/ui/sortable-table-head';
+import { formatDecimal, formatNumber } from '@/lib/formatters';
+import { getCompletionBadge } from './badges';
+import { TitlesTable } from './TitlesTable';
 
 export type ShowSortBy =
   'plays' | 'watch_hours' | 'viewers' | 'completion_rate' | 'episodes_per_viewer';
@@ -25,6 +12,8 @@ export type ShowSortBy =
 interface TopShowsTableProps {
   data: TopShowsResponse | undefined;
   isLoading?: boolean;
+  /** The numbers cover all time, not a range. */
+  allTime: boolean;
   page: number;
   onPageChange: (page: number) => void;
   sortBy: ShowSortBy;
@@ -34,144 +23,77 @@ interface TopShowsTableProps {
   isMultiServer?: boolean;
 }
 
-/**
- * Table component for displaying top TV shows by engagement metrics.
- * Server-side sortable by episode views, watch hours, viewers, completion rate and episodes per viewer.
- * In multi-server mode renders per-title color dots for each server that owns the show.
- */
+/** Top TV shows by episode views, watch hours, viewers, completion rate and episodes per viewer. */
 export function TopShowsTable({
   data,
   isLoading,
+  allTime,
   page,
   onPageChange,
   sortBy,
   sortOrder,
   onSortChange,
-  selectedServers = [],
-  isMultiServer = false,
+  selectedServers,
+  isMultiServer,
 }: TopShowsTableProps) {
   const { t } = useTranslation(['pages', 'common']);
 
-  const handleSort = (field: ShowSortBy) => {
-    onSortChange(field, nextSortOrder(field, sortBy, sortOrder, 'desc'));
-  };
-
-  if (isLoading) {
-    return (
-      <div className="flex h-48 items-center justify-center">
-        <div className="text-muted-foreground">{t('common:states.loading')}</div>
-      </div>
-    );
-  }
-
-  if (!data?.items?.length) {
-    return (
-      <EmptyState
-        icon={Zap}
-        title={t('library.watch.top.shows.empty.title')}
-        description={t('library.watch.top.shows.empty.description')}
-      />
-    );
-  }
-
-  const totalPages = Math.ceil(data.pagination.total / data.pagination.pageSize);
-
   return (
-    <div className="space-y-4">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead className="w-[30%]">{t('library.watch.binge.columns.show')}</TableHead>
-            <SortableTableHead
-              field="plays"
-              sortBy={sortBy}
-              sortOrder={sortOrder}
-              onSort={handleSort}
-            >
-              {t('common:labels.plays')}
-            </SortableTableHead>
-            <SortableTableHead
-              field="watch_hours"
-              sortBy={sortBy}
-              sortOrder={sortOrder}
-              onSort={handleSort}
-            >
-              {t('common:labels.watchHours')}
-            </SortableTableHead>
-            <SortableTableHead
-              field="viewers"
-              sortBy={sortBy}
-              sortOrder={sortOrder}
-              onSort={handleSort}
-            >
-              {t('common:labels.viewers')}
-            </SortableTableHead>
-            <SortableTableHead
-              field="completion_rate"
-              sortBy={sortBy}
-              sortOrder={sortOrder}
-              onSort={handleSort}
-            >
-              {t('common:labels.completion')}
-            </SortableTableHead>
-            <SortableTableHead
-              field="episodes_per_viewer"
-              sortBy={sortBy}
-              sortOrder={sortOrder}
-              onSort={handleSort}
-            >
-              {t('library.watch.binge.columns.episodesPerViewer')}
-            </SortableTableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {data.items.map((item) => (
-            <TableRow key={item.mediaId}>
-              <TableCell>
-                <div className="flex items-center gap-2">
-                  <MediaTypeBadge mediaType="show" />
-                  <div>
-                    <span className="font-medium">{item.showTitle}</span>
-                    {item.year && <span className="text-muted-foreground ml-1">({item.year})</span>}
-                  </div>
-                  {isMultiServer && item.serverIds && item.serverIds.length > 0 && (
-                    <div className="flex items-center gap-0.5">
-                      {item.serverIds.map((sid) => {
-                        const server = selectedServers.find((s) => s.id === sid);
-                        if (!server) return null;
-                        return <ServerBadge key={sid} server={server} variant="compact" />;
-                      })}
-                    </div>
-                  )}
-                </div>
-              </TableCell>
-              <TableCell className="font-medium">{item.totalEpisodeViews}</TableCell>
-              <TableCell>{item.totalWatchHours.toFixed(1)}</TableCell>
-              <TableCell>{item.uniqueViewers}</TableCell>
-              <TableCell>{getCompletionBadge(item.avgCompletionRate)}</TableCell>
-              <TableCell className="font-medium">{item.episodesPerViewer.toFixed(1)}</TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-
-      <DataTablePager
-        page={page}
-        pageCount={totalPages}
-        canPrevious={page > 1}
-        canNext={page < totalPages}
-        onPrevious={() => onPageChange(page - 1)}
-        onNext={() => onPageChange(page + 1)}
-        onPage={onPageChange}
-        labels={{
-          navigation: t('common:table.pagination'),
-          status: t('common:table.pageOf', { page, total: totalPages }),
-          previous: t('common:actions.previous'),
-          next: t('common:actions.next'),
-          goToPage: t('common:table.goToPage'),
-        }}
-        className="px-2"
-      />
-    </div>
+    <TitlesTable
+      items={data?.items}
+      isLoading={isLoading}
+      paging={{ page, pagination: data?.pagination, onPageChange }}
+      sort={{
+        sortBy,
+        sortOrder,
+        onSort: (field) => onSortChange(field, nextSortOrder(field, sortBy, sortOrder, 'desc')),
+      }}
+      selectedServers={selectedServers}
+      isMultiServer={isMultiServer}
+      titleHeader={t('library.watch.binge.columns.show')}
+      titleOf={(show) => ({ ...show, id: show.mediaId, title: show.showTitle })}
+      stackedGrid="grid-cols-[10fr_10fr_11fr_15fr_12fr]"
+      columns={[
+        {
+          id: 'plays',
+          field: 'plays',
+          header: t('common:labels.plays'),
+          cell: (show) => formatNumber(show.totalEpisodeViews),
+        },
+        {
+          id: 'watch_hours',
+          field: 'watch_hours',
+          header: t('common:labels.watchHours'),
+          cell: (show) => formatDecimal(show.totalWatchHours),
+        },
+        {
+          id: 'viewers',
+          field: 'viewers',
+          header: t('common:labels.viewers'),
+          cell: (show) => formatNumber(show.uniqueViewers),
+        },
+        {
+          id: 'completion_rate',
+          field: 'completion_rate',
+          header: t('common:labels.completion'),
+          cell: (show) => getCompletionBadge(show.avgCompletionRate),
+        },
+        {
+          id: 'episodes_per_viewer',
+          field: 'episodes_per_viewer',
+          header: t('library.watch.binge.columns.episodesPerViewer'),
+          cell: (show) => formatDecimal(show.episodesPerViewer),
+        },
+      ]}
+      empty={
+        allTime
+          ? {
+              icon: Zap,
+              title: t('library.watch.top.shows.empty.title'),
+              description: t('library.watch.top.shows.empty.description'),
+            }
+          : { icon: Zap, title: t('common:empty.nothingPlayedInRange') }
+      }
+    />
   );
 }

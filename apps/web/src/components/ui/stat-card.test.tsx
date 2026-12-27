@@ -72,14 +72,12 @@ describe('StatCard', () => {
     expect(screen.getByText('vs prior 30d').parentElement).toBe(
       screen.getByText('+12%').parentElement
     );
-    expect(screen.getByText('Plays').parentElement).toHaveTextContent(/^Plays · 5 sessions$/);
+    expect(screen.getByText('5 sessions')).not.toHaveTextContent('Plays');
   });
 
-  it('joins the sub value to the label line with a middle dot', () => {
-    render(<StatCard label="Watch time" value="4h" subValue="Listen time 1h" />);
-    expect(screen.getByText('Watch time').parentElement).toHaveTextContent(
-      /^Watch time · Listen time 1h$/
-    );
+  it('separates the thousands of a number', () => {
+    render(<StatCard label="Requested" value={5000} />);
+    expect(screen.getByText('5,000')).toBeInTheDocument();
   });
 
   it('renders a negative delta red and a zero delta muted', () => {

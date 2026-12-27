@@ -522,7 +522,6 @@
     "overview": {
       "lastUpdated": "Naposledy aktualizováno:",
       "totalItems": "Celkem položek",
-      "shows": "seriály",
       "added": "Přidáno",
       "libraryGrowth": "Růst knihovny",
       "failedToLoad": "Nepodařilo se načíst statistiky knihovny",
@@ -609,7 +608,6 @@
       "duplicatesTitle": "",
       "duplicatesSubtitle": "",
       "growthPreChangeover": "",
-      "loadingDuplicates": "",
       "duplicatesFailed": "",
       "noDuplicatesTitle": "",
       "noDuplicatesDesc": "",

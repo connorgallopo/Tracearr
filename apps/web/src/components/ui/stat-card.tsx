@@ -8,7 +8,7 @@ interface StatCardProps {
   icon?: LucideIcon;
   label: string;
   value: string | number;
-  /** Context after the label on the same line, e.g. "Plays · 5 sessions". */
+  /** Context on a line of its own under the label, e.g. "5 sessions" under "Plays". */
   subValue?: string;
   /** Percent change against the prior period; the label names the comparison beside it. */
   delta?: { value: number; label?: string };
@@ -35,8 +35,8 @@ function deltaTone(value: number): string {
 }
 
 /**
- * The one stat tile: a value line carrying the delta and its comparison, then a label line
- * carrying the sub value. It fills its grid cell, so every tile in a row is one height, and steps
+ * The one stat tile: a value line carrying the delta and its comparison, then the label, then the
+ * sub value. It fills its grid cell, so every tile in a row is one height, and steps
  * up to the raised surface when it sits inside a card or a sheet.
  */
 export function StatCard({
@@ -74,6 +74,7 @@ export function StatCard({
           <>
             <Skeleton className="h-5 w-16" />
             <Skeleton className="mt-1.5 h-3 w-20" />
+            {subValue && <Skeleton className="mt-1.5 h-3 w-24" />}
           </>
         ) : (
           <>
@@ -90,25 +91,21 @@ export function StatCard({
                   {valueSuffix}
                 </span>
               )}
+              {delta && ' '}
               {delta && (
-                <span className={cn('ml-2 text-xs font-medium', deltaTone(delta.value))}>
-                  {deltaFormat.format(delta.value)}%
-                </span>
-              )}
-              {delta?.label && (
-                <span className="text-muted-foreground ml-1 text-xs font-normal">
-                  {delta.label}
+                <span className="inline-block text-xs whitespace-nowrap">
+                  <span className={cn('font-medium', deltaTone(delta.value))}>
+                    {deltaFormat.format(delta.value)}%
+                  </span>
+                  {delta.label && (
+                    <span className="text-muted-foreground ml-1 font-normal">{delta.label}</span>
+                  )}
                 </span>
               )}
             </div>
             <div className="text-muted-foreground text-dense">
-              <span>{label}</span>
-              {subValue && (
-                <>
-                  {' · '}
-                  <span>{subValue}</span>
-                </>
-              )}
+              <p>{label}</p>
+              {subValue && <p>{subValue}</p>}
             </div>
           </>
         )}

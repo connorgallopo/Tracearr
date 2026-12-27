@@ -276,6 +276,7 @@
     "noSessionsFound": "No sessions found",
     "noUserData": "No user data available",
     "noPlayData": "No play data available",
+    "nothingPlayedInRange": "Nothing played in this range",
     "noLocationData": "No location data available"
   },
   "confirmations": {

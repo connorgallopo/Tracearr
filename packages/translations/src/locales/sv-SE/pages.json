@@ -474,7 +474,6 @@
     "overview": {
       "lastUpdated": "Senast uppdaterad:",
       "totalItems": "Totalt antal artiklar",
-      "shows": "serier",
       "added": "Tillagd",
       "libraryGrowth": "Tillväxt för bibliotek",
       "failedToLoad": "Det gick inte att ladda biblioteksstatistik",
@@ -551,7 +550,6 @@
       "duplicatesTitle": "",
       "duplicatesSubtitle": "",
       "growthPreChangeover": "",
-      "loadingDuplicates": "",
       "duplicatesFailed": "",
       "noDuplicatesTitle": "",
       "noDuplicatesDesc": "",

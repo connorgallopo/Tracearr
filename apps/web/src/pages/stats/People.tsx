@@ -137,9 +137,7 @@ export function StatsPeople() {
               removeFilter: (label: string) => t('common:filters.remove', { label }),
             }}
           >
-            <div className="ml-auto">
-              <RankBySwitch ranks={ranks} value={rank} onChange={onRankChange} />
-            </div>
+            <RankBySwitch ranks={ranks} value={rank} onChange={onRankChange} />
           </FilterBar>
 
           <PeopleTable

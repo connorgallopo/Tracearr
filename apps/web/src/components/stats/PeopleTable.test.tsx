@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import type { PersonRow } from '@tracearr/shared';
+import type { PeopleRank, PersonRow } from '@tracearr/shared';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { PeopleTable } from './PeopleTable';
 
@@ -31,11 +31,11 @@ function person(overrides: Partial<PersonRow> & { username: string }): PersonRow
   };
 }
 
-function renderTable(rows: PersonRow[], page = 1) {
+function renderTable(rows: PersonRow[], page = 1, rank: PeopleRank = 'plays') {
   return render(
     <MemoryRouter>
       <TooltipProvider>
-        <PeopleTable rows={rows} rank="plays" page={page} pageCount={3} onPageChange={vi.fn()} />
+        <PeopleTable rows={rows} rank={rank} page={page} pageCount={3} onPageChange={vi.fn()} />
       </TooltipProvider>
     </MemoryRouter>
   );
@@ -89,5 +89,22 @@ describe('PeopleTable', () => {
 
     expect(cells(0)[6]).toHaveTextContent('4 → 2');
     expect(cells(1)[6]).toHaveTextContent('—');
+  });
+
+  it.each([
+    [1100, 'common:labels.plays'],
+    [324, 'common:labels.data'],
+  ])('has the right column beside the person in %i px when ranked by data', (width, header) => {
+    const room = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(width);
+    renderTable([person({ username: 'alice' })], 1, 'data');
+
+    const headers = screen.getAllByRole('columnheader').map((head) => head.textContent);
+    expect(headers.slice(0, 3)).toEqual([
+      'common:labels.rank',
+      'statsUsers.columns.person',
+      header,
+    ]);
+    expect(headers).toHaveLength(9);
+    room.mockRestore();
   });
 });

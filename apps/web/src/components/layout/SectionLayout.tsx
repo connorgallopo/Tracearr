@@ -53,7 +53,7 @@ export function SectionLayout({
       <PageHeader title={t(titleKey)}>
         {(tabs.length >= 2 || actions) && (
           <div className="flex flex-wrap items-end justify-between gap-x-4">
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 grow basis-full sm:basis-auto">
               <SectionTabs tabs={tabs} ariaLabel={ariaLabel} />
             </div>
             {actions && <div className="flex flex-wrap items-center gap-2 pb-2">{actions}</div>}

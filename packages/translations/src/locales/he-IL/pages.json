@@ -498,7 +498,6 @@
     "overview": {
       "lastUpdated": "עודכן לאחרונה:",
       "totalItems": "סה\"כ פריטים",
-      "shows": "סדרות",
       "added": "נוספו",
       "libraryGrowth": "גידול הספרייה",
       "failedToLoad": "טעינת הסטטיסטיקות של הספרייה נכשלה",
@@ -580,7 +579,6 @@
       "duplicatesTitle": "כפולים",
       "duplicatesSubtitle": "כותרים ששמורים ביותר מקובץ אחד, בכל השרתים, הספריות והגרסאות.",
       "growthPreChangeover": "לפי נתונים מלפני העדכון",
-      "loadingDuplicates": "טוען כפולים...",
       "duplicatesFailed": "טעינת הכפולים נכשלה",
       "noDuplicatesTitle": "לא נמצאו כפולים",
       "noDuplicatesDesc": "לא נמצאו כותרים עם יותר מקובץ אחד.",

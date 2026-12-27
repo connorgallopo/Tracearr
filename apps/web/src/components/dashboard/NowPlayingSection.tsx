@@ -28,7 +28,7 @@ export function NowPlayingSection({
   if (hideWhenEmpty && (!sessions || sessions.length === 0)) return null;
 
   return (
-    <section>
+    <section className="@container">
       <SectionHeading icon={Tv} title={t('dashboard.nowPlaying')} actions={actions}>
         {sessions && sessions.length > 0 && (
           <span className="bg-muted text-foreground rounded-full px-2 py-0.5 text-xs font-medium">
@@ -38,7 +38,7 @@ export function NowPlayingSection({
       </SectionHeading>
 
       {!sessions ? (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-4 @2xl:grid-cols-2 @min-[60rem]:grid-cols-3">
           {Array.from({ length: 3 }).map((_, i) => (
             <NowPlayingCardSkeleton key={i} />
           ))}
@@ -51,7 +51,7 @@ export function NowPlayingSection({
           className="rounded-xl border border-dashed"
         />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-4 @2xl:grid-cols-2 @min-[60rem]:grid-cols-3">
           {sessions.map((session) => (
             <NowPlayingCard
               key={session.id}

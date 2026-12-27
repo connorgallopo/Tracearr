@@ -276,6 +276,7 @@
     "noSessionsFound": "Ingen sessioner fundet",
     "noUserData": "Ingen tilgængelige brugerdata",
     "noPlayData": "",
+    "nothingPlayedInRange": "",
     "noLocationData": ""
   },
   "confirmations": {

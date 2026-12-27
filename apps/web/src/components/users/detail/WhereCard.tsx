@@ -44,21 +44,24 @@ export function WhereCard({
         {devices.length > 0 && (
           <ul className="space-y-1.5 text-sm">
             {devices.map((device) => (
-              <li key={`${device.device}-${device.platform}`} className="flex items-center gap-2">
-                <Monitor className="text-muted-foreground size-4 shrink-0" />
-                <span className="min-w-0 flex-1 truncate">
+              <li key={`${device.device}-${device.platform}`} className="flex items-start gap-2">
+                <Monitor className="text-muted-foreground mt-0.5 size-4 shrink-0" />
+                <div className="min-w-0 wrap-anywhere">
                   {device.device}
                   {device.platform && (
                     <span className="text-muted-foreground"> · {device.platform}</span>
                   )}
-                </span>
-                <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
-                  {t('common:count.session', { count: device.sessions })}
-                  {device.directPlayRate !== null &&
-                    ` · ${t('pages:userDetail.overview.directPlayShare', {
-                      value: Math.round(device.directPlayRate),
-                    })}`}
-                </span>
+                  <div className="text-muted-foreground flex flex-wrap gap-x-3 text-xs tabular-nums">
+                    <span>{t('common:count.session', { count: device.sessions })}</span>
+                    {device.directPlayRate !== null && (
+                      <span>
+                        {t('pages:userDetail.overview.directPlayShare', {
+                          value: Math.round(device.directPlayRate),
+                        })}
+                      </span>
+                    )}
+                  </div>
+                </div>
               </li>
             ))}
           </ul>
@@ -93,7 +96,12 @@ export function WhereCard({
         )}
 
         {(allDevices.length > 0 || allLocations.length > 0) && (
-          <Button variant="link" size="sm" className="h-auto px-0" onClick={() => setOpen(true)}>
+          <Button
+            variant="link"
+            size="sm"
+            className="h-auto px-0 text-left whitespace-normal"
+            onClick={() => setOpen(true)}
+          >
             {t('pages:userDetail.overview.viewAllDevices')}
           </Button>
         )}

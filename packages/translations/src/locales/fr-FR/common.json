@@ -276,6 +276,7 @@
     "noSessionsFound": "Aucune session trouvée",
     "noUserData": "Aucune donnée utilisateur disponible",
     "noPlayData": "Aucune donnée de lecture disponible",
+    "nothingPlayedInRange": "",
     "noLocationData": "Aucune donnée d'emplacement disponible"
   },
   "confirmations": {

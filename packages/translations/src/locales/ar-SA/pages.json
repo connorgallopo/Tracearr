@@ -570,7 +570,6 @@
     "overview": {
       "lastUpdated": "آخر تحديث:",
       "totalItems": "مجموع العناصر",
-      "shows": "مسلسل",
       "added": "أضيف",
       "libraryGrowth": "نمو المكتبة",
       "failedToLoad": "فشل تحميل إحصائيات المكتبة",
@@ -667,7 +666,6 @@
       "duplicatesTitle": "",
       "duplicatesSubtitle": "",
       "growthPreChangeover": "",
-      "loadingDuplicates": "",
       "duplicatesFailed": "",
       "noDuplicatesTitle": "",
       "noDuplicatesDesc": "",

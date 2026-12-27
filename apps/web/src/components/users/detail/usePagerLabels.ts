@@ -8,5 +8,6 @@ export function usePagerLabels(page: number, pageCount: number): DataTablePagerL
     status: t('table.pageOf', { page, total: pageCount }),
     previous: t('actions.previous'),
     next: t('actions.next'),
+    goToPage: t('table.goToPage'),
   };
 }

@@ -10,10 +10,6 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 
-vi.mock('@/components/server', () => ({
-  ServerColumnCell: ({ server }: { server: Server }) => <span>{server.name}</span>,
-}));
-
 const servers = [
   { id: 'srv-1', name: 'Den' },
   { id: 'srv-2', name: 'Attic' },
@@ -60,18 +56,16 @@ function renderTable(isMultiServer: boolean) {
 }
 
 describe('RoiTable', () => {
-  it('shows a chip for each server holding the title in a multi-server view', () => {
+  it('names each server holding the title in a multi-server view', () => {
     renderTable(true);
 
-    expect(screen.getByRole('columnheader', { name: 'common:labels.server' })).toBeInTheDocument();
     expect(screen.getByText('Den')).toBeInTheDocument();
     expect(screen.getByText('Attic')).toBeInTheDocument();
   });
 
-  it('hides the server column in a single-server view', () => {
+  it('names no server in a single-server view', () => {
     renderTable(false);
 
-    expect(screen.queryByRole('columnheader', { name: 'common:labels.server' })).toBeNull();
     expect(screen.queryByText('Den')).toBeNull();
     expect(screen.getByText('Oct 20, 2026')).toBeInTheDocument();
   });

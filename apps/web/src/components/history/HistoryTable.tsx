@@ -461,8 +461,11 @@ export const HistoryTableRow = memo(
                 const { decision, Icon, variant, isBurnIn } = playbackBadge(session);
                 return (
                   <div className="flex items-center gap-1">
-                    <Badge variant={variant} className="gap-1 text-xs">
-                      <Icon className="h-3 w-3" />
+                    <Badge
+                      variant={variant}
+                      className="min-w-0 shrink text-left text-xs whitespace-normal"
+                    >
+                      <Icon className="shrink-0" />
                       {t(PLAYBACK_DECISION_LABEL_KEYS[decision])}
                     </Badge>
                     {isBurnIn && (

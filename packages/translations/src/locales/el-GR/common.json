@@ -276,6 +276,7 @@
     "noSessionsFound": "Δεν βρέθηκαν συνεδρίες",
     "noUserData": "Δεν υπάρχουν διαθέσιμα δεδομένα χρήστη",
     "noPlayData": "",
+    "nothingPlayedInRange": "",
     "noLocationData": ""
   },
   "confirmations": {

@@ -450,7 +450,6 @@
     "overview": {
       "lastUpdated": "最后更新：",
       "totalItems": "项目总数",
-      "shows": "剧集",
       "added": "已添加",
       "libraryGrowth": "媒体库增长",
       "failedToLoad": "加载库统计失败",
@@ -522,7 +521,6 @@
       "duplicatesTitle": "副本",
       "duplicatesSubtitle": "以多个物理文件存储的条目，分布于不同服务器、媒体库和版本。",
       "growthPreChangeover": "基于预更新历史",
-      "loadingDuplicates": "正在加载复制……",
       "duplicatesFailed": "加载质量数据失败",
       "noDuplicatesTitle": "没有找到重复的记录",
       "noDuplicatesDesc": "未检测到多于一个物理文件的标题。",

@@ -276,6 +276,7 @@
     "noSessionsFound": "Istuntoja ei löytynyt",
     "noUserData": "Käyttäjän tietoja ei ole saatavilla",
     "noPlayData": "",
+    "nothingPlayedInRange": "",
     "noLocationData": ""
   },
   "confirmations": {

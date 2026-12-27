@@ -63,10 +63,11 @@ export function DataTablePager({
         className
       )}
     >
-      <p className="text-muted-foreground flex-1 text-sm" aria-live="polite">
+      <p className="text-muted-foreground flex-1 text-sm whitespace-nowrap" aria-live="polite">
         {labels.status}
       </p>
-      <div className="flex items-center gap-1">
+      {/* On a phone the buttons share the width, so the last one never runs over the edge */}
+      <div className="flex items-center gap-1 max-sm:w-full max-sm:[&>*]:min-w-0 max-sm:[&>*]:flex-1 max-sm:[&>*]:px-0">
         <Button
           variant="ghost"
           size="sm"

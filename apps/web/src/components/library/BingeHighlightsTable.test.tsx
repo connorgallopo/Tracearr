@@ -1,12 +1,12 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import type { BingeShow } from '@tracearr/shared';
+import { makeServers } from '@/test/servers';
 import { BingeHighlightsTable } from './BingeHighlightsTable';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
-vi.mock('@/components/server', () => ({ ServerBadge: () => null }));
 
 const show: BingeShow = {
   showMediaId: 'show-1',
@@ -22,8 +22,8 @@ const show: BingeShow = {
 };
 
 describe('BingeHighlightsTable', () => {
-  it('labels its columns from translations, with Servers only on multi-server', () => {
-    const { rerender } = render(<BingeHighlightsTable data={[show]} />);
+  it('labels its columns from translations', () => {
+    render(<BingeHighlightsTable data={[show]} />);
     for (const key of [
       'library.watch.binge.columns.show',
       'common:media.episode_plural',
@@ -33,10 +33,6 @@ describe('BingeHighlightsTable', () => {
     ]) {
       expect(screen.getByRole('columnheader', { name: key })).toBeInTheDocument();
     }
-    expect(screen.queryByText('library.watch.binge.columns.servers')).not.toBeInTheDocument();
-
-    rerender(<BingeHighlightsTable data={[show]} isMultiServer />);
-    expect(screen.getByText('library.watch.binge.columns.servers')).toBeInTheDocument();
   });
 
   it('shows the loading and empty states from translations', () => {
@@ -57,5 +53,19 @@ describe('BingeHighlightsTable', () => {
   it('keeps two shows with the same title as separate rows', () => {
     render(<BingeHighlightsTable data={[show, { ...show, showMediaId: 'show-2' }]} />);
     expect(screen.getAllByText('Severance')).toHaveLength(2);
+  });
+
+  it('names the servers of a show', () => {
+    render(
+      <BingeHighlightsTable
+        data={[{ ...show, serverIds: ['srv-1', 'srv-3'] }]}
+        selectedServers={makeServers(3)}
+        isMultiServer
+      />
+    );
+
+    expect(screen.getByText('Server 1')).toBeInTheDocument();
+    expect(screen.getByText('Server 3')).toBeInTheDocument();
+    expect(screen.queryByText('Server 2')).not.toBeInTheDocument();
   });
 });

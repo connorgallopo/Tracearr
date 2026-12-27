@@ -57,7 +57,7 @@ export function KpiStrip({
 
   return (
     <div
-      className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3"
+      className="grid grid-cols-2 gap-3 xl:grid-cols-4"
       data-testid="detail-kpi-strip"
       aria-label={t('media.detail.kpis.ariaLabel')}
     >
@@ -150,7 +150,7 @@ export function MemberKpiStrip({
 
   return (
     <div
-      className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3"
+      className="grid grid-cols-2 gap-3 xl:grid-cols-4"
       data-testid="detail-kpi-strip"
       aria-label={t('media.detail.kpis.ariaLabel')}
     >

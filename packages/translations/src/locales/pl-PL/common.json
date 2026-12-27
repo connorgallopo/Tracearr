@@ -316,6 +316,7 @@
     "noSessionsFound": "Nie znaleziono sesji",
     "noUserData": "Brak dostępnych danych użytkownika",
     "noPlayData": "Brak dostępnych danych odtwarzania",
+    "nothingPlayedInRange": "",
     "noLocationData": "Brak dostępnych danych o lokalizacji"
   },
   "confirmations": {

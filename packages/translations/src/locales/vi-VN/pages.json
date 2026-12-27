@@ -450,7 +450,6 @@
     "overview": {
       "lastUpdated": "",
       "totalItems": "",
-      "shows": "",
       "added": "",
       "libraryGrowth": "",
       "failedToLoad": "",
@@ -522,7 +521,6 @@
       "duplicatesTitle": "",
       "duplicatesSubtitle": "",
       "growthPreChangeover": "",
-      "loadingDuplicates": "",
       "duplicatesFailed": "",
       "noDuplicatesTitle": "",
       "noDuplicatesDesc": "",

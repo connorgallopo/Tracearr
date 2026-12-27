@@ -4,13 +4,13 @@ import { Film, Tv } from 'lucide-react';
 import type { Server } from '@tracearr/shared';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { TopMoviesTable } from './TopMoviesTable';
+import { TopMoviesTable, type MovieSortBy } from './TopMoviesTable';
 import { TopShowsTable, type ShowSortBy } from './TopShowsTable';
 import { useTopMovies, useTopShows } from '@/hooks/queries';
 import { toApiLibraryParams } from '@/hooks/useTimeRange';
+import { formatNumber } from '@/lib/formatters';
 import type { TimeRangeValue } from '@/components/ui/time-range-picker';
 
-type MovieSortBy = 'plays' | 'watch_hours' | 'viewers' | 'completion_rate';
 type SortOrder = 'asc' | 'desc';
 
 interface MostWatchedSectionProps {
@@ -97,21 +97,21 @@ export function MostWatchedSection({
       <CardContent>
         <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'movies' | 'shows')}>
           <TabsList className="mb-4">
-            <TabsTrigger value="movies" className="gap-2">
-              <Film className="h-4 w-4" />
+            <TabsTrigger value="movies" className="gap-2 max-sm:px-2">
+              <Film className="h-4 w-4 max-sm:hidden" />
               {t('common:media.movie_plural')}
               {movies.data?.summary.totalMovies !== undefined && (
                 <span className="text-muted-foreground ml-1">
-                  ({movies.data.summary.totalMovies})
+                  ({formatNumber(movies.data.summary.totalMovies)})
                 </span>
               )}
             </TabsTrigger>
-            <TabsTrigger value="shows" className="gap-2">
-              <Tv className="h-4 w-4" />
+            <TabsTrigger value="shows" className="gap-2 max-sm:px-2">
+              <Tv className="h-4 w-4 max-sm:hidden" />
               {t('common:media.tvShows')}
               {shows.data?.summary.totalShows !== undefined && (
                 <span className="text-muted-foreground ml-1">
-                  ({shows.data.summary.totalShows})
+                  ({formatNumber(shows.data.summary.totalShows)})
                 </span>
               )}
             </TabsTrigger>
@@ -121,6 +121,7 @@ export function MostWatchedSection({
             <TopMoviesTable
               data={movies.data}
               isLoading={movies.isLoading}
+              allTime={timeRange.period === 'all'}
               page={moviesPage}
               onPageChange={setMoviesPage}
               sortBy={moviesSortBy}
@@ -135,6 +136,7 @@ export function MostWatchedSection({
             <TopShowsTable
               data={shows.data}
               isLoading={shows.isLoading}
+              allTime={timeRange.period === 'all'}
               page={showsPage}
               onPageChange={setShowsPage}
               sortBy={showsSortBy}

@@ -193,7 +193,7 @@ function ServerDashboard({ actions }: { actions?: ReactNode }) {
       {/* Today Stats Section */}
       <section>
         <SectionHeading icon={Calendar} title={t('common:time.today')} actions={actions} />
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
           <StatCard
             icon={AlertTriangle}
             label={t('dashboard.alerts')}

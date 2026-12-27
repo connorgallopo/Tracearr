@@ -316,6 +316,7 @@
     "noSessionsFound": "Nenašli sa žiadne relácie",
     "noUserData": "Nie sú k dispozícii žiadne údaje o používateľoch",
     "noPlayData": "Nie sú k dispozícii žiadne údaje o prehrávaní",
+    "nothingPlayedInRange": "",
     "noLocationData": "Nie sú k dispozícii žiadne údaje o polohe"
   },
   "confirmations": {

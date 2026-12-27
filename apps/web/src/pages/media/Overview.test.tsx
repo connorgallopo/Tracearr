@@ -267,11 +267,8 @@ describe('MediaOverview', () => {
 
     renderOverview();
 
-    // The mocked t() returns the raw key for a call with no interpolation
-    // options, lowercased by the component the same way it lowercases the
-    // real "All Time" label. Cards render it inside "(...)", so match by
-    // substring rather than the full node text.
-    const allTimeHints = screen.getAllByText(/common:time\.alltime/);
+    // Substring: the Episodes card has the number of shows before it.
+    const allTimeHints = screen.getAllByText(/captionMostPopular\.all$/);
     // Total Items, Total Size, Movies, Episodes.
     expect(allTimeHints.length).toBe(4);
 

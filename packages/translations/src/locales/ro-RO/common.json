@@ -296,6 +296,7 @@
     "noSessionsFound": "Nu s-au găsit sesiuni",
     "noUserData": "Nu sunt disponibile date de utilizator",
     "noPlayData": "",
+    "nothingPlayedInRange": "",
     "noLocationData": ""
   },
   "confirmations": {

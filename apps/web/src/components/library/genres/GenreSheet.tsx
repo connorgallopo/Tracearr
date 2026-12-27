@@ -137,7 +137,7 @@ function GenreDetailBody({
           icon={Library}
           label={t('pages:media.genres.share.items')}
           value={percentOrDash(kpis.itemShare)}
-          subValue={`${itemCount} · ${formatBytes(kpis.sizeBytes)}`}
+          subValue={`${itemCount}, ${formatBytes(kpis.sizeBytes)}`}
         />
         <StatCard
           compact

@@ -316,6 +316,7 @@
     "noSessionsFound": "Сессий не найдено",
     "noUserData": "Нет доступных данных пользователя",
     "noPlayData": "Нет данных о просмотрах",
+    "nothingPlayedInRange": "",
     "noLocationData": "Нет данных о местоположении"
   },
   "confirmations": {

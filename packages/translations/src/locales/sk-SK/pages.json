@@ -522,7 +522,6 @@
     "overview": {
       "lastUpdated": "Naposledy aktualizované:",
       "totalItems": "Celkovo položiek",
-      "shows": "seriálov",
       "added": "Pridané",
       "libraryGrowth": "Rast knižnice",
       "failedToLoad": "Nepodarilo sa načítať štatistiky knižnice",
@@ -609,7 +608,6 @@
       "duplicatesTitle": "Duplicity",
       "duplicatesSubtitle": "Tituly uložené vo viacerých fyzických súboroch naprieč servermi, knižnicami a verziami.",
       "growthPreChangeover": "na základe histórie pred aktualizáciou",
-      "loadingDuplicates": "Načítavajú sa duplicity...",
       "duplicatesFailed": "Nepodarilo sa načítať duplicity",
       "noDuplicatesTitle": "Nenašli sa žiadne duplicity",
       "noDuplicatesDesc": "Neboli zistené žiadne tituly s viac ako jedným fyzickým súborom.",

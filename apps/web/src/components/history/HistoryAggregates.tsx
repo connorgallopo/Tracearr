@@ -25,7 +25,7 @@ export function HistoryAggregates({ aggregates, total, isLoading, isFetching }: 
   return (
     <div
       className={cn(
-        'grid grid-cols-2 gap-3 transition-opacity sm:grid-cols-4',
+        'grid grid-cols-2 gap-3 transition-opacity xl:grid-cols-4',
         isFetching && !isLoading && 'opacity-60'
       )}
     >

@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatDistanceToNowStrict, parseISO } from 'date-fns';
 import { Users } from 'lucide-react';
@@ -18,9 +18,14 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { usePagerLabels } from '@/components/users/detail/usePagerLabels';
 import { UserCell } from '@/components/users/UserCell';
+import { useIsNarrow } from '@/hooks/useIsNarrow';
 import { formatBytes } from '@/lib/formatters';
+import { cn } from '@/lib/utils';
 
 export const PEOPLE_PAGE_SIZE = 20;
+
+/** The room that all columns take in German, where they are wider than in English. */
+const ALL_COLUMNS_PX = 900;
 
 const MS_PER_HOUR = 3_600_000;
 
@@ -85,37 +90,48 @@ export function PeopleTable({
 }: PeopleTableProps) {
   const { t } = useTranslation(['pages', 'common']);
   const pagerLabels = usePagerLabels(page, pageCount);
+  const room = useRef<HTMLDivElement>(null);
+  const narrow = useIsNarrow(room, ALL_COLUMNS_PX);
 
   const columns = useMemo(() => {
     const ranked = RANK_COLUMN[rank];
-    const emphasis = (id: string) => (id === ranked ? 'font-semibold' : undefined);
+    const valueMeta = (id: string) => ({
+      numeric: true,
+      headerClassName: cn(narrow && id === ranked && 'whitespace-normal'),
+      cellClassName: cn(id === ranked && 'font-semibold'),
+    });
 
-    return columnHelper.columns([
+    const all = columnHelper.columns([
       columnHelper.display({
         id: 'rank',
         header: t('common:labels.rank'),
         enableSorting: false,
-        meta: { width: '3rem', cellClassName: 'text-muted-foreground font-medium' },
+        meta: {
+          width: '3rem',
+          headerClassName: cn(narrow && 'pr-0'),
+          cellClassName: cn('text-muted-foreground font-medium', narrow && 'pr-0'),
+        },
         cell: ({ row }) => (page - 1) * PEOPLE_PAGE_SIZE + row.index + 1,
       }),
       columnHelper.display({
         id: 'person',
         header: t('statsUsers.columns.person'),
         enableSorting: false,
+        meta: { cellClassName: 'max-sm:max-w-[9.25rem]' },
         cell: ({ row }) => <PersonCell person={row.original} />,
       }),
       columnHelper.display({
         id: 'plays',
         header: t('common:labels.plays'),
         enableSorting: false,
-        meta: { numeric: true, cellClassName: emphasis('plays') },
+        meta: valueMeta('plays'),
         cell: ({ row }) => row.original.plays.toLocaleString(),
       }),
       columnHelper.display({
         id: 'hours',
         header: t('common:labels.watchTime'),
         enableSorting: false,
-        meta: { numeric: true, cellClassName: emphasis('hours') },
+        meta: valueMeta('hours'),
         cell: ({ row }) =>
           `${(row.original.watchMs / MS_PER_HOUR).toLocaleString(undefined, {
             maximumFractionDigits: 1,
@@ -125,14 +141,14 @@ export function PeopleTable({
         id: 'data',
         header: t('common:labels.data'),
         enableSorting: false,
-        meta: { numeric: true, cellClassName: emphasis('data') },
+        meta: valueMeta('data'),
         cell: ({ row }) => formatBytes(row.original.bytes),
       }),
       columnHelper.display({
         id: 'direct',
         header: t('common:playback.directPlay'),
         enableSorting: false,
-        meta: { numeric: true, cellClassName: emphasis('direct') },
+        meta: valueMeta('direct'),
         cell: ({ row }) => <DirectPlayCell rate={row.original.directPlayRate} />,
       }),
       ...(showRequests
@@ -140,7 +156,7 @@ export function PeopleTable({
             columnHelper.display({
               id: 'requests',
               enableSorting: false,
-              meta: { numeric: true, cellClassName: emphasis('requests') },
+              meta: valueMeta('requests'),
               header: () => (
                 <Tooltip>
                   <TooltipTrigger asChild>
@@ -172,7 +188,7 @@ export function PeopleTable({
         id: 'lastSeen',
         header: t('common:labels.lastActivity'),
         enableSorting: false,
-        meta: { numeric: true, cellClassName: emphasis('lastSeen') },
+        meta: valueMeta('lastSeen'),
         cell: ({ row }) => {
           const lastPlayAt = row.original.lastPlayAt;
           return lastPlayAt === null ? (
@@ -185,7 +201,15 @@ export function PeopleTable({
         },
       }),
     ]);
-  }, [t, rank, page, showRequests]);
+    if (!narrow) return all;
+    // The rest is reached by scrolling, so what the list is ranked by comes first
+    const [place, name, ...values] = all;
+    return [
+      place,
+      name,
+      ...values.sort((a, b) => Number(b.id === ranked) - Number(a.id === ranked)),
+    ];
+  }, [t, rank, page, showRequests, narrow]);
 
   const { table, pager } = useDataTable<PersonRow>({
     columns,
@@ -199,15 +223,19 @@ export function PeopleTable({
 
   return (
     <DataTableRoot density="default">
-      <DataTableViewport flush>
-        <DataTableHeader table={table} />
-        <DataTableBody
-          table={table}
-          isLoading={isLoading}
-          loadingLabel={t('common:states.loading')}
-          empty={<DataTableEmpty table={table} icon={Users} title={t('common:empty.noUserData')} />}
-        />
-      </DataTableViewport>
+      <div ref={room}>
+        <DataTableViewport flush>
+          <DataTableHeader table={table} />
+          <DataTableBody
+            table={table}
+            isLoading={isLoading}
+            loadingLabel={t('common:states.loading')}
+            empty={
+              <DataTableEmpty table={table} icon={Users} title={t('common:empty.noUserData')} />
+            }
+          />
+        </DataTableViewport>
+      </div>
       <DataTablePager variant="footer" {...pager} labels={pagerLabels} />
     </DataTableRoot>
   );

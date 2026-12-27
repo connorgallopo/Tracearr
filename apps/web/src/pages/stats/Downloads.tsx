@@ -35,7 +35,7 @@ function DownloadsView() {
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-3 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <StatCard
           icon={Download}
           label={t('nav:downloads')}

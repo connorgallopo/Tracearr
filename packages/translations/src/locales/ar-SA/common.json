@@ -356,6 +356,7 @@
     "noSessionsFound": "لم يتم العثور على جلسات",
     "noUserData": "لا تتوفر بيانات المستخدم",
     "noPlayData": "",
+    "nothingPlayedInRange": "",
     "noLocationData": ""
   },
   "confirmations": {

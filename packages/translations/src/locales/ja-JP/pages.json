@@ -450,7 +450,6 @@
     "overview": {
       "lastUpdated": "最終更新日:",
       "totalItems": "合計アイテム数",
-      "shows": "ショー",
       "added": "追加しました",
       "libraryGrowth": "ライブラリの増加",
       "failedToLoad": "ライブラリの統計情報の読み込みに失敗しました",
@@ -522,7 +521,6 @@
       "duplicatesTitle": "",
       "duplicatesSubtitle": "",
       "growthPreChangeover": "",
-      "loadingDuplicates": "",
       "duplicatesFailed": "",
       "noDuplicatesTitle": "",
       "noDuplicatesDesc": "",

@@ -8,11 +8,13 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { MultiSelectList, type MultiSelectOption } from '@/components/ui/multi-select';
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { MediaServerIcon } from '@/components/icons/MediaServerIcon';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { serverColor } from '@/lib/serverColors';
 import { liveFirst } from '@/lib/servers';
 
 export function ServerSelector() {
   const { t } = useTranslation('common');
+  const isMobile = useIsMobile();
   const {
     servers,
     selectedServerIds,
@@ -111,7 +113,12 @@ export function ServerSelector() {
                 <ChevronsUpDown className="ml-auto opacity-50 group-data-[collapsible=icon]:hidden" />
               </SidebarMenuButton>
             </PopoverTrigger>
-            <PopoverContent className="w-64 p-0" align="start" side="right" sideOffset={8}>
+            <PopoverContent
+              className="w-72 p-0 max-md:w-[calc(100vw-1rem)]"
+              align="start"
+              side={isMobile ? 'bottom' : 'right'}
+              sideOffset={8}
+            >
               <MultiSelectList
                 options={options}
                 value={selectedServerIds}
