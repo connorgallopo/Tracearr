@@ -1,190 +1,161 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import type { Settings } from '@tracearr/shared';
-import { useUpdateSettings } from './queries/useSettings';
+import { useQueryClient } from '@tanstack/react-query';
+import { currentSettings, useUpdateSettings } from './queries/useSettings';
 
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';
 
 /** Longer debounce delay for typed inputs (text, number, textarea, secret) */
 export const TEXT_INPUT_DELAY = 1000;
 
+const GIVE_UP_AFTER_MS = 15_000;
+
 interface UseDebouncedSaveOptions<K extends keyof Settings = keyof Settings> {
   delay?: number;
   /** Transform the value before saving (e.g. clamping). Runs when the debounce fires, not on every keystroke. */
   transform?: (value: Settings[K]) => Settings[K];
-  onSaved?: () => void;
-  onError?: (error: Error) => void;
 }
 
 /**
  * Hook for debounced auto-saving of settings fields.
  * Saves automatically after the specified delay (default 500ms) of inactivity.
- * Preserves user input on error - does not reset to server value.
+ * A value that fails to save stays in the field and is not sent again until it changes or
+ * `retry` is called, so every field has to show `errorMessage` and offer `retry`.
+ * Saves of one setting run in order, also when the page is left in the meantime.
  */
 export function useDebouncedSave<K extends keyof Settings>(
   key: K,
   serverValue: Settings[K] | undefined,
-  options: UseDebouncedSaveOptions<K> = {}
+  { delay = 500, transform }: UseDebouncedSaveOptions<K> = {}
 ) {
-  const { delay = 500, transform, onSaved, onError } = options;
-
-  const [value, setValue] = useState<Settings[K] | undefined>(serverValue);
+  const [value, setShownValue] = useState<Settings[K] | undefined>(serverValue);
   const [status, setStatus] = useState<SaveStatus>('idle');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const updateSettings = useUpdateSettings({ silent: true });
+  const queryClient = useQueryClient();
+  const { mutate } = useUpdateSettings({
+    silent: true,
+    scope: key,
+    giveUpAfterMs: GIVE_UP_AFTER_MS,
+  });
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const statusTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const lastSavedRef = useRef<Settings[K] | undefined>(serverValue);
   const valueRef = useRef<Settings[K] | undefined>(serverValue);
-  const hasErrorRef = useRef(false);
-  const userHasEditedRef = useRef(false);
+  /** The field holds something the server has not confirmed. */
+  const unsavedRef = useRef(false);
   const isSavingRef = useRef(false);
+  const saveRef = useRef<() => void>(() => undefined);
 
-  const performSave = useCallback(
-    (valueToSave: Settings[K] | undefined) => {
-      isSavingRef.current = true;
-      setStatus('saving');
-      updateSettings.mutate(
-        { [key]: valueToSave ?? null },
-        {
-          onSuccess: () => {
-            isSavingRef.current = false;
-            lastSavedRef.current = valueToSave;
-            hasErrorRef.current = false;
-            setErrorMessage(null);
-            setStatus('saved');
-            onSaved?.();
-            if (statusTimeoutRef.current) {
-              clearTimeout(statusTimeoutRef.current);
-            }
-            statusTimeoutRef.current = setTimeout(() => setStatus('idle'), 2000);
-          },
-          onError: (err) => {
-            isSavingRef.current = false;
-            hasErrorRef.current = true;
-            setErrorMessage(err.message || 'Failed to save');
-            setStatus('error');
-            onError?.(err);
-          },
-        }
-      );
-    },
-    [key, updateSettings, onSaved, onError]
-  );
+  const show = useCallback((next: Settings[K] | undefined) => {
+    valueRef.current = next;
+    setShownValue(next);
+  }, []);
 
-  // Sync with server value when it changes externally
-  useEffect(() => {
-    if (!hasErrorRef.current && status !== 'saving') {
-      setValue(serverValue);
-      lastSavedRef.current = serverValue;
+  const clearTimer = (ref: typeof timeoutRef) => {
+    if (ref.current) clearTimeout(ref.current);
+    ref.current = null;
+  };
+
+  const settle = useCallback((next: 'idle' | 'saved') => {
+    unsavedRef.current = false;
+    setErrorMessage(null);
+    setStatus(next);
+  }, []);
+
+  const save = () => {
+    clearTimer(timeoutRef);
+    const sent = transform
+      ? (transform(valueRef.current as Settings[K]) as Settings[K] | undefined)
+      : valueRef.current;
+    if (sent !== valueRef.current) show(sent);
+
+    const current = currentSettings(queryClient);
+    if (current && sent === current[key]) {
+      // Stored, or on its way, and then its answer settles the field
+      if (!isSavingRef.current) settle('idle');
+      return;
     }
-  }, [serverValue, status]);
+
+    isSavingRef.current = true;
+    unsavedRef.current = true;
+    clearTimer(statusTimeoutRef);
+    setErrorMessage(null);
+    setStatus('saving');
+    // Only the last call gets its answer here, and only that one matters to the field
+    mutate(
+      { [key]: sent ?? null },
+      {
+        onSuccess: () => {
+          isSavingRef.current = false;
+          if (valueRef.current !== sent) {
+            setStatus('idle');
+            return;
+          }
+          settle('saved');
+          statusTimeoutRef.current = setTimeout(() => setStatus('idle'), 2000);
+        },
+        onError: (err) => {
+          isSavingRef.current = false;
+          if (valueRef.current !== sent) {
+            setStatus('idle');
+            return;
+          }
+          setErrorMessage(err.message || 'Failed to save');
+          setStatus('error');
+        },
+      }
+    );
+  };
+
+  useEffect(() => {
+    saveRef.current = save;
+  });
+
+  // Sync with server value when it changes externally, unless the field holds an unsaved one
+  useEffect(() => {
+    if (serverValue === undefined) return;
+    if (!unsavedRef.current) show(serverValue);
+    // A save that was given up on arrived after all
+    else if (status === 'error' && serverValue === valueRef.current) settle('idle');
+  }, [serverValue, status, show, settle]);
 
   // Cleanup all timeouts on unmount
-  useEffect(() => {
-    return () => {
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current);
-      }
-      if (statusTimeoutRef.current) {
-        clearTimeout(statusTimeoutRef.current);
-      }
-    };
-  }, []);
+  useEffect(
+    () => () => {
+      clearTimer(timeoutRef);
+      clearTimer(statusTimeoutRef);
+    },
+    []
+  );
 
-  // Debounced save effect
-  useEffect(() => {
-    // Don't save if value matches last saved value
-    if (value === lastSavedRef.current) {
-      return;
-    }
-
-    if (!userHasEditedRef.current) {
-      lastSavedRef.current = value;
-      return;
-    }
-
-    // Clear any existing timeout
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
-    }
-
-    if (hasErrorRef.current) {
-      hasErrorRef.current = false;
+  const setValue = useCallback(
+    (next: Settings[K] | undefined) => {
+      if (next === valueRef.current) return;
+      show(next);
+      unsavedRef.current = true;
       setErrorMessage(null);
-    }
-
-    timeoutRef.current = setTimeout(() => {
-      const finalValue = transform
-        ? (transform(value as Settings[K]) as Settings[K] | undefined)
-        : value;
-      // Update display if transform changed the value (e.g. clamping)
-      if (finalValue !== value) {
-        lastSavedRef.current = finalValue;
-        setValue(finalValue);
-      }
-      // Check if a save is already in progress
-      if (isSavingRef.current) {
-        // Schedule another check after the current save completes
-        timeoutRef.current = setTimeout(() => {
-          if (finalValue !== lastSavedRef.current) {
-            performSave(finalValue);
-          }
-        }, delay);
-        return;
-      }
-      performSave(finalValue);
-    }, delay);
-
-    return () => {
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current);
-      }
-    };
-  }, [value, delay, performSave]);
-
-  const setValueWithTracking = useCallback((newValue: Settings[K] | undefined) => {
-    userHasEditedRef.current = true;
-    valueRef.current = newValue;
-    setValue(newValue);
-  }, []);
+      setStatus((current) => (current === 'error' ? 'idle' : current));
+      clearTimer(timeoutRef);
+      timeoutRef.current = setTimeout(() => saveRef.current(), delay);
+    },
+    [delay, show]
+  );
 
   // Force immediate save (useful for programmatic changes like "Detect" button)
-  const saveNow = useCallback(() => {
-    // Prevent concurrent saves
-    if (isSavingRef.current) {
-      return;
-    }
-
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
-    }
-    userHasEditedRef.current = true;
-    const currentValue = valueRef.current;
-    if (currentValue !== lastSavedRef.current) {
-      performSave(currentValue);
-    }
-  }, [performSave]);
+  const saveNow = useCallback(() => saveRef.current(), []);
 
   const reset = useCallback(() => {
-    hasErrorRef.current = false;
-    setErrorMessage(null);
-    setValue(serverValue);
-    setStatus('idle');
-  }, [serverValue]);
-
-  const retry = useCallback(() => {
-    saveNow();
-  }, [saveNow]);
+    clearTimer(timeoutRef);
+    show(serverValue);
+    settle('idle');
+  }, [serverValue, show, settle]);
 
   return {
     value: value ?? ('' as Settings[K]),
-    setValue: setValueWithTracking,
+    setValue,
     status,
     errorMessage,
     saveNow,
     reset,
-    retry,
-    isDirty: value !== lastSavedRef.current,
-    hasError: hasErrorRef.current,
+    retry: saveNow,
   };
 }

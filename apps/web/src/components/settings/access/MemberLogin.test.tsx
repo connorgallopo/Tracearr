@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -124,6 +124,59 @@ describe('Sign-in settings', () => {
     renderPage();
     await switchFor('memberLogin.signIn.media');
     expect(screen.queryByRole('switch', { name: 'memberLogin.signIn.ssoOnly' })).toBeNull();
+  });
+
+  describe('while the server signs people out after storing the change', () => {
+    afterEach(() => vi.useRealTimers());
+
+    /** Stores at once and answers after 25 s; Plex is answered at once. */
+    function signOutSlowly() {
+      let stored = settings;
+      vi.mocked(api.settings.get).mockImplementation(async () => stored);
+      vi.mocked(api.settings.update).mockImplementation(async (update) => {
+        const loginMethods = { ...stored.loginMethods, ...update.loginMethods };
+        stored = { ...stored, ...update, loginMethods };
+        const wait = update.loginMethods?.plex === undefined ? 25_000 : 0;
+        await new Promise((resolve) => setTimeout(resolve, wait));
+        return stored;
+      });
+    }
+    const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+    it.each([
+      ['memberLogin.signIn.oidc', false],
+      ['memberLogin.signIn.ssoOnly', true],
+    ])('%s waits for the answer', async (name, turnedTo) => {
+      signOutSlowly();
+      renderPage();
+      const toggle = await switchFor(name);
+      vi.useFakeTimers();
+      fireEvent.click(toggle);
+      for (const ms of [1000, 15_000, 8000]) {
+        await pass(ms);
+        expect(screen.getByText('Saving...')).toBeInTheDocument();
+        expect(toggle.getAttribute('aria-checked')).toBe(String(turnedTo));
+      }
+      await pass(1500);
+      expect(screen.getByText('Saved')).toBeInTheDocument();
+      expect(toggle.getAttribute('aria-checked')).toBe(String(turnedTo));
+    });
+
+    it('another switch saves in the meantime', async () => {
+      signOutSlowly();
+      renderPage();
+      const oidc = await switchFor('memberLogin.signIn.oidc');
+      const plex = await switchFor('memberLogin.signIn.plex');
+      vi.useFakeTimers();
+      fireEvent.click(oidc);
+      await pass(100);
+      fireEvent.click(plex);
+      await pass(100);
+      expect(screen.getByText('Saved')).toBeInTheDocument();
+      expect(screen.getByText('Saving...')).toBeInTheDocument();
+      expect(plex).toBeChecked();
+      expect(oidc).not.toBeChecked();
+    });
   });
 
   it('shows the refusal under the switch and snaps it back', async () => {
