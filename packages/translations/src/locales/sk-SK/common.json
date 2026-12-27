@@ -57,7 +57,7 @@
     "saving": "Ukladá sa...",
     "dismissing": "Zamieta sa...",
     "acknowledging": "Potvrdzuje sa...",
-    "unreachable": ""
+    "unreachable": "Nedostupný"
   },
   "playback": {
     "playing": "Prehráva sa",
@@ -178,11 +178,11 @@
   "table": {
     "selectAllOnPage": "Vybrať všetko na stránke",
     "selectRow": "Vybrať riadok",
-    "pageOf": "Strana {{page}} z {{total}}",
+    "pageOf": "Strana {{page, number}} z {{total, number}}",
     "pagination": "Stránkovanie",
     "goToPage": "Prejsť na stranu {{page}}",
-    "sortedAscending": "",
-    "sortedDescending": ""
+    "sortedAscending": "Zoradené podľa stĺpca {{column}}, vzostupne",
+    "sortedDescending": "Zoradené podľa stĺpca {{column}}, zostupne"
   },
   "filters": {
     "clearAll": "Vymazať všetko",
@@ -229,10 +229,10 @@
     "user_few": "{{count}} používatelia",
     "user_many": "{{count}} používateľa",
     "user_other": "{{count}} používateľov",
-    "session_one": "{{count}} relácia",
-    "session_few": "{{count}} relácie",
-    "session_many": "{{count}} relácie",
-    "session_other": "{{count}} relácií",
+    "session_one": "{{count, number}} relácia",
+    "session_few": "{{count, number}} relácie",
+    "session_many": "{{count, number}} relácie",
+    "session_other": "{{count, number}} relácií",
     "download_one": "{{count}} stiahnutie",
     "download_few": "{{count}} stiahnutia",
     "download_many": "{{count}} stiahnutia",
@@ -319,7 +319,7 @@
     "noSessionsFound": "Nenašli sa žiadne relácie",
     "noUserData": "Nie sú k dispozícii žiadne údaje o používateľoch",
     "noPlayData": "Nie sú k dispozícii žiadne údaje o prehrávaní",
-    "nothingPlayedInRange": "",
+    "nothingPlayedInRange": "V tomto rozsahu nebolo nič prehrané",
     "noLocationData": "Nie sú k dispozícii žiadne údaje o polohe"
   },
   "confirmations": {

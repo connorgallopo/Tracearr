@@ -155,14 +155,14 @@
     "resources": {
       "system": "Systém",
       "perServer": "na server",
-      "programOnly": "",
-      "windowAverage": "",
-      "notReported": "",
-      "tokenRejected": "",
-      "noTraffic": "",
-      "needsPlugin": "",
-      "pluginProblem": "",
-      "lastReading": "",
+      "programOnly": "CPU a RAM zobrazujú, koľko využíva program mediálneho servera, nie celý počítač.",
+      "windowAverage": "priem. za 2 min",
+      "notReported": "Neuvádza sa",
+      "tokenRejected": "Token odmietnutý",
+      "noTraffic": "Žiadna prevádzka",
+      "needsPlugin": "Vyžaduje plugin Tracearr",
+      "pluginProblem": "Plugin nefunguje",
+      "lastReading": "Posledný údaj, nie aktuálny",
       "average": "Priem.:",
       "total": "Celkom"
     },
@@ -544,14 +544,14 @@
         "title": "Zatiaľ tu nič nie je",
         "description": "Filmy a seriály sa tu zobrazia po synchronizácii knižnice servera."
       },
-      "movieCount_one": "{{count}} film",
-      "movieCount_few": "{{count}} filmy",
-      "movieCount_many": "{{count}} filmu",
-      "movieCount_other": "{{count}} filmov",
-      "showCount_one": "{{count}} seriál",
-      "showCount_few": "{{count}} seriály",
-      "showCount_many": "{{count}} seriálu",
-      "showCount_other": "{{count}} seriálov"
+      "movieCount_one": "{{count, number}} film",
+      "movieCount_few": "{{count, number}} filmy",
+      "movieCount_many": "{{count, number}} filmu",
+      "movieCount_other": "{{count, number}} filmov",
+      "showCount_one": "{{count, number}} seriál",
+      "showCount_few": "{{count, number}} seriály",
+      "showCount_many": "{{count, number}} seriálu",
+      "showCount_other": "{{count, number}} seriálov"
     },
     "quality": {
       "qualityEvolution": "Vývoj kvality",
@@ -561,14 +561,14 @@
       "codecBrowse": {
         "movies": "Prehliadať filmy",
         "shows": "Prehliadať seriály",
-        "movieCount_one": "{{count}} film",
-        "movieCount_few": "{{count}} filmy",
-        "movieCount_many": "{{count}} filmu",
-        "movieCount_other": "{{count}} filmov",
-        "episodeCount_one": "{{count}} epizóda",
-        "episodeCount_few": "{{count}} epizódy",
-        "episodeCount_many": "{{count}} epizódy",
-        "episodeCount_other": "{{count}} epizód"
+        "movieCount_one": "{{count, number}} film",
+        "movieCount_few": "{{count, number}} filmy",
+        "movieCount_many": "{{count, number}} filmu",
+        "movieCount_other": "{{count, number}} filmov",
+        "episodeCount_one": "{{count, number}} epizóda",
+        "episodeCount_few": "{{count, number}} epizódy",
+        "episodeCount_many": "{{count, number}} epizódy",
+        "episodeCount_other": "{{count, number}} epizód"
       },
       "codec": {
         "title": "Rozloženie kodekov",
@@ -584,7 +584,7 @@
           "title": "Žiadny hudobný obsah",
           "description": "Údaje o hudobných kodekoch sa zobrazia, keď budú v knižnici hudobné skladby."
         },
-        "inOther": ""
+        "inOther": "V ostatných"
       },
       "resolution": {
         "itemCount_one": "{{count, number}} položka",
@@ -592,8 +592,8 @@
         "itemCount_many": "{{count, number}} položky",
         "itemCount_other": "{{count, number}} položiek"
       },
-      "shareNote": "",
-      "openFullSize": ""
+      "shareNote": "Pruhy zobrazujú podiel z položiek každého servera",
+      "openFullSize": "Otvoriť {{server}} v plnej veľkosti"
     },
     "storage": {
       "totalStorage": "Celkové úložisko",
@@ -639,8 +639,8 @@
       },
       "stale": {
         "tabs": {
-          "neverWatched": "Nikdy nepozreté ({{count}})",
-          "stale": "Zastaraný obsah ({{count}})"
+          "neverWatched": "Nikdy nepozreté ({{count, number}})",
+          "stale": "Zastaraný obsah ({{count, number}})"
         },
         "empty": {
           "title": "Žiadny zastaraný obsah",
@@ -694,16 +694,19 @@
         "versions": "Verzie",
         "label": "{{confidence}} ({{match}})"
       },
-      "shrinkPerMonth": "",
-      "groupCount_one": "{{count}} skupina",
-      "groupCount_few": "{{count}} skupiny",
-      "groupCount_many": "{{count}} skupiny",
-      "groupCount_other": "{{count}} skupín",
-      "itemCount_one": "{{count}} položka",
-      "itemCount_few": "{{count}} položky",
-      "itemCount_many": "{{count}} položky",
-      "itemCount_other": "{{count}} položiek",
-      "predictedIn_other": ""
+      "shrinkPerMonth": "-{{size}}/mes.",
+      "groupCount_one": "{{count, number}} skupina",
+      "groupCount_few": "{{count, number}} skupiny",
+      "groupCount_many": "{{count, number}} skupiny",
+      "groupCount_other": "{{count, number}} skupín",
+      "itemCount_one": "{{count, number}} položka",
+      "itemCount_few": "{{count, number}} položky",
+      "itemCount_many": "{{count, number}} položky",
+      "itemCount_other": "{{count, number}} položiek",
+      "predictedIn_one": "O {{count}} deň",
+      "predictedIn_few": "O {{count}} dni",
+      "predictedIn_many": "O {{count}} dňa",
+      "predictedIn_other": "O {{count}} dní"
     },
     "watch": {
       "totalWatchTime": "Celkový čas sledovania",
@@ -736,8 +739,8 @@
           "description": "Pozrite si viacero epizód za sebou, aby sa zobrazili vzorce maratónskeho sledovania."
         }
       },
-      "playedOfValue": "",
-      "avgPlaysPerItemValue": "",
+      "playedOfValue": "z {{total, number}} položiek, {{pct}} %",
+      "avgPlaysPerItemValue": "priem. prehratí na položku: {{value}}",
       "top": {
         "movies": {
           "empty": {
@@ -855,18 +858,16 @@
       },
       "completion": {
         "inProgress": "Prebieha",
-        "notPlayedInRange": "",
+        "notPlayedInRange": "V tomto rozsahu neprehrané",
         "empty": {
           "title": "Žiadne údaje o dokončení"
-        },
-        "tooltip_few": "<b>{{count}}</b> položky ({{percent}} %)",
-        "tooltip_many": "<b>{{count}}</b> položky ({{percent}} %)"
+        }
       },
-      "ownScale": "",
-      "watchesValue_one": "Prehratie: {{count}}",
-      "watchesValue_few": "Prehratia: {{count}}",
-      "watchesValue_many": "Prehratia: {{count}}",
-      "watchesValue_other": "Prehratia: {{count}}"
+      "ownScale": "Každý graf má vlastnú mierku",
+      "watchesValue_one": "Prehratie: {{count, number}}",
+      "watchesValue_few": "Prehratia: {{count, number}}",
+      "watchesValue_many": "Prehratia: {{count, number}}",
+      "watchesValue_other": "Prehratia: {{count, number}}"
     }
   },
   "activity": {
@@ -2566,10 +2567,10 @@
     "interruptionDescription": "Jedna alebo viacero backendových služieb je nedostupných. Táto stránka sa automaticky obnoví po obnovení pripojenia.",
     "unreachable": "Momentálne sa nepodarilo spojiť so serverom Tracearr. Živé aktualizácie sú pozastavené a samy sa obnovia.",
     "restoreTitle": "Obnovuje sa zo zálohy...",
-    "restoreDuration": "",
+    "restoreDuration": "Môže to chvíľu trvať, pri veľkej databáze aj dlhšie. Po dokončení sa stránka znova načíta.",
     "restoreFailed": "Obnovenie zlyhalo",
-    "restoreDataUnchanged": "",
-    "restoreRecovering": "",
+    "restoreDataUnchanged": "Vaše dáta sa nezmenili. Vlastník uvidí dôvod, keď sa Tracearr znova spustí.",
+    "restoreRecovering": "Tracearr sa pokúša znova spustiť. Ak táto stránka nezmizne, skontrolujte logy servera.",
     "restorePhase": {
       "validating": "Overuje sa záloha",
       "creating_restore_point": "Vytvára sa bod obnovenia",
@@ -2613,7 +2614,7 @@
     "lastSeen": "Naposledy videné",
     "areaName": "Oblasť {{name}}",
     "areaPlaces": "Miesta",
-    "onlyServer": "",
+    "onlyServer": "Farebne je zobrazený iba {{server}}",
     "noneInView": "V tejto časti mapy nie sú žiadne lokality",
     "showAll": "Zobraziť všetko",
     "streamCount_one": "{{count, number}} stream",
@@ -2639,14 +2640,14 @@
   },
   "devices": {
     "analyzedSessions": "Analyzované relácie",
-    "analyzedSessionsScope": "",
+    "analyzedSessionsScope": "Všetky relácie v rozsahu so známym video kodekom. Relácie bez informácií o kodeku sa nezapočítavajú.",
     "directPlayRate": "Miera priameho prehrávania",
     "videoAndAudio": "Video + Audio",
     "uniqueDevices": "Jedinečné zariadenia",
     "uniqueCodecs": "Jedinečné kodeky",
     "deviceHealth": "Stav zariadení",
     "deviceHealthDesc": "Miera priameho prehrávania podľa typu zariadenia.",
-    "deviceHealthOrder": "",
+    "deviceHealthOrder": "Zoradené podľa počtu transkódovaných relácií.",
     "transcodeHotspots": "Kritické miesta transkódovania",
     "transcodeHotspotsDesc": "Kombinácie spôsobujúce najviac transkódovaní.",
     "deviceAndCodec": "Zariadenie + Kodek",
@@ -2655,16 +2656,20 @@
     "noTranscodeHotspots": "Žiadne kritické miesta transkódovania",
     "compatibilityMatrix": "Matica kompatibility",
     "compatibilityMatrixDesc": "Miery priameho prehrávania podľa zariadenia a video kodeku. Zoradené podľa počtu relácií.",
-    "compatibilityMatrixServers": "",
+    "compatibilityMatrixServers": "Miery priameho prehrávania podľa servera a video kodeku. Po otvorení servera uvidíte jeho zariadenia.",
     "noDeviceDataPeriod": "V tomto období nie sú žiadne údaje o zariadeniach",
     "legend": "Legenda:",
     "directPlayHigh": "≥80% priame",
     "directPlayMid": "50-79%",
     "directPlayLow": "<50%",
-    "transcodedOf_other": "",
-    "compatibilityMatrixMinimum_other": "",
-    "analyzedSessionsTooltip_few": "Relácie v kombináciách zariadenie + kodek, ktoré majú aspoň {{count}} relácie a známy kodek. Zriedkavé kombinácie a relácie bez informácií o kodeku sa nezapočítavajú.",
-    "analyzedSessionsTooltip_many": "Relácie v kombináciách zariadenie + kodek, ktoré majú aspoň {{count}} relácie a známy kodek. Zriedkavé kombinácie a relácie bez informácií o kodeku sa nezapočítavajú."
+    "transcodedOf_one": "{{count, number}} z {{sessions, number}} transkódovaná",
+    "transcodedOf_few": "{{count, number}} z {{sessions, number}} transkódované",
+    "transcodedOf_many": "{{count, number}} z {{sessions, number}} transkódovanej",
+    "transcodedOf_other": "{{count, number}} z {{sessions, number}} transkódovaných",
+    "compatibilityMatrixMinimum_one": "Dvojice zariadenia a kodeku s menej než {{count}} reláciou sa nezobrazujú.",
+    "compatibilityMatrixMinimum_few": "Dvojice zariadenia a kodeku s menej než {{count}} reláciami sa nezobrazujú.",
+    "compatibilityMatrixMinimum_many": "Dvojice zariadenia a kodeku s menej než {{count}} relácie sa nezobrazujú.",
+    "compatibilityMatrixMinimum_other": "Dvojice zariadenia a kodeku s menej než {{count}} reláciami sa nezobrazujú."
   },
   "downloads": {
     "dataDownloaded": "Stiahnuté dáta",
@@ -2688,20 +2693,20 @@
     "peakBitrate": "Špička: {{value}} Mbps",
     "totalWatchTime": "Celkový čas sledovania",
     "uniqueUsers": "Unikátni používatelia",
-    "dailyUsage": "Denné využitie šírky pásma",
-    "usageView": "",
-    "usageData": "",
-    "usageAverage": "",
-    "usageByWeek": "",
-    "usageByMonth": "",
-    "sessionsPerDay": "",
-    "sessionsPerWeek": "",
-    "sessionsPerMonth": "",
-    "listPeriod": "",
-    "wholeRange": "",
-    "serverPeak": "",
-    "serverPeaks": "",
-    "chooseServer": "",
+    "dailyUsage": "Využitie šírky pásma",
+    "usageView": "Čo graf zobrazuje",
+    "usageData": "Prenesené dáta vrátane lokálnych streamov.",
+    "usageAverage": "Priemerný dátový tok relácie vrátane lokálnych streamov. Ide o rýchlosť, nie o množstvo dát.",
+    "usageByWeek": "Jedna hodnota za týždeň.",
+    "usageByMonth": "Jedna hodnota za mesiac.",
+    "sessionsPerDay": "Relácie za deň",
+    "sessionsPerWeek": "Relácie za týždeň",
+    "sessionsPerMonth": "Relácie za mesiac",
+    "listPeriod": "Obdobie zobrazené v zozname",
+    "wholeRange": "Celý rozsah",
+    "serverPeak": "Najvyššia špička",
+    "serverPeaks": "Najvyššia špička podľa servera",
+    "chooseServer": "Vyberte server a v grafe vyššie sa zobrazí svojou farbou.",
     "noData": "Nie sú dostupné žiadne údaje o šírke pásma",
     "topPeopleTitle": "Ľudia podľa dát",
     "topPeopleCaption": "Najlepších päť v tomto rozsahu",
@@ -2713,10 +2718,10 @@
     "allStreams": "Všetky streamy",
     "shareOfStreaming": "{{value}} % času streamovania",
     "bandRange": "{{from}} až {{to}}",
-    "streamsAtPeak_one": "{{count}} stream",
-    "streamsAtPeak_few": "{{count}} streamy",
-    "streamsAtPeak_many": "{{count}} streamu",
-    "streamsAtPeak_other": "{{count}} streamov"
+    "streamsAtPeak_one": "{{count, number}} stream",
+    "streamsAtPeak_few": "{{count, number}} streamy",
+    "streamsAtPeak_many": "{{count, number}} streamu",
+    "streamsAtPeak_other": "{{count, number}} streamov"
   },
   "statsUsers": {
     "noActivity": "Zatiaľ žiadna aktivita",
@@ -2730,10 +2735,10 @@
     },
     "summary": {
       "active": "Aktívni ľudia",
-      "activeOf": "z {{total}}",
+      "activeOf": "z {{total, number}}",
       "topThreeShare": "Podiel prvých troch",
       "transcoderShare": "Podiel najväčšieho transkodéra",
-      "transcodesOf": "{{top}} z {{total}} prekódovaní",
+      "transcodesOf": "{{top, number}} z {{total, number}} prekódovaní",
       "quiet": "Tichí ľudia",
       "quietDays": "{{days}} dní alebo viac"
     },
@@ -2924,10 +2929,10 @@
         "title": "Trend podľa žánru"
       },
       "chart": {
-        "itemCount_one": "{{count}} titul",
-        "itemCount_few": "{{count}} tituly",
-        "itemCount_many": "{{count}} titulu",
-        "itemCount_other": "{{count}} titulov"
+        "itemCount_one": "{{count, number}} titul",
+        "itemCount_few": "{{count, number}} tituly",
+        "itemCount_many": "{{count, number}} titulu",
+        "itemCount_other": "{{count, number}} titulov"
       },
       "table": {
         "title": "Rozdelenie podľa žánrov",
@@ -2951,10 +2956,10 @@
         "topArtists": "Top interpreti",
         "browse": "Prehliadať tento žáner",
         "allGenresPeak": "vrchol všetkých žánrov {{hour}}",
-        "artistCount_one": "{{count}} interpret",
-        "artistCount_few": "{{count}} interpreti",
-        "artistCount_many": "{{count}} interpreta",
-        "artistCount_other": "{{count}} interpretov"
+        "artistCount_one": "{{count, number}} interpret",
+        "artistCount_few": "{{count, number}} interpreti",
+        "artistCount_many": "{{count, number}} interpreta",
+        "artistCount_other": "{{count, number}} interpretov"
       }
     },
     "detail": {
@@ -3007,7 +3012,7 @@
           "caption": "reťazce pokračovaní, krátke relácie vylúčené"
         },
         "watchTime": {
-          "detail": "+{{hours}} h za posledných 30 dní"
+          "detail": "+{{hours, number}} h za posledných 30 dní"
         },
         "viewers": {
           "label": "Diváci",
@@ -3190,11 +3195,11 @@
           "watch_time": "Čas sledovania",
           "viewers": "Diváci"
         },
-        "count": "{{loaded}} z {{total}} titulov · {{size}}",
-        "countTotal_one": "{{count}} titul · {{size}}",
-        "countTotal_few": "{{count}} tituly · {{size}}",
-        "countTotal_many": "{{count}} titula · {{size}}",
-        "countTotal_other": "{{count}} titulov · {{size}}"
+        "count": "{{loaded, number}} z {{total, number}} titulov · {{size}}",
+        "countTotal_one": "{{count, number}} titul · {{size}}",
+        "countTotal_few": "{{count, number}} tituly · {{size}}",
+        "countTotal_many": "{{count, number}} titulu · {{size}}",
+        "countTotal_other": "{{count, number}} titulov · {{size}}"
       },
       "scrubber": {
         "label": "Prejsť na písmeno",
@@ -3275,10 +3280,10 @@
         "neverPlayed": "Nikdy neprehrané",
         "ofLanded": "{{share}} zo stiahnutých",
         "onDisk": "{{size}} na disku",
-        "landedOf_one": "{{count}} stiahnutá",
-        "landedOf_few": "{{count}} stiahnuté",
-        "landedOf_many": "{{count}} stiahnutej",
-        "landedOf_other": "{{count}} stiahnutých"
+        "landedOf_one": "{{count, number}} stiahnutá",
+        "landedOf_few": "{{count, number}} stiahnuté",
+        "landedOf_many": "{{count, number}} stiahnutej",
+        "landedOf_other": "{{count, number}} stiahnutých"
       }
     },
     "funnel": {
@@ -3287,7 +3292,7 @@
       "requested": "Vyžiadané",
       "landed": "Stiahnuté",
       "watched": "Pozreté",
-      "share": "{{count}} z {{total}} požiadaviek",
+      "share": "{{count, number}} z {{total, number}} požiadaviek",
       "empty": "Zatiaľ žiadne požiadavky"
     },
     "unplayed": {

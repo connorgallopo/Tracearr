@@ -520,12 +520,12 @@
         "title": "אין כאן כלום עדיין",
         "description": "סרטים וסדרות יופיעו כאן אחרי סנכרון הספרייה של השרת."
       },
-      "movieCount_one": "{{count}} סרט",
-      "movieCount_two": "{{count}} סרטים",
-      "movieCount_other": "{{count}} סרטים",
-      "showCount_one": "{{count}} סדרה",
-      "showCount_two": "{{count}} סדרות",
-      "showCount_other": "{{count}} סדרות"
+      "movieCount_one": "{{count, number}} סרט",
+      "movieCount_two": "{{count, number}} סרטים",
+      "movieCount_other": "{{count, number}} סרטים",
+      "showCount_one": "{{count, number}} סדרה",
+      "showCount_two": "{{count, number}} סדרות",
+      "showCount_other": "{{count, number}} סדרות"
     },
     "quality": {
       "qualityEvolution": "האיכות לאורך זמן",
@@ -535,12 +535,12 @@
       "codecBrowse": {
         "movies": "עיין בסרטים",
         "shows": "עיין בסדרות",
-        "movieCount_one": "{{count}} סרט",
-        "movieCount_two": "{{count}} סרטים",
-        "movieCount_other": "{{count}} סרטים",
-        "episodeCount_one": "{{count}} פרק",
-        "episodeCount_two": "{{count}} פרקים",
-        "episodeCount_other": "{{count}} פרקים"
+        "movieCount_one": "{{count, number}} סרט",
+        "movieCount_two": "{{count, number}} סרטים",
+        "movieCount_other": "{{count, number}} סרטים",
+        "episodeCount_one": "{{count, number}} פרק",
+        "episodeCount_two": "{{count, number}} פרקים",
+        "episodeCount_other": "{{count, number}} פרקים"
       },
       "codec": {
         "title": "התפלגות קודקים",
@@ -610,8 +610,8 @@
       },
       "stale": {
         "tabs": {
-          "neverWatched": "לא נצפה אף פעם ({{count}})",
-          "stale": "לא נצפה לאחרונה ({{count}})"
+          "neverWatched": "לא נצפה אף פעם ({{count, number}})",
+          "stale": "לא נצפה לאחרונה ({{count, number}})"
         },
         "empty": {
           "title": "אין תוכן שלא נצפה לאחרונה",
@@ -663,12 +663,14 @@
         "label": "{{confidence}} ({{match}})"
       },
       "shrinkPerMonth": "",
-      "groupCount_one": "{{count}} קבוצה",
-      "groupCount_two": "{{count}} קבוצות",
-      "groupCount_other": "{{count}} קבוצות",
-      "itemCount_one": "{{count}} פריט",
-      "itemCount_two": "{{count}} פריטים",
-      "itemCount_other": "{{count}} פריטים",
+      "groupCount_one": "{{count, number}} קבוצה",
+      "groupCount_two": "{{count, number}} קבוצות",
+      "groupCount_other": "{{count, number}} קבוצות",
+      "itemCount_one": "{{count, number}} פריט",
+      "itemCount_two": "{{count, number}} פריטים",
+      "itemCount_other": "{{count, number}} פריטים",
+      "predictedIn_one": "",
+      "predictedIn_two": "",
       "predictedIn_other": ""
     },
     "watch": {
@@ -2595,7 +2597,11 @@
     "directPlayHigh": "",
     "directPlayMid": "",
     "directPlayLow": "",
+    "transcodedOf_one": "",
+    "transcodedOf_two": "",
     "transcodedOf_other": "",
+    "compatibilityMatrixMinimum_one": "",
+    "compatibilityMatrixMinimum_two": "",
     "compatibilityMatrixMinimum_other": ""
   },
   "downloads": {
@@ -2619,7 +2625,7 @@
     "peakBitrate": "",
     "totalWatchTime": "",
     "uniqueUsers": "",
-    "dailyUsage": "",
+    "dailyUsage": "שימוש ברוחב פס",
     "usageView": "",
     "usageData": "",
     "usageAverage": "",

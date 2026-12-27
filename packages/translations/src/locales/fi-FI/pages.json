@@ -509,10 +509,10 @@
       "codecBrowse": {
         "movies": "Selaa elokuvia",
         "shows": "Selaa TV-ohjelmia",
-        "movieCount_one": "{{count}} elokuva",
-        "movieCount_other": "{{count}} elokuvaa",
-        "episodeCount_one": "{{count}} jakso",
-        "episodeCount_other": "{{count}} jaksoa"
+        "movieCount_one": "{{count, number}} elokuva",
+        "movieCount_other": "{{count, number}} elokuvaa",
+        "episodeCount_one": "{{count, number}} jakso",
+        "episodeCount_other": "{{count, number}} jaksoa"
       },
       "codec": {
         "title": "",
@@ -635,6 +635,7 @@
       "groupCount_other": "",
       "itemCount_one": "",
       "itemCount_other": "",
+      "predictedIn_one": "",
       "predictedIn_other": ""
     },
     "watch": {
@@ -1047,7 +1048,7 @@
       "message_client": {
         "label": "Lähetä viesti asiakasohjelmaan",
         "description": "Lähetä viesti mediasoittimelle",
-        "hint": "Vain Jellyfin ja Emby. Plex tukee viestejä vain, kun striimi lopetetaan.",
+        "hint": "Vain Jellyfin, Emby ja Silo. Silo-soitin, jolla ei ole reaaliaikaista yhteyttä Siloon, ei saa viestiä. Plex ja tofa näyttävät viestin vain, kun striimi lopetetaan.",
         "fields": {
           "target": {
             "description": "Mihin istuntoihin viesti lähetetään"
@@ -2531,7 +2532,9 @@
     "directPlayHigh": "≥80 % Suora",
     "directPlayMid": "50-79%",
     "directPlayLow": "<50%",
+    "transcodedOf_one": "",
     "transcodedOf_other": "",
+    "compatibilityMatrixMinimum_one": "",
     "compatibilityMatrixMinimum_other": ""
   },
   "downloads": {
@@ -2554,7 +2557,7 @@
     "peakBitrate": "Huippu: {{value}} Mbps",
     "totalWatchTime": "Katseluaika yhteensä",
     "uniqueUsers": "Yksilölliset Käyttäjät",
-    "dailyUsage": "Päivittäinen Kaistanleveyden Käyttö",
+    "dailyUsage": "Kaistanleveyden käyttö",
     "usageView": "",
     "usageData": "",
     "usageAverage": "",
@@ -2579,6 +2582,7 @@
     "allStreams": "",
     "shareOfStreaming": "",
     "bandRange": "",
+    "streamsAtPeak_one": "",
     "streamsAtPeak_other": ""
   },
   "statsUsers": {
@@ -2779,8 +2783,8 @@
         "title": ""
       },
       "chart": {
-        "itemCount_one": "{{count}} nimike",
-        "itemCount_other": "{{count}} nimikettä"
+        "itemCount_one": "{{count, number}} nimike",
+        "itemCount_other": "{{count, number}} nimikettä"
       },
       "table": {
         "title": "Tyylilajien jakautuminen",
@@ -3023,9 +3027,9 @@
           "watch_time": "Katseluaika",
           "viewers": "Katsojat"
         },
-        "count": "{{loaded}} / {{total}} nimikkeestä · {{size}}",
-        "countTotal_one": "{{count}} nimike · {{size}}",
-        "countTotal_other": "{{count}} nimikettä · {{size}}"
+        "count": "{{loaded, number}} / {{total, number}} nimikkeestä · {{size}}",
+        "countTotal_one": "{{count, number}} nimike · {{size}}",
+        "countTotal_other": "{{count, number}} nimikettä · {{size}}"
       },
       "scrubber": {
         "label": "Siirry kirjaimeen",

@@ -771,6 +771,11 @@
       "itemCount_few": "",
       "itemCount_many": "",
       "itemCount_other": "",
+      "predictedIn_zero": "",
+      "predictedIn_one": "",
+      "predictedIn_two": "",
+      "predictedIn_few": "",
+      "predictedIn_many": "",
       "predictedIn_other": ""
     },
     "watch": {
@@ -2787,7 +2792,17 @@
     "directPlayHigh": "> 80% مباشر",
     "directPlayMid": "",
     "directPlayLow": "",
+    "transcodedOf_zero": "",
+    "transcodedOf_one": "",
+    "transcodedOf_two": "",
+    "transcodedOf_few": "",
+    "transcodedOf_many": "",
     "transcodedOf_other": "",
+    "compatibilityMatrixMinimum_zero": "",
+    "compatibilityMatrixMinimum_one": "",
+    "compatibilityMatrixMinimum_two": "",
+    "compatibilityMatrixMinimum_few": "",
+    "compatibilityMatrixMinimum_many": "",
     "compatibilityMatrixMinimum_other": ""
   },
   "downloads": {
@@ -2814,7 +2829,7 @@
     "peakBitrate": "الذروة: {{value}} Mbps",
     "totalWatchTime": "مجموع وقت المشاهدة",
     "uniqueUsers": "المستخدمين الفريدين",
-    "dailyUsage": "استخدام عرض التردد اليومي",
+    "dailyUsage": "استخدام عرض التردد",
     "usageView": "",
     "usageData": "",
     "usageAverage": "",
@@ -2839,6 +2854,11 @@
     "allStreams": "",
     "shareOfStreaming": "",
     "bandRange": "",
+    "streamsAtPeak_zero": "",
+    "streamsAtPeak_one": "",
+    "streamsAtPeak_two": "",
+    "streamsAtPeak_few": "",
+    "streamsAtPeak_many": "",
     "streamsAtPeak_other": ""
   },
   "statsUsers": {

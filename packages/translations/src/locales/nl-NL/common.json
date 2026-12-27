@@ -38,7 +38,7 @@
     "viewProfile": "Profiel weergeven",
     "viewOnGithub": "Weergeven op GitHub",
     "later": "",
-    "previous": "named@@0",
+    "previous": "Vorige",
     "reload": ""
   },
   "states": {
@@ -178,7 +178,7 @@
   "table": {
     "selectAllOnPage": "Alles selecteren op pagina",
     "selectRow": "Rij selecteren",
-    "pageOf": "Pagina {{page}} van {{total}}",
+    "pageOf": "Pagina {{page, number}} van {{total, number}}",
     "pagination": "Paginering",
     "goToPage": "",
     "sortedAscending": "",
@@ -227,8 +227,8 @@
   "count": {
     "user_one": "{{count}} gebruiker",
     "user_other": "{{count}} gebruikers",
-    "session_one": "{{count}} sessie",
-    "session_other": "{{count}} sessies",
+    "session_one": "{{count, number}} sessie",
+    "session_other": "{{count, number}} sessies",
     "download_one": "",
     "download_other": "",
     "stream_one": "",

@@ -635,6 +635,7 @@
       "groupCount_other": "",
       "itemCount_one": "",
       "itemCount_other": "",
+      "predictedIn_one": "",
       "predictedIn_other": ""
     },
     "watch": {
@@ -2531,7 +2532,9 @@
     "directPlayHigh": "≥80% Direkte",
     "directPlayMid": "",
     "directPlayLow": "",
+    "transcodedOf_one": "",
     "transcodedOf_other": "",
+    "compatibilityMatrixMinimum_one": "",
     "compatibilityMatrixMinimum_other": ""
   },
   "downloads": {
@@ -2554,7 +2557,7 @@
     "peakBitrate": "",
     "totalWatchTime": "Samlet visningstid",
     "uniqueUsers": "Unikke Brugere",
-    "dailyUsage": "Daglig Båndbredde Anvendelse",
+    "dailyUsage": "Båndbreddeforbrug",
     "usageView": "",
     "usageData": "",
     "usageAverage": "",
@@ -2579,6 +2582,7 @@
     "allStreams": "",
     "shareOfStreaming": "",
     "bandRange": "",
+    "streamsAtPeak_one": "",
     "streamsAtPeak_other": ""
   },
   "statsUsers": {

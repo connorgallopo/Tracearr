@@ -48,7 +48,7 @@
       "codeExpired": "Ten kod wygasł.",
       "newCode": "Nowy kod",
       "refused": "Logowanie nie jest dostępne dla tego konta.",
-      "signInUnavailable": "",
+      "signInUnavailable": "Logowanie nie jest dostępne na tym serwerze.",
       "notPermitted": "Nie masz uprawnień do logowania. Skontaktuj się z właścicielem serwera."
     }
   },
@@ -118,7 +118,7 @@
     "noActiveStreams": "Brak aktywnych strumieni",
     "streamsAppearHere": "Aktywne strumienie pojawią się tutaj, gdy użytkownicy zaczną oglądać",
     "dayStreak": "Seria dni",
-    "noServers": "Połącz serwer Plex, Jellyfin, Emby lub tofa aby zobaczyć tutaj jego strumienie, historię i biblioteki.",
+    "noServers": "Połącz serwer Plex, Jellyfin, Emby, tofa lub Silo, aby zobaczyć tutaj jego strumienie, historię i biblioteki.",
     "view": {
       "label": "Widok pulpitu",
       "admin": "Serwer",
@@ -155,16 +155,16 @@
     "resources": {
       "system": "System",
       "perServer": "na serwer",
-      "programOnly": "",
-      "windowAverage": "",
-      "notReported": "",
-      "tokenRejected": "",
-      "noTraffic": "",
-      "needsPlugin": "",
-      "pluginProblem": "",
-      "lastReading": "",
+      "programOnly": "CPU i RAM dotyczą samego programu serwera multimediów, a nie całej maszyny.",
+      "windowAverage": "śr. z 2 min",
+      "notReported": "Serwer nie podaje",
+      "tokenRejected": "Token odrzucony",
+      "noTraffic": "Brak ruchu",
+      "needsPlugin": "Wymaga wtyczki Tracearr",
+      "pluginProblem": "Wtyczka nie działa",
+      "lastReading": "Ostatni odczyt, nieaktualny",
       "average": "Średnio:",
-      "total": ""
+      "total": "Łącznie"
     },
     "unknownLocation": "Nieznana lokalizacja",
     "unknownQuality": "Nieznana jakość",
@@ -361,7 +361,7 @@
     "overallTrust": "Zaufanie ogółem",
     "serverScope": "Serwer",
     "allServers": "Wszystkie serwery",
-    "allProfiles": "",
+    "allProfiles": "Wszystkie profile",
     "title": "Szczegóły użytkownika",
     "editIdentity": "Edytuj nazwę i e-mail kontaktowy",
     "editIdentityDescription": "Oba ustawienia dotyczą tej osoby wszędzie. Zostaw nazwę pustą, aby wyświetlać @{{username}}.",
@@ -474,7 +474,7 @@
       "clearUsers": "Wyczyść wszystkich użytkowników",
       "clearPlatforms": "Wyczyść wszystkie platformy",
       "clearCountries": "Wyczyść wszystkie kraje",
-      "clearProfiles": "",
+      "clearProfiles": "Wyczyść wszystkie profile",
       "clearFilters": "Wyczyść wszystkie filtry",
       "selected_one": "Wybrano {{count}}",
       "selected_few": "Wybrano {{count}}",
@@ -491,7 +491,7 @@
     },
     "stream": {
       "notAvailable": "Nd.",
-      "bitrateUnavailable": "Jellyfin i Emby nie ujawniają indywidualnych bitrate wideo i audio podczas transkodowania. Dostępny jest tylko całkowity bitrate strumienia.",
+      "bitrateUnavailable": "Jellyfin, Emby tofa oraz Silo nie ujawniają indywidualnych bitrate wideo i audio podczas transkodowania. Dostępny jest tylko całkowity bitrate strumienia.",
       "rebuffers": "Ponowne buforowania",
       "droppedFrames": "Pominięte klatki",
       "stereo": "Stereo",
@@ -544,14 +544,14 @@
         "title": "Jeszcze nic tu nie ma",
         "description": "Filmy i seriale pojawiają się tutaj po zsynchronizowaniu biblioteki serwera."
       },
-      "movieCount_one": "{{count}} film",
-      "movieCount_few": "{{count}} filmy",
-      "movieCount_many": "{{count}} filmów",
-      "movieCount_other": "{{count}} filmu",
-      "showCount_one": "{{count}} serial",
-      "showCount_few": "{{count}} seriale",
-      "showCount_many": "{{count}} seriali",
-      "showCount_other": "{{count}} seriali"
+      "movieCount_one": "{{count, number}} film",
+      "movieCount_few": "{{count, number}} filmy",
+      "movieCount_many": "{{count, number}} filmów",
+      "movieCount_other": "{{count, number}} filmu",
+      "showCount_one": "{{count, number}} serial",
+      "showCount_few": "{{count, number}} seriale",
+      "showCount_many": "{{count, number}} seriali",
+      "showCount_other": "{{count, number}} seriali"
     },
     "quality": {
       "qualityEvolution": "Ewolucja jakości",
@@ -561,14 +561,14 @@
       "codecBrowse": {
         "movies": "Przeglądaj filmy",
         "shows": "Przeglądaj seriale",
-        "movieCount_one": "{{count}} film",
-        "movieCount_few": "{{count}} filmy",
-        "movieCount_many": "{{count}} filmów",
-        "movieCount_other": "{{count}} filmu",
-        "episodeCount_one": "{{count}} odcinek",
-        "episodeCount_few": "{{count}} odcinki",
-        "episodeCount_many": "{{count}} odcinków",
-        "episodeCount_other": "{{count}} odcinka"
+        "movieCount_one": "{{count, number}} film",
+        "movieCount_few": "{{count, number}} filmy",
+        "movieCount_many": "{{count, number}} filmów",
+        "movieCount_other": "{{count, number}} filmu",
+        "episodeCount_one": "{{count, number}} odcinek",
+        "episodeCount_few": "{{count, number}} odcinki",
+        "episodeCount_many": "{{count, number}} odcinków",
+        "episodeCount_other": "{{count, number}} odcinka"
       },
       "codec": {
         "title": "Rozkład kodeków",
@@ -584,7 +584,7 @@
           "title": "Brak treści muzycznych",
           "description": "Dane kodeków muzyki pojawią się po dodaniu utworów do twojej biblioteki."
         },
-        "inOther": ""
+        "inOther": "W grupie Inne"
       },
       "resolution": {
         "itemCount_one": "{{count, number}} element",
@@ -592,8 +592,8 @@
         "itemCount_many": "{{count, number}} elementów",
         "itemCount_other": "{{count, number}} elementu"
       },
-      "shareNote": "",
-      "openFullSize": ""
+      "shareNote": "Słupki pokazują udział w elementach każdego serwera",
+      "openFullSize": "Otwórz {{server}} w pełnym rozmiarze"
     },
     "storage": {
       "totalStorage": "Łączny rozmiar",
@@ -639,8 +639,8 @@
       },
       "stale": {
         "tabs": {
-          "neverWatched": "Nigdy nie obejrzane ({{count}})",
-          "stale": "Przestarzała zawartość ({{count}})"
+          "neverWatched": "Nigdy nie obejrzane ({{count, number}})",
+          "stale": "Przestarzała zawartość ({{count, number}})"
         },
         "empty": {
           "title": "Brak przestarzałych treści",
@@ -694,16 +694,19 @@
         "versions": "Wersje",
         "label": "{{confidence}} ({{match}})"
       },
-      "shrinkPerMonth": "",
-      "groupCount_one": "{{count}} grupa",
-      "groupCount_few": "{{count}} grupy",
-      "groupCount_many": "{{count}} grup",
-      "groupCount_other": "{{count}} grupy",
-      "itemCount_one": "{{count}} element",
-      "itemCount_few": "{{count}} elementy",
-      "itemCount_many": "{{count}} elementów",
-      "itemCount_other": "{{count}} elementu",
-      "predictedIn_other": ""
+      "shrinkPerMonth": "-{{size}}/mies.",
+      "groupCount_one": "{{count, number}} grupa",
+      "groupCount_few": "{{count, number}} grupy",
+      "groupCount_many": "{{count, number}} grup",
+      "groupCount_other": "{{count, number}} grupy",
+      "itemCount_one": "{{count, number}} element",
+      "itemCount_few": "{{count, number}} elementy",
+      "itemCount_many": "{{count, number}} elementów",
+      "itemCount_other": "{{count, number}} elementu",
+      "predictedIn_one": "Za {{count}} dzień",
+      "predictedIn_few": "Za {{count}} dni",
+      "predictedIn_many": "Za {{count}} dni",
+      "predictedIn_other": "Za {{count}} dnia"
     },
     "watch": {
       "totalWatchTime": "Całkowity czas oglądania",
@@ -736,8 +739,8 @@
           "description": "Obejrzyj kilka odcinków pod rząd, aby zobaczyć wzorce maratonów."
         }
       },
-      "playedOfValue": "",
-      "avgPlaysPerItemValue": "",
+      "playedOfValue": "z {{total, number}} elementów, {{pct}}%",
+      "avgPlaysPerItemValue": "śr. {{value}} odtworzeń na element",
       "top": {
         "movies": {
           "empty": {
@@ -855,23 +858,23 @@
       },
       "completion": {
         "inProgress": "W trakcie",
-        "notPlayedInRange": "",
+        "notPlayedInRange": "Nieodtwarzane w tym okresie",
         "empty": {
           "title": "Brak danych o ukończeniu"
         }
       },
-      "ownScale": "",
-      "watchesValue_one": "Obejrzenia: {{count}}",
-      "watchesValue_few": "Obejrzenia: {{count}}",
-      "watchesValue_many": "Obejrzenia: {{count}}",
-      "watchesValue_other": "Obejrzenia: {{count}}"
+      "ownScale": "Każdy wykres ma własną skalę",
+      "watchesValue_one": "Obejrzenia: {{count, number}}",
+      "watchesValue_few": "Obejrzenia: {{count, number}}",
+      "watchesValue_many": "Obejrzenia: {{count, number}}",
+      "watchesValue_other": "Obejrzenia: {{count, number}}"
     }
   },
   "activity": {
     "playsOverTime": "Odtworzenia w czasie",
-    "hoursOverTime": "",
-    "totalHours": "",
-    "perPlay": "",
+    "hoursOverTime": "Długość odtwarzania w czasie",
+    "totalHours": "Łącznie {{value}}",
+    "perPlay": "{{value}} na odtworzenie",
     "concurrentStreams": "Równoległe strumienie",
     "engagementBreakdown": "Podział zaangażowania",
     "howUsersEngage": "Jak użytkownicy angażują się w treści",
@@ -1016,7 +1019,7 @@
         "seasonNumber": "Numer sezonu",
         "episodeNumber": "Numer odcinka",
         "name": "Serial z nazwą odcinka lub tytuł",
-        "profile": ""
+        "profile": "Profil, gdy nie główny"
       },
       "server": {
         "name": "Nazwa serwera",
@@ -1135,7 +1138,7 @@
       "message_client": {
         "label": "Wyślij wiadomość do klienta",
         "description": "Wyślij wiadomość do odtwarzacza multimediów",
-        "hint": "Tylko Jellyfin i Emby. Plex obsługuje wiadomości wyłącznie przy przerywaniu strumienia.",
+        "hint": "Tylko Jellyfin, Emby i Silo. Odtwarzacz Silo bez aktywnego połączenia z Silo nie obsługuje wiadomości. Plex i tofa obsługują wiadomości wyłącznie przy przerywaniu strumienia.",
         "fields": {
           "target": {
             "description": "Do których sesji wysłać wiadomość"
@@ -1366,9 +1369,9 @@
         "total": "łącznie"
       },
       "playedFor": {
-        "prefix": "",
-        "unit": "",
-        "pauseResets": ""
+        "prefix": "Widz oglądał przez",
+        "unit": "minut bez przerwy",
+        "pauseResets": "Pauza trwająca co najmniej minutę zeruje licznik"
       },
       "inactiveFor": {
         "prefix": "Konto jest nieaktywne od",
@@ -1376,8 +1379,8 @@
         "unit": "dni"
       },
       "mediaAdded": {
-        "prefix": "",
-        "unit": ""
+        "prefix": "Media zostały dodane. Poczekaj",
+        "unit": "min na kolejne odcinki tego samego serialu"
       },
       "rows": {
         "toggle": "Uwzględnij: {{name}}",
@@ -1485,16 +1488,16 @@
         "sessionPaused": "strumień zostaje wstrzymany",
         "sessionHeldFor": "strumień pozostaje wstrzymany przez {{duration}}",
         "sessionHeldForTotal": "strumień był wstrzymany łącznie przez {{duration}}",
-        "sessionPlayedFor": "",
-        "sessionPlayedForReset": "",
+        "sessionPlayedFor": "widz oglądał przez {{duration}} bez przerwy",
+        "sessionPlayedForReset": "widz oglądał przez {{duration}} bez przerwy ani pauzy trwającej co najmniej minutę",
         "sessionWatched": "strumień liczy się jako obejrzany",
         "accountInactiveFor": "konto pozostaje nieaktywne przez {{duration}}",
         "accountNewDevice": "konto odtwarza z nowego urządzenia",
         "accountTrustChanged": "zmienia się wynik zaufania konta",
         "accountMediaDownloaded": "konto pobiera multimedia",
         "mediaAdded": "multimedia zostają dodane",
-        "mediaAddedNoWait": "",
-        "mediaAddedWait": "",
+        "mediaAddedNoWait": "multimedia zostają dodane, bez opóźniania wiadomości",
+        "mediaAddedWait": "multimedia zostają dodane, po oczekiwaniu przez {{duration}} na kolejne odcinki tego samego serialu",
         "mediaUpgraded": "multimedia zostają ulepszone",
         "serverDown": "serwer staje się nieaktywny",
         "serverUp": "serwer znów jest aktywny",
@@ -2130,9 +2133,9 @@
         "keywords": "pauza wstrzymanie nieaktywność afk zatrzymanie"
       },
       "stop-continuous-play": {
-        "name": "",
-        "description": "",
-        "keywords": ""
+        "name": "Zatrzymaj strumienie odtwarzane bez przerwy",
+        "description": "Zatrzymaj strumień, gdy widz ogląda bez przerwy dłużej, niż pozwalasz.",
+        "keywords": "maraton binge zaśnięcie sen nadal oglądasz pozostawiony włączony zatrzymanie przerwanie"
       },
       "media-added": {
         "name": "Dodano nowe multimedia",
@@ -2269,9 +2272,9 @@
           "synonyms": "pauza, bezczynny, porzucony, zawieszony, afk"
         },
         "sessionPlayedFor": {
-          "label": "",
-          "description": "",
-          "synonyms": ""
+          "label": "Widz ogląda bez przerwy",
+          "description": "Widz ogląda bez przerwy na jednym urządzeniu dłużej niż ustawiona liczba minut.",
+          "synonyms": "maraton, binge, zaśnięcie, sen, nadal oglądasz, pozostawiony, włączony, ciągłe"
         },
         "sessionWatched": {
           "description": "Strumień osiąga próg obejrzenia zdefiniowany w Ustawieniach dla typu multimediów.",
@@ -2564,10 +2567,10 @@
     "interruptionDescription": "Jedna lub więcej usług backendu stała się niedostępna. Ta strona zostanie automatycznie odświeżona, gdy połączenie zostanie przywrócone.",
     "unreachable": "Nie można teraz połączyć się z serwerem Tracearr. Aktualizacje na żywo są wstrzymane i zostaną wznowione samoczynnie.",
     "restoreTitle": "Przywracanie z kopii zapasowej...",
-    "restoreDuration": "",
+    "restoreDuration": "To może chwilę potrwać, a przy dużej bazie danych dłużej. Po zakończeniu strona załaduje się ponownie.",
     "restoreFailed": "Przywracanie nie powiodło się",
-    "restoreDataUnchanged": "",
-    "restoreRecovering": "",
+    "restoreDataUnchanged": "Twoje dane nie zostały zmienione. Właściciel zobaczy przyczynę, gdy Tracearr ponownie się uruchomi.",
+    "restoreRecovering": "Tracearr próbuje uruchomić się ponownie. Jeśli ta strona nie zniknie, sprawdź logi serwera.",
     "restorePhase": {
       "validating": "Sprawdzanie kopii zapasowej",
       "creating_restore_point": "Tworzenie punktu przywracania",
@@ -2611,7 +2614,7 @@
     "lastSeen": "Ostatnio widziano",
     "areaName": "Obszar {{name}}",
     "areaPlaces": "Miejsca",
-    "onlyServer": "",
+    "onlyServer": "Tylko {{server}} jest w kolorze",
     "noneInView": "Brak lokalizacji w tej części mapy",
     "showAll": "Pokaż wszystkie",
     "streamCount_one": "{{count, number}} strumień",
@@ -2637,14 +2640,14 @@
   },
   "devices": {
     "analyzedSessions": "Analizowane sesje",
-    "analyzedSessionsScope": "",
+    "analyzedSessionsScope": "Wszystkie sesje w wybranym okresie ze znanym kodekiem wideo. Sesje bez informacji o kodeku nie są liczone.",
     "directPlayRate": "Wskaźnik bezpośredniego odtwarzania",
     "videoAndAudio": "Obraz i dźwięk",
     "uniqueDevices": "Unikalne urządzenia",
     "uniqueCodecs": "Unikalne kodeki",
     "deviceHealth": "Kondycja urządzeń",
     "deviceHealthDesc": "Wskaźnik bezpośredniego odtwarzania według typu urządzenia.",
-    "deviceHealthOrder": "",
+    "deviceHealthOrder": "Sortowane według liczby transkodowanych sesji.",
     "transcodeHotspots": "Hotspoty transkodowania",
     "transcodeHotspotsDesc": "Najczęstsze kombinacje powodujące transkodowanie.",
     "deviceAndCodec": "Urządzenie + kodek",
@@ -2653,14 +2656,20 @@
     "noTranscodeHotspots": "Brak hotspotów transkodowania",
     "compatibilityMatrix": "Macierz kompatybilności",
     "compatibilityMatrixDesc": "Wskaźnik bezpośredniego odtwarzania według urządzenia i kodeka wideo. Sortowane według liczby sesji.",
-    "compatibilityMatrixServers": "",
+    "compatibilityMatrixServers": "Wskaźniki bezpośredniego odtwarzania według serwera i kodeka wideo. Otwórz serwer, aby zobaczyć jego urządzenia.",
     "noDeviceDataPeriod": "Brak danych o urządzeniach w tym okresie",
     "legend": "Legenda:",
     "directPlayHigh": "≥80% bezpośrednio",
     "directPlayMid": "50-79%",
     "directPlayLow": "<50%",
-    "transcodedOf_other": "",
-    "compatibilityMatrixMinimum_other": ""
+    "transcodedOf_one": "Transkodowane: {{count, number}} z {{sessions, number}}",
+    "transcodedOf_few": "Transkodowane: {{count, number}} z {{sessions, number}}",
+    "transcodedOf_many": "Transkodowane: {{count, number}} z {{sessions, number}}",
+    "transcodedOf_other": "Transkodowane: {{count, number}} z {{sessions, number}}",
+    "compatibilityMatrixMinimum_one": "Pary urządzenia i kodeka z liczbą sesji mniejszą niż {{count}} są pominięte.",
+    "compatibilityMatrixMinimum_few": "Pary urządzenia i kodeka z liczbą sesji mniejszą niż {{count}} są pominięte.",
+    "compatibilityMatrixMinimum_many": "Pary urządzenia i kodeka z liczbą sesji mniejszą niż {{count}} są pominięte.",
+    "compatibilityMatrixMinimum_other": "Pary urządzenia i kodeka z liczbą sesji mniejszą niż {{count}} są pominięte."
   },
   "downloads": {
     "dataDownloaded": "Pobrane dane",
@@ -2684,32 +2693,35 @@
     "peakBitrate": "Szczyt: {{value}} Mb/s",
     "totalWatchTime": "Całkowity czas oglądania",
     "uniqueUsers": "Unikalni użytkownicy",
-    "dailyUsage": "Dzienne wykorzystanie przepustowości",
-    "usageView": "",
-    "usageData": "",
-    "usageAverage": "",
-    "usageByWeek": "",
-    "usageByMonth": "",
-    "sessionsPerDay": "",
-    "sessionsPerWeek": "",
-    "sessionsPerMonth": "",
-    "listPeriod": "",
-    "wholeRange": "",
-    "serverPeak": "",
-    "serverPeaks": "",
-    "chooseServer": "",
+    "dailyUsage": "Wykorzystanie przepustowości",
+    "usageView": "Co pokazuje wykres",
+    "usageData": "Przesłane dane, w tym strumienie lokalne.",
+    "usageAverage": "Średnia przepływność sesji, w tym strumieni lokalnych. To szybkość, a nie ilość danych.",
+    "usageByWeek": "Jedna wartość na tydzień.",
+    "usageByMonth": "Jedna wartość na miesiąc.",
+    "sessionsPerDay": "Sesje dziennie",
+    "sessionsPerWeek": "Sesje tygodniowo",
+    "sessionsPerMonth": "Sesje miesięcznie",
+    "listPeriod": "Okres pokazany na liście",
+    "wholeRange": "Cały okres",
+    "serverPeak": "Najwyższy szczyt",
+    "serverPeaks": "Najwyższy szczyt według serwera",
+    "chooseServer": "Wybierz serwer, aby zobaczyć go powyżej w jego kolorze.",
     "noData": "Brak dostępnych danych o przepustowości",
     "topPeopleTitle": "Osoby według danych",
     "topPeopleCaption": "Pierwsza piątka w tym okresie",
-    "peakCombined": "",
-    "peakCombinedDesc": "",
-    "hoursByBitrate": "",
-    "streamScope": "",
-    "remoteStreams": "",
-    "allStreams": "",
-    "shareOfStreaming": "",
-    "bandRange": "",
-    "streamsAtPeak_other": ""
+    "peakCombined": "Szczytowa łączna przepływność",
+    "peakCombinedDesc": "Szczytowa całkowita suma przepływności (bitrate) strumieni odtwarzanych w tym samym czasie, dla wybranych serwerów razem. Używa przepływności raportowanych przez każdy ze strumieni podczas odtwarzania; okres, gdy odtwarzanie było wstrzymane, jest pominięty.",
+    "hoursByBitrate": "Godziny według przepływności",
+    "streamScope": "Liczone strumienie",
+    "remoteStreams": "Zdalne",
+    "allStreams": "Wszystkie strumienie",
+    "shareOfStreaming": "{{value}}% czasu strumieniowania",
+    "bandRange": "{{from}} do {{to}}",
+    "streamsAtPeak_one": "{{count, number}} strumień",
+    "streamsAtPeak_few": "{{count, number}} strumienie",
+    "streamsAtPeak_many": "{{count, number}} strumieni",
+    "streamsAtPeak_other": "{{count, number}} strumienia"
   },
   "statsUsers": {
     "noActivity": "Brak aktywności",
@@ -2723,10 +2735,10 @@
     },
     "summary": {
       "active": "Aktywne osoby",
-      "activeOf": "z {{total}}",
+      "activeOf": "z {{total, number}}",
       "topThreeShare": "Udział pierwszej trójki",
       "transcoderShare": "Udział największego transkodującego",
-      "transcodesOf": "{{top}} z {{total}} transkodowań",
+      "transcodesOf": "{{top, number}} z {{total, number}} transkodowań",
       "quiet": "Nieaktywne osoby",
       "quietDays": "{{days}} dni lub dłużej"
     },
@@ -2917,10 +2929,10 @@
         "title": "Trend według gatunku"
       },
       "chart": {
-        "itemCount_one": "{{count}} tytuł",
-        "itemCount_few": "{{count}} tytuły",
-        "itemCount_many": "{{count}} tytułów",
-        "itemCount_other": "{{count}} tytułów"
+        "itemCount_one": "{{count, number}} tytuł",
+        "itemCount_few": "{{count, number}} tytuły",
+        "itemCount_many": "{{count, number}} tytułów",
+        "itemCount_other": "{{count, number}} tytułów"
       },
       "table": {
         "title": "Zestawienie według gatunku",
@@ -2944,10 +2956,10 @@
         "topArtists": "Najpopularniejsi wykonawcy",
         "browse": "Przeglądaj ten gatunek",
         "allGenresPeak": "szczyt wszystkich gatunków: {{hour}}",
-        "artistCount_one": "{{count}} wykonawca",
-        "artistCount_few": "{{count}} wykonawcy",
-        "artistCount_many": "{{count}} wykonawców",
-        "artistCount_other": "{{count}} wykonawcy"
+        "artistCount_one": "{{count, number}} wykonawca",
+        "artistCount_few": "{{count, number}} wykonawcy",
+        "artistCount_many": "{{count, number}} wykonawców",
+        "artistCount_other": "{{count, number}} wykonawcy"
       }
     },
     "detail": {
@@ -3000,7 +3012,7 @@
           "caption": "wznowienia łączone, krótkie sesje pominięte"
         },
         "watchTime": {
-          "detail": "+{{hours}} godz. w ciągu ostatnich 30 dni"
+          "detail": "+{{hours, number}} godz. w ciągu ostatnich 30 dni"
         },
         "viewers": {
           "label": "Widzowie",
@@ -3183,11 +3195,11 @@
           "watch_time": "Czas oglądania",
           "viewers": "Widzowie"
         },
-        "count": "{{loaded}} z {{total}} tytułów · {{size}}",
-        "countTotal_one": "{{count}} tytuł · {{size}}",
-        "countTotal_few": "{{count}} tytuły · {{size}}",
-        "countTotal_many": "{{count}} tytułów · {{size}}",
-        "countTotal_other": "{{count}} tytułów · {{size}}"
+        "count": "{{loaded, number}} z {{total, number}} tytułów · {{size}}",
+        "countTotal_one": "{{count, number}} tytuł · {{size}}",
+        "countTotal_few": "{{count, number}} tytuły · {{size}}",
+        "countTotal_many": "{{count, number}} tytułów · {{size}}",
+        "countTotal_other": "{{count, number}} tytułów · {{size}}"
       },
       "scrubber": {
         "label": "Przejdź do litery",
@@ -3268,10 +3280,10 @@
         "neverPlayed": "Nigdy nieodtworzone",
         "ofLanded": "{{share}} z tych w bibliotece",
         "onDisk": "{{size}} na dysku",
-        "landedOf_one": "{{count}} trafiła do biblioteki",
-        "landedOf_few": "{{count}} trafiły do biblioteki",
-        "landedOf_many": "{{count}} trafiło do biblioteki",
-        "landedOf_other": "{{count}} trafiło do biblioteki"
+        "landedOf_one": "{{count, number}} trafiła do biblioteki",
+        "landedOf_few": "{{count, number}} trafiły do biblioteki",
+        "landedOf_many": "{{count, number}} trafiło do biblioteki",
+        "landedOf_other": "{{count, number}} trafiło do biblioteki"
       }
     },
     "funnel": {
@@ -3280,7 +3292,7 @@
       "requested": "Zgłoszone",
       "landed": "W bibliotece",
       "watched": "Obejrzane",
-      "share": "{{count}} z {{total}} próśb",
+      "share": "{{count, number}} z {{total, number}} próśb",
       "empty": "Brak próśb"
     },
     "unplayed": {

@@ -57,7 +57,7 @@
     "saving": "S'està desant...",
     "dismissing": "S'està descartant...",
     "acknowledging": "S'està confirmant...",
-    "unreachable": ""
+    "unreachable": "Inaccessible"
   },
   "playback": {
     "playing": "S'està reproduïnt",
@@ -178,11 +178,11 @@
   "table": {
     "selectAllOnPage": "Selecciona-ho tot a la pàgina",
     "selectRow": "Selecciona la fila",
-    "pageOf": "Pàgina {{page}} de {{total}}",
+    "pageOf": "Pàgina {{page, number}} de {{total, number}}",
     "pagination": "Paginació",
     "goToPage": "Ves a la pàgina {{page}}",
-    "sortedAscending": "",
-    "sortedDescending": ""
+    "sortedAscending": "Ordenat per {{column}}, ascendent",
+    "sortedDescending": "Ordenat per {{column}}, descendent"
   },
   "filters": {
     "clearAll": "Neteja-ho tot",
@@ -227,8 +227,8 @@
   "count": {
     "user_one": "{{count}} usuari",
     "user_other": "{{count}} usuaris",
-    "session_one": "{{count}} sessió",
-    "session_other": "{{count}} sessions",
+    "session_one": "{{count, number}} sessió",
+    "session_other": "{{count, number}} sessions",
     "download_one": "{{count}} baixada",
     "download_other": "{{count}} baixades",
     "stream_one": "{{count}} transmissió",
@@ -279,7 +279,7 @@
     "noSessionsFound": "No s'ha trobat cap sessió",
     "noUserData": "No hi ha dades d'usuari disponibles",
     "noPlayData": "No hi ha dades de reproducció disponibles",
-    "nothingPlayedInRange": "",
+    "nothingPlayedInRange": "No s'ha reproduït res en aquest interval",
     "noLocationData": "No hi ha dades de localització disponibles"
   },
   "confirmations": {

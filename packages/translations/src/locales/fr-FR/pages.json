@@ -635,6 +635,7 @@
       "groupCount_other": "",
       "itemCount_one": "",
       "itemCount_other": "",
+      "predictedIn_one": "",
       "predictedIn_other": ""
     },
     "watch": {
@@ -1047,7 +1048,7 @@
       "message_client": {
         "label": "Message Client",
         "description": "Envoyer un message au lecteur multimédia",
-        "hint": "Jellyfin et Emby uniquement. Plex ne prend en charge que les messages lorsque vous tuez un flux.",
+        "hint": "Jellyfin, Emby et Silo uniquement. Un lecteur Silo sans connexion en direct à Silo ne le reçoit pas. Plex et tofa n'affichent un message que lorsque vous interrompez un flux.",
         "fields": {
           "target": {
             "description": "À quelles sessions envoyer le message"
@@ -2528,10 +2529,12 @@
     "compatibilityMatrixServers": "",
     "noDeviceDataPeriod": "Aucune donnée de l'appareil pendant cette période",
     "legend": "Légende :",
-    "directPlayHigh": "<unk> 80% Direct",
+    "directPlayHigh": "≥80% Direct",
     "directPlayMid": "",
     "directPlayLow": "",
+    "transcodedOf_one": "",
     "transcodedOf_other": "",
+    "compatibilityMatrixMinimum_one": "",
     "compatibilityMatrixMinimum_other": ""
   },
   "downloads": {
@@ -2554,7 +2557,7 @@
     "peakBitrate": "Pic : {{value}} Mbit/s",
     "totalWatchTime": "Temps de visionnage total",
     "uniqueUsers": "Utilisateurs uniques",
-    "dailyUsage": "Utilisation quotidienne de la bande passante",
+    "dailyUsage": "Utilisation de la bande passante",
     "usageView": "",
     "usageData": "",
     "usageAverage": "",
@@ -2579,6 +2582,7 @@
     "allStreams": "",
     "shareOfStreaming": "",
     "bandRange": "",
+    "streamsAtPeak_one": "",
     "streamsAtPeak_other": ""
   },
   "statsUsers": {
@@ -2779,8 +2783,8 @@
         "title": ""
       },
       "chart": {
-        "itemCount_one": "{{count}} titre",
-        "itemCount_other": "{{count}} titres"
+        "itemCount_one": "{{count, number}} titre",
+        "itemCount_other": "{{count, number}} titres"
       },
       "table": {
         "title": "",
@@ -2854,7 +2858,7 @@
           "caption": ""
         },
         "watchTime": {
-          "detail": "+{{hours}} heures dans les 30 derniers jours"
+          "detail": "+{{hours, number}} heures dans les 30 derniers jours"
         },
         "viewers": {
           "label": "",
@@ -3023,9 +3027,9 @@
           "watch_time": "Temps de visionnage",
           "viewers": "Spectateurs"
         },
-        "count": "{{loaded}} sur {{total}} titres · {{size}}",
-        "countTotal_one": "{{count}} titre · {{size}}",
-        "countTotal_other": "{{count}} titres · {{size}}"
+        "count": "{{loaded, number}} sur {{total, number}} titres · {{size}}",
+        "countTotal_one": "{{count, number}} titre · {{size}}",
+        "countTotal_other": "{{count, number}} titres · {{size}}"
       },
       "scrubber": {
         "label": "Aller à la lettre",

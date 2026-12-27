@@ -17,7 +17,7 @@
     "signOut": "Выйти",
     "continue": "Продолжить",
     "back": "Назад",
-    "skip": "",
+    "skip": "Пропустить",
     "next": "Следующий",
     "acknowledge": "Подтвердить",
     "dismiss": "Отклонить",
@@ -57,7 +57,7 @@
     "saving": "Сохранение...",
     "dismissing": "Отклонение...",
     "acknowledging": "Подтверждение...",
-    "unreachable": ""
+    "unreachable": "Недоступен"
   },
   "playback": {
     "playing": "Играет",
@@ -94,7 +94,7 @@
   "time": {
     "today": "Сегодня",
     "allTime": "За всё время",
-    "ago": ""
+    "ago": "{{age}} назад"
   },
   "periods": {
     "last7Days": "Последние 7 дней",
@@ -115,7 +115,7 @@
     "platform": "Платформа",
     "location": "Местоположение",
     "local": "Локальная сеть",
-    "moreInfo": "",
+    "moreInfo": "Подробнее",
     "ipAddress": "IP-адрес",
     "quality": "Качество",
     "status": "Статус",
@@ -162,14 +162,14 @@
     "playback": "Воспроизведение",
     "plays": "Просмотры",
     "weekOf": "Неделя с {{date}}",
-    "soFar": "",
+    "soFar": "(на сегодня)",
     "viewers": "Зрители",
     "watchHours": "Часы просмотра",
     "completion": "Досмотрено",
     "serverLegend": "Легенда серверов",
-    "profile": "",
-    "profiles": "",
-    "profileRemoved": ""
+    "profile": "Профиль",
+    "profiles": "Профили",
+    "profileRemoved": "{{name}} (удалён)"
   },
   "search": {
     "searchUsers": "Поиск пользователей...",
@@ -178,11 +178,11 @@
   "table": {
     "selectAllOnPage": "Выбрать все на странице",
     "selectRow": "Выберите строку",
-    "pageOf": "Страница {{page}} из {{total}}",
+    "pageOf": "Страница {{page, number}} из {{total, number}}",
     "pagination": "Постраничная навигация",
     "goToPage": "Перейти на страницу {{page}}",
-    "sortedAscending": "",
-    "sortedDescending": ""
+    "sortedAscending": "Сортировка по столбцу «{{column}}», по возрастанию",
+    "sortedDescending": "Сортировка по столбцу «{{column}}», по убыванию"
   },
   "filters": {
     "clearAll": "Очистить всё",
@@ -229,10 +229,10 @@
     "user_few": "{{count}} пользователя",
     "user_many": "{{count}} пользователей",
     "user_other": "{{count}} пользователей",
-    "session_one": "{{count}} сессия",
-    "session_few": "{{count}} сессии",
-    "session_many": "{{count}} сессий",
-    "session_other": "{{count}} сессий",
+    "session_one": "{{count, number}} сессия",
+    "session_few": "{{count, number}} сессии",
+    "session_many": "{{count, number}} сессий",
+    "session_other": "{{count, number}} сессий",
     "download_one": "{{count}} скачивание",
     "download_few": "{{count}} скачивания",
     "download_many": "{{count}} скачиваний",
@@ -319,7 +319,7 @@
     "noSessionsFound": "Сессий не найдено",
     "noUserData": "Нет доступных данных пользователя",
     "noPlayData": "Нет данных о просмотрах",
-    "nothingPlayedInRange": "",
+    "nothingPlayedInRange": "За этот период ничего не воспроизводилось",
     "noLocationData": "Нет данных о местоположении"
   },
   "confirmations": {

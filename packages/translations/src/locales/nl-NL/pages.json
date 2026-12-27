@@ -635,6 +635,7 @@
       "groupCount_other": "",
       "itemCount_one": "",
       "itemCount_other": "",
+      "predictedIn_one": "",
       "predictedIn_other": ""
     },
     "watch": {
@@ -1047,7 +1048,7 @@
       "message_client": {
         "label": "Bericht client",
         "description": "Stuur een bericht naar de mediaspeler",
-        "hint": "Alleen Jellyfin en Emby. Plex ondersteunt alleen berichten bij het stoppen van een stream.",
+        "hint": "Alleen Jellyfin, Emby en Silo. Een Silo-speler zonder liveverbinding met Silo ontvangt het bericht niet. Plex en tofa tonen alleen een bericht bij het stoppen van een stream.",
         "fields": {
           "target": {
             "description": "Welke sessies berichten te sturen"
@@ -2531,7 +2532,9 @@
     "directPlayHigh": "Code.org 80% Direct",
     "directPlayMid": "",
     "directPlayLow": "",
+    "transcodedOf_one": "",
     "transcodedOf_other": "",
+    "compatibilityMatrixMinimum_one": "",
     "compatibilityMatrixMinimum_other": ""
   },
   "downloads": {
@@ -2554,7 +2557,7 @@
     "peakBitrate": "Piek: {{value}} Mbps",
     "totalWatchTime": "Totale kijktijd",
     "uniqueUsers": "Unieke gebruikers",
-    "dailyUsage": "Dagelijks bandbreedte gebruik",
+    "dailyUsage": "Bandbreedtegebruik",
     "usageView": "",
     "usageData": "",
     "usageAverage": "",
@@ -2579,6 +2582,7 @@
     "allStreams": "",
     "shareOfStreaming": "",
     "bandRange": "",
+    "streamsAtPeak_one": "",
     "streamsAtPeak_other": ""
   },
   "statsUsers": {
@@ -2779,8 +2783,8 @@
         "title": ""
       },
       "chart": {
-        "itemCount_one": "{{count}} titel",
-        "itemCount_other": "{{count}} titels"
+        "itemCount_one": "{{count, number}} titel",
+        "itemCount_other": "{{count, number}} titels"
       },
       "table": {
         "title": "Genre indeling",
@@ -2854,7 +2858,7 @@
           "caption": "hervatting van de sessieketens, korte sessies uitgezonderd"
         },
         "watchTime": {
-          "detail": "+{{hours}} uren in de afgelopen 30 dagen"
+          "detail": "+{{hours, number}} uren in de afgelopen 30 dagen"
         },
         "viewers": {
           "label": "Kijkers",
@@ -3023,9 +3027,9 @@
           "watch_time": "Kijktijd",
           "viewers": "Kijkers"
         },
-        "count": "{{loaded}} van {{total}} titels · {{size}}",
-        "countTotal_one": "{{count}} titel · {{size}}",
-        "countTotal_other": "{{count}} titels · {{size}}"
+        "count": "{{loaded, number}} van {{total, number}} titels · {{size}}",
+        "countTotal_one": "{{count, number}} titel · {{size}}",
+        "countTotal_other": "{{count, number}} titels · {{size}}"
       },
       "scrubber": {
         "label": "Spring naar letter",

@@ -118,7 +118,7 @@
     "noActiveStreams": "No hi ha cap transmissió activa",
     "streamsAppearHere": "Les transmissions actives apareixeran aquí quan els usuaris comencin a mirar contingut",
     "dayStreak": "Ratxa de dies",
-    "noServers": "Connecteu un servidor de Plex, Jellyfin, Emby o tofa per veure'n aquí les transmissions, l'historial i les biblioteques.",
+    "noServers": "Connecteu un servidor de Plex, Jellyfin, Emby, tofa o Silo per veure'n aquí les transmissions, l'historial i les biblioteques.",
     "view": {
       "label": "Vista de tauler",
       "admin": "Servidor",
@@ -151,14 +151,14 @@
     "resources": {
       "system": "Sistema",
       "perServer": "per servidor",
-      "programOnly": "",
-      "windowAverage": "",
-      "notReported": "",
-      "tokenRejected": "",
-      "noTraffic": "",
-      "needsPlugin": "",
-      "pluginProblem": "",
-      "lastReading": "",
+      "programOnly": "La CPU i la RAM són les que fa servir el programa del servidor multimèdia, no tota la màquina.",
+      "windowAverage": "Mitjana de 2 min",
+      "notReported": "No informat",
+      "tokenRejected": "Testimoni rebutjat",
+      "noTraffic": "Sense trànsit",
+      "needsPlugin": "Necessita el connector de Tracearr",
+      "pluginProblem": "El connector no funciona",
+      "lastReading": "Última lectura, no és actual",
       "average": "Mtj:",
       "total": "Total"
     },
@@ -445,7 +445,7 @@
     },
     "stream": {
       "notAvailable": "N/D",
-      "bitrateUnavailable": "Jellyfin i Emby no proporcionen les taxes de bits individuals de vídeo i d'àudio durant la transcodificació. Només hi ha disponible la taxa de bits total de la transmissió.",
+      "bitrateUnavailable": "Jellyfin, Emby, tofa i Silo no proporcionen les taxes de bits individuals de vídeo i d'àudio durant la transcodificació. Només hi ha disponible la taxa de bits total de la transmissió.",
       "rebuffers": "Recàrregues de la memòria intermèdia",
       "droppedFrames": "Fotogrames perduts",
       "stereo": "Estèreo",
@@ -496,10 +496,10 @@
         "title": "Encara no hi ha res",
         "description": "Les pel·lícules i les sèries apareixeran aquí quan s'hagi sincronitzat la biblioteca del servidor."
       },
-      "movieCount_one": "{{count}} pel·lícula",
-      "movieCount_other": "{{count}} pel·lícules",
-      "showCount_one": "{{count}} sèrie",
-      "showCount_other": "{{count}} sèries"
+      "movieCount_one": "{{count, number}} pel·lícula",
+      "movieCount_other": "{{count, number}} pel·lícules",
+      "showCount_one": "{{count, number}} sèrie",
+      "showCount_other": "{{count, number}} sèries"
     },
     "quality": {
       "qualityEvolution": "Evolució de la qualitat",
@@ -509,10 +509,10 @@
       "codecBrowse": {
         "movies": "Explora les pel·lícules",
         "shows": "Explora les sèries",
-        "movieCount_one": "{{count}} pel·lícula",
-        "movieCount_other": "{{count}} pel·lícules",
-        "episodeCount_one": "{{count}} episodi",
-        "episodeCount_other": "{{count}} episodis"
+        "movieCount_one": "{{count, number}} pel·lícula",
+        "movieCount_other": "{{count, number}} pel·lícules",
+        "episodeCount_one": "{{count, number}} episodi",
+        "episodeCount_other": "{{count, number}} episodis"
       },
       "codec": {
         "title": "Distribució de còdecs",
@@ -528,14 +528,14 @@
           "title": "No hi ha contingut musical",
           "description": "Les dades de còdecs de música apareixeran quan hi hagi pistes de música a la biblioteca."
         },
-        "inOther": ""
+        "inOther": "A Altres"
       },
       "resolution": {
         "itemCount_one": "{{count, number}} element",
         "itemCount_other": "{{count, number}} elements"
       },
-      "shareNote": "",
-      "openFullSize": ""
+      "shareNote": "Les barres mostren la proporció dels elements de cada servidor",
+      "openFullSize": "Obre {{server}} a mida completa"
     },
     "storage": {
       "totalStorage": "Emmagatzematge total",
@@ -581,8 +581,8 @@
       },
       "stale": {
         "tabs": {
-          "neverWatched": "Mai vistos ({{count}})",
-          "stale": "Contingut obsolet ({{count}})"
+          "neverWatched": "Mai vistos ({{count, number}})",
+          "stale": "Contingut obsolet ({{count, number}})"
         },
         "empty": {
           "title": "No hi ha contingut obsolet",
@@ -630,12 +630,13 @@
         "versions": "Versions",
         "label": "{{confidence}} ({{match}})"
       },
-      "shrinkPerMonth": "",
-      "groupCount_one": "{{count}} grup",
-      "groupCount_other": "{{count}} grups",
-      "itemCount_one": "{{count}} element",
-      "itemCount_other": "{{count}} elements",
-      "predictedIn_other": ""
+      "shrinkPerMonth": "-{{size}}/mes",
+      "groupCount_one": "{{count, number}} grup",
+      "groupCount_other": "{{count, number}} grups",
+      "itemCount_one": "{{count, number}} element",
+      "itemCount_other": "{{count, number}} elements",
+      "predictedIn_one": "D'aquí a {{count}} dia",
+      "predictedIn_other": "D'aquí a {{count}} dies"
     },
     "watch": {
       "totalWatchTime": "Temps total de visionament",
@@ -668,8 +669,8 @@
           "description": "Mireu diversos episodis seguits per veure els patrons de marató."
         }
       },
-      "playedOfValue": "",
-      "avgPlaysPerItemValue": "",
+      "playedOfValue": "de {{total, number}} elements, {{pct}}%",
+      "avgPlaysPerItemValue": "{{value}} reproduccions de mitjana per element",
       "top": {
         "movies": {
           "empty": {
@@ -781,14 +782,14 @@
       },
       "completion": {
         "inProgress": "En curs",
-        "notPlayedInRange": "",
+        "notPlayedInRange": "No reproduït en aquest interval",
         "empty": {
           "title": "No hi ha dades de finalització"
         }
       },
-      "ownScale": "",
-      "watchesValue_one": "Visualitzacions: {{count}}",
-      "watchesValue_other": "Visualitzacions: {{count}}"
+      "ownScale": "Cada gràfic té la seva pròpia escala",
+      "watchesValue_one": "Visualitzacions: {{count, number}}",
+      "watchesValue_other": "Visualitzacions: {{count, number}}"
     }
   },
   "activity": {
@@ -1047,7 +1048,7 @@
       "message_client": {
         "label": "Envia un missatge al client",
         "description": "Envia un missatge al reproductor multimèdia",
-        "hint": "Només Jellyfin i Emby. Plex només admet missatges quan es finalitza una transmissió.",
+        "hint": "Només Jellyfin, Emby i Silo. Un reproductor de Silo sense connexió en directe amb Silo no el rep. Plex i tofa només mostren un missatge quan es finalitza una transmissió.",
         "fields": {
           "target": {
             "description": "A quines sessions cal enviar el missatge"
@@ -2446,10 +2447,10 @@
     "interruptionDescription": "Un o més serveis de rerefons han deixat d'estar disponibles. Aquesta pàgina s'actualitzarà automàticament quan es restableixi la connectivitat.",
     "unreachable": "Ara mateix no es pot contactar amb el servidor de Tracearr. Les actualitzacions en directe estan en pausa i es reprendran soles.",
     "restoreTitle": "S'està restaurant des de la còpia de seguretat...",
-    "restoreDuration": "",
+    "restoreDuration": "Això pot trigar una estona, més si la base de dades és gran. La pàgina es tornarà a carregar quan s'hagi acabat.",
     "restoreFailed": "La restauració ha fallat",
-    "restoreDataUnchanged": "",
-    "restoreRecovering": "",
+    "restoreDataUnchanged": "Les vostres dades no han canviat. El propietari veurà el motiu quan Tracearr s'hagi tornat a iniciar.",
+    "restoreRecovering": "Tracearr està intentant tornar a iniciar-se. Si aquesta pàgina no desapareix, comproveu els registres del servidor.",
     "restorePhase": {
       "validating": "S'està validant la còpia de seguretat",
       "creating_restore_point": "S'està creant el punt de restauració",
@@ -2493,7 +2494,7 @@
     "lastSeen": "Darrera activitat",
     "areaName": "Zona de {{name}}",
     "areaPlaces": "Llocs",
-    "onlyServer": "",
+    "onlyServer": "Només {{server}} es mostra en color",
     "noneInView": "No hi ha cap ubicació en aquesta part del mapa",
     "showAll": "Mostra-ho tot",
     "streamCount_one": "{{count, number}} transmissió",
@@ -2509,14 +2510,14 @@
   },
   "devices": {
     "analyzedSessions": "Sessions analitzades",
-    "analyzedSessionsScope": "",
+    "analyzedSessionsScope": "Totes les sessions de l'interval amb un còdec de vídeo conegut. Les sessions sense informació del còdec no es compten.",
     "directPlayRate": "Taxa de reproducció directa",
     "videoAndAudio": "Vídeo + àudio",
     "uniqueDevices": "Dispositius únics",
     "uniqueCodecs": "Còdecs únics",
     "deviceHealth": "Estat dels dispositius",
     "deviceHealthDesc": "Taxa de reproducció directa per tipus de dispositiu.",
-    "deviceHealthOrder": "",
+    "deviceHealthOrder": "Ordenat per sessions transcodificades.",
     "transcodeHotspots": "Punts calents de transcodificació",
     "transcodeHotspotsDesc": "Combinacions que provoquen més transcodificacions.",
     "deviceAndCodec": "Dispositiu + còdec",
@@ -2525,14 +2526,16 @@
     "noTranscodeHotspots": "No hi ha punts calents de transcodificació",
     "compatibilityMatrix": "Matriu de compatibilitat",
     "compatibilityMatrixDesc": "Taxes de reproducció directa per dispositiu i còdec de vídeo. Ordenades per volum de sessions.",
-    "compatibilityMatrixServers": "",
+    "compatibilityMatrixServers": "Taxes de reproducció directa per servidor i còdec de vídeo. Obriu un servidor per veure'n els dispositius.",
     "noDeviceDataPeriod": "No hi ha dades de dispositius en aquest període",
     "legend": "Llegenda:",
     "directPlayHigh": "≥80 % directa",
     "directPlayMid": "50-79 %",
     "directPlayLow": "<50 %",
-    "transcodedOf_other": "",
-    "compatibilityMatrixMinimum_other": ""
+    "transcodedOf_one": "{{count, number}} de {{sessions, number}} transcodificada",
+    "transcodedOf_other": "{{count, number}} de {{sessions, number}} transcodificades",
+    "compatibilityMatrixMinimum_one": "No es mostren les parelles de dispositiu i còdec amb menys de {{count}} sessió.",
+    "compatibilityMatrixMinimum_other": "No es mostren les parelles de dispositiu i còdec amb menys de {{count}} sessions."
   },
   "downloads": {
     "dataDownloaded": "Dades baixades",
@@ -2554,20 +2557,20 @@
     "peakBitrate": "Màxim: {{value}} Mbps",
     "totalWatchTime": "Temps total de visionament",
     "uniqueUsers": "Usuaris únics",
-    "dailyUsage": "Ús diari d'amplada de banda",
-    "usageView": "",
-    "usageData": "",
-    "usageAverage": "",
-    "usageByWeek": "",
-    "usageByMonth": "",
-    "sessionsPerDay": "",
-    "sessionsPerWeek": "",
-    "sessionsPerMonth": "",
-    "listPeriod": "",
-    "wholeRange": "",
-    "serverPeak": "",
-    "serverPeaks": "",
-    "chooseServer": "",
+    "dailyUsage": "Ús d'amplada de banda",
+    "usageView": "Què mostra el gràfic",
+    "usageData": "Dades transferides, incloses les transmissions locals.",
+    "usageAverage": "Taxa de bits mitjana d'una sessió, incloses les transmissions locals. És una velocitat, no una quantitat de dades.",
+    "usageByWeek": "Un valor per setmana.",
+    "usageByMonth": "Un valor per mes.",
+    "sessionsPerDay": "Sessions per dia",
+    "sessionsPerWeek": "Sessions per setmana",
+    "sessionsPerMonth": "Sessions per mes",
+    "listPeriod": "Període que es mostra a la llista",
+    "wholeRange": "Tot l'interval",
+    "serverPeak": "Pic més alt",
+    "serverPeaks": "Pic més alt per servidor",
+    "chooseServer": "Trieu un servidor per veure'l amb el seu color aquí dalt.",
     "noData": "No hi ha dades d'amplada de banda disponibles",
     "topPeopleTitle": "Persones per dades",
     "topPeopleCaption": "Les cinc primeres en aquest interval",
@@ -2579,8 +2582,8 @@
     "allStreams": "Totes les transmissions",
     "shareOfStreaming": "{{value}}% del temps de transmissió",
     "bandRange": "De {{from}} a {{to}}",
-    "streamsAtPeak_one": "{{count}} transmissió",
-    "streamsAtPeak_other": "{{count}} transmissions"
+    "streamsAtPeak_one": "{{count, number}} transmissió",
+    "streamsAtPeak_other": "{{count, number}} transmissions"
   },
   "statsUsers": {
     "noActivity": "Encara no hi ha activitat",
@@ -2594,10 +2597,10 @@
     },
     "summary": {
       "active": "Persones actives",
-      "activeOf": "de {{total}}",
+      "activeOf": "de {{total, number}}",
       "topThreeShare": "Proporció de les tres primeres",
       "transcoderShare": "Proporció de qui més transcodifica",
-      "transcodesOf": "{{top}} de {{total}} transcodificacions",
+      "transcodesOf": "{{top, number}} de {{total, number}} transcodificacions",
       "quiet": "Persones inactives",
       "quietDays": "{{days}} dies o més"
     },
@@ -2780,8 +2783,8 @@
         "title": "Tendència per gènere"
       },
       "chart": {
-        "itemCount_one": "{{count}} títol",
-        "itemCount_other": "{{count}} títols"
+        "itemCount_one": "{{count, number}} títol",
+        "itemCount_other": "{{count, number}} títols"
       },
       "table": {
         "title": "Desglossament per gènere",
@@ -2805,8 +2808,8 @@
         "topArtists": "Artistes principals",
         "browse": "Explora aquest gènere",
         "allGenresPeak": "pic de tots els gèneres a les {{hour}}",
-        "artistCount_one": "{{count}} artista",
-        "artistCount_other": "{{count}} artistes"
+        "artistCount_one": "{{count, number}} artista",
+        "artistCount_other": "{{count, number}} artistes"
       }
     },
     "detail": {
@@ -2855,7 +2858,7 @@
           "caption": "cadenes de represa, sessions curtes excloses"
         },
         "watchTime": {
-          "detail": "+{{hours}} h els darrers 30 dies"
+          "detail": "+{{hours, number}} h els darrers 30 dies"
         },
         "viewers": {
           "label": "Espectadors",
@@ -3024,9 +3027,9 @@
           "watch_time": "Temps de visionament",
           "viewers": "Espectadors"
         },
-        "count": "{{loaded}} de {{total}} títols · {{size}}",
-        "countTotal_one": "{{count}} títol · {{size}}",
-        "countTotal_other": "{{count}} títols · {{size}}"
+        "count": "{{loaded, number}} de {{total, number}} títols · {{size}}",
+        "countTotal_one": "{{count, number}} títol · {{size}}",
+        "countTotal_other": "{{count, number}} títols · {{size}}"
       },
       "scrubber": {
         "label": "Vés a la lletra",
@@ -3107,8 +3110,8 @@
         "neverPlayed": "Mai reproduït",
         "ofLanded": "{{share}} dels arribats",
         "onDisk": "{{size}} al disc",
-        "landedOf_one": "{{count}} arribat",
-        "landedOf_other": "{{count}} arribats"
+        "landedOf_one": "{{count, number}} arribat",
+        "landedOf_other": "{{count, number}} arribats"
       }
     },
     "funnel": {
@@ -3117,7 +3120,7 @@
       "requested": "Sol·licitats",
       "landed": "Arribats",
       "watched": "Vist",
-      "share": "{{count}} de {{total}} sol·licituds",
+      "share": "{{count, number}} de {{total, number}} sol·licituds",
       "empty": "Encara no hi ha cap sol·licitud"
     },
     "unplayed": {

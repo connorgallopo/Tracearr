@@ -227,8 +227,8 @@
   "count": {
     "user_one": "{{count}} bruker",
     "user_other": "{{count}} brukere",
-    "session_one": "{{count}} økt",
-    "session_other": "{{count}} økter",
+    "session_one": "{{count, number}} økt",
+    "session_other": "{{count, number}} økter",
     "download_one": "",
     "download_other": "",
     "stream_one": "{{count}} strøm",

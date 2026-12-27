@@ -57,7 +57,7 @@
     "saving": "저장 중...",
     "dismissing": "해제 중...",
     "acknowledging": "확인 중...",
-    "unreachable": ""
+    "unreachable": "연결할 수 없음"
   },
   "playback": {
     "playing": "재생 중",
@@ -94,7 +94,7 @@
   "time": {
     "today": "오늘",
     "allTime": "전체 기간",
-    "ago": ""
+    "ago": "{{age}} 전"
   },
   "periods": {
     "last7Days": "최근 7일",
@@ -115,7 +115,7 @@
     "platform": "플랫폼",
     "location": "위치",
     "local": "로컬",
-    "moreInfo": "",
+    "moreInfo": "추가 정보",
     "ipAddress": "IP 주소",
     "quality": "품질",
     "status": "상태",
@@ -162,7 +162,7 @@
     "playback": "재생",
     "plays": "재생 수",
     "weekOf": "{{date}} 주간",
-    "soFar": "",
+    "soFar": "현재까지",
     "viewers": "시청자",
     "watchHours": "시청 시간",
     "completion": "완료율",
@@ -178,11 +178,11 @@
   "table": {
     "selectAllOnPage": "이 페이지의 항목 모두 선택",
     "selectRow": "행 선택",
-    "pageOf": "{{page}}페이지 중 {{total}}페이지",
+    "pageOf": "{{page, number}}페이지 중 {{total, number}}페이지",
     "pagination": "페이지 이동",
     "goToPage": "{{page}} 페이지로 이동",
-    "sortedAscending": "",
-    "sortedDescending": ""
+    "sortedAscending": "{{column}} 기준 오름차순 정렬",
+    "sortedDescending": "{{column}} 기준 내림차순 정렬"
   },
   "filters": {
     "clearAll": "모두 지우기",
@@ -226,7 +226,7 @@
   },
   "count": {
     "user_other": "사용자 {{count}}명",
-    "session_other": "세션 {{count}}개",
+    "session_other": "세션 {{count, number}}개",
     "download_other": "다운로드 {{count}}건",
     "stream_other": "스트림 {{count}}개",
     "server_other": "서버 {{count}}대",
@@ -240,7 +240,7 @@
     "location_other": "위치 {{count}}곳",
     "device_other": "기기 {{count}}대",
     "play_other": "{{count}}회 재생",
-    "segment_other": "{{count}}초"
+    "segment_other": "구간 {{count}}개"
   },
   "messages": {
     "noChangesDetected": "변경된 내용이 없습니다"
@@ -259,7 +259,7 @@
     "noSessionsFound": "세션을 찾을 수 없습니다",
     "noUserData": "사용자 데이터가 없습니다",
     "noPlayData": "재생 데이터가 없습니다.",
-    "nothingPlayedInRange": "",
+    "nothingPlayedInRange": "이 기간에 재생된 항목이 없습니다",
     "noLocationData": "위치 데이터가 없습니다."
   },
   "confirmations": {
@@ -269,7 +269,7 @@
   "or": "또는",
   "serverSelector": {
     "all": "모든 서버",
-    "some": "서버 {{count}}개 중 {{total}}개",
+    "some": "서버 {{total}}개 중 {{count}}개",
     "search": "서버 검색...",
     "noMatches": "서버를 찾지 못했습니다",
     "historical": "기록 보관"

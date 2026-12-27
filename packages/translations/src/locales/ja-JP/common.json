@@ -226,7 +226,7 @@
   },
   "count": {
     "user_other": "{{count}} ユーザー",
-    "session_other": "{{count}} セッション",
+    "session_other": "{{count, number}} セッション",
     "download_other": "",
     "stream_other": "",
     "server_other": "{{count}} サーバー",

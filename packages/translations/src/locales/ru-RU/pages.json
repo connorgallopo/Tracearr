@@ -48,63 +48,63 @@
       "codeExpired": "Срок действия кода истёк.",
       "newCode": "Новый код",
       "refused": "Вход для этого аккаунта недоступен.",
-      "signInUnavailable": "",
+      "signInUnavailable": "Вход на этом сервере сейчас недоступен.",
       "notPermitted": "У вас нет разрешения на вход. Обратитесь к владельцу сервера."
     }
   },
   "setup": {
-    "serverTitle": "",
-    "connectTitle": "",
-    "connectDescription": "",
-    "linkPlexTitle": "",
-    "linkPlexDescription": "",
-    "stepsLabel": "",
-    "stepOfNamed": "",
+    "serverTitle": "Какой медиасервер вы используете?",
+    "connectTitle": "Подключите сервер {{server}}",
+    "connectDescription": "Tracearr будет следить за активностью на этом сервере. Другие серверы можно добавить позже в настройках.",
+    "linkPlexTitle": "Привяжите аккаунт Plex",
+    "linkPlexDescription": "Tracearr находит ваши серверы Plex через аккаунт Plex.",
+    "stepsLabel": "Шаги настройки",
+    "stepOfNamed": "Шаг {{step}} из {{total}}: {{name}}",
     "steps": {
-      "server": "",
-      "account": "",
-      "connect": "",
-      "import": ""
+      "server": "Медиасервер",
+      "account": "Аккаунт владельца",
+      "connect": "Подключение сервера",
+      "import": "Импорт истории"
     },
     "stepStatus": {
-      "done": "",
-      "current": "",
-      "upcoming": ""
+      "done": "выполнен",
+      "current": "текущий шаг",
+      "upcoming": "не начат"
     },
-    "signedInAs": "",
-    "serverHint": "",
-    "ownerTitle": "",
-    "ownerDescription": "",
-    "ownerDescriptionSignIn": "",
-    "plexWaitingDescription": "",
-    "pickerTitle": "",
-    "pickerDescription": "",
-    "connectHint": "",
-    "connectedTitle": "",
-    "connectedDescription": "",
-    "importTitle": "",
-    "importDescription": "",
-    "goToDashboard": "",
-    "codeExpired": "",
-    "signInAgain": "",
-    "timedOut": "",
-    "checkAgain": ""
+    "signedInAs": "Вход выполнен: {{username}}",
+    "serverHint": "Это первый сервер, который вы подключаете. Остальные можно добавить в настройках.",
+    "ownerTitle": "Создайте аккаунт владельца",
+    "ownerDescription": "Аккаунт владельца управляет Tracearr и всеми подключёнными серверами.",
+    "ownerDescriptionSignIn": "Продолжите через {{server}}, чтобы создать аккаунт владельца и подключить сервер, или используйте имя пользователя и пароль.",
+    "plexWaitingDescription": "Завершите вход в Plex в открывшемся окне.",
+    "pickerTitle": "Выберите сервер {{server}}",
+    "pickerDescription": "Вход выполнен: {{username}}.",
+    "connectHint": "Tracearr будет считывать активность с этого сервера.",
+    "connectedTitle": "Сервер {{name}} подключён",
+    "connectedDescription": "Tracearr считывает активность с этого сервера.",
+    "importTitle": "Импортируйте историю просмотров",
+    "importDescription": "Перенесите просмотры за время, когда Tracearr ещё не следил за сервером. Импорт идёт в фоне, поэтому после запуска страницу можно покинуть.",
+    "goToDashboard": "Перейти к панели",
+    "codeExpired": "Срок действия кода входа истёк.",
+    "signInAgain": "Войти снова",
+    "timedOut": "Время ожидания входа через {{server}} истекло",
+    "checkAgain": "Проверить снова"
   },
   "tofa": {
-    "signIn": "",
-    "waiting": "",
-    "waitingHint": "",
-    "waitingDescription": "",
-    "openAgain": "",
-    "expiresIn": "",
-    "codeFallback": "",
-    "pickerNote": "",
-    "unreachable": "",
-    "noAddress": "",
-    "noServersTitle": "",
-    "noServers": "",
-    "noServersPassword": "",
-    "manual": ""
+    "signIn": "Войти через tofa",
+    "waiting": "Ждём, когда вы подтвердите доступ Tracearr в tofa",
+    "waitingHint": "Войдите в tofa в открывшемся окне и нажмите Approve.",
+    "waitingDescription": "После подтверждения вы выберете сервер, а Tracearr создаст аккаунт владельца.",
+    "openAgain": "Открыть tofa снова",
+    "expiresIn": "Истекает через {{time}}",
+    "codeFallback": "Если tofa запросит код, введите <code>{{code}}</code>.",
+    "pickerNote": "Показаны только ваши собственные серверы. Tracearr создаст свой ключ API, который может считывать активность и завершать потоки.",
+    "unreachable": "Tracearr не может связаться с сервером {{name}} по адресу {{address}}.",
+    "noAddress": "tofa не указывает локальный адрес для сервера {{name}}.",
+    "noServersTitle": "Нет серверов tofa для подключения",
+    "noServers": "У {{username}} нет своих серверов tofa. Подключить сервер может только его владелец.",
+    "noServersPassword": "У {{username}} нет своих серверов tofa, поэтому подключать пока нечего. Создайте аккаунт владельца с именем пользователя и паролем.",
+    "manual": "Ввести URL и ключ API вручную"
   },
   "dashboard": {
     "alerts": "Оповещения",
@@ -118,7 +118,7 @@
     "noActiveStreams": "Нет активных потоков",
     "streamsAppearHere": "Активные потоки появятся здесь, когда пользователи начнут просматривать",
     "dayStreak": "Дней подряд",
-    "noServers": "",
+    "noServers": "Подключите сервер Plex, Jellyfin, Emby, tofa или Silo, чтобы видеть здесь его потоки, историю и библиотеки.",
     "view": {
       "label": "Вид панели",
       "admin": "Сервер",
@@ -155,16 +155,16 @@
     "resources": {
       "system": "Система",
       "perServer": "по серверам",
-      "programOnly": "",
-      "windowAverage": "",
-      "notReported": "",
-      "tokenRejected": "",
-      "noTraffic": "",
-      "needsPlugin": "",
-      "pluginProblem": "",
-      "lastReading": "",
+      "programOnly": "ЦП и ОЗУ показывают, сколько использует программа медиасервера, а не весь компьютер.",
+      "windowAverage": "Сред. за 2 мин",
+      "notReported": "Не сообщается",
+      "tokenRejected": "Токен отклонён",
+      "noTraffic": "Нет трафика",
+      "needsPlugin": "Нужен плагин Tracearr",
+      "pluginProblem": "Плагин не работает",
+      "lastReading": "Последнее значение, не текущее",
       "average": "Сред.:",
-      "total": ""
+      "total": "Всего"
     },
     "unknownLocation": "Неизвестное местоположение",
     "unknownQuality": "Неизвестное качество",
@@ -248,7 +248,7 @@
     "mergeTitleBulk": "Объединить этих пользователей?",
     "mergeReasonEmail": "У обоих адрес {{value}} в аккаунтах серверов.",
     "mergeReasonEmailUsername": "Оба используют {{value}} как имя пользователя или почту аккаунта.",
-    "mergeReasonLinked": "",
+    "mergeReasonLinked": "Один из серверов указывает аккаунт {{value}} на другом сервере как аккаунт этого же человека.",
     "mergeReasonUsername": "У обоих имя пользователя {{value}}.",
     "mergeKeep": "Остаётся",
     "mergeFoldIn": "Вливается и удаляется",
@@ -275,14 +275,14 @@
     "suggestionsTitle": "Возможные дубликаты пользователей",
     "suggestionsPairEmail": "{{first}} и {{second}}: общий адрес почты",
     "suggestionsPairEmailUsername": "{{first}} и {{second}} используют один адрес как имя пользователя или почту аккаунта",
-    "suggestionsPairLinked": "",
+    "suggestionsPairLinked": "{{first}} и {{second}} связаны на своих серверах",
     "suggestionsPairUsername": "{{first}} и {{second}}: одно имя пользователя",
     "suggestionsSheetDescription": "При объединении один пользователь остаётся, а другой удаляется. Пара, отмеченная как разные люди, больше не показывается, пока вы её не восстановите.",
     "suggestionsReview": "Проверить",
     "suggestionsNotSame": "Это разные люди",
     "suggestionsMatchEmail": "Один адрес почты",
     "suggestionsMatchEmailUsername": "Оба используют {{value}} как имя пользователя или почту аккаунта",
-    "suggestionsMatchLinked": "",
+    "suggestionsMatchLinked": "Связанный аккаунт",
     "suggestionsMatchUsername": "Одно имя пользователя",
     "suggestionsEmpty": "Проверять больше нечего.",
     "suggestionsDismissed": "Отклонённые ({{count}})",
@@ -327,10 +327,10 @@
     "suggestionsPairEmailUsernameMore_few": "{{first}} и {{second}} используют один адрес как имя пользователя или почту аккаунта, и ещё {{count}}",
     "suggestionsPairEmailUsernameMore_many": "{{first}} и {{second}} используют один адрес как имя пользователя или почту аккаунта, и ещё {{count}}",
     "suggestionsPairEmailUsernameMore_other": "{{first}} и {{second}} используют один адрес как имя пользователя или почту аккаунта, и ещё {{count}}",
-    "suggestionsPairLinkedMore_one": "",
-    "suggestionsPairLinkedMore_few": "",
-    "suggestionsPairLinkedMore_many": "",
-    "suggestionsPairLinkedMore_other": "",
+    "suggestionsPairLinkedMore_one": "{{first}} и {{second}} связаны на своих серверах, и ещё {{count}}",
+    "suggestionsPairLinkedMore_few": "{{first}} и {{second}} связаны на своих серверах, и ещё {{count}}",
+    "suggestionsPairLinkedMore_many": "{{first}} и {{second}} связаны на своих серверах, и ещё {{count}}",
+    "suggestionsPairLinkedMore_other": "{{first}} и {{second}} связаны на своих серверах, и ещё {{count}}",
     "suggestionsPairUsernameMore_one": "{{first}} и {{second}}: одно имя пользователя, и ещё {{count}}",
     "suggestionsPairUsernameMore_few": "{{first}} и {{second}}: одно имя пользователя, и ещё {{count}}",
     "suggestionsPairUsernameMore_many": "{{first}} и {{second}}: одно имя пользователя, и ещё {{count}}",
@@ -361,7 +361,7 @@
     "overallTrust": "Общий балл доверия",
     "serverScope": "Сервер",
     "allServers": "Все серверы",
-    "allProfiles": "",
+    "allProfiles": "Все профили",
     "title": "Сведения о пользователе",
     "editIdentity": "Изменить имя и контактный адрес",
     "editIdentityDescription": "Оба значения действуют для этого человека везде. Оставьте имя пустым, чтобы показывать @{{username}}.",
@@ -474,7 +474,7 @@
       "clearUsers": "Сбросить пользователей",
       "clearPlatforms": "Сбросить платформы",
       "clearCountries": "Сбросить страны",
-      "clearProfiles": "",
+      "clearProfiles": "Сбросить профили",
       "clearFilters": "Сбросить все фильтры",
       "selected_one": "Выбрано: {{count}}",
       "selected_few": "Выбрано: {{count}}",
@@ -491,9 +491,9 @@
     },
     "stream": {
       "notAvailable": "Н/Д",
-      "bitrateUnavailable": "Jellyfin и Emby не сообщают отдельные битрейты видео и аудио при транскодировании. Доступен только общий битрейт потока.",
-      "rebuffers": "",
-      "droppedFrames": "",
+      "bitrateUnavailable": "Jellyfin, Emby, tofa и Silo не сообщают отдельные битрейты видео и аудио при транскодировании. Доступен только общий битрейт потока.",
+      "rebuffers": "Повторная буферизация",
+      "droppedFrames": "Пропущенные кадры",
       "stereo": "Стерео",
       "mono": "Моно",
       "noDetails": "Нет подробных сведений о потоке",
@@ -544,14 +544,14 @@
         "title": "Здесь пока ничего нет",
         "description": "Фильмы и сериалы появятся здесь после синхронизации библиотеки сервера."
       },
-      "movieCount_one": "{{count}} фильм",
-      "movieCount_few": "{{count}} фильма",
-      "movieCount_many": "{{count}} фильмов",
-      "movieCount_other": "{{count}} фильмов",
-      "showCount_one": "{{count}} сериал",
-      "showCount_few": "{{count}} сериала",
-      "showCount_many": "{{count}} сериалов",
-      "showCount_other": "{{count}} сериалов"
+      "movieCount_one": "{{count, number}} фильм",
+      "movieCount_few": "{{count, number}} фильма",
+      "movieCount_many": "{{count, number}} фильмов",
+      "movieCount_other": "{{count, number}} фильмов",
+      "showCount_one": "{{count, number}} сериал",
+      "showCount_few": "{{count, number}} сериала",
+      "showCount_many": "{{count, number}} сериалов",
+      "showCount_other": "{{count, number}} сериалов"
     },
     "quality": {
       "qualityEvolution": "Изменения Качества",
@@ -561,14 +561,14 @@
       "codecBrowse": {
         "movies": "Перейти к фильмам",
         "shows": "Перейти к сериалам",
-        "movieCount_one": "{{count}} фильм",
-        "movieCount_few": "{{count}} фильма",
-        "movieCount_many": "{{count}} фильмов",
-        "movieCount_other": "{{count}} фильмов",
-        "episodeCount_one": "{{count}} серия",
-        "episodeCount_few": "{{count}} серии",
-        "episodeCount_many": "{{count}} серий",
-        "episodeCount_other": "{{count}} серий"
+        "movieCount_one": "{{count, number}} фильм",
+        "movieCount_few": "{{count, number}} фильма",
+        "movieCount_many": "{{count, number}} фильмов",
+        "movieCount_other": "{{count, number}} фильмов",
+        "episodeCount_one": "{{count, number}} серия",
+        "episodeCount_few": "{{count, number}} серии",
+        "episodeCount_many": "{{count, number}} серий",
+        "episodeCount_other": "{{count, number}} серий"
       },
       "codec": {
         "title": "Распределение кодеков",
@@ -584,7 +584,7 @@
           "title": "Нет музыки",
           "description": "Данные о кодеках музыки появятся, когда в библиотеке будут музыкальные треки."
         },
-        "inOther": ""
+        "inOther": "В «Other»"
       },
       "resolution": {
         "itemCount_one": "{{count, number}} элемент",
@@ -592,8 +592,8 @@
         "itemCount_many": "{{count, number}} элементов",
         "itemCount_other": "{{count, number}} элементов"
       },
-      "shareNote": "",
-      "openFullSize": ""
+      "shareNote": "Полосы показывают долю от элементов каждого сервера",
+      "openFullSize": "Открыть {{server}} в полном размере"
     },
     "storage": {
       "totalStorage": "Хранилище",
@@ -639,8 +639,8 @@
       },
       "stale": {
         "tabs": {
-          "neverWatched": "Не просмотрено ни разу ({{count}})",
-          "stale": "Невостребованный контент ({{count}})"
+          "neverWatched": "Не просмотрено ни разу ({{count, number}})",
+          "stale": "Невостребованный контент ({{count, number}})"
         },
         "empty": {
           "title": "Невостребованного контента нет",
@@ -694,16 +694,19 @@
         "versions": "Версии",
         "label": "{{confidence}} ({{match}})"
       },
-      "shrinkPerMonth": "",
-      "groupCount_one": "{{count}} группа",
-      "groupCount_few": "{{count}} группы",
-      "groupCount_many": "{{count}} групп",
-      "groupCount_other": "{{count}} групп",
-      "itemCount_one": "{{count}} элемент",
-      "itemCount_few": "{{count}} элемента",
-      "itemCount_many": "{{count}} элементов",
-      "itemCount_other": "{{count}} элементов",
-      "predictedIn_other": ""
+      "shrinkPerMonth": "-{{size}}/мес.",
+      "groupCount_one": "{{count, number}} группа",
+      "groupCount_few": "{{count, number}} группы",
+      "groupCount_many": "{{count, number}} групп",
+      "groupCount_other": "{{count, number}} групп",
+      "itemCount_one": "{{count, number}} элемент",
+      "itemCount_few": "{{count, number}} элемента",
+      "itemCount_many": "{{count, number}} элементов",
+      "itemCount_other": "{{count, number}} элементов",
+      "predictedIn_one": "Через {{count}} день",
+      "predictedIn_few": "Через {{count}} дня",
+      "predictedIn_many": "Через {{count}} дней",
+      "predictedIn_other": "Через {{count}} дня"
     },
     "watch": {
       "totalWatchTime": "Общее время просмотра",
@@ -736,8 +739,8 @@
           "description": "Посмотрите несколько серий подряд, чтобы увидеть марафоны."
         }
       },
-      "playedOfValue": "",
-      "avgPlaysPerItemValue": "",
+      "playedOfValue": "из {{total, number}} элементов, {{pct}}%",
+      "avgPlaysPerItemValue": "{{value}} просмотров на элемент в среднем",
       "top": {
         "movies": {
           "empty": {
@@ -770,11 +773,11 @@
       },
       "notSynced": {
         "title": "Библиотека ещё не синхронизирована",
-        "body": "Статистика библиотеки появится здесь после её синхронизации. Обычно это происходит автоматически каждый час."
+        "body": "Статистика библиотеки появится здесь после её синхронизации. Синхронизация запускается при добавлении сервера и повторяется каждые 12 часов."
       },
       "syncQueued": {
-        "title": "",
-        "body": ""
+        "title": "Синхронизация библиотеки в очереди",
+        "body": "Синхронизация библиотеки ждёт запуска. Статистика появится здесь, когда она завершится."
       },
       "noMedia": {
         "title": "Фильмов и сериалов пока нет",
@@ -855,23 +858,23 @@
       },
       "completion": {
         "inProgress": "В процессе",
-        "notPlayedInRange": "",
+        "notPlayedInRange": "Не воспроизводилось за этот период",
         "empty": {
           "title": "Нет данных о досмотре"
         }
       },
-      "ownScale": "",
-      "watchesValue_one": "Просмотры: {{count}}",
-      "watchesValue_few": "Просмотры: {{count}}",
-      "watchesValue_many": "Просмотры: {{count}}",
-      "watchesValue_other": "Просмотры: {{count}}"
+      "ownScale": "У каждого графика своя шкала",
+      "watchesValue_one": "Просмотры: {{count, number}}",
+      "watchesValue_few": "Просмотры: {{count, number}}",
+      "watchesValue_many": "Просмотры: {{count, number}}",
+      "watchesValue_other": "Просмотры: {{count, number}}"
     }
   },
   "activity": {
     "playsOverTime": "Просмотры с течением времени",
-    "hoursOverTime": "",
-    "totalHours": "",
-    "perPlay": "",
+    "hoursOverTime": "Часы просмотра с течением времени",
+    "totalHours": "всего {{value}}",
+    "perPlay": "{{value}} на просмотр",
     "concurrentStreams": "Одновременные потоки",
     "engagementBreakdown": "Разбивка участия",
     "howUsersEngage": "Как пользователи взаимодействуют с контентом",
@@ -1016,7 +1019,7 @@
         "seasonNumber": "Номер сезона",
         "episodeNumber": "Номер серии",
         "name": "Сериал и серия или название",
-        "profile": ""
+        "profile": "Профиль, если не основной"
       },
       "server": {
         "name": "Имя сервера",
@@ -1135,7 +1138,7 @@
       "message_client": {
         "label": "Сообщение клиенту",
         "description": "Отправить сообщение в медиаплеер",
-        "hint": "Только Jellyfin и Emby. Plex поддерживает сообщения только при завершении потока.",
+        "hint": "Только Jellyfin, Emby и Silo. Плеер Silo без активного соединения с Silo сообщение не получит. Plex и tofa показывают сообщение только при завершении потока.",
         "fields": {
           "target": {
             "description": "Каким сессиям отправлять сообщение"
@@ -1366,9 +1369,9 @@
         "total": "в сумме"
       },
       "playedFor": {
-        "prefix": "",
-        "unit": "",
-        "pauseResets": ""
+        "prefix": "Зритель смотрит уже",
+        "unit": "мин. без перерыва",
+        "pauseResets": "Пауза от минуты и дольше начинает отсчёт заново"
       },
       "inactiveFor": {
         "prefix": "Аккаунт неактивен уже",
@@ -1376,8 +1379,8 @@
         "unit": "дн."
       },
       "mediaAdded": {
-        "prefix": "",
-        "unit": ""
+        "prefix": "Добавлено медиа. Ждать",
+        "unit": "мин., пока добавляются другие серии того же сериала"
       },
       "rows": {
         "toggle": "Включить {{name}}",
@@ -1485,16 +1488,16 @@
         "sessionPaused": "поток приостановлен",
         "sessionHeldFor": "поток приостановлен уже {{duration}}",
         "sessionHeldForTotal": "поток приостановлен в сумме {{duration}}",
-        "sessionPlayedFor": "",
-        "sessionPlayedForReset": "",
+        "sessionPlayedFor": "зритель смотрит без перерыва уже {{duration}}",
+        "sessionPlayedForReset": "зритель смотрит уже {{duration}} без перерыва и без пауз от минуты",
         "sessionWatched": "поток засчитан как просмотренный",
         "accountInactiveFor": "аккаунт неактивен уже {{duration}}",
         "accountNewDevice": "аккаунт воспроизводит с нового устройства",
         "accountTrustChanged": "меняется балл доверия аккаунта",
         "accountMediaDownloaded": "аккаунт скачивает медиа",
         "mediaAdded": "добавлено медиа",
-        "mediaAddedNoWait": "",
-        "mediaAddedWait": "",
+        "mediaAddedNoWait": "добавлено медиа, сообщения не задерживаются",
+        "mediaAddedWait": "добавлено медиа, с ожиданием других серий того же сериала: {{duration}}",
         "mediaUpgraded": "медиа обновлено",
         "serverDown": "сервер отключается",
         "serverUp": "сервер снова работает",
@@ -2130,9 +2133,9 @@
         "keywords": "пауза простой afk остановить завершить освободить"
       },
       "stop-continuous-play": {
-        "name": "",
-        "description": "",
-        "keywords": ""
+        "name": "Останавливать забытые потоки",
+        "description": "Останавливать поток, когда зритель смотрит без перерыва дольше заданного числа минут.",
+        "keywords": "марафон уснул всё ещё смотрите оставлен включённым остановить завершить binge"
       },
       "media-added": {
         "name": "Добавлено новое медиа",
@@ -2269,9 +2272,9 @@
           "synonyms": "пауза, простой, брошен, завис, afk"
         },
         "sessionPlayedFor": {
-          "label": "",
-          "description": "",
-          "synonyms": ""
+          "label": "Зритель смотрит без перерыва",
+          "description": "Зритель смотрит подряд на одном устройстве дольше заданного числа минут.",
+          "synonyms": "binge, марафон, уснул, всё ещё смотрите, оставлен включённым, непрерывно"
         },
         "sessionWatched": {
           "description": "Поток преодолевает порог просмотра, заданный в настройках для его типа медиа.",
@@ -2372,7 +2375,7 @@
   "terminateStream": {
     "title": "Завершить Поток",
     "stopMedia": "Остановить \"{{mediaTitle}}\" для @{{username}}?",
-    "stopMediaFor": "",
+    "stopMediaFor": "Остановить \"{{mediaTitle}}\" для {{name}}?",
     "messageLabel": "Сообщение пользователю (необязательно)",
     "messagePlaceholder": "например, пожалуйста, не делитесь своей учетной записью",
     "messageHint": "Это сообщение будет показано им во время воспроизведения",
@@ -2564,10 +2567,10 @@
     "interruptionDescription": "Одна или несколько сервисов бэкэнда недоступны. Эта страница будет автоматически обновляться, когда подключение восстановлено.",
     "unreachable": "Сейчас не удаётся связаться с сервером Tracearr. Обновления в реальном времени приостановлены и возобновятся сами.",
     "restoreTitle": "Восстановление из резервной копии...",
-    "restoreDuration": "",
+    "restoreDuration": "Это может занять некоторое время, для большой базы данных больше. По завершении страница перезагрузится.",
     "restoreFailed": "Не удалось восстановить",
-    "restoreDataUnchanged": "",
-    "restoreRecovering": "",
+    "restoreDataUnchanged": "Ваши данные не изменились. Владелец увидит причину, когда Tracearr снова запустится.",
+    "restoreRecovering": "Tracearr пытается запуститься снова. Если эта страница не исчезает, проверьте логи сервера.",
     "restorePhase": {
       "validating": "Проверка резервной копии",
       "creating_restore_point": "Создание точки восстановления",
@@ -2611,7 +2614,7 @@
     "lastSeen": "Последняя активность",
     "areaName": "{{name}} и окрестности",
     "areaPlaces": "Места",
-    "onlyServer": "",
+    "onlyServer": "Цветом выделен только {{server}}",
     "noneInView": "В этой части карты нет местоположений",
     "showAll": "Показать все",
     "streamCount_one": "{{count, number}} поток",
@@ -2637,14 +2640,14 @@
   },
   "devices": {
     "analyzedSessions": "Проанализированные сессии",
-    "analyzedSessionsScope": "",
+    "analyzedSessionsScope": "Все сессии за период, у которых известен видеокодек. Сессии без данных о кодеке не учитываются.",
     "directPlayRate": "Доля прямого воспроизведения",
     "videoAndAudio": "Видео + аудио",
     "uniqueDevices": "Уникальные устройства",
     "uniqueCodecs": "Уникальные кодеки",
     "deviceHealth": "Здоровье устройства",
     "deviceHealthDesc": "Доля прямого воспроизведения по типам устройств.",
-    "deviceHealthOrder": "",
+    "deviceHealthOrder": "Сортировка по количеству сессий с транскодированием.",
     "transcodeHotspots": "Очаги транскодирования",
     "transcodeHotspotsDesc": "Сочетания, чаще всего вызывающие транскодирование.",
     "deviceAndCodec": "Устройство + кодек",
@@ -2653,14 +2656,20 @@
     "noTranscodeHotspots": "Нет активных точек для транскодирования",
     "compatibilityMatrix": "Матрица совместимости",
     "compatibilityMatrixDesc": "Доля прямого воспроизведения по устройствам и видеокодекам. Сортировка по количеству сессий.",
-    "compatibilityMatrixServers": "",
+    "compatibilityMatrixServers": "Доля прямого воспроизведения по серверам и видеокодекам. Откройте сервер, чтобы увидеть его устройства.",
     "noDeviceDataPeriod": "Нет данных об устройстве за этот период",
     "legend": "Легенда:",
-    "directPlayHigh": "<unk> 80% Прямо",
+    "directPlayHigh": "≥80% прямое",
     "directPlayMid": "50-79%",
     "directPlayLow": "<50%",
-    "transcodedOf_other": "",
-    "compatibilityMatrixMinimum_other": ""
+    "transcodedOf_one": "Транскодировано: {{count, number}} из {{sessions, number}}",
+    "transcodedOf_few": "Транскодировано: {{count, number}} из {{sessions, number}}",
+    "transcodedOf_many": "Транскодировано: {{count, number}} из {{sessions, number}}",
+    "transcodedOf_other": "Транскодировано: {{count, number}} из {{sessions, number}}",
+    "compatibilityMatrixMinimum_one": "Сочетания устройства и кодека, у которых меньше {{count}} сессии, не показаны.",
+    "compatibilityMatrixMinimum_few": "Сочетания устройства и кодека, у которых меньше {{count}} сессий, не показаны.",
+    "compatibilityMatrixMinimum_many": "Сочетания устройства и кодека, у которых меньше {{count}} сессий, не показаны.",
+    "compatibilityMatrixMinimum_other": "Сочетания устройства и кодека, у которых меньше {{count}} сессии, не показаны."
   },
   "downloads": {
     "dataDownloaded": "Скачано данных",
@@ -2684,32 +2693,35 @@
     "peakBitrate": "Пик: {{value}} Mbps",
     "totalWatchTime": "Общее время просмотра",
     "uniqueUsers": "Уникальные пользователи",
-    "dailyUsage": "Ежедневное использование трафика",
-    "usageView": "",
-    "usageData": "",
-    "usageAverage": "",
-    "usageByWeek": "",
-    "usageByMonth": "",
-    "sessionsPerDay": "",
-    "sessionsPerWeek": "",
-    "sessionsPerMonth": "",
-    "listPeriod": "",
-    "wholeRange": "",
-    "serverPeak": "",
-    "serverPeaks": "",
-    "chooseServer": "",
+    "dailyUsage": "Использование трафика",
+    "usageView": "Что показывает график",
+    "usageData": "Объём переданных данных, включая локальные потоки.",
+    "usageAverage": "Средний битрейт сессии, включая локальные потоки. Это скорость, а не объём данных.",
+    "usageByWeek": "Одно значение на неделю.",
+    "usageByMonth": "Одно значение на месяц.",
+    "sessionsPerDay": "Сессии в день",
+    "sessionsPerWeek": "Сессии в неделю",
+    "sessionsPerMonth": "Сессии в месяц",
+    "listPeriod": "Период, показанный в списке",
+    "wholeRange": "Весь период",
+    "serverPeak": "Наибольший пик",
+    "serverPeaks": "Наибольший пик по серверам",
+    "chooseServer": "Выберите сервер, чтобы выделить его цветом на графике выше.",
     "noData": "Нет доступных данных о пропускной способности",
     "topPeopleTitle": "Люди по объёму данных",
     "topPeopleCaption": "Первые пять за этот период",
-    "peakCombined": "",
-    "peakCombinedDesc": "",
-    "hoursByBitrate": "",
-    "streamScope": "",
-    "remoteStreams": "",
-    "allStreams": "",
-    "shareOfStreaming": "",
-    "bandRange": "",
-    "streamsAtPeak_other": ""
+    "peakCombined": "Пиковый суммарный битрейт",
+    "peakCombinedDesc": "Наибольший суммарный битрейт потоков, которые воспроизводились одновременно, по всем выбранным серверам вместе. Для каждого потока берётся заявленный им битрейт за время воспроизведения; время на паузе не учитывается.",
+    "hoursByBitrate": "Часы по битрейту",
+    "streamScope": "Учитываемые потоки",
+    "remoteStreams": "Удалённые",
+    "allStreams": "Все потоки",
+    "shareOfStreaming": "{{value}}% времени воспроизведения",
+    "bandRange": "{{from}}–{{to}}",
+    "streamsAtPeak_one": "{{count, number}} поток",
+    "streamsAtPeak_few": "{{count, number}} потока",
+    "streamsAtPeak_many": "{{count, number}} потоков",
+    "streamsAtPeak_other": "{{count, number}} потоков"
   },
   "statsUsers": {
     "noActivity": "Нет активности",
@@ -2723,10 +2735,10 @@
     },
     "summary": {
       "active": "Активные люди",
-      "activeOf": "из {{total}}",
+      "activeOf": "из {{total, number}}",
       "topThreeShare": "Доля первой тройки",
       "transcoderShare": "Доля лидера по транскодированию",
-      "transcodesOf": "{{top}} из {{total}} транскодирований",
+      "transcodesOf": "{{top, number}} из {{total, number}} транскодирований",
       "quiet": "Неактивные люди",
       "quietDays": "от {{days}} дней"
     },
@@ -2917,10 +2929,10 @@
         "title": "Тенденция по жанрам"
       },
       "chart": {
-        "itemCount_one": "{{count}} название",
-        "itemCount_few": "{{count}} названия",
-        "itemCount_many": "{{count}} названий",
-        "itemCount_other": "{{count}} названий"
+        "itemCount_one": "{{count, number}} название",
+        "itemCount_few": "{{count, number}} названия",
+        "itemCount_many": "{{count, number}} названий",
+        "itemCount_other": "{{count, number}} названий"
       },
       "table": {
         "title": "Разбивка по жанрам",
@@ -2944,10 +2956,10 @@
         "topArtists": "Топ исполнителей",
         "browse": "Перейти к этому жанру",
         "allGenresPeak": "пик всех жанров: {{hour}}",
-        "artistCount_one": "{{count}} исполнитель",
-        "artistCount_few": "{{count}} исполнителя",
-        "artistCount_many": "{{count}} исполнителей",
-        "artistCount_other": "{{count}} исполнителей"
+        "artistCount_one": "{{count, number}} исполнитель",
+        "artistCount_few": "{{count, number}} исполнителя",
+        "artistCount_many": "{{count, number}} исполнителей",
+        "artistCount_other": "{{count, number}} исполнителей"
       }
     },
     "detail": {
@@ -3000,7 +3012,7 @@
           "caption": "с учётом возобновлений, без коротких сессий"
         },
         "watchTime": {
-          "detail": "+{{hours}} ч за последние 30 дней"
+          "detail": "+{{hours, number}} ч за последние 30 дней"
         },
         "viewers": {
           "label": "Зрители",
@@ -3183,11 +3195,11 @@
           "watch_time": "Время просмотра",
           "viewers": "Зрители"
         },
-        "count": "Названия: {{loaded}} из {{total}} · {{size}}",
-        "countTotal_one": "{{count}} название · {{size}}",
-        "countTotal_few": "{{count}} названия · {{size}}",
-        "countTotal_many": "{{count}} названий · {{size}}",
-        "countTotal_other": "{{count}} названий · {{size}}"
+        "count": "Названия: {{loaded, number}} из {{total, number}} · {{size}}",
+        "countTotal_one": "{{count, number}} название · {{size}}",
+        "countTotal_few": "{{count, number}} названия · {{size}}",
+        "countTotal_many": "{{count, number}} названий · {{size}}",
+        "countTotal_other": "{{count, number}} названий · {{size}}"
       },
       "scrubber": {
         "label": "Перейти к букве",
@@ -3268,10 +3280,10 @@
         "neverPlayed": "Не воспроизводилось",
         "ofLanded": "{{share}} от появившихся",
         "onDisk": "{{size}} на диске",
-        "landedOf_one": "Появилось: {{count}}",
-        "landedOf_few": "Появилось: {{count}}",
-        "landedOf_many": "Появилось: {{count}}",
-        "landedOf_other": "Появилось: {{count}}"
+        "landedOf_one": "Появилось: {{count, number}}",
+        "landedOf_few": "Появилось: {{count, number}}",
+        "landedOf_many": "Появилось: {{count, number}}",
+        "landedOf_other": "Появилось: {{count, number}}"
       }
     },
     "funnel": {
@@ -3280,7 +3292,7 @@
       "requested": "Запрошено",
       "landed": "Появилось",
       "watched": "Просмотрено",
-      "share": "Запросы: {{count}} из {{total}}",
+      "share": "Запросы: {{count, number}} из {{total, number}}",
       "empty": "Запросов пока нет"
     },
     "unplayed": {

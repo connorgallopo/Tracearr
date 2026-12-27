@@ -178,7 +178,7 @@
   "table": {
     "selectAllOnPage": "Valitse kaikki sivulla",
     "selectRow": "Valitse rivi",
-    "pageOf": "Sivu {{page}} / {{total}}",
+    "pageOf": "Sivu {{page, number}} / {{total, number}}",
     "pagination": "Sivutus",
     "goToPage": "Siirry sivulle {{page}}",
     "sortedAscending": "",
@@ -227,8 +227,8 @@
   "count": {
     "user_one": "{{count}} käyttäjä",
     "user_other": "{{count}} käyttäjää",
-    "session_one": "{{count}} istunto",
-    "session_other": "{{count}} istuntoa",
+    "session_one": "{{count, number}} istunto",
+    "session_other": "{{count, number}} istuntoa",
     "download_one": "",
     "download_other": "",
     "stream_one": "{{count}} striimi",
