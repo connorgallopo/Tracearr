@@ -35,6 +35,7 @@ import { DESTINATIONS_KEY } from './queries/useDestinations';
 import { REQUESTS_KEY } from './queries/useRequests';
 import { RUNS_KEY } from './queries/useRuns';
 import { api } from '@/lib/api';
+import { refreshLibraryOfServers } from '@/lib/queryCache';
 
 type TypedSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
@@ -67,6 +68,8 @@ const TASKS_REFRESH_THROTTLE_MS = 5000;
 // One session start can finish a run per automation, so the burst collapses
 // into a single refetch of the run list.
 const RUNS_REFRESH_THROTTLE_MS = 2000;
+// Servers that finish syncing close together share one refetch of the library pages.
+const LIBRARY_REFRESH_THROTTLE_MS = 5000;
 
 export function SocketProvider({ children }: { children: ReactNode }) {
   const { t } = useTranslation(['notifications', 'common']);
@@ -92,6 +95,8 @@ export function SocketProvider({ children }: { children: ReactNode }) {
   const sessionStoppedHistoryThrottleRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tasksRefreshThrottleRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const runsRefreshThrottleRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const libraryRefreshThrottleRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const syncedServerIdsRef = useRef(new Set<string>());
   const hasConnectedRef = useRef(false);
 
   useEffect(() => {
@@ -234,7 +239,12 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       if (sessionUpdatedThrottleRef.current) return;
       sessionUpdatedThrottleRef.current = setTimeout(() => {
         sessionUpdatedThrottleRef.current = null;
-        void queryClient.invalidateQueries({ queryKey: ['sessions', 'active'] });
+        // A hidden tab only marks the list stale, which refetches it when the tab is shown. Starts
+        // and stops still refetch, because the tab title counts them.
+        void queryClient.invalidateQueries({
+          queryKey: ['sessions', 'active'],
+          refetchType: document.visibilityState === 'hidden' ? 'none' : 'active',
+        });
       }, SESSION_UPDATED_THROTTLE_MS);
     });
 
@@ -358,8 +368,12 @@ export function SocketProvider({ children }: { children: ReactNode }) {
     newSocket.on(WS_EVENTS.LIBRARY_SYNC_PROGRESS, (progress: LibrarySyncProgress) => {
       scheduleTasksRefresh();
       if (progress.status === 'complete' || progress.status === 'error') {
-        void queryClient.invalidateQueries({ queryKey: ['library'] });
-        void queryClient.invalidateQueries({ queryKey: ['media'] });
+        syncedServerIdsRef.current.add(progress.serverId);
+        libraryRefreshThrottleRef.current ??= setTimeout(() => {
+          libraryRefreshThrottleRef.current = null;
+          refreshLibraryOfServers(queryClient, syncedServerIdsRef.current);
+          syncedServerIdsRef.current = new Set();
+        }, LIBRARY_REFRESH_THROTTLE_MS);
       }
       if (progress.firstSyncFailed) {
         toast.error(
@@ -462,6 +476,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
         clearTimeout(runsRefreshThrottleRef.current);
         runsRefreshThrottleRef.current = null;
       }
+      // The library refresh stays scheduled: no other event tells of a sync that has ended
     };
   }, [isAuthenticated, isInMaintenance, queryClient, isWebToastEnabled, refreshUnhealthyServers]);
 

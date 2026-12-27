@@ -1,6 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 
 const fake = vi.hoisted(() => {
@@ -81,9 +81,7 @@ const violation = {
   user: { identityName: 'alice', username: 'alice' },
 };
 
-function setup() {
-  const client = new QueryClient();
-  const invalidate = vi.spyOn(client, 'invalidateQueries').mockResolvedValue();
+function renderSocket(client: QueryClient, useQueries?: () => void) {
   function wrapper({ children }: { children: ReactNode }) {
     return (
       <QueryClientProvider client={client}>
@@ -91,8 +89,22 @@ function setup() {
       </QueryClientProvider>
     );
   }
-  const view = renderHook(() => useSocket(), { wrapper });
-  return { ...view, invalidate };
+  return renderHook(
+    () => {
+      useQueries?.();
+      return useSocket();
+    },
+    { wrapper }
+  );
+}
+
+/** The health and connection answers land in state; fake timers keep them from settling by themselves. */
+const settleRequests = () => act(() => vi.advanceTimersByTimeAsync(0));
+
+function setup() {
+  const client = new QueryClient();
+  const invalidate = vi.spyOn(client, 'invalidateQueries').mockResolvedValue();
+  return { ...renderSocket(client), invalidate };
 }
 
 function fire(event: string, ...args: unknown[]) {
@@ -370,6 +382,148 @@ describe('SocketProvider', () => {
     fire(WS_EVENTS.LIBRARY_SYNC_PROGRESS, syncError);
 
     expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  describe('after a library sync ends', () => {
+    const UUID = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
+    const [s1, s2, mediaId] = [UUID(1), UUID(2), UUID(9)];
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('refreshes only the library and media queries that include that server', async () => {
+      const covered = [
+        ['library', 'stale', `${s1},${s2}`, null],
+        ['library', 'storage', s1, undefined, '30d'],
+        ['library', 'storage', 'scoped', `${s1},${s2}`, '30d'],
+        ['library', 'duplicates', 'all', 1, 20],
+        ['library', 'resolution', null],
+        ['media', 'catalog', 'movie', `${s1},${s2}`, 'all', '{}', 'title', 'page', 0],
+        ['media', 'detail', mediaId, s1, 'all'],
+        ['media', 'libraries', ''],
+      ];
+      const notCovered = [
+        ['library', 'storage', s2, undefined, '30d'],
+        ['library', 'status', s2],
+        ['media', 'detail', mediaId, s2, 'all'],
+        ['stats', 'dashboard', s1],
+      ];
+      const client = new QueryClient();
+      client.setQueryData(['servers', 'list'], [{ id: s1 }, { id: s2 }]);
+      for (const key of [...covered, ...notCovered]) client.setQueryData(key, {});
+      renderSocket(client);
+      await settleRequests();
+
+      fire(WS_EVENTS.LIBRARY_SYNC_PROGRESS, { serverId: s1, status: 'complete' });
+      act(() => {
+        vi.advanceTimersByTime(5000);
+      });
+
+      const refreshed = (key: unknown[]) => client.getQueryState(key)?.isInvalidated;
+      expect(covered.filter((key) => !refreshed(key))).toEqual([]);
+      expect(notCovered.filter(refreshed)).toEqual([]);
+    });
+
+    it('still refreshes when the socket is replaced in between', async () => {
+      const client = new QueryClient();
+      client.setQueryData(['servers', 'list'], [{ id: s1 }]);
+      client.setQueryData(['library', 'stale', s1], {});
+      const { rerender } = renderSocket(client);
+      await settleRequests();
+      fire(WS_EVENTS.LIBRARY_SYNC_PROGRESS, { serverId: s1, status: 'complete' });
+
+      fake.maintenance.isInMaintenance = true;
+      rerender();
+      expect(fake.socket.disconnect).toHaveBeenCalled();
+      act(() => {
+        vi.advanceTimersByTime(5000);
+      });
+
+      expect(client.getQueryState(['library', 'stale', s1])?.isInvalidated).toBe(true);
+    });
+
+    it('collapses a burst of finished syncs into one refresh that covers each of them', async () => {
+      const client = new QueryClient();
+      client.setQueryData(['servers', 'list'], [{ id: s1 }, { id: s2 }]);
+      const fetchFor = vi.fn((_ids: string) => Promise.resolve({}));
+      const options = (ids: string) => ({
+        queryKey: ['library', 'stale', ids],
+        queryFn: () => fetchFor(ids),
+        initialData: {},
+        staleTime: Infinity,
+      });
+      renderSocket(client, () => {
+        useQuery(options(s1));
+        useQuery(options(s2));
+        useQuery(options(`${s1},${s2}`));
+      });
+
+      for (let i = 0; i < 15; i++) {
+        fire(WS_EVENTS.LIBRARY_SYNC_PROGRESS, { serverId: s1, status: 'complete' });
+        fire(WS_EVENTS.LIBRARY_SYNC_PROGRESS, { serverId: s2, status: 'error' });
+      }
+      await act(() => vi.advanceTimersByTimeAsync(5000));
+
+      expect(fetchFor.mock.calls.map(([ids]) => ids)).toEqual([s1, s2, `${s1},${s2}`]);
+    });
+  });
+
+  describe('in a hidden tab', () => {
+    const fetchActive = vi.fn(() => Promise.resolve([]));
+
+    function show(visibility: 'visible' | 'hidden') {
+      vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(visibility);
+      act(() => {
+        document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+      });
+    }
+
+    beforeEach(async () => {
+      vi.useFakeTimers();
+      fetchActive.mockClear();
+      renderSocket(new QueryClient(), () =>
+        useQuery({
+          queryKey: ['sessions', 'active', 'all'],
+          queryFn: fetchActive,
+          initialData: [],
+          staleTime: 15_000,
+        })
+      );
+      await settleRequests();
+      show('hidden');
+    });
+    afterEach(() => {
+      vi.restoreAllMocks();
+      vi.useRealTimers();
+    });
+
+    it('skips progress updates and catches up when the tab is shown again', async () => {
+      fire(WS_EVENTS.SESSION_UPDATED, startedSession);
+      await act(() => vi.advanceTimersByTimeAsync(2000));
+      expect(fetchActive).not.toHaveBeenCalled();
+
+      show('visible');
+      await settleRequests();
+      expect(fetchActive).toHaveBeenCalledTimes(1);
+
+      fire(WS_EVENTS.SESSION_UPDATED, startedSession);
+      await act(() => vi.advanceTimersByTimeAsync(2000));
+      expect(fetchActive).toHaveBeenCalledTimes(2);
+    });
+
+    it('still counts streams that start and stop', async () => {
+      fire(WS_EVENTS.SESSION_STARTED, startedSession);
+      await settleRequests();
+      expect(fetchActive).toHaveBeenCalledTimes(1);
+
+      fire(WS_EVENTS.SESSION_STOPPED, 'sess-1');
+      await settleRequests();
+      expect(fetchActive).toHaveBeenCalledTimes(2);
+    });
   });
 
   it('renders an automation toast from the notification payload', () => {
