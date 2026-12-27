@@ -178,7 +178,7 @@
   "table": {
     "selectAllOnPage": "Vybrať všetko na stránke",
     "selectRow": "Vybrať riadok",
-    "pageOf": "Strana {{page}} z {{total}}",
+    "pageOf": "",
     "pagination": "Stránkovanie",
     "goToPage": "Prejsť na stranu {{page}}",
     "sortedAscending": "",
