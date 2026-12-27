@@ -502,6 +502,10 @@ jobs:
             APP_BUILD_DATE=${{ github.event.head_commit.timestamp }}
             CACHE_BUST=${{ github.sha }}
 
+      # Before the tags exist: nothing points to an image that fails here
+      - name: Smoke test start and stop
+        run: .github/scripts/smoke-supervised.sh "$REGISTRY/$IMAGE_NAME@${{ steps.build.outputs.digest }}"
+
       - name: Export digest
         run: |
           mkdir -p /tmp/digests

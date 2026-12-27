@@ -160,6 +160,7 @@ jobs:
         run: echo "short=$(echo ${{ github.sha }} | cut -c1-7)" >> "$GITHUB_OUTPUT"
 
       - name: Build and push supervised image
+        id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
@@ -176,3 +177,6 @@ jobs:
             APP_COMMIT=${{ steps.sha.outputs.short }}
             APP_BUILD_DATE=${{ github.event.repository.pushed_at || github.event.head_commit.timestamp }}
             CACHE_BUST=${{ github.sha }}
+
+      - name: Smoke test start and stop
+        run: .github/scripts/smoke-supervised.sh "$REGISTRY/$IMAGE_NAME@${{ steps.build.outputs.digest }}"
