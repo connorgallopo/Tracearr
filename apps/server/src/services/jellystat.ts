@@ -257,7 +257,7 @@ export function extractJellystatStreamDetails(
 
     // Build stream video details JSONB
     const streamVideo: StreamVideoDetails = {};
-    if (transcodingInfo.Bitrate) streamVideo.bitrate = transcodingInfo.Bitrate;
+    if (transcodingInfo.Bitrate) streamVideo.bitrate = Math.floor(transcodingInfo.Bitrate / 1000);
     if (transcodingInfo.Width) streamVideo.width = transcodingInfo.Width;
     if (transcodingInfo.Height) streamVideo.height = transcodingInfo.Height;
     if (transcodingInfo.Framerate) streamVideo.framerate = String(transcodingInfo.Framerate);
@@ -488,11 +488,8 @@ export function transformActivityToSession(
     JellystatTranscodingInfoFull | null | undefined;
   const streamDetails = extractJellystatStreamDetails(mediaStreams, transcodingInfoFull);
 
-  // Bitrate: prefer TranscodingInfo bitrate (in bps), convert to kbps.
-  // Fall back to source video bitrate, which extract already stores as kbps.
-  const bitrate = transcodingInfoFull?.Bitrate
-    ? Math.floor(transcodingInfoFull.Bitrate / 1000)
-    : (streamDetails.sourceVideoDetails?.bitrate ?? null);
+  const bitrate =
+    streamDetails.streamVideoDetails?.bitrate ?? streamDetails.sourceVideoDetails?.bitrate ?? null;
   // The type is evidence only when the source stated it; the SeriesName and stream
   // heuristics above are guesses that must not refuse a key the library still holds.
   identity = importIdentityByKey(

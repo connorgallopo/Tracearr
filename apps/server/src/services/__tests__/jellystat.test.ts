@@ -847,6 +847,7 @@ describe('transformActivityToSession', () => {
 
       // 3500000 bps / 1000 = 3500 kbps
       expect(session.bitrate).toBe(3500);
+      expect(session.streamVideoDetails?.bitrate).toBe(3500);
     });
 
     it('should handle missing bitrate', () => {
