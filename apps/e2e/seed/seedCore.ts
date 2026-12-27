@@ -17,6 +17,8 @@ import {
 } from './fixtures';
 
 const PAST = '2024-01-15T12:00:00Z';
+// Inside the 90 days raw library snapshots are kept: the server clears older ones at startup
+const ADDED = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
 
 interface LibraryCopy {
   serverId: string;
@@ -146,7 +148,7 @@ async function insertLibraryItem(
       year,
       copy.resolution ?? null,
       mediaId,
-      PAST,
+      ADDED,
       copy.removedAt ?? null,
       copy.dynamicRange ?? null,
       fileSizeBytes,
@@ -288,7 +290,7 @@ async function seedLibrarySnapshots(client: Client) {
        total_size = excluded.total_size,
        movie_count = excluded.movie_count,
        show_count = excluded.show_count`,
-    [PAST, SERVER_1_ID, SERVER_2_ID]
+    [ADDED, SERVER_1_ID, SERVER_2_ID]
   );
 }
 
