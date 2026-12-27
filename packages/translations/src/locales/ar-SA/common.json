@@ -56,7 +56,8 @@
     "connected": "متصل",
     "saving": "حفظ...",
     "dismissing": "جارٍ الرفض...",
-    "acknowledging": "اعتراف..."
+    "acknowledging": "اعتراف...",
+    "unreachable": ""
   },
   "playback": {
     "playing": "تشغيل",

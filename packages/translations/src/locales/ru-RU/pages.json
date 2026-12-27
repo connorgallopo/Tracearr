@@ -155,6 +155,7 @@
     "resources": {
       "system": "Система",
       "perServer": "по серверам",
+      "tokenRejected": "",
       "average": "Сред.:",
       "total": ""
     },

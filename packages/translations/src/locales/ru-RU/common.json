@@ -56,7 +56,8 @@
     "connected": "Подключено",
     "saving": "Сохранение...",
     "dismissing": "Отклонение...",
-    "acknowledging": "Подтверждение..."
+    "acknowledging": "Подтверждение...",
+    "unreachable": ""
   },
   "playback": {
     "playing": "Играет",

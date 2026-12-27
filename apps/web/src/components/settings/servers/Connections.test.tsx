@@ -170,6 +170,7 @@ describe('Connections', () => {
     } as unknown as ReturnType<typeof useAuth>);
     vi.mocked(useSocket).mockReturnValue({
       serverConnectionStatuses: new Map(),
+      unhealthyServers: [],
     } as unknown as ReturnType<typeof useSocket>);
     vi.mocked(useServers).mockReturnValue({
       data: [

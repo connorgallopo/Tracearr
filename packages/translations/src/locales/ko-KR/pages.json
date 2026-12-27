@@ -149,6 +149,7 @@
     "resources": {
       "system": "시스템",
       "perServer": "서버별",
+      "tokenRejected": "",
       "average": "평균:",
       "total": ""
     },

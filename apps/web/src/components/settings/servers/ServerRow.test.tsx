@@ -154,15 +154,37 @@ describe('ServerRow', () => {
     } as unknown as ReturnType<typeof useUnlinkOwnerAccount>);
   });
 
-  it('puts the url, version and added date on one plain meta line', () => {
+  it('says that the server is down, or that it rejected the token', () => {
+    const { rerender } = renderRow();
+    expect(screen.queryByText('common:states.unreachable')).not.toBeInTheDocument();
+
+    const row = (reason?: 'unauthorized') => (
+      <ServerRow
+        server={server()}
+        down={{ reason }}
+        onSync={vi.fn()}
+        onDelete={vi.fn()}
+        onEdit={vi.fn()}
+        onSetHistorical={vi.fn()}
+      />
+    );
+    rerender(row());
+    expect(screen.getByText('common:states.unreachable')).toBeInTheDocument();
+    rerender(row('unauthorized'));
+    expect(screen.getByText('pages:dashboard.resources.tokenRejected')).toBeInTheDocument();
+  });
+
+  it('shows the url, version and added date as plain text', () => {
     renderRow({ server: server({ version: '10.11.2' }) });
 
     expect(screen.getByText('Basement Jellyfin')).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        'http://jelly.local:8096 · servers.version.installed:{"version":"10.11.2"} · servers.added:{"date":"Jan 15, 2026"}'
-      )
-    ).toBeInTheDocument();
+    for (const fact of [
+      'http://jelly.local:8096',
+      'servers.version.installed:{"version":"10.11.2"}',
+      'servers.added:{"date":"Jan 15, 2026"}',
+    ]) {
+      expect(screen.getByText(fact)).toBeInTheDocument();
+    }
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 

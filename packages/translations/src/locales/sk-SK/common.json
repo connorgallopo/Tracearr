@@ -56,7 +56,8 @@
     "connected": "Pripojené",
     "saving": "Ukladá sa...",
     "dismissing": "Zamieta sa...",
-    "acknowledging": "Potvrdzuje sa..."
+    "acknowledging": "Potvrdzuje sa...",
+    "unreachable": ""
   },
   "playback": {
     "playing": "Prehráva sa",

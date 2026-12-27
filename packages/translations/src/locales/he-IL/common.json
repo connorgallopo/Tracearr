@@ -56,7 +56,8 @@
     "connected": "מחובר",
     "saving": "שומר...",
     "dismissing": "דוחה...",
-    "acknowledging": "מאשר..."
+    "acknowledging": "מאשר...",
+    "unreachable": ""
   },
   "playback": {
     "playing": "מתנגן",

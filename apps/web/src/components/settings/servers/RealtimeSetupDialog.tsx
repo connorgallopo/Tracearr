@@ -13,12 +13,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { isPluginFault, type PluginFault } from '@/lib/serverType';
 
 const ISSUE_KEYS = {
   blocked: 'servers.realtimeDialog.issueBlocked',
   restart_required: 'servers.realtimeDialog.issueRestartRequired',
   malfunctioned: 'servers.realtimeDialog.issueMalfunctioned',
-} as const;
+} as const satisfies Record<PluginFault, string>;
 
 const PLUGIN_GUIDES = {
   jellyfin: {
@@ -63,10 +64,8 @@ export function RealtimeSetupDialog({
   const guide = PLUGIN_GUIDES[serverType];
   const repoUrl = guide.repoUrl && t(guide.repoUrl);
   const repoUrlRef = useRef<HTMLElement>(null);
-  const issueKey =
-    connectionStatus?.pluginIssue && connectionStatus.pluginIssue in ISSUE_KEYS
-      ? ISSUE_KEYS[connectionStatus.pluginIssue as keyof typeof ISSUE_KEYS]
-      : null;
+  const issue = connectionStatus?.pluginIssue;
+  const issueKey = isPluginFault(issue) ? ISSUE_KEYS[issue] : null;
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>

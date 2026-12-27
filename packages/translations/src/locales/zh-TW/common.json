@@ -56,7 +56,8 @@
     "connected": "已連接",
     "saving": "正在儲存……",
     "dismissing": "忽略……",
-    "acknowledging": "正在確認……"
+    "acknowledging": "正在確認……",
+    "unreachable": ""
   },
   "playback": {
     "playing": "",

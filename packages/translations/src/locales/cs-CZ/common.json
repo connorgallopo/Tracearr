@@ -56,7 +56,8 @@
     "connected": "Připojeno",
     "saving": "Ukládání...",
     "dismissing": "Odmítání...",
-    "acknowledging": "Potvrzování..."
+    "acknowledging": "Potvrzování...",
+    "unreachable": ""
   },
   "playback": {
     "playing": "Přehrává se",

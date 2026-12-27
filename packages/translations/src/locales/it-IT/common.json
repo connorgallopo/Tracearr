@@ -56,7 +56,8 @@
     "connected": "Connesso",
     "saving": "Salvataggio...",
     "dismissing": "Ignorando...",
-    "acknowledging": "Riconoscimento..."
+    "acknowledging": "Riconoscimento...",
+    "unreachable": ""
   },
   "playback": {
     "playing": "Riproduzione",

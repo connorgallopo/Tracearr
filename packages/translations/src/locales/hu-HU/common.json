@@ -56,7 +56,8 @@
     "connected": "Csatlakozva",
     "saving": "Mentés...",
     "dismissing": "Elutasítás...",
-    "acknowledging": "Visszaigazolva..."
+    "acknowledging": "Visszaigazolva...",
+    "unreachable": ""
   },
   "playback": {
     "playing": "Lejátszás",

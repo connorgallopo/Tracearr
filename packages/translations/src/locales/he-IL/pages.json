@@ -153,6 +153,7 @@
     "resources": {
       "system": "מערכת",
       "perServer": "לכל שרת",
+      "tokenRejected": "",
       "average": "ממוצע:",
       "total": "סה\"כ"
     },

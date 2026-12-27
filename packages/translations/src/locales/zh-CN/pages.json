@@ -149,6 +149,7 @@
     "resources": {
       "system": "系统",
       "perServer": "每台服务器",
+      "tokenRejected": "",
       "average": "平均：",
       "total": "总计"
     },

@@ -151,6 +151,7 @@
     "resources": {
       "system": "Sistema",
       "perServer": "per servidor",
+      "tokenRejected": "",
       "average": "Mtj:",
       "total": "Total"
     },

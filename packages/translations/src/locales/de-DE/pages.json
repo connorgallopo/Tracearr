@@ -151,6 +151,7 @@
     "resources": {
       "system": "System",
       "perServer": "je Server",
+      "tokenRejected": "",
       "average": "",
       "total": ""
     },

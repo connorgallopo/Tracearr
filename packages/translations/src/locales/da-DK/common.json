@@ -56,7 +56,8 @@
     "connected": "Forbundet",
     "saving": "Gemmer...",
     "dismissing": "Afviser...",
-    "acknowledging": "Anerkender..."
+    "acknowledging": "Anerkender...",
+    "unreachable": ""
   },
   "playback": {
     "playing": "Afspiller",

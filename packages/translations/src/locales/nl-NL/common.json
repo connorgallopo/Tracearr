@@ -56,7 +56,8 @@
     "connected": "Verbonden",
     "saving": "Opslaan...",
     "dismissing": "Negeren...",
-    "acknowledging": "Bevestigen..."
+    "acknowledging": "Bevestigen...",
+    "unreachable": ""
   },
   "playback": {
     "playing": "Speelt af",

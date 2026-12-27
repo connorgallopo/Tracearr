@@ -51,7 +51,7 @@ export function Connections() {
   const setHistorical = useSetServerHistorical();
   const queryClient = useQueryClient();
   const { user } = useAuth();
-  const { serverConnectionStatuses } = useSocket();
+  const { serverConnectionStatuses, unhealthyServers } = useSocket();
   const isOwner = user?.role === 'owner';
   const { data: requestServices, isLoading: requestServicesLoading } = useRequestServices({
     enabled: isOwner,
@@ -139,6 +139,7 @@ export function Connections() {
                   key={server.id}
                   server={server}
                   connectionStatus={serverConnectionStatuses.get(server.id)}
+                  down={unhealthyServers.find(({ serverId }) => serverId === server.id)}
                   onSync={() => syncServer.mutate(server.id)}
                   onDelete={() => setDeleteId(server.id)}
                   onEdit={() => setEditServer(server)}

@@ -56,7 +56,8 @@
     "connected": "Connectat",
     "saving": "S'està desant...",
     "dismissing": "S'està descartant...",
-    "acknowledging": "S'està confirmant..."
+    "acknowledging": "S'està confirmant...",
+    "unreachable": ""
   },
   "playback": {
     "playing": "S'està reproduïnt",

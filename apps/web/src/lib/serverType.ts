@@ -2,6 +2,7 @@ import {
   SERVER_PROFILES,
   assertNever,
   type JellyfinEmbyServerType,
+  type PluginIssue,
   type ServerType,
 } from '@tracearr/shared';
 
@@ -70,4 +71,11 @@ export function signsInThroughServerAccount(type: ServerType): type is ServerAcc
     default:
       return assertNever(memberSignIn);
   }
+}
+
+/** The plugin is installed and does not work, which is not for the setup steps to solve. */
+export type PluginFault = Exclude<PluginIssue, 'missing' | 'unknown'>;
+
+export function isPluginFault(issue: PluginIssue | null | undefined): issue is PluginFault {
+  return !!issue && issue !== 'missing' && issue !== 'unknown';
 }
