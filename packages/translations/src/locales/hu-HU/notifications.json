@@ -2,267 +2,267 @@
   "toast": {
     "success": {
       "serverAdded": {
-        "title": "",
-        "message": ""
+        "title": "Szerver hozzáadva",
+        "message": "A(z) {{name}} sikeresen csatlakoztatva"
       },
       "serverRemoved": {
-        "title": "",
-        "message": ""
+        "title": "Szerver eltávolítva",
+        "message": "A szerver sikeresen eltávolítva"
       },
       "serverSynced": {
-        "title": ""
+        "title": "Szerver szinkronizálva"
       },
       "serverMarkedHistorical": {
-        "title": "",
-        "message": ""
+        "title": "A szerver korábbinak jelölve",
+        "message": "A Tracearr már nem keresi fel ezt: {{name}}. Az előzményei megmaradnak."
       },
       "serverResumed": {
-        "title": "",
-        "message": ""
+        "title": "Szerver újraaktiválva",
+        "message": "A Tracearr újra felkeresi ezt: {{name}}."
       },
       "settingsUpdated": {
-        "title": "",
-        "message": ""
+        "title": "Beállítások frissítve",
+        "message": "A beállításaid elmentve"
       },
       "violationAcknowledged": {
-        "title": "",
-        "message": ""
+        "title": "Szabálysértés nyugtázva",
+        "message": "A szabálysértés nyugtázottnak jelölve"
       },
       "violationDismissed": {
-        "title": "",
-        "message": ""
+        "title": "Szabálysértés elvetve",
+        "message": "A szabálysértés elvetve"
       },
       "deviceRemoved": {
-        "title": "",
-        "message": ""
+        "title": "Eszköz eltávolítva",
+        "message": "Az eszköz leválasztva"
       },
       "deviceRenamed": {
-        "title": "",
-        "message": ""
+        "title": "Eszköz átnevezve",
+        "message": "Az eszköz neve frissítve"
       },
       "sessionsRevoked": {
-        "title": ""
+        "title": "Munkamenetek visszavonva"
       },
       "loggedIn": {
         "title": "Siker",
-        "message": ""
+        "message": "Sikeres bejelentkezés"
       },
       "plexAccountLinked": {
-        "title": "",
-        "message": ""
+        "title": "Plex-fiók összekapcsolva",
+        "message": "Most már hozzáadhatsz szervereket a Plex-fiókodból"
       },
       "plexAccountUnlinked": {
-        "title": "",
-        "message": ""
+        "title": "Plex-fiók leválasztva",
+        "message": "A Plex-fiókod le lett választva"
       },
       "plexAccountReauthorized": {
-        "title": "",
-        "messageNoServers": "",
-        "partial": "",
-        "unmatched": "",
-        "message_one": "",
-        "message_other": ""
+        "title": "Plex-fiók újrahitelesítve",
+        "messageNoServers": "Fióktoken frissítve",
+        "partial": "A token frissült, de ezek továbbra is elutasították: {{names}}",
+        "unmatched": "A token frissült, de ezeket nem sikerült újra összekapcsolni: {{names}}",
+        "message_one": "{{count}} szerver újracsatlakoztatva",
+        "message_other": "{{count}} szerver újracsatlakoztatva"
       },
       "jobCompleted": {
-        "title": ""
+        "title": "Feladat kész"
       },
       "automationCreated": {
-        "title": "",
-        "message": ""
+        "title": "Automatizálás létrehozva",
+        "message": "Az automatizálás sikeresen létrejött"
       },
       "automationUpdated": {
-        "title": "",
-        "message": ""
+        "title": "Automatizálás frissítve",
+        "message": "Az automatizálás sikeresen frissült"
       },
       "automationDeleted": {
-        "title": "",
-        "message": ""
+        "title": "Automatizálás törölve",
+        "message": "Az automatizálás sikeresen törölve"
       },
       "streamTerminated": {
-        "title": "",
-        "message": ""
+        "title": "Lejátszás leállítva",
+        "message": "A lejátszási munkamenet leállítva"
       },
       "serverUrlUpdated": {
-        "title": "",
-        "message": ""
+        "title": "Szerver URL-címe frissítve",
+        "message": "A szerver URL-címe sikeresen frissült"
       },
       "serverUpdated": {
-        "title": "",
-        "message": ""
+        "title": "Szerver frissítve",
+        "message": "A szerver sikeresen frissült"
       },
       "serverLocationSaved": {
-        "title": "",
-        "queued": "",
-        "waiting": ""
+        "title": "Szerver helyszíne elmentve",
+        "queued": "A korábbi helyi munkamenetek frissítése a háttérben folyik.",
+        "waiting": "A korábbi helyi munkamenetek az aktuális feladat befejezése után frissülnek."
       },
       "syncCompletedWithErrors": {
-        "title": ""
+        "title": "A szinkronizálás hibákkal fejeződött be"
       },
       "sessionsDeleted": {
-        "title": "",
-        "message_one": "",
-        "message_other": ""
+        "title": "Munkamenetek törölve",
+        "message_one": "{{count}} munkamenet törölve",
+        "message_other": "{{count}} munkamenet törölve"
       },
       "violationsAcknowledged": {
-        "title": "",
-        "message_one": "",
-        "message_other": ""
+        "title": "Szabálysértések nyugtázva",
+        "message_one": "{{count}} szabálysértés nyugtázva",
+        "message_other": "{{count}} szabálysértés nyugtázva"
       },
       "violationsDismissed": {
-        "title": "",
-        "message_one": "",
-        "message_other": ""
+        "title": "Szabálysértések elvetve",
+        "message_one": "{{count}} szabálysértés elvetve",
+        "message_other": "{{count}} szabálysértés elvetve"
       },
       "apiKeyGenerated": {
-        "title": "",
-        "message": ""
+        "title": "API-kulcs létrehozva",
+        "message": "Az új API-kulcsod használatra kész"
       },
       "mobileAccessEnabled": {
-        "title": "",
-        "message": ""
+        "title": "Mobil hozzáférés bekapcsolva",
+        "message": "A csatlakozáshoz olvasd be a QR-kódot a Tracearr mobilalkalmazással"
       },
       "mobileAccessDisabled": {
-        "title": "",
-        "message": ""
+        "title": "Mobil hozzáférés kikapcsolva",
+        "message": "Minden mobil munkamenet visszavonva"
       },
       "pairTokenGenerated": {
-        "title": "",
-        "message": ""
+        "title": "Párosítási token létrehozva",
+        "message": "A párosításhoz olvasd be a QR-kódot a mobileszközöddel"
       },
-      "identityUpdated": "",
+      "identityUpdated": "Profil frissítve",
       "trustScoresReset": {
-        "title": "",
-        "message_one": "",
-        "message_other": ""
+        "title": "Megbízhatósági pontszámok visszaállítva",
+        "message_one": "{{count}} felhasználó visszaállítva 100-ra",
+        "message_other": "{{count}} felhasználó visszaállítva 100-ra"
       },
       "claimCodeValidated": {
-        "title": "",
-        "message": ""
+        "title": "Az igénylőkód érvényesítve",
+        "message": "Folytathatod a beállítást"
       },
       "usersMerged": {
-        "title": "",
-        "automationsKept": ""
+        "title": "Felhasználók összevonva",
+        "automationsKept": "A célfelhasználó változata maradt meg: {{names}}"
       },
       "serverUserSplit": {
-        "title": ""
+        "title": "A fiók külön felhasználóvá választva"
       },
-      "mergeSuggestionDismissed": "",
-      "mergeSuggestionRestored": "",
-      "destinationSaved": "",
-      "destinationDeleted": "",
-      "destinationTestSent": "",
-      "destinationTestSentTo": "",
-      "newsletterSaved": "",
-      "newsletterDeleted": "",
-      "newsletterDuplicated": "",
-      "newsletterTestQueued": "",
-      "newsletterSendQueued": "",
-      "brandingSaved": "",
-      "suppressionAdded": "",
-      "suppressionRemoved": "",
-      "ownerAccountLinked": "",
-      "ownerAccountUnlinked": "",
-      "newsletterRetryQueued_one": "",
-      "newsletterRetryQueued_other": ""
+      "mergeSuggestionDismissed": "Megjelölve: nem ugyanaz a személy",
+      "mergeSuggestionRestored": "Javaslat visszaállítva",
+      "destinationSaved": "Célhely elmentve",
+      "destinationDeleted": "Célhely törölve",
+      "destinationTestSent": "Tesztértesítés elküldve",
+      "destinationTestSentTo": "Teszt elküldve ide: {{address}}",
+      "newsletterSaved": "Hírlevél elmentve",
+      "newsletterDeleted": "Hírlevél törölve",
+      "newsletterDuplicated": "Hírlevél megkettőzve",
+      "newsletterTestQueued": "Teszt sorba állítva ide: {{address}}",
+      "newsletterSendQueued": "Küldés sorba állítva",
+      "brandingSaved": "E-mail arculat elmentve",
+      "suppressionAdded": "A cím felkerült a tiltólistára",
+      "suppressionRemoved": "A cím lekerült a tiltólistáról",
+      "ownerAccountLinked": "Fiók összekapcsolva",
+      "ownerAccountUnlinked": "Fiók leválasztva",
+      "newsletterRetryQueued_one": "Újrapróbálás {{count}} címzettnél",
+      "newsletterRetryQueued_other": "Újrapróbálás {{count}} címzettnél"
     },
     "error": {
-      "serverAddFailed": "",
-      "serverRemoveFailed": "",
-      "serverSyncFailed": "",
-      "firstSyncFailed": "",
-      "serverHistoricalFailed": "",
-      "settingsUpdateFailed": "",
-      "copyManual": "",
-      "acknowledgeFailed": "",
-      "dismissFailed": "",
-      "authFailed": "",
-      "automationCreateFailed": "",
-      "automationUpdateFailed": "",
-      "automationDeleteFailed": "",
-      "streamTerminateFailed": "",
-      "serverUrlUpdateFailed": "",
-      "serverUpdateFailed": "",
-      "serverLocationSaveFailed": "",
-      "serverReorderFailed": "",
-      "sessionsDeleteFailed": "",
-      "apiKeyGenerateFailed": "",
-      "mobileAccessEnableFailed": "",
-      "mobileAccessDisableFailed": "",
-      "pairTokenGenerateFailed": "",
-      "deviceRemoveFailed": "",
-      "deviceRenameFailed": "",
-      "sessionsRevokeFailed": "",
-      "identityUpdateFailed": "",
-      "trustScoresResetFailed": "",
-      "plexUnlinkFailed": "",
-      "plexReauthorizeFailed": "",
-      "jobAlreadyRunning": "",
-      "jobStartFailed": "",
-      "jobLoadFailed": "",
-      "userMergeFailed": "",
-      "serverUserSplitFailed": "",
-      "mergeSuggestionDismissFailed": "",
-      "mergeSuggestionRestoreFailed": "",
+      "serverAddFailed": "Nem sikerült hozzáadni a szervert",
+      "serverRemoveFailed": "Nem sikerült eltávolítani a szervert",
+      "serverSyncFailed": "Nem sikerült szinkronizálni a szervert",
+      "firstSyncFailed": "A(z) {{server}} első könyvtár-szinkronizálása sikertelen",
+      "serverHistoricalFailed": "Nem sikerült módosítani a szerver állapotát",
+      "settingsUpdateFailed": "Nem sikerült frissíteni a beállításokat",
+      "copyManual": "A másoláshoz nyomd meg a Ctrl+C vagy ⌘C billentyűket",
+      "acknowledgeFailed": "Nem sikerült nyugtázni a szabálysértést",
+      "dismissFailed": "Nem sikerült elvetni a szabálysértést",
+      "authFailed": "A hitelesítés sikertelen",
+      "automationCreateFailed": "Nem sikerült létrehozni az automatizálást",
+      "automationUpdateFailed": "Nem sikerült frissíteni az automatizálást",
+      "automationDeleteFailed": "Nem sikerült törölni az automatizálást",
+      "streamTerminateFailed": "Nem sikerült leállítani a lejátszást",
+      "serverUrlUpdateFailed": "Nem sikerült frissíteni a szerver URL-címét",
+      "serverUpdateFailed": "Nem sikerült frissíteni a szervert",
+      "serverLocationSaveFailed": "Nem sikerült elmenteni a szerver helyszínét",
+      "serverReorderFailed": "Nem sikerült átrendezni a szervereket",
+      "sessionsDeleteFailed": "Nem sikerült törölni a munkameneteket",
+      "apiKeyGenerateFailed": "Nem sikerült API-kulcsot létrehozni",
+      "mobileAccessEnableFailed": "Nem sikerült bekapcsolni a mobil hozzáférést",
+      "mobileAccessDisableFailed": "Nem sikerült kikapcsolni a mobil hozzáférést",
+      "pairTokenGenerateFailed": "Nem sikerült párosítási tokent létrehozni",
+      "deviceRemoveFailed": "Nem sikerült eltávolítani az eszközt",
+      "deviceRenameFailed": "Nem sikerült átnevezni az eszközt",
+      "sessionsRevokeFailed": "Nem sikerült visszavonni a munkameneteket",
+      "identityUpdateFailed": "Nem sikerült frissíteni a profilt",
+      "trustScoresResetFailed": "Nem sikerült visszaállítani a megbízhatósági pontszámokat",
+      "plexUnlinkFailed": "Nem sikerült leválasztani a Plex-fiókot",
+      "plexReauthorizeFailed": "Nem sikerült újrahitelesíteni a Plex-fiókot",
+      "jobAlreadyRunning": "A feladat már fut",
+      "jobStartFailed": "Nem sikerült elindítani a feladatot",
+      "jobLoadFailed": "Nem sikerült betölteni a karbantartási feladatokat",
+      "userMergeFailed": "Nem sikerült összevonni a felhasználókat",
+      "serverUserSplitFailed": "Nem sikerült szétválasztani a fiókot",
+      "mergeSuggestionDismissFailed": "Nem sikerült elvetni a javaslatot",
+      "mergeSuggestionRestoreFailed": "Nem sikerült visszaállítani a javaslatot",
       "invalidClaimCode": {
-        "title": "",
-        "message": ""
+        "title": "Érvénytelen igénylőkód",
+        "message": "Ellenőrizd a szerver naplóit"
       },
-      "destinationSaveFailed": "",
-      "destinationDeleteFailed": "",
-      "destinationTestFailed": "",
-      "destinationInUse": "",
-      "destinationUsedByNewsletters": "",
-      "newsletterSaveFailed": "",
-      "newsletterDeleteFailed": "",
-      "newsletterDuplicateFailed": "",
-      "newsletterPreviewFailed": "",
-      "newsletterTestFailed": "",
-      "newsletterSendFailed": "",
-      "newsletterRetryFailed": "",
-      "newsletterSnapshotFailed": "",
-      "brandingSaveFailed": "",
-      "suppressionAddFailed": "",
-      "suppressionRemoveFailed": "",
-      "ownerAccountLinkFailed": "",
-      "ownerAccountUnlinkFailed": ""
+      "destinationSaveFailed": "Nem sikerült elmenteni a célhelyet: {{error}}",
+      "destinationDeleteFailed": "Nem sikerült törölni a célhelyet: {{error}}",
+      "destinationTestFailed": "A teszt sikertelen: {{error}}",
+      "destinationInUse": "Még használják: {{rules}}",
+      "destinationUsedByNewsletters": "Hírlevelek még használják: {{names}}",
+      "newsletterSaveFailed": "Nem sikerült elmenteni a hírlevelet: {{error}}",
+      "newsletterDeleteFailed": "Nem sikerült törölni a hírlevelet: {{error}}",
+      "newsletterDuplicateFailed": "Nem sikerült megkettőzni a hírlevelet: {{error}}",
+      "newsletterPreviewFailed": "Nem sikerült elkészíteni az előnézetet: {{error}}",
+      "newsletterTestFailed": "Nem sikerült sorba állítani a tesztet: {{error}}",
+      "newsletterSendFailed": "Nem sikerült sorba állítani a küldést: {{error}}",
+      "newsletterRetryFailed": "Nem sikerült újrapróbálni a sikertelen címzetteket: {{error}}",
+      "newsletterSnapshotFailed": "Nem sikerült betölteni a pillanatképet: {{error}}",
+      "brandingSaveFailed": "Nem sikerült elmenteni az e-mail arculatot: {{error}}",
+      "suppressionAddFailed": "Nem sikerült hozzáadni a címet: {{error}}",
+      "suppressionRemoveFailed": "Nem sikerült eltávolítani a címet: {{error}}",
+      "ownerAccountLinkFailed": "Nem sikerült összekapcsolni a fiókot",
+      "ownerAccountUnlinkFailed": "Nem sikerült leválasztani a fiókot"
     },
     "warning": {
       "jobFailed": {
-        "title": ""
+        "title": "A feladat sikertelen"
       }
     },
     "info": {
       "updateAvailable": {
-        "title": "",
-        "message": ""
+        "title": "Frissítés érhető el",
+        "message": "Elérhető a Tracearr {{version}}"
       },
       "violationDetected": {
-        "title": "",
-        "message": ""
+        "title": "Új szabálysértés: {{ruleName}}",
+        "message": "{{user}} kiváltotta: {{ruleType}}"
       }
     }
   },
   "settings": {
-    "allSeverity": "",
-    "warningAndHigh": "",
-    "highOnly": "",
-    "rateLimit": "",
-    "perMinute": "",
-    "perHour": "",
-    "enablePushNotifications": "",
-    "notificationEvents": "",
-    "violationDetected": "",
-    "streamStarted": "",
-    "streamStopped": "",
-    "concurrentStreams": "",
-    "newDevice": "",
-    "trustScoreChanged": "",
-    "serverDown": "",
-    "serverUp": "",
-    "minimumSeverity": "",
-    "quietHours": "",
-    "enableQuietHours": "",
-    "overrideForCritical": "",
-    "rateLimiting": ""
+    "allSeverity": "Mind (alacsony, figyelmeztetés, magas)",
+    "warningAndHigh": "Csak figyelmeztetés és magas",
+    "highOnly": "Csak magas súlyosság",
+    "rateLimit": "Jelenlegi küldési korlát",
+    "perMinute": "Percenként",
+    "perHour": "Óránként",
+    "enablePushNotifications": "Push-értesítések bekapcsolása",
+    "notificationEvents": "Értesítési események",
+    "violationDetected": "Szabálysértés észlelve",
+    "streamStarted": "Lejátszás elindult",
+    "streamStopped": "Lejátszás leállt",
+    "concurrentStreams": "Egyidejű lejátszások",
+    "newDevice": "Új eszköz",
+    "trustScoreChanged": "A megbízhatósági pontszám megváltozott",
+    "serverDown": "A szerver leállt",
+    "serverUp": "A szerver elérhető",
+    "minimumSeverity": "Legkisebb súlyosság",
+    "quietHours": "Csendes órák",
+    "enableQuietHours": "Csendes órák bekapcsolása",
+    "overrideForCritical": "Felülbírálás kritikus esetben",
+    "rateLimiting": "Küldési korlát"
   }
 }
