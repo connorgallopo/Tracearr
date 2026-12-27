@@ -45,6 +45,10 @@
       "text": "Library Genres for artists opens much faster in large music libraries, most of all over long ranges"
     },
     {
+      "type": "improved",
+      "text": "the dashboard charts Silo's live bandwidth, and the CPU Silo uses beside the host's"
+    },
+    {
       "type": "fix",
       "text": "a delayed automation stop no longer hits someone who pressed play again"
     },
@@ -71,6 +75,14 @@
     {
       "type": "fix",
       "text": "title pages count a show as finished after every episode, and a movie once it counts as watched"
+    },
+    {
+      "type": "fix",
+      "text": "tofa's CPU line counts its database and background work, as tofa's own Health page does"
+    },
+    {
+      "type": "fix",
+      "text": "new tofa downloads show the IP address and location they went to"
     },
     {
       "type": "security",

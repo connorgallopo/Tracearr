@@ -3,6 +3,7 @@
  * short Redis cache; Jellyfin/Emby arrive as SSE plugin events into a rolling
  * buffer, so their charts empty when a plugin goes quiet. Silo's readings are
  * fetched like tofa's and kept in the same buffer, one point per Silo sample.
+ * Its bandwidth is worked out here, from the bytes it has sent each session.
  */
 
 import type { Redis } from 'ioredis';
@@ -30,6 +31,12 @@ import { PlexClient } from './mediaServer/plex/client.js';
 import type { PlexBandwidthStats, PlexStatisticsDataPoint } from './mediaServer/plex/parser.js';
 import { SiloClient } from './mediaServer/silo/client.js';
 import { parseSiloResources } from './mediaServer/silo/parser.js';
+import {
+  countSiloTraffic,
+  isSiloQuiet,
+  newSiloTraffic,
+  type SiloTraffic,
+} from './mediaServer/silo/traffic.js';
 import type { SiloSystemResources } from './mediaServer/silo/types.js';
 import { TofaClient } from './mediaServer/tofa/client.js';
 import { parseTofaMetrics } from './mediaServer/tofa/parser.js';
@@ -350,14 +357,29 @@ function getTofaStatistics(redis: Redis, server: ServerConnection) {
 }
 
 async function getSiloLiveStats(redis: Redis, server: ServerConnection) {
-  await getSiloResources(redis, server);
-  return getBufferedLiveStats(redis, server.id);
+  const [sample, bandwidth] = await Promise.all([
+    getSiloSample(redis, server),
+    getSiloBandwidth(redis, server).catch((error: unknown) => {
+      log.debug('Silo bandwidth could not be read', { err: error, serverId: server.id });
+      return [];
+    }),
+  ]);
+  return {
+    ...(await getBufferedLiveStats(redis, server.id)),
+    bandwidth: shiftPoints(bandwidth, serverClockShift(sample ? [sample] : bandwidth)),
+  };
 }
+
+/** The last resource reading of each Silo, which the next one's CPU share is measured from */
+const lastSiloResources = new Map<string, SiloSystemResources>();
 
 // Silo keeps only its latest sample, so each one read becomes a point in the plugin buffer, stored
 // with the read so that everyone sharing it adds one point. It is placed at Silo's own sample
 // time, so the same sample read twice lands on one second and the buffer keeps it once.
-function getSiloResources(redis: Redis, server: ServerConnection) {
+function getSiloSample(
+  redis: Redis,
+  server: ServerConnection
+): Promise<ServerResourceDataPoint | null> {
   return cachedFetch(
     redis,
     REDIS_KEYS.SERVER_STATS_RESOURCES(server.id),
@@ -365,21 +387,46 @@ function getSiloResources(redis: Redis, server: ServerConnection) {
     async () => {
       const client = new SiloClient({ url: server.url, token: server.token });
       const body = await client.getSystemResources();
-      const sample = siloSample(body);
-      if (sample) {
-        await pushServerStatsPoint(redis, server.id, {
-          ...sample,
-          at: sample.at + serverClockShift([sample]),
-        });
-      }
-      return body;
+      const point = parseSiloResources(body, lastSiloResources.get(server.id));
+      if (!point) return null;
+      lastSiloResources.set(server.id, body);
+      const sample = { ...point, timespan: body.attribution?.sample_interval_seconds ?? 5 };
+      await pushServerStatsPoint(redis, server.id, {
+        ...sample,
+        at: sample.at + serverClockShift([sample]),
+      });
+      return sample;
     }
   );
 }
 
-function siloSample(body: SiloSystemResources): ServerResourceDataPoint | null {
-  const point = parseSiloResources(body);
-  return point && { ...point, timespan: body.attribution?.sample_interval_seconds ?? 5 };
+/** What each Silo has sent its viewers over the chart window */
+const siloTraffic = new Map<string, SiloTraffic>();
+
+// While Silo sends nothing it has no counts to tell the time by, so its resource sample does.
+function getSiloBandwidth(
+  redis: Redis,
+  server: ServerConnection
+): Promise<ServerBandwidthDataPoint[]> {
+  return cachedFetch(
+    redis,
+    REDIS_KEYS.SERVER_STATS_BANDWIDTH(server.id),
+    CACHE_TTL.SERVER_STATS_RESOURCES,
+    async () => {
+      // Taken before the read, so one that outlives a change of address adds nothing to the new one
+      const traffic = siloTraffic.getOrInsertComputed(server.id, newSiloTraffic);
+      const client = new SiloClient({ url: server.url, token: server.token });
+      const sessions = await client.getSessionTraffic();
+      if (!sessions) return [];
+      const quietAt = isSiloQuiet(sessions) ? (await getSiloSample(redis, server))?.at : undefined;
+      return countSiloTraffic(
+        traffic,
+        sessions,
+        quietAt,
+        liveStatsRetentionSeconds(BANDWIDTH_STATS_CONFIG.WINDOW_SECONDS)
+      );
+    }
+  );
 }
 
 const READ_WAIT_MS = 1_000;
@@ -437,6 +484,8 @@ const newReadings = (): ServerReadings => ({
 export function clearServersLiveStats(): void {
   readings.clear();
   newestBandwidthRow.clear();
+  lastSiloResources.clear();
+  siloTraffic.clear();
 }
 
 /**
@@ -446,6 +495,8 @@ export function clearServersLiveStats(): void {
 export async function forgetServerLiveStats(redis: Redis, serverId: string): Promise<void> {
   readings.delete(serverId);
   newestBandwidthRow.delete(serverId);
+  lastSiloResources.delete(serverId);
+  siloTraffic.delete(serverId);
   const keys = [
     REDIS_KEYS.SERVER_STATS_RESOURCES(serverId),
     REDIS_KEYS.SERVER_STATS_BANDWIDTH(serverId),
@@ -606,7 +657,7 @@ function startReads(redis: Redis, server: ServerRow, entry: ServerReadings): Pro
     case 'siloResources':
       return [
         readStatistics(async () => {
-          const sample = siloSample(await getSiloResources(redis, server));
+          const sample = await getSiloSample(redis, server);
           if (!sample) return [];
           // Silo sends its latest sample only, so the line is what was read before plus this one
           const earlier = entry.statistics.points.filter(
@@ -614,6 +665,7 @@ function startReads(redis: Redis, server: ServerRow, entry: ServerReadings): Pro
           );
           return [sample, ...earlier];
         }),
+        readSeries(server, entry, entry.bandwidth, () => getSiloBandwidth(redis, server)),
       ];
     default:
       return assertNever(hostStats);
@@ -665,7 +717,7 @@ function statusOf(
 
 /**
  * Null while the statistics have yet to tell the server's clock, which places these rows too.
- * Plex lists only the seconds that moved bytes, so without a stream the rows stop. While it
+ * A second without a row moved no bytes, and Plex without a stream sends no rows at all. While it
  * answers and its CPU samples move on, that is a reading of nothing sent.
  */
 function bandwidthReadAt(type: ServerType, entry: ServerReadings, now: number): number | null {

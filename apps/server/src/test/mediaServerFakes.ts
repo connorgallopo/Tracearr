@@ -334,7 +334,9 @@ export function fakeTofaClient(overrides: Overrides = {}): IMediaServerClient {
       const file = download
         ? tofaDetail(download.media_id)?.files.find((f) => f.id === download.media_file_id)
         : undefined;
-      return tofaParser.parseTofaDownloadSource(request, download, file);
+      const addresses = tofaParser.parseTofaDownloadAddresses(tofa.downloadTransfers.items);
+      const ipAddress = (download && addresses.get(download.id)) ?? null;
+      return tofaParser.parseTofaDownloadSource(request, download, file, ipAddress);
     }),
     terminateSession: vi.fn(async () => true),
     getLibraryItems: vi.fn(async (libraryId: string, paging?: Paging) => {

@@ -304,16 +304,19 @@ describe('getServerLiveStats', () => {
     beforeEach(() => {
       vi.useFakeTimers();
       vi.setSystemTime(Date.parse(second.sampled_at) + 1_000);
+      vi.spyOn(SiloClient.prototype, 'getSessionTraffic').mockResolvedValue(null);
     });
 
     afterEach(() => {
+      clearServersLiveStats();
       vi.useRealTimers();
       vi.restoreAllMocks();
     });
 
     it("charts Silo's own readings from the first read, at Silo's sample time", async () => {
       const ctx = bufferedRedis();
-      vi.spyOn(SiloClient.prototype, 'getSystemResources').mockResolvedValueOnce(second);
+      vi.spyOn(SiloClient.prototype, 'getSystemResources').mockResolvedValue(second);
+      vi.spyOn(SiloClient.prototype, 'getSessionTraffic').mockResolvedValue([]);
 
       const result = await getServerLiveStats(ctx.redis, { ...server, id: 'silo-1' });
 
@@ -328,11 +331,28 @@ describe('getServerLiveStats', () => {
         },
       ]);
       expect(result).toMatchObject({
-        bandwidth: [],
+        bandwidth: [{ at: secondAt, timespan: 1, lanBytes: 0, wanBytes: 0 }],
         bandwidthSamples: [],
         bandwidthAccounts: [],
         bandwidthDevices: [],
       });
+    });
+
+    it("charts Silo's CPU from its second sample, and its CPU and memory when byte counts fail", async () => {
+      const ctx = bufferedRedis();
+      vi.spyOn(SiloClient.prototype, 'getSystemResources')
+        .mockResolvedValueOnce(first)
+        .mockResolvedValueOnce(second);
+      vi.spyOn(SiloClient.prototype, 'getSessionTraffic').mockRejectedValue(new Error('refused'));
+      const read = () => getServerLiveStats(ctx.redis, { ...server, id: 'silo-cpu' });
+
+      await read();
+      expect((await read()).bandwidth).toEqual([]);
+
+      expect(pushed(ctx).map((p) => p.processCpuUtilization)).toEqual([
+        null,
+        expect.closeTo(0.0625, 4),
+      ]);
     });
 
     it("charts a point on each read 30 s apart, the web's cadence while a chart is empty", async () => {
@@ -445,6 +465,7 @@ describe('getServersLiveStats', () => {
         devices: [],
       }));
     metrics = vi.spyOn(TofaClient.prototype, 'getMetrics');
+    vi.spyOn(SiloClient.prototype, 'getSessionTraffic').mockResolvedValue(null);
   });
 
   afterEach(async () => {
@@ -483,10 +504,74 @@ describe('getServersLiveStats', () => {
     });
   });
 
+  describe('a Silo server', () => {
+    const row = { ...tofa, id: 'silo-1', type: 'silo' as const, url: 'http://silo.local' };
+    const [session] = silo.sessions.items;
+    if (!session) throw new Error('the fixture has no session');
+    const sample = silo.resources[1];
+    let traffic: MockInstance<SiloClient['getSessionTraffic']>;
+
+    /** The one remote stream, with the bytes Silo counted when asked */
+    const stream = (bytes: number) => [
+      {
+        ...session,
+        stream_location: 'remote',
+        egress: { bytes, measured_at: iso(Date.now()), series: 's' },
+      },
+    ];
+
+    beforeEach(() => {
+      vi.spyOn(SiloClient.prototype, 'getSystemResources').mockImplementation(async () => ({
+        ...sample!,
+        sampled_at: iso(Date.now()),
+      }));
+      traffic = vi.spyOn(SiloClient.prototype, 'getSessionTraffic').mockResolvedValue([]);
+    });
+
+    it('charts the bytes its streams were sent, second by second, and zero without a stream', async () => {
+      const idle = await getServersLiveStats(ctx.redis, [row], true);
+      expect(idle.servers['silo-1']).toMatchObject({
+        bandwidth: [{ at: NOW_MS / 1000, timespan: 1, lanBytes: 0, wanBytes: 0 }],
+        bandwidthStatus: { state: 'live' },
+      });
+
+      for (const bytes of [1_000, 26_000]) {
+        await vi.advanceTimersByTimeAsync(5_000);
+        traffic.mockResolvedValue(stream(bytes));
+        await getServersLiveStats(ctx.redis, [row], true);
+      }
+      const reply = await getServersLiveStats(ctx.redis, [row], true);
+
+      const rows = reply.servers['silo-1']?.bandwidth ?? [];
+      expect(rows.map((p) => [p.at - NOW_MS / 1000, p.wanBytes])).toEqual([
+        [10, 5_000],
+        [9, 5_000],
+        [8, 5_000],
+        [7, 5_000],
+        [6, 5_000],
+        [0, 0],
+      ]);
+      expect(reply.servers['silo-1']?.bandwidthStatus.state).toBe('live');
+    });
+
+    it('shows no bandwidth, and its CPU all the same, from a build that does not count bytes', async () => {
+      traffic.mockResolvedValue(null);
+
+      const reply = await getServersLiveStats(ctx.redis, [row], true);
+
+      expect(reply.servers['silo-1']).toMatchObject({
+        statisticsStatus: { state: 'live' },
+        bandwidth: [],
+        bandwidthStatus: { state: 'noData' },
+      });
+    });
+  });
+
   it('answers after 1 s when a server hangs, and one that fails leaves the others alone', async () => {
     metrics.mockImplementation(never);
     const silo = { ...tofa, id: 'silo-down', type: 'silo' as const };
     vi.spyOn(SiloClient.prototype, 'getSystemResources').mockRejectedValue(new Error('refused'));
+    vi.spyOn(SiloClient.prototype, 'getSessionTraffic').mockRejectedValue(new Error('refused'));
 
     const startedAt = Date.now();
     const reply = await poll(plex, { ...tofa, id: 'tofa-hangs' }, silo);

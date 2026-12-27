@@ -123,6 +123,8 @@ type Refusals = Map<string, { version: string | undefined; token: string }>;
 const countsRefused: Refusals = new Map();
 /** Posters of several titles in one request */
 const joinedPostersRefused: Refusals = new Map();
+/** The bytes sent to each session, which builds before 2026-11-26 do not count */
+const egressRefused: Refusals = new Map();
 
 function rememberRefusal(refusals: Refusals, url: string, token: string): void {
   refusals.set(url, { version: contracts.get(url)?.version, token });
@@ -537,6 +539,18 @@ export class SiloClient implements IMediaServerClient {
       method: 'POST',
       timeout: TIMEOUT_MS,
     });
+  }
+
+  /** The live sessions with the bytes sent to each, or null from a build that does not count them */
+  async getSessionTraffic(): Promise<SiloSession[] | null> {
+    if (isRefused(egressRefused, this.url, this.token)) return null;
+    try {
+      return await this.listAll<SiloSession>('/admin/sessions?include_egress=true', TIMEOUT_MS);
+    } catch (error) {
+      if (!isHttpStatus(error, ...REFUSED)) throw error;
+      rememberRefusal(egressRefused, this.url, this.token);
+      return null;
+    }
   }
 
   getSystemResources(): Promise<SiloSystemResources> {

@@ -5,6 +5,7 @@
  */
 
 import {
+  liveStatsGapSeconds,
   normalizeDynamicRange,
   normalizeResolution,
   SERVER_PROFILES,
@@ -450,14 +451,38 @@ export function parseSiloLibraryListing(
 }
 
 /**
+ * The CPU Silo's own cgroup used between two samples, in percent of what the host CPU figure is
+ * measured against. It holds the whole all-in-one stack, as the memory figure does. Silo's
+ * ready-made shares do not: its transcoders' stays zero on a kernel that does not list a
+ * process's children, such as Unraid's. Null for a counter that is shared, started over or
+ * belongs to another Silo, and across a gap the chart breaks its line for.
+ */
+function siloCpuShare(
+  body: SiloSystemResources,
+  previous: SiloSystemResources | undefined
+): number | null {
+  const now = body.attribution;
+  const before = previous?.attribution;
+  if (now?.cgroup_cpu?.scope !== 'leaf' || before?.cgroup_cpu?.scope !== 'leaf') return null;
+  if (now.instance_id !== before.instance_id) return null;
+  const cores = body.system?.cores ?? 0;
+  const elapsed =
+    (Date.parse(body.sampled_at ?? '') - Date.parse(previous?.sampled_at ?? '')) / 1000;
+  const used = now.cgroup_cpu.usage_seconds - before.cgroup_cpu.usage_seconds;
+  const isMeasured = elapsed > 0 && elapsed <= liveStatsGapSeconds('silo');
+  if (!isMeasured || used < 0 || cores <= 0) return null;
+  return (used / elapsed / cores) * 100;
+}
+
+/**
  * Silo's latest resource sample as its own dashboard shows it: the CPU busy share it measured
- * over the last interval, memory used of total, and the Silo process's resident memory, which
- * Silo keeps apart from its transcoders'. Silo shows no CPU share for its own process, so none
- * is charted. A stale or unavailable sample is not zero load, and a reading Silo marks
- * unavailable is left out. mem_total_mb is MiB.
+ * over the last interval, memory used of total, and what Silo itself takes of both. Its CPU
+ * comes from the sample before, so the first one has none. A stale or unavailable sample is not
+ * zero load, and a reading Silo marks unavailable is left out. mem_total_mb is MiB.
  */
 export function parseSiloResources(
-  body: SiloSystemResources
+  body: SiloSystemResources,
+  previous?: SiloSystemResources
 ): Omit<ServerResourceDataPoint, 'timespan'> | null {
   const { system, attribution } = body;
   const sampledAt = Date.parse(body.sampled_at ?? '');
@@ -486,7 +511,7 @@ export function parseSiloResources(
       attribution?.memory?.available === false
         ? null
         : (system.mem_used_mb / system.mem_total_mb) * 100,
-    processCpuUtilization: null,
+    processCpuUtilization: siloCpuShare(body, previous),
     processMemoryUtilization: (siloBytes / (system.mem_total_mb * 1024 * 1024)) * 100,
   };
 }

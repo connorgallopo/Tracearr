@@ -407,6 +407,30 @@ describe('SiloClient', () => {
     expect(sessions.map((s) => s.media.title)).toEqual(['Stick or Twist']);
   });
 
+  it('reads the bytes sent to each session with the sessions', async () => {
+    const egress = { bytes: 1000, measured_at: '2026-12-27T20:09:50.000Z', series: '83bc01' };
+    serve({ '/admin/sessions': { items: [{ ...silo.sessions.items[0], egress }] } });
+
+    const sessions = await client().getSessionTraffic();
+
+    expect(sessions?.map((s) => s.egress)).toEqual([egress]);
+    expect(requested('/admin/sessions')).toEqual([
+      `${URL}/api/v2/admin/sessions?include_egress=true&limit=200`,
+    ]);
+  });
+
+  it('asks a build without byte counts once, and again when the key is another', async () => {
+    const url = 'http://silo-old.local:8090';
+    serve({ '/admin/sessions': httpError(422) });
+
+    expect(await client(url).getSessionTraffic()).toBeNull();
+    expect(await client(url).getSessionTraffic()).toBeNull();
+    expect(requested('/admin/sessions')).toHaveLength(1);
+
+    await new SiloClient({ url, token: 'silo_another_key' }).getSessionTraffic();
+    expect(requested('/admin/sessions')).toHaveLength(2);
+  });
+
   it('stops a session with the reason, and names the key scope when Silo refuses', async () => {
     serve({ '/admin/sessions/session-1/terminate': { accepted: true } });
 

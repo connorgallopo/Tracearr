@@ -462,7 +462,9 @@ describe('siloHistoryProfileNaming', () => {
 });
 
 describe('parseSiloResources', () => {
+  const first = nth(silo.resources, 0);
   const second = nth(silo.resources, 1);
+  const bare = { instance_id: second.attribution.instance_id, sample_interval_seconds: 5 };
   const withSystem = (system: Partial<NonNullable<SiloSystemResources['system']>>) => ({
     ...second,
     system: { cpu_pct: 2, cores: 16, mem_used_mb: 1163, mem_total_mb: 12288, ...system },
@@ -478,16 +480,38 @@ describe('parseSiloResources', () => {
     });
   });
 
-  it("charts no CPU share for Silo's process, whatever cgroup its counter covers", () => {
-    const ancestor = {
-      ...second,
-      attribution: {
-        ...second.attribution,
-        cgroup_cpu: { version: 'v2', scope: 'ancestor', usage_seconds: 5000 },
-      },
-    };
+  it("charts the CPU time Silo's cgroup used since the sample before, as a share of the host", () => {
+    // 0.100065 CPU seconds in 10.001 s on 16 cores
+    expect(parseSiloResources(second, first)?.processCpuUtilization).toBeCloseTo(0.0625, 4);
+  });
 
-    expect(parseSiloResources(ancestor)?.processCpuUtilization).toBeNull();
+  const withCpu = (cgroup: object, fields: object = {}) => ({
+    ...second,
+    ...fields,
+    attribution: {
+      ...second.attribution,
+      cgroup_cpu: { ...second.attribution.cgroup_cpu, ...cgroup },
+    },
+  });
+  it.each([
+    ['a cgroup shared with other workloads', withCpu({ scope: 'ancestor' })],
+    ['a counter that started over', withCpu({ usage_seconds: 3 })],
+    [
+      'another Silo behind the same address',
+      {
+        ...second,
+        attribution: { ...second.attribution, instance_id: '5d1f7c02-8a4e-4b6f-9c3d-2e7a0b9f6c18' },
+      },
+    ],
+    [
+      'a sample from before the chart broke its line',
+      withCpu({}, { sampled_at: '2026-11-21T17:40:42.829Z' }),
+    ],
+  ])('charts no CPU share for %s', (_name, body) => {
+    expect(parseSiloResources(body, first)).toMatchObject({
+      hostCpuUtilization: 2,
+      processCpuUtilization: null,
+    });
   });
 
   it("does not add Silo's transcoders to its cgroup's working set, which already holds them", () => {
@@ -521,23 +545,21 @@ describe('parseSiloResources', () => {
   it("charts Silo's process memory when Silo cannot read its cgroup", () => {
     const point = parseSiloResources({
       ...second,
-      attribution: { sample_interval_seconds: 5, process: { resident_bytes: 384167936 } },
+      attribution: { ...bare, process: { resident_bytes: 384167936 } },
     });
 
     expect(point?.processMemoryUtilization).toBeCloseTo((384167936 / 12884901888) * 100);
   });
 
   it('adds no point when Silo reports neither its cgroup nor its process memory', () => {
-    expect(
-      parseSiloResources({ ...second, attribution: { sample_interval_seconds: 5 } })
-    ).toBeNull();
+    expect(parseSiloResources({ ...second, attribution: bare })).toBeNull();
   });
 
   it('leaves out a reading Silo marks unavailable rather than charting it as zero', () => {
     const point = parseSiloResources({
       ...second,
       attribution: {
-        sample_interval_seconds: 5,
+        ...bare,
         process: { resident_bytes: 384167936 },
         cpu: { available: false },
         memory: { available: false },
@@ -558,8 +580,11 @@ describe('parseSiloResources', () => {
     expect(parseSiloResources(withSystem({ mem_total_mb: 0 }))).toBeNull();
   });
 
-  it('still charts a sample that reports no core count, which nothing is divided by', () => {
-    expect(parseSiloResources(withSystem({ cores: 0 }))?.hostCpuUtilization).toBe(2);
+  it("still charts a sample that reports no core count, without Silo's share of them", () => {
+    expect(parseSiloResources(withSystem({ cores: 0 }), first)).toMatchObject({
+      hostCpuUtilization: 2,
+      processCpuUtilization: null,
+    });
   });
 });
 

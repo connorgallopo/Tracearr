@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import tofa from '../../../../test/mediaServerResponses/tofa.json' with { type: 'json' };
 import {
   parseKeyScopes,
+  parseTofaDownloadAddresses,
   parseTofaDownloadSource,
   parseTofaLibraryItem,
   parseTofaLiveSession,
@@ -521,10 +522,42 @@ describe('parseTofaMetrics', () => {
     });
   });
 
+  it('counts the background work and database tofa lists by kind as the server too', () => {
+    const [, sample] = tofa.metrics.history;
+    if (!sample) throw new Error('the fixture has no second sample');
+    // cpu_skips is a part of cpu_quickview
+    const busy = {
+      ...sample,
+      cpu_skips: 0.5,
+      cpu_by_kind: { database: 0.75, library_scans: 0, recaps: 4.5, live_tv: null },
+    };
+
+    const [point] = parseTofaMetrics({ ...tofa.metrics, history: [busy] }, 120);
+
+    expect(point?.processCpuUtilization).toBe(7.5 + 0.75 + 4.5);
+  });
+
   it('keeps only the samples inside the window', () => {
     expect(parseTofaMetrics(tofa.metrics, 2).map((point) => point.at)).toEqual([
       1740873602, 1740873604,
     ]);
+  });
+});
+
+describe('parseTofaDownloadAddresses', () => {
+  const [transfer] = tofa.downloadTransfers.items;
+  if (!transfer) throw new Error('the fixture has no transfer');
+
+  it("takes a download's newest address, passing over relayed transfers and ones without", () => {
+    const addresses = parseTofaDownloadAddresses([
+      { ...transfer, connection_mode: 'relay', client_ip: '198.51.100.7' },
+      { ...transfer, client_ip: null },
+      transfer,
+      { ...transfer, client_ip: '192.168.1.40' },
+      { ...transfer, offline_download_id: null },
+    ]);
+
+    expect([...addresses]).toEqual([[transfer.offline_download_id, transfer.client_ip]]);
   });
 });
 
@@ -541,7 +574,7 @@ describe('parseTofaDownloadSource', () => {
   };
 
   it('describes a converted download by the quality it was converted to, size unknown', () => {
-    expect(parseTofaDownloadSource(request, download, file)).toEqual({
+    expect(parseTofaDownloadSource(request, download, file, '203.0.113.24')).toEqual({
       version: expect.objectContaining({ key: file?.id, videoCodec: 'HEVC' }),
       delivered: {
         bytes: null,
@@ -557,13 +590,13 @@ describe('parseTofaDownloadSource', () => {
         product: null,
         platform: null,
       },
-      ipAddress: null,
+      ipAddress: '203.0.113.24',
     });
   });
 
   it('describes an original download as the file itself', () => {
     const original = download && { ...download, quality_key: 'original' };
-    expect(parseTofaDownloadSource(request, original, file).delivered).toMatchObject({
+    expect(parseTofaDownloadSource(request, original, file, null).delivered).toMatchObject({
       bytes: file?.file_size,
       container: 'mkv',
     });

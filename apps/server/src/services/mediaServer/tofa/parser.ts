@@ -36,6 +36,7 @@ import type {
   TofaCloudUser,
   TofaDiscoveryDetail,
   TofaDownload,
+  TofaDownloadTransfer,
   TofaKeyScopes,
   TofaLibrary,
   TofaLiveNowPlayingSession,
@@ -519,11 +520,13 @@ function describePlay(
     : describeMedia(row, media);
 }
 
+/** A relayed client reaches the server through tofa's relay, so no address it shows is its own */
+const isRelayed = (row: { connection_mode?: string | null }) => row.connection_mode === 'relay';
+
 /**
  * A row of the session list, with what now-playing adds for the same session, the media it
  * plays, and the live viewer it is when it plays a channel. The list's resolution is the output;
- * the source is source_resolution. A relayed client has no address of its own, so the session
- * carries none.
+ * the source is source_resolution.
  */
 export function parseTofaSession(
   row: TofaPlaybackSession,
@@ -535,7 +538,7 @@ export function parseTofaSession(
     DECISION_MODES[row.decision_mode ?? ''] ?? PLAY_METHODS[row.play_method] ?? [];
   const source = frameSize(row.source_resolution);
   const output = frameSize(row.resolution);
-  const relayed = row.connection_mode === 'relay';
+  const relayed = isRelayed(row);
   // A channel play's position never advances, and a row now-playing does not list may be one
   const playsFile = nowPlaying !== undefined && !nowPlaying.live_channel_id;
   // Players that do not measure their playback still send zero counts
@@ -692,7 +695,7 @@ export function isRequestChange(frame: TofaSocketFrame): boolean {
 
 /**
  * Host load over the last windowSeconds of tofa's samples. The server's share of CPU counts its
- * transcodes and preview work with it.
+ * transcodes, its database and its background work with it, as tofa's own Health page does.
  */
 export function parseTofaMetrics(
   metrics: TofaMetrics,
@@ -709,20 +712,32 @@ export function parseTofaMetrics(
         sample.cpu_tofa +
         sample.cpu_transcode +
         (sample.cpu_quickview ?? 0) +
-        (sample.cpu_fillview ?? 0),
+        (sample.cpu_fillview ?? 0) +
+        Object.values(sample.cpu_by_kind ?? {}).reduce<number>((sum, cpu) => sum + (cpu ?? 0), 0),
       hostMemoryUtilization: (sample.mem_used / sample.mem_total) * 100,
       processMemoryUtilization: (sample.mem_tofa / sample.mem_total) * 100,
     }));
 }
 
+/** The address each download last went to, by download id, from transfers listed newest first */
+export function parseTofaDownloadAddresses(transfers: TofaDownloadTransfer[]): Map<string, string> {
+  const addresses = new Map<string, string>();
+  for (const transfer of transfers) {
+    const { offline_download_id: id, client_ip: address } = transfer;
+    if (id && address && !isRelayed(transfer) && !addresses.has(id)) addresses.set(id, address);
+  }
+  return addresses;
+}
+
 /**
- * A download's file, and what left the server: the file itself, or the quality it was converted
- * to, whose size tofa only estimates. tofa reports no address for a download.
+ * A download's file, the address it went to, and what left the server: the file itself, or the
+ * quality it was converted to, whose size tofa only estimates.
  */
 export function parseTofaDownloadSource(
   request: DownloadSourceRequest,
   download: TofaDownload | undefined,
-  file: TofaMediaFile | undefined
+  file: TofaMediaFile | undefined,
+  ipAddress: string | null
 ): DownloadSourceDescription {
   const version = file && fileVersion(file);
   const option = file?.download_options?.find((o) => o.tag === download?.quality_key);
@@ -762,6 +777,6 @@ export function parseTofaDownloadSource(
       product: request.app,
       platform: null,
     },
-    ipAddress: null,
+    ipAddress,
   };
 }

@@ -27,7 +27,7 @@ Screenshots and the feature tour are at [tracearr.com](https://tracearr.com), th
 
 ## What It Does
 
-**Multi-Server Dashboard** - Connect Plex, Jellyfin, Emby, tofa, and Silo to a single interface. Active streams, server health, and per-server CPU and memory charts sit on one page. Plex, tofa, and Silo report their own numbers; Jellyfin and Emby report theirs through the [Tracearr SSE plugin](https://github.com/Tracearr/Media-Server-SSE). Plex is the only one that measures its own bandwidth, so only a Plex server gets a bandwidth chart.
+**Multi-Server Dashboard** - Connect Plex, Jellyfin, Emby, tofa, and Silo to a single interface. Active streams, server health, and per-server CPU and memory charts sit on one page. Plex, tofa, and Silo report their own numbers; Jellyfin and Emby report theirs through the [Tracearr SSE plugin](https://github.com/Tracearr/Media-Server-SSE). Plex and Silo count the bytes they stream, so those two get a bandwidth chart as well.
 
 **Session Tracking** - Complete session history: who watched what, when, where, and on what device. Every stream includes geolocation data with ASN, continent, and postal code.
 
@@ -265,7 +265,7 @@ Run `pnpm dev` in a terminal to start both apps, then use the "Debug All" config
 - [x] Media catalog: overview, browse, genres, quality, storage, watch
 - [x] Real-time WebSocket updates
 - [x] SSE for instant session detection (Plex built-in, Jellyfin/Emby via plugin, tofa and Silo over their own sockets)
-- [x] Live server CPU and memory charts, and bandwidth charts for Plex
+- [x] Live server CPU and memory charts, and bandwidth charts for Plex and Silo
 - [x] Self-hosted stream map (MapLibre + PMTiles, no tile keys)
 - [x] Trust scores
 - [x] Tautulli, Jellystat, Playback Reporting, tofa, and Silo history import

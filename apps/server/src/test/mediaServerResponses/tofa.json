@@ -443,6 +443,24 @@
       "updated_at": "2026-11-15T20:14:12.708585Z"
     }
   ],
+  "downloadTransfers": {
+    "items": [
+      {
+        "transfer_id": "7e0f0000-3a1c-4d2e-9b5f-000000000041",
+        "offline_download_id": "7e0f0000-3a1c-4d2e-9b5f-000000000040",
+        "kind": "offline",
+        "state": "completed",
+        "user_id": "b1e4c7a2-5d38-4f91-8a6c-2e7f0d3b9c14",
+        "device_id": "ios-8b3d5f7a-2c4e-4691-b0a8-6e1f3d9c7b25",
+        "media_file_id": "7e0f0000-3a1c-4d2e-9b5f-000000000006",
+        "client_ip": "203.0.113.24",
+        "connection_mode": "wan",
+        "started_at": "2025-03-02T10:00:00.000000Z"
+      }
+    ],
+    "has_more": false,
+    "next_cursor": null
+  },
   "libraries": [
     {
       "id": "e5b8d2f7-1a4c-4e93-b6d0-8f2a5c7e1b46",

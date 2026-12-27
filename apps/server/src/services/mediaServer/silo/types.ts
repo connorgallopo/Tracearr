@@ -116,6 +116,13 @@ export interface SiloSession {
   output_container?: string;
   adaptation_reasons?: string[];
   subtitle: SiloSubtitle | null;
+  /** Bytes sent to the viewer so far; only when asked for, and absent when Silo has no count */
+  egress?: {
+    bytes: number;
+    measured_at: string;
+    /** Names the servers behind the count; counts of different series do not compare */
+    series: string;
+  };
 }
 
 export interface SiloCatalogVersion {
@@ -250,6 +257,8 @@ export interface SiloSystemResources {
   sampled_at?: string;
   system?: { cpu_pct: number; cores: number; mem_used_mb: number; mem_total_mb: number };
   attribution?: {
+    /** The Silo process that took the sample, which a load balancer can change between two */
+    instance_id: string;
     sample_interval_seconds: number;
     /** available: false when Silo could not take that reading this sample */
     cpu?: { available: boolean };
@@ -257,6 +266,8 @@ export interface SiloSystemResources {
     process?: { resident_bytes?: number };
     /** leaf: Silo's own cgroup; ancestor: a parent level whose counters include sibling workloads */
     cgroup_memory?: { scope: string; working_set_bytes?: number };
+    /** CPU seconds used since the cgroup began */
+    cgroup_cpu?: { scope: string; usage_seconds: number };
   };
 }
 

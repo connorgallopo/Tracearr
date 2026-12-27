@@ -359,6 +359,14 @@ export interface TofaDownloads {
   has_more: boolean;
 }
 
+/** A row of /system/downloads/history: one transfer of a file, of which a download can take several */
+export interface TofaDownloadTransfer {
+  /** The TofaDownload it belongs to; null for a file fetched some other way */
+  offline_download_id: string | null;
+  client_ip: string | null;
+  connection_mode: string | null;
+}
+
 /**
  * /discovery/detail/{media_type}/{tmdb_id}. The spec lists no poster field on it; tofa 0.13.3
  * sends poster_url, a path in its image cache for a title in the library and a cloud asset URL
@@ -397,6 +405,8 @@ export interface TofaMetricSample {
   cpu_transcode: number;
   cpu_quickview?: number | null;
   cpu_fillview?: number | null;
+  /** The database and each other kind of background work, apart from the figures above; since 0.15.0 */
+  cpu_by_kind?: Record<string, number | null> | null;
   mem_total: number;
   mem_used: number;
   mem_tofa: number;

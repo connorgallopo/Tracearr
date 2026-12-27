@@ -33,6 +33,7 @@ function serve(responses: Record<string, unknown>) {
       return tofa.mediaBatch.filter((detail) => ids.includes(detail.id));
     }
     if (!(path in responses)) throw new Error(`unexpected request ${url}`);
+    if (responses[path] instanceof Error) throw responses[path];
     return responses[path];
   });
 }
@@ -557,25 +558,50 @@ describe('TofaClient keys and sessions made through tofa cloud', () => {
 });
 
 describe('TofaClient downloads', () => {
+  const HISTORY = '/system/downloads/history?limit=100';
+  const [download] = tofa.downloads.items;
+  const request = {
+    itemKey: null,
+    partId: download?.media_file_id ?? null,
+    deviceId: download?.device_id ?? null,
+    userId: download?.user_id ?? null,
+    app: null,
+    device: null,
+  };
+
   it('describes a download the download list just named without reading it again', async () => {
-    serve({ '/system/downloads?limit=100': tofa.downloads });
-    const [download] = tofa.downloads.items;
+    serve({
+      '/system/downloads?limit=100': tofa.downloads,
+      [HISTORY]: tofa.downloadTransfers,
+    });
 
     const listed = await client().getDownloadsAfter(new Date(0));
     mockFetchJson.mockClear();
-    const description = await client().describeDownloadSource({
-      itemKey: null,
-      partId: download?.media_file_id ?? null,
-      deviceId: download?.device_id ?? null,
-      userId: download?.user_id ?? null,
-      app: null,
-      device: null,
-    });
+    const description = await client().describeDownloadSource(request);
 
     expect(listed.map(({ media }) => media?.title)).toEqual(['Harbor Lights']);
     expect(description.version?.key).toBe(download?.media_file_id);
     expect(description.delivered?.bitrateKbps).toEqual(expect.any(Number));
+    expect(description.ipAddress).toBe(tofa.downloadTransfers.items[0]?.client_ip);
     expect(mockFetchJson).not.toHaveBeenCalled();
+  });
+
+  it('records downloads without an address when tofa does not list transfers', async () => {
+    serve({ '/system/downloads?limit=100': tofa.downloads, [HISTORY]: httpError(404) });
+
+    const listed = await client().getDownloadsAfter(new Date(0));
+
+    expect(listed).toHaveLength(1);
+    expect(await client().describeDownloadSource(request)).toMatchObject({
+      version: { key: download?.media_file_id },
+      ipAddress: null,
+    });
+  });
+
+  it('does not ask for transfers while nothing new was downloaded', async () => {
+    serve({ '/system/downloads?limit=100': tofa.downloads });
+
+    expect(await client().getDownloadsAfter(new Date())).toEqual([]);
   });
 });
 

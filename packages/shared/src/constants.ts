@@ -1036,7 +1036,7 @@ export function liveStatsRetentionSeconds(windowSeconds: number): number {
 /** How long the last reading of a server is still shown, marked as stale, after it stops being live */
 export const LIVE_STATS_STALE_SECONDS = 15;
 
-// Plex-only; Jellyfin and Emby expose no server-wide byte counter.
+// Plex and Silo only; the others expose no count of the bytes they stream.
 // Rows are per-second and sparse - an absent second moved no bytes, so a
 // point count is not a time window.
 export const BANDWIDTH_STATS_CONFIG = {
