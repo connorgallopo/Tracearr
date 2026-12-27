@@ -445,7 +445,7 @@
     },
     "stream": {
       "notAvailable": "N/A",
-      "bitrateUnavailable": "Jellyfin und Emby geben während der Transkodierung keine individuellen Video- und Audio-Bitraten an. Es wird lediglich die Gesamtbitrate des Streams angezeigt.",
+      "bitrateUnavailable": "Jellyfin, Emby, tofa und Silo geben während der Transkodierung keine individuellen Video- und Audio-Bitraten an. Es ist lediglich die Gesamtbitrate des Streams verfügbar.",
       "rebuffers": "",
       "droppedFrames": "",
       "stereo": "Stereo",
@@ -509,10 +509,10 @@
       "codecBrowse": {
         "movies": "Filme durchsuchen",
         "shows": "",
-        "movieCount_one": "{{count}} Film",
-        "movieCount_other": "{{count}} Filme",
-        "episodeCount_one": "{{count}} Folge",
-        "episodeCount_other": "{{count}} Folgen"
+        "movieCount_one": "{{count, number}} Film",
+        "movieCount_other": "{{count, number}} Filme",
+        "episodeCount_one": "{{count, number}} Folge",
+        "episodeCount_other": "{{count, number}} Folgen"
       },
       "codec": {
         "title": "",
@@ -581,7 +581,7 @@
       },
       "stale": {
         "tabs": {
-          "neverWatched": "",
+          "neverWatched": "Noch nie gesehen ({{count, number}})",
           "stale": ""
         },
         "empty": {
@@ -2557,7 +2557,7 @@
     "peakBitrate": "Spitze: {{value}} Mbit/s",
     "totalWatchTime": "Gesamte Wiedergabezeit",
     "uniqueUsers": "Einzigartige Benutzer",
-    "dailyUsage": "Tägliche Bandbreitennutzung",
+    "dailyUsage": "Bandbreitennutzung",
     "usageView": "",
     "usageData": "",
     "usageAverage": "",
