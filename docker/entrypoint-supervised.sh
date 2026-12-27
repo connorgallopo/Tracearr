@@ -253,26 +253,37 @@ if [ -f /data/postgres/postmaster.pid ]; then
 fi
 if [ "$(stat -c %U /data/redis 2>/dev/null)" != "redis" ]; then
     log "Fixing Redis data directory ownership..."
-    chown -R redis:redis /data/redis
+    chown -R redis:redis /data/redis || warn "Could not change the owner of everything in /data/redis"
 fi
 if [ "$(stat -c %U /data/tracearr 2>/dev/null)" != "tracearr" ]; then
     log "Fixing Tracearr data directory ownership..."
-    chown -R tracearr:tracearr /data/tracearr
+    chown -R tracearr:tracearr /data/tracearr ||
+        warn "Could not change the owner of everything in /data/tracearr"
 fi
 # Separate bind mounts that the /data/tracearr check above does not reach
 for dir in "$IMAGE_CACHE_DIR" /data/backup; do
-    mkdir -p "$dir"
+    mkdir -p "$dir" || warn "Could not create $dir"
     if [ "$(stat -c %U "$dir" 2>/dev/null)" != "tracearr" ]; then
         log "Fixing $dir ownership..."
-        chown -R tracearr:tracearr "$dir"
+        chown -R tracearr:tracearr "$dir" || warn "Could not change the owner of everything in $dir"
     fi
 done
+# The backup command runs as root, and before 3.5.0 it left this folder with root. The app then could
+# make no backup and restore none. Only that folder and the folders directly in it, and no link.
+backup_tmp="${BACKUP_DIR:-/data/backup}/tmp"
+if [ -d "$backup_tmp" ]; then
+    find "$backup_tmp" -maxdepth 1 -type d ! -user tracearr -exec chown -h tracearr:tracearr {} + ||
+        warn "Could not change the owner of $backup_tmp"
+fi
 if [ "$(stat -c %U /app 2>/dev/null)" != "tracearr" ]; then
     log "Fixing application directory ownership..."
-    chown -R tracearr:tracearr /app
+    chown -R tracearr:tracearr /app || warn "Could not change the owner of everything in /app"
 else
-    # always chown the /app/data directory
-    chown -R tracearr:tracearr /app/data
+    # Only what is wrong: a chown of the basemap copies it into the container layer. -h leaves the
+    # targets of the GeoIP links alone, which may be mounted read-only or gone
+    # A GeoIP file mounted read-only in here keeps its owner, and the app only reads it
+    find /app/data \( ! -user tracearr -o ! -group tracearr \) -exec chown -h tracearr:tracearr {} + ||
+        warn "Could not change the owner of everything in /app/data"
 fi
 
 # =============================================================================
