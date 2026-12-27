@@ -178,7 +178,7 @@
   "table": {
     "selectAllOnPage": "选择页面上的所有内容",
     "selectRow": "选择行",
-    "pageOf": "第 {{page}} 页，共 {{total}} 页",
+    "pageOf": "",
     "pagination": "分页",
     "goToPage": "转到第 {{page}} 页",
     "sortedAscending": "",
