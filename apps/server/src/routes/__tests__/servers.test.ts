@@ -78,8 +78,11 @@ vi.mock('../../jobs/librarySyncQueue.js', () => ({
 }));
 
 vi.mock('../../services/serverLiveStats.js', () => ({
+  clearServersLiveStats: vi.fn(),
+  forgetServerLiveStats: vi.fn(),
   getServerResourceStats: vi.fn(),
   getServerLiveStats: vi.fn(),
+  getServersLiveStats: vi.fn(),
 }));
 
 vi.mock('../../services/serverIdentity.js', () => ({
@@ -93,6 +96,8 @@ vi.mock('../../services/sseManager.js', () => ({
     removeServer: vi.fn().mockResolvedValue(undefined),
   },
 }));
+
+vi.mock('../../jobs/poller/index.js', () => ({ isPollerRunning: () => true }));
 
 vi.mock('../../services/historicalServers.js', () => ({
   markServerHistorical: vi.fn(),
@@ -140,7 +145,13 @@ import { markServerHistorical, resumeServer } from '../../services/historicalSer
 import { renderSql } from '../../test/helpers.js';
 import { rearmImportedHistoryLink } from '../../services/settings.js';
 import { PlexClient, verifyServerAdmin } from '../../services/mediaServer/index.js';
-import { getServerLiveStats, getServerResourceStats } from '../../services/serverLiveStats.js';
+import {
+  clearServersLiveStats,
+  forgetServerLiveStats,
+  getServerLiveStats,
+  getServerResourceStats,
+  getServersLiveStats,
+} from '../../services/serverLiveStats.js';
 import { syncServer } from '../../services/sync.js';
 import { installedVersionOf } from '../../jobs/serverUpdateChecker.js';
 import { readServerIdentity, sharesKnownUsers } from '../../services/serverIdentity.js';
@@ -1305,6 +1316,7 @@ describe('Server Routes', () => {
         updatedAt: expect.any(Date),
       });
       expect(sseManager.refresh).toHaveBeenCalled();
+      expect(forgetServerLiveStats).toHaveBeenCalledExactlyOnceWith(undefined, jellyfin.id);
     });
 
     it('forgets the id of a key Tracearr made when a key is pasted over it', async () => {
@@ -1613,6 +1625,7 @@ describe('Server Routes', () => {
       expect(response.json().success).toBe(true);
       expect(dropHeldImport).toHaveBeenCalledExactlyOnceWith(mockServer.id);
       expect(clearHistoryCursor).toHaveBeenCalledExactlyOnceWith(redis, mockServer.id);
+      expect(forgetServerLiveStats).toHaveBeenCalledExactlyOnceWith(redis, mockServer.id);
     });
 
     it("refuses to delete the server holding the owner's last way to sign in", async () => {
@@ -1986,6 +1999,77 @@ describe('Server Routes', () => {
     });
   });
 
+  describe('GET /servers/live-stats', () => {
+    const SEEN = randomUUID();
+    const UNSEEN = randomUUID();
+    const admin: AuthUser = { ...viewerUser, serverIds: [SEEN] };
+    const reply = { fetchedAt: '2026-12-26T12:00:00.000Z', servers: {} };
+
+    function mockServerRows(rows: unknown[]) {
+      const where = vi.fn().mockResolvedValue(rows);
+      vi.mocked(db.select).mockReturnValue({ from: () => ({ where }) } as never);
+      return () => renderSql(where.mock.calls[0]?.[0] as SQL).params;
+    }
+
+    it('reads the requested servers the caller may see and drops the others', async () => {
+      app = await buildTestApp(admin);
+      const params = mockServerRows([{ ...mockServer, id: SEEN }]);
+      vi.mocked(getServersLiveStats).mockResolvedValue(reply);
+
+      const response = await app.inject({
+        url: `/servers/live-stats?serverIds=${SEEN}&serverIds=${UNSEEN}`,
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toEqual(reply);
+      expect(params()).toEqual([SEEN]);
+      expect(getServersLiveStats).toHaveBeenCalledWith(
+        undefined,
+        [expect.objectContaining({ id: SEEN })],
+        true
+      );
+      expect(response.body).not.toContain(UNSEEN);
+      expect(getServerLiveStats).not.toHaveBeenCalled();
+    });
+
+    it('reads every server the caller may see when none are named', async () => {
+      app = await buildTestApp(admin);
+      const params = mockServerRows([]);
+      vi.mocked(getServersLiveStats).mockResolvedValue(reply);
+
+      const response = await app.inject({ url: '/servers/live-stats' });
+
+      expect(response.statusCode).toBe(200);
+      expect(params()).toEqual([SEEN]);
+    });
+
+    it('answers a member like a route that does not exist', async () => {
+      app = await buildTestApp({ ...admin, role: 'member' });
+
+      const response = await app.inject({ url: '/servers/live-stats' });
+
+      expect(response.statusCode).toBe(404);
+      expect(getServersLiveStats).not.toHaveBeenCalled();
+    });
+
+    it('is never read as the id of one server', async () => {
+      app = await buildTestApp(ownerUser);
+
+      expect((await app.inject({ url: '/servers/live-stats?serverIds=nope' })).statusCode).toBe(
+        400
+      );
+      expect((await app.inject({ url: '/servers/live-stats/live-stats' })).statusCode).toBe(400);
+    });
+
+    it('forgets every reading when the server shuts down', async () => {
+      app = await buildTestApp(ownerUser);
+
+      await app.close();
+
+      expect(clearServersLiveStats).toHaveBeenCalledExactlyOnceWith();
+    });
+  });
+
   describe('GET /servers/:id/live-stats', () => {
     it('returns 404 for non-existent server', async () => {
       app = await buildTestApp(ownerUser);
@@ -2152,6 +2236,7 @@ describe('Server Routes', () => {
       expect(response.statusCode).toBe(200);
       expect(markServerHistorical).toHaveBeenCalledWith(mockServer);
       expect(resumeServer).not.toHaveBeenCalled();
+      expect(forgetServerLiveStats).toHaveBeenCalledExactlyOnceWith(undefined, mockServer.id);
       const body = response.json();
       expect(body.historicalAt).toBe('2026-10-01T12:00:00.000Z');
       expect(body.token).toBeUndefined();

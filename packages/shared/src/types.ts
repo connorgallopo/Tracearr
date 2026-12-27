@@ -1218,6 +1218,38 @@ export interface ServerLiveStats {
   fetchedAt: string;
 }
 
+/**
+ * live: the server answers and its samples move on. stale: neither for 15 s, so this is its last
+ * reading. noData: nothing for 30 s. pending: asked, and nothing that can be shown yet.
+ * notSupported: this server type never reports the series.
+ */
+export type LiveStatsState = 'live' | 'stale' | 'pending' | 'noData' | 'notSupported';
+
+export interface LiveStatsStatus {
+  state: LiveStatsState;
+  /** When the newest sample came in, on the same clock as the reply's fetchedAt; null without a reading */
+  readAt: string | null;
+  /** When live ends unless a newer sample comes in, on the same clock; stale ends LIVE_STATS_STALE_SECONDS later */
+  liveUntil: string | null;
+}
+
+/** One server in the combined reply. Points keep the time they were sampled, however old. */
+export interface ServerLiveReadings {
+  /** Newest first */
+  statistics: ServerResourceDataPoint[];
+  statisticsStatus: LiveStatsStatus;
+  /** Newest first */
+  bandwidth: ServerBandwidthDataPoint[];
+  bandwidthStatus: LiveStatsStatus;
+}
+
+/** GET /servers/live-stats: every requested server the caller may see, by server id */
+export interface ServersLiveStats {
+  /** ISO, on the Tracearr server's clock - the charts' axis anchor */
+  fetchedAt: string;
+  servers: Record<string, ServerLiveReadings>;
+}
+
 // Unit system for display preferences (stored in settings)
 export type UnitSystem = 'metric' | 'imperial';
 

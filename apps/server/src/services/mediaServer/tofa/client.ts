@@ -86,6 +86,7 @@ const CONNECT_TIMEOUT_MS = 10_000;
 const STOP_TIMEOUT_MS = 10_000;
 const PROBE_TIMEOUT_MS = 5_000;
 const SESSIONS_TIMEOUT_MS = 10_000;
+const METRICS_TIMEOUT_MS = 10_000;
 const LIVE_VIEWERS_TIMEOUT_MS = 5_000;
 const REQUEST_POSTER_TIMEOUT_MS = 5_000;
 // /media serves at most 200 a page, /media/files 1000, and /media/batch reads 50 at a time
@@ -369,7 +370,7 @@ export class TofaClient implements IMediaServerClient {
   }
 
   getMetrics(): Promise<TofaMetrics> {
-    return this.request<TofaMetrics>('/system/metrics');
+    return this.request<TofaMetrics>('/system/metrics', { timeout: METRICS_TIMEOUT_MS });
   }
 
   /** The completion percent at which tofa itself counts a play as watched. */

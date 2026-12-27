@@ -79,6 +79,11 @@ export function namedChart(label: string) {
   return { role: 'img', 'aria-label': label, style: { width: '100%', height: '100%' } };
 }
 
+/** The same for a chart that shares its box with something below it, which 100% would push out. */
+export function namedChartAbove(label: string) {
+  return { ...namedChart(label), style: { width: '100%' } };
+}
+
 /** Popover colors for a tooltip; a chart spreads this and adds its own formatter. */
 export const TOOLTIP_SURFACE: Highcharts.TooltipOptions = {
   backgroundColor: 'oklch(var(--popover))',
@@ -273,9 +278,17 @@ export function buildMediaGroupSeries<T extends { mediaType?: PlaysMediaGroup; c
   });
 }
 
-/** One tooltip line: the series color, its name and the value. */
+/** One tooltip line: a dot in the color, the name and the value. */
+export function tooltipLine(
+  color: Highcharts.Point['color'],
+  name: string,
+  value: string | number | undefined
+): string {
+  return `<span style="color:${color}">●</span> ${name}: <b>${value}</b>`;
+}
+
 export function tooltipRow(point: Highcharts.Point, value: string | number | undefined = point.y) {
-  return `<span style="color:${point.color}">●</span> ${point.series.name}: <b>${value}</b>`;
+  return tooltipLine(point.color, point.series.name, value);
 }
 
 /** A muted, indented line under a tooltip row, for detail about that row. */

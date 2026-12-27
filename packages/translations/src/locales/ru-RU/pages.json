@@ -155,7 +155,14 @@
     "resources": {
       "system": "Система",
       "perServer": "по серверам",
+      "programOnly": "",
+      "windowAverage": "",
+      "notReported": "",
       "tokenRejected": "",
+      "noTraffic": "",
+      "needsPlugin": "",
+      "pluginProblem": "",
+      "lastReading": "",
       "average": "Сред.:",
       "total": ""
     },

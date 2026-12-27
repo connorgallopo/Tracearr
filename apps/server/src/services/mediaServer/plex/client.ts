@@ -998,10 +998,13 @@ export class PlexClient implements IMediaServerClient, IMediaServerClientWithHis
    * Returns aggregated per-second points plus per-account/device samples.
    *
    * @param timespan - Plex API timespan parameter (default: 6)
+   * @param since - Only rows from this second on, by the server's own clock
    * @returns Bandwidth stats, series sorted newest first
    */
-  async getServerBandwidth(timespan: number = 6): Promise<PlexBandwidthStats> {
-    const url = `${this.baseUrl}/statistics/bandwidth?timespan=${timespan}`;
+  async getServerBandwidth(timespan: number = 6, since?: number): Promise<PlexBandwidthStats> {
+    // Plex reads `at>` as the name: with the `=` encoded as well it answers 400
+    const from = since === undefined ? '' : `&at%3E=${since}`;
+    const url = `${this.baseUrl}/statistics/bandwidth?timespan=${timespan}${from}`;
 
     try {
       const data = await fetchJson<unknown>(url, {

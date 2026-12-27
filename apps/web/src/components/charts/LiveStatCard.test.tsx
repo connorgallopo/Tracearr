@@ -2,7 +2,7 @@ import { createRef, useEffect, type HTMLAttributes } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import type { HighchartsReact } from 'highcharts-react-official';
-import { LiveStatCard } from './LiveStatCard';
+import { LIVE_CHART_HEIGHT, LiveStatCard } from './LiveStatCard';
 
 const { chart } = vi.hoisted(() => ({ chart: { mounts: 0 } }));
 
@@ -23,6 +23,7 @@ function card(narrow = false, options = {}) {
   return (
     <LiveStatCard
       title="Bandwidth"
+      label="Bandwidth"
       hasData
       emptyMessage="No data"
       chartRef={chartRef}
@@ -43,6 +44,14 @@ describe('LiveStatCard', () => {
     const wrapper = screen.getByTestId('chart-wrapper');
     expect(wrapper.style.height).toBe('');
     expect(wrapper.style.width).toBe('100%');
+  });
+
+  it('holds the room of the chart before it is drawn', () => {
+    renderCard();
+
+    expect(screen.getByTestId('chart-wrapper').parentElement).toHaveStyle({
+      minHeight: `${LIVE_CHART_HEIGHT}px`,
+    });
   });
 
   it('keeps the averages row inside the card content', () => {

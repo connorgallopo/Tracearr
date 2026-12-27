@@ -1,11 +1,11 @@
 // Shared x-axis for the live stats cards: absolute timestamps under a sliding
 // viewport, since sources tick at different rates and phases.
-import { useEffect, useLayoutEffect, useState, type RefObject } from 'react';
+import { useEffect, type RefObject } from 'react';
 import type { HighchartsReact } from 'highcharts-react-official';
 import type Highcharts from 'highcharts';
 import { SERVER_STATS_CONFIG } from '@tracearr/shared';
 import { formatDuration } from '@/lib/dateFormat';
-import { AXIS_LABEL_STYLE, AXIS_LINE_COLOR } from './chartUtils';
+import { AXIS_LABEL_STYLE, AXIS_LINE_COLOR, LEGEND_MUTED, tooltipLine } from './chartUtils';
 
 export const LIVE_STATS_WINDOW_MS = SERVER_STATS_CONFIG.WINDOW_SECONDS * 1000;
 
@@ -50,33 +50,17 @@ export function liveStatsTimeAxis(now: number, narrow = false): Highcharts.XAxis
   };
 }
 
-export const LIVE_STATS_NARROW_LEGEND: Highcharts.LegendOptions = {
-  align: 'center',
-  layout: 'horizontal',
-};
-
-// Not a Highcharts `responsive` rule: while one is active, options resent on a
-// poll lay the y-axis ticks out for the wrong plot height, and the scale flips
-// until the next redraw
-export function useIsNarrow(ref: RefObject<HTMLElement | null>, maxWidth = 400): boolean {
-  const [narrow, setNarrow] = useState(false);
-
-  // Layout effect: a card that starts narrow must never paint the wide chart
-  useLayoutEffect(() => {
-    const element = ref.current;
-    if (!element) return;
-    const style = getComputedStyle(element);
-    const contentWidth =
-      element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-    setNarrow(contentWidth <= maxWidth);
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry) setNarrow(entry.contentRect.width <= maxWidth);
-    });
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [ref, maxWidth]);
-
-  return narrow;
+/** The legend inside a live chart. Off where a list of servers names the lines. */
+export function liveStatsLegend(enabled: boolean, narrow: boolean): Highcharts.LegendOptions {
+  return {
+    enabled,
+    align: narrow ? 'center' : 'left',
+    ...(narrow && { layout: 'horizontal' }),
+    verticalAlign: 'top',
+    floating: false,
+    itemStyle: { ...LEGEND_MUTED.itemStyle, fontWeight: 'normal', fontSize: '12px' },
+    itemHoverStyle: LEGEND_MUTED.itemHoverStyle,
+  };
 }
 
 // Steps the viewport once a second rather than tweening between ticks
@@ -153,7 +137,7 @@ export function nearestPoints(hovered: Highcharts.Point): NearestPoint[] {
 export function nearestPointTooltip(formatValue: (y: number) => string) {
   return function (this: Highcharts.Point): string {
     return nearestPoints(this)
-      .map((p) => `<span style="color:${p.color}">●</span> ${p.name}: <b>${formatValue(p.y)}</b>`)
+      .map((p) => tooltipLine(p.color, p.name, formatValue(p.y)))
       .join('<br/>');
   };
 }
@@ -176,11 +160,20 @@ export function withGaps(
   return out;
 }
 
-// Absent bandwidth second means no bytes moved, not missing data
+/** Spans in which a server went longer than `gapSeconds` without a sample. */
+export function silentSpells(samples: { at: number }[], gapSeconds: number): [number, number][] {
+  return samples.flatMap(({ at }, index): [number, number][] => {
+    const previous = samples[index - 1]?.at;
+    return previous !== undefined && at - previous > gapSeconds ? [[previous, at]] : [];
+  });
+}
+
+// Absent bandwidth second means no bytes moved, unless the server was silent then
 export function zeroFillSeconds(
   points: [number, number][],
-  windowSeconds: number
-): [number, number][] {
+  windowSeconds: number,
+  silent: [number, number][] = []
+): [number, number | null][] {
   if (points.length === 0) return points;
 
   const bySecond = new Map(points.map(([x, y]) => [Math.floor(x / 1000), y]));
@@ -188,11 +181,63 @@ export function zeroFillSeconds(
   // Min/max, not first/last: descending input would draw nothing
   const newest = Math.max(...seconds);
   const oldest = Math.max(Math.min(...seconds), newest - windowSeconds);
-  const filled: [number, number][] = [];
+  const filled: [number, number | null][] = [];
 
   for (let s = oldest; s <= newest; s++) {
-    filled.push([s * 1000, bySecond.get(s) ?? 0]);
+    const absent = silent.some(([from, to]) => s > from && s < to) ? null : 0;
+    filled.push([s * 1000, bySecond.get(s) ?? absent]);
   }
 
   return filled;
+}
+
+/** Samples as sparkline points across the window the live charts show, with their gaps. */
+export function sparkPoints<T extends { at: number }>(
+  samples: T[],
+  valueOf: (sample: T) => number | null,
+  nowSeconds: number,
+  gapSeconds: number
+): { values: (number | null)[]; xs: number[] } {
+  const { min, max } = liveStatsExtremes(nowSeconds * 1000);
+  const values: (number | null)[] = [];
+  const xs: number[] = [];
+  let previous: number | null = null;
+
+  for (const sample of samples) {
+    const x = (sample.at * 1000 - min) / (max - min);
+    if (x < 0) continue;
+    if (previous !== null && sample.at - previous > gapSeconds) {
+      values.push(null);
+      xs.push(xs[xs.length - 1] ?? 0);
+    }
+    values.push(valueOf(sample));
+    xs.push(x);
+    previous = sample.at;
+  }
+
+  return { values, xs };
+}
+
+/** Top of a percentage axis. Process metrics idle near zero; only host values need a coarse scale. */
+export function percentAxisMax(largest: number): number {
+  return largest <= 5 ? Math.max(2, Math.ceil(largest * 1.3)) : Math.ceil(largest / 10) * 10;
+}
+
+/** Top of a bitrate scale in bits per second: 1, 2 or 5 times a power of ten, from 1 Mbps up. */
+export function bitrateAxisMax(largest: number): number {
+  const needed = Math.max(largest, 1e6);
+  const power = 10 ** Math.floor(Math.log10(needed));
+  return ([1, 2, 5].find((step) => step * power >= needed) ?? 10) * power;
+}
+
+/**
+ * Format bits per second matching Plex's style (bps, Kbps, Mbps, Gbps)
+ */
+export function formatBitsPerSecond(bps: number): string {
+  if (bps === 0) return '0 bps';
+  const k = 1000;
+  const units = ['bps', 'Kbps', 'Mbps', 'Gbps'];
+  const i = Math.min(Math.floor(Math.log(bps) / Math.log(k)), units.length - 1);
+  const value = bps / Math.pow(k, i);
+  return `${value.toFixed(value < 10 ? 1 : 0)} ${units[i]}`;
 }

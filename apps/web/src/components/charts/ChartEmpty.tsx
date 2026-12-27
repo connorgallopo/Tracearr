@@ -1,7 +1,9 @@
+import type { ReactNode } from 'react';
+
 interface ChartEmptyProps {
   /** Matches the chart's own height so the card does not collapse when data arrives. */
   height: number | string;
-  message: string;
+  message: ReactNode;
 }
 
 export function ChartEmpty({ height, message }: ChartEmptyProps) {

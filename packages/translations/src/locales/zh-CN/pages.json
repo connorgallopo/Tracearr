@@ -149,7 +149,14 @@
     "resources": {
       "system": "系统",
       "perServer": "每台服务器",
+      "programOnly": "",
+      "windowAverage": "",
+      "notReported": "",
       "tokenRejected": "",
+      "noTraffic": "",
+      "needsPlugin": "",
+      "pluginProblem": "",
+      "lastReading": "",
       "average": "平均：",
       "total": "总计"
     },

@@ -45,15 +45,14 @@ describe('mergeWindow', () => {
     expect(result[result.length - 1]?.at).toBe(NOW);
   });
 
-  it('does not let a future point evict the real window', () => {
+  it('drops points clearly after now, so they cannot evict the real window', () => {
     const window = ref();
     mergeWindow(window, [point(NOW - 10), point(NOW - 5)], NOW, 120, 32);
 
-    // Ageing against the clock rather than the newest point means a server an
-    // hour ahead can't become the anchor and clear everything real
-    const result = mergeWindow(window, [point(NOW + 3600)], NOW, 120, 32);
+    const ahead = Array.from({ length: 40 }, (_, i) => point(NOW + 3600 - i));
+    const result = mergeWindow(window, [...ahead, point(NOW + 5)], NOW, 120, 32);
 
-    expect(result.map((p) => p.at)).toEqual([NOW - 10, NOW - 5, NOW + 3600]);
+    expect(result.map((p) => p.at)).toEqual([NOW - 10, NOW - 5, NOW + 5]);
   });
 
   it('returns empty for an empty merge', () => {

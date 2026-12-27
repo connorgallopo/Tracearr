@@ -153,7 +153,14 @@
     "resources": {
       "system": "מערכת",
       "perServer": "לכל שרת",
+      "programOnly": "",
+      "windowAverage": "",
+      "notReported": "",
       "tokenRejected": "",
+      "noTraffic": "",
+      "needsPlugin": "",
+      "pluginProblem": "",
+      "lastReading": "",
       "average": "ממוצע:",
       "total": "סה\"כ"
     },

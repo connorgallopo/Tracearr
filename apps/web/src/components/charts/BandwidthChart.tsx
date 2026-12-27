@@ -3,25 +3,39 @@ import type Highcharts from 'highcharts';
 import type { HighchartsReact } from 'highcharts-react-official';
 import {
   BANDWIDTH_STATS_CONFIG,
+  liveStatsGapSeconds,
   liveStatsRetentionSeconds,
+  SERVER_STATS_CONFIG,
+  type Server,
   type ServerBandwidthDataPoint,
 } from '@tracearr/shared';
 import {
-  LIVE_STATS_NARROW_LEGEND,
+  formatBitsPerSecond,
+  liveStatsLegend,
   liveStatsTimeAxis,
   nearestPoints,
-  useIsNarrow,
+  silentSpells,
   useSlidingWindow,
   zeroFillSeconds,
 } from './liveStatsAxis';
 import { formatDuration } from '@/lib/dateFormat';
-import { LIVE_CHART_HEIGHT, LiveStatAverage, LiveStatCard } from './LiveStatCard';
+import { useIsNarrow } from '@/hooks/useIsNarrow';
+import { MissingReading } from './LiveReading';
+import { LiveServerList } from './LiveServerList';
+import { averageBitrate, currentBitrate, type LiveServer } from './liveServers';
+import {
+  LIVE_CHART_HEIGHT,
+  LIVE_CHART_HEIGHT_LISTED,
+  LiveStatAverage,
+  LiveStatCard,
+} from './LiveStatCard';
+import { lineDash } from './serverLines';
 import { ArrowUpDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
   AXIS_LABEL_STYLE,
   baseChartOptions,
-  LEGEND_MUTED,
+  fadingFill,
   NO_TITLE,
   TOOLTIP_SURFACE,
 } from './chartUtils';
@@ -29,34 +43,11 @@ import {
 const COLORS = {
   local: 'oklch(var(--chart-2))',
   remote: 'oklch(var(--chart-1))',
-  localGradientStart: 'oklch(var(--chart-2) / 0.3)',
-  localGradientEnd: 'oklch(var(--chart-2) / 0.05)',
-  remoteGradientStart: 'oklch(var(--chart-1) / 0.3)',
-  remoteGradientEnd: 'oklch(var(--chart-1) / 0.05)',
 };
 
-/**
- * Format bits per second matching Plex's style (bps, Kbps, Mbps, Gbps)
- */
-function formatBitsPerSecond(bps: number): string {
-  if (bps === 0) return '0 bps';
-  const k = 1000;
-  const units = ['bps', 'Kbps', 'Mbps', 'Gbps'];
-  const i = Math.min(Math.floor(Math.log(bps) / Math.log(k)), units.length - 1);
-  const value = bps / Math.pow(k, i);
-  return `${value.toFixed(value < 10 ? 1 : 0)} ${units[i]}`;
-}
+const bitrateLabel = (bps: number | null) => (bps === null ? null : formatBitsPerSecond(bps));
 
-function averageLabel(bps: number | null): string {
-  return bps !== null ? formatBitsPerSecond(bps) : '\u2014';
-}
-
-export interface BandwidthMultiSeries {
-  serverId: string;
-  serverName: string;
-  color: string;
-  data: ServerBandwidthDataPoint[];
-}
+const averageLabel = (bps: number | null) => bitrateLabel(bps) ?? '\u2014';
 
 interface ServerBandwidthChartProps {
   data: ServerBandwidthDataPoint[] | undefined;
@@ -65,8 +56,13 @@ interface ServerBandwidthChartProps {
     local: number;
     remote: number;
   } | null;
-  /** One total-throughput line per server; replaces the local/remote split */
-  multiSeries?: BandwidthMultiSeries[];
+  /** Two or three servers, one total-throughput line each; replaces the local/remote split */
+  servers?: LiveServer[];
+  /** The one server the chart is of, to say why it has nothing to draw */
+  server?: Pick<Server, 'id' | 'type'>;
+  /** The same server's CPU samples: while there are none, a missing second is a gap and not zero */
+  samples?: { at: number }[];
+  gapSeconds?: number;
   clockSkewMs?: number;
 }
 
@@ -74,7 +70,10 @@ export function ServerBandwidthChart({
   data,
   isLoading,
   averages,
-  multiSeries,
+  servers,
+  server,
+  samples,
+  gapSeconds = SERVER_STATS_CONFIG.GAP_BREAK_SECONDS,
   clockSkewMs = 0,
 }: ServerBandwidthChartProps) {
   const { t } = useTranslation(['pages', 'common']);
@@ -84,8 +83,16 @@ export function ServerBandwidthChart({
 
   useSlidingWindow(chartRef, clockSkewMs);
 
-  const isMulti = !!multiSeries && multiSeries.length > 0;
-  const hasData = isMulti ? multiSeries.some((s) => s.data.length > 0) : !!data && data.length > 0;
+  const isMulti = !!servers && servers.length > 0;
+  const plotted = useMemo(
+    () =>
+      (servers ?? [])
+        .map((live, index) => ({ ...live, index }))
+        .filter(({ stats }) => stats.bandwidth.length > 0),
+    [servers]
+  );
+  const hasData = isMulti ? plotted.length > 0 : !!data && data.length > 0;
+  const height = isMulti ? LIVE_CHART_HEIGHT_LISTED : LIVE_CHART_HEIGHT;
 
   const chartOptions = useMemo<Highcharts.Options>(() => {
     if (!hasData) {
@@ -95,68 +102,56 @@ export function ServerBandwidthChart({
     // Absent seconds moved no bytes, so they zero-fill rather than gap
     const bpsSeries = (
       points: ServerBandwidthDataPoint[],
-      bytesOf: (p: ServerBandwidthDataPoint) => number
+      bytesOf: (p: ServerBandwidthDataPoint) => number,
+      silent: [number, number][]
     ) =>
       // Retained span, not the visible window: clipping the fill to the window
       // leaves the left wall bare until the next poll moves `newest`
       zeroFillSeconds(
         points.map((p) => [p.at * 1000, (bytesOf(p) * 8) / p.timespan] as [number, number]),
-        liveStatsRetentionSeconds(BANDWIDTH_STATS_CONFIG.WINDOW_SECONDS)
+        liveStatsRetentionSeconds(BANDWIDTH_STATS_CONFIG.WINDOW_SECONDS),
+        silent
       );
 
     let series: Highcharts.SeriesOptionsType[];
 
     if (isMulti) {
-      series = multiSeries.map((s) => ({
+      series = plotted.map(({ server, color, stats, index }) => ({
         type: 'line' as const,
-        name: s.serverName,
-        color: s.color,
-        data: bpsSeries(s.data, (p) => p.lanBytes + p.wanBytes),
+        name: server.name,
+        color,
+        dashStyle: lineDash(index),
+        data: bpsSeries(
+          stats.bandwidth,
+          (p) => p.lanBytes + p.wanBytes,
+          silentSpells(stats.statistics, liveStatsGapSeconds(server.type))
+        ),
       }));
     } else {
       if (!data || data.length === 0) return {};
+      const silent = silentSpells(samples ?? [], gapSeconds);
 
       series = [
         {
           type: 'area',
           name: t('common:labels.local'),
-          data: bpsSeries(data, (p) => p.lanBytes),
+          data: bpsSeries(data, (p) => p.lanBytes, silent),
           color: COLORS.local,
-          fillColor: {
-            linearGradient: { x1: 0, y1: 0, x2: 0, y2: 1 },
-            stops: [
-              [0, COLORS.localGradientStart],
-              [1, COLORS.localGradientEnd],
-            ],
-          },
+          fillColor: fadingFill('--chart-2'),
         },
         {
           type: 'area',
           name: t('history.filters.remote'),
-          data: bpsSeries(data, (p) => p.wanBytes),
+          data: bpsSeries(data, (p) => p.wanBytes, silent),
           color: COLORS.remote,
-          fillColor: {
-            linearGradient: { x1: 0, y1: 0, x2: 0, y2: 1 },
-            stops: [
-              [0, COLORS.remoteGradientStart],
-              [1, COLORS.remoteGradientEnd],
-            ],
-          },
+          fillColor: fadingFill('--chart-1'),
         },
       ];
     }
 
     return {
-      ...baseChartOptions({ type: 'area', height: LIVE_CHART_HEIGHT, spacing: [0, 10, 15, 10] }),
-      legend: {
-        enabled: true,
-        align: 'left',
-        verticalAlign: 'top',
-        floating: false,
-        itemStyle: { ...LEGEND_MUTED.itemStyle, fontWeight: 'normal', fontSize: '12px' },
-        itemHoverStyle: LEGEND_MUTED.itemHoverStyle,
-        ...(narrow ? LIVE_STATS_NARROW_LEGEND : {}),
-      },
+      ...baseChartOptions({ type: 'area', height, spacing: [isMulti ? 10 : 0, 10, 15, 10] }),
+      legend: liveStatsLegend(!isMulti, narrow),
       xAxis: liveStatsTimeAxis(Date.now() + clockSkewMs, narrow),
       yAxis: {
         title: NO_TITLE,
@@ -216,7 +211,7 @@ export function ServerBandwidthChart({
       },
       series,
     };
-  }, [data, multiSeries, isMulti, hasData, clockSkewMs, narrow, t]);
+  }, [data, plotted, samples, gapSeconds, isMulti, hasData, clockSkewMs, narrow, height, t]);
 
   // Convert byte averages to bits per second for display
   const avgLocalBps = averages ? averages.local * 8 : null;
@@ -232,32 +227,54 @@ export function ServerBandwidthChart({
       }
       isLoading={isLoading}
       hasData={hasData}
-      emptyMessage={t('common:empty.noData')}
+      emptyMessage={
+        server ? (
+          <MissingReading server={server} state="noData" answers={!!samples?.length} />
+        ) : servers?.some(({ stats }) => stats.currentStatistics) ? (
+          t('dashboard.resources.noTraffic')
+        ) : (
+          t('common:empty.noData')
+        )
+      }
       chartRef={chartRef}
       containerRef={containerRef}
       narrow={narrow}
       options={chartOptions}
+      height={height}
+      label={
+        isMulti
+          ? `${t('dashboard.bandwidth')}, ${servers.map((s) => s.server.name).join(', ')}`
+          : t('dashboard.bandwidth')
+      }
       averages={
-        isMulti ? (
-          multiSeries.map((s) => (
-            <LiveStatAverage
-              key={s.serverId}
-              color={s.color}
-              value={averageLabel(
-                s.data.length > 0
-                  ? s.data.reduce(
-                      (sum, p) => sum + ((p.lanBytes + p.wanBytes) * 8) / p.timespan,
-                      0
-                    ) / s.data.length
-                  : null
-              )}
-            />
-          ))
-        ) : (
+        isMulti ? undefined : (
           <>
-            <LiveStatAverage color={COLORS.remote} value={averageLabel(avgRemoteBps)} />
-            <LiveStatAverage color={COLORS.local} value={averageLabel(avgLocalBps)} />
+            <LiveStatAverage
+              color={COLORS.remote}
+              name={t('history.filters.remote')}
+              value={averageLabel(avgRemoteBps)}
+            />
+            <LiveStatAverage
+              color={COLORS.local}
+              name={t('common:labels.local')}
+              value={averageLabel(avgLocalBps)}
+            />
           </>
+        )
+      }
+      list={
+        isMulti && (
+          <LiveServerList
+            label={t('dashboard.bandwidth')}
+            entries={servers.map((live) => ({
+              server: live.server,
+              color: live.color,
+              state: live.states.bandwidth,
+              answers: live.stats.currentStatistics !== null,
+              value: bitrateLabel(currentBitrate(live)),
+              average: bitrateLabel(averageBitrate(live)),
+            }))}
+          />
         )
       }
     />

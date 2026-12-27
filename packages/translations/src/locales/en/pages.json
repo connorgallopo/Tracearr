@@ -153,7 +153,14 @@
     "resources": {
       "system": "System",
       "perServer": "per server",
+      "programOnly": "CPU and RAM are what the media server program uses, not the whole machine.",
+      "windowAverage": "2 min avg",
+      "notReported": "Not reported",
       "tokenRejected": "Token rejected",
+      "noTraffic": "No traffic",
+      "needsPlugin": "Needs the Tracearr plugin",
+      "pluginProblem": "Plugin is not working",
+      "lastReading": "Last reading, not current",
       "average": "Avg:",
       "total": "Total"
     },

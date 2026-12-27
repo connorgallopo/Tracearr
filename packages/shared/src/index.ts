@@ -103,6 +103,10 @@ export type {
   BandwidthDevice,
   BandwidthSample,
   ServerLiveStats,
+  LiveStatsState,
+  LiveStatsStatus,
+  ServerLiveReadings,
+  ServersLiveStats,
   // Settings
   Settings,
   SettingsResponse,
@@ -887,6 +891,7 @@ export {
   SESSION_WRITE_RETRY,
   SERVER_STATS_CONFIG,
   liveStatsRetentionSeconds,
+  LIVE_STATS_STALE_SECONDS,
   BANDWIDTH_STATS_CONFIG,
   // SSE
   SSE_CONFIG,

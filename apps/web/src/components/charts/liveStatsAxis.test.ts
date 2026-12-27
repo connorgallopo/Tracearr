@@ -1,8 +1,10 @@
-import { afterEach, describe, it, expect, vi } from 'vitest';
-import { act, renderHook } from '@testing-library/react';
+import { describe, it, expect } from 'vitest';
 import {
+  bitrateAxisMax,
   liveStatsExtremes,
-  useIsNarrow,
+  percentAxisMax,
+  silentSpells,
+  sparkPoints,
   withGaps,
   zeroFillSeconds,
   LIVE_STATS_WINDOW_MS,
@@ -85,54 +87,45 @@ describe('zeroFillSeconds', () => {
     expect(result[0]).toEqual(at(10, 500));
   });
 
+  it('leaves a gap where the server was silent, since nothing is known about those seconds', () => {
+    const silent = silentSpells(
+      [1, 2, 6, 7].map((at) => ({ at })),
+      3
+    );
+    expect(silent).toEqual([[2, 6]]);
+
+    const result = zeroFillSeconds([at(1, 500), at(8, 900)], 120, silent);
+
+    expect(result.map(([, y]) => y)).toEqual([500, 0, null, null, null, 0, 0, 900]);
+  });
+
   it('returns empty for empty input', () => {
     expect(zeroFillSeconds([], 120)).toEqual([]);
   });
 });
 
-describe('useIsNarrow', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
+describe('sparkPoints', () => {
+  it('places samples in the window behind now and breaks the line at a gap', () => {
+    const samples = [
+      { at: 860, y: 1 },
+      { at: 880, y: 2 },
+      { at: 940, y: 3 },
+      { at: 1000, y: 4 },
+    ];
+
+    // The window ends 6 s behind now, and 860 is outside it
+    expect(sparkPoints(samples, (sample) => sample.y, 1006, 30)).toEqual({
+      values: [2, null, 3, null, 4],
+      xs: [0, 0, 0.5, 0.5, 1],
+    });
   });
+});
 
-  it('measures the content width on the first render, net of horizontal padding', () => {
-    const element = document.createElement('div');
-    element.style.paddingLeft = '10px';
-    element.style.paddingRight = '10px';
-    document.body.append(element);
-    const ref = { current: element };
-    const measure = (clientWidth: number) => {
-      Object.defineProperty(element, 'clientWidth', { configurable: true, value: clientWidth });
-      return renderHook(() => useIsNarrow(ref)).result.current;
-    };
-
-    expect(measure(420)).toBe(true);
-    expect(measure(421)).toBe(false);
-
-    element.remove();
-  });
-
-  it('is narrow at 400 px of content width and wide one pixel past it', () => {
-    let resize: ResizeObserverCallback = () => undefined;
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        constructor(callback: ResizeObserverCallback) {
-          resize = callback;
-        }
-        observe() {}
-        disconnect() {}
-      }
-    );
-    const ref = { current: document.createElement('div') };
-    const { result } = renderHook(() => useIsNarrow(ref));
-
-    const resizeTo = (width: number) =>
-      act(() => resize([{ contentRect: { width } } as ResizeObserverEntry], {} as ResizeObserver));
-
-    resizeTo(400);
-    expect(result.current).toBe(true);
-    resizeTo(401);
-    expect(result.current).toBe(false);
+describe('column scales', () => {
+  it('rounds up so the scale holds while values move a little', () => {
+    expect([0, 1.2, 4, 12, 18, 41].map(percentAxisMax)).toEqual([2, 2, 6, 20, 20, 50]);
+    expect([0, 3e5, 4.1e6, 24e6, 26e6, 1.4e9].map(bitrateAxisMax)).toEqual([
+      1e6, 1e6, 5e6, 50e6, 50e6, 2e9,
+    ]);
   });
 });

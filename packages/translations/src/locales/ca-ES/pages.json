@@ -151,7 +151,14 @@
     "resources": {
       "system": "Sistema",
       "perServer": "per servidor",
+      "programOnly": "",
+      "windowAverage": "",
+      "notReported": "",
       "tokenRejected": "",
+      "noTraffic": "",
+      "needsPlugin": "",
+      "pluginProblem": "",
+      "lastReading": "",
       "average": "Mtj:",
       "total": "Total"
     },

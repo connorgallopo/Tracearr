@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router';
-import { liveStatsGapSeconds } from '@tracearr/shared';
+import { liveSeries } from '@/test/liveStats';
 import { Dashboard } from './Dashboard';
 
 function Search() {
@@ -46,16 +46,17 @@ const serverList = vi.hoisted(() => ({
   isSuccess: true,
 }));
 
-const { multiLiveStats } = vi.hoisted(() => ({
-  multiLiveStats: vi.fn((_ids: string[], _enabled: boolean) => ({
-    series: [],
-    clockSkewMs: 0,
-    isLoading: false,
-  })),
-}));
+const { multiLiveStats } = vi.hoisted(() => {
+  // One object, since the page follows changes by identity
+  const noLiveStats = { series: [], clockSkewMs: 0, isLoading: false };
+  return {
+    multiLiveStats: vi.fn((_ids: string[]) => noLiveStats),
+  };
+});
 
 // Not typechecked against the real module - keep in sync by hand
-vi.mock('@/hooks/queries/useServers', () => ({
+vi.mock('@/hooks/queries/useServers', async (importOriginal) => ({
+  liveAverages: (await importOriginal<typeof import('@/hooks/queries/useServers')>()).liveAverages,
   useServers: () => serverList,
   useServerLiveStats: () => ({
     statistics: undefined,
@@ -65,13 +66,11 @@ vi.mock('@/hooks/queries/useServers', () => ({
     clockSkewMs: 0,
     isLoading: false,
   }),
-  useMultiServerLiveStats: (ids: string[], enabled: boolean) => multiLiveStats(ids, enabled),
+  useMultiServerLiveStats: (ids: string[]) => multiLiveStats(ids),
 }));
 
 const { resourceCharts } = vi.hoisted(() => ({
-  resourceCharts: vi.fn(
-    (_props: { multiSeries?: { serverId: string; gapSeconds: number }[] }) => null
-  ),
+  resourceCharts: vi.fn((_props: { servers?: { server: { id: string } }[] }) => null),
 }));
 vi.mock('@/components/charts/ServerResourceCharts', () => ({
   ServerResourceCharts: resourceCharts,
@@ -228,10 +227,10 @@ describe('Dashboard', () => {
 
     renderDashboard();
 
-    expect(multiLiveStats).toHaveBeenCalledWith(['a'], true);
+    expect(multiLiveStats).toHaveBeenCalledWith(['a']);
   });
 
-  it('draws resource lines for the selected servers only, each with its own sampling gap', () => {
+  it('draws resource lines for the selected servers only', () => {
     mockUseDashboardStats.mockReturnValue({
       data: undefined,
       isLoading: false,
@@ -254,24 +253,18 @@ describe('Dashboard', () => {
       isMultiServer: true,
       selectedServerId: null,
     } as unknown as ReturnType<typeof useServer>);
-    const sample = [{ at: '2026-11-14T00:00:00.000Z', hostCpu: 1 }];
-    multiLiveStats.mockReturnValue({
-      series: [
-        { serverId: 'a', statistics: sample, bandwidth: [] },
-        { serverId: 'b', statistics: sample, bandwidth: [] },
-        { serverId: 'gone', statistics: sample, bandwidth: [] },
-      ],
+    const answered = {
+      series: ['a', 'b', 'gone'].map((id) => liveSeries(id, [1])),
       clockSkewMs: 0,
+      serverNowSeconds: 1006,
       isLoading: false,
-    } as never);
+    };
+    multiLiveStats.mockReturnValue(answered as never);
 
     renderDashboard();
 
-    const series = resourceCharts.mock.lastCall?.[0].multiSeries;
-    expect(series?.map((line) => [line.serverId, line.gapSeconds])).toEqual([
-      ['a', liveStatsGapSeconds('plex')],
-      ['b', liveStatsGapSeconds('tofa')],
-    ]);
+    const drawn = resourceCharts.mock.lastCall?.[0].servers;
+    expect(drawn?.map(({ server }) => server.id)).toEqual(['a', 'b']);
   });
 
   it('shows no server resources section when the only Plex server is historical', () => {

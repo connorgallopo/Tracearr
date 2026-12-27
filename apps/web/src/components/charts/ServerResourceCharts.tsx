@@ -2,21 +2,36 @@ import { useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type Highcharts from 'highcharts';
 import type { HighchartsReact } from 'highcharts-react-official';
-import { SERVER_STATS_CONFIG, type ServerResourceDataPoint } from '@tracearr/shared';
 import {
-  LIVE_STATS_NARROW_LEGEND,
+  liveStatsGapSeconds,
+  SERVER_STATS_CONFIG,
+  type Server,
+  type ServerResourceDataPoint,
+} from '@tracearr/shared';
+import {
+  liveStatsLegend,
   liveStatsTimeAxis,
   nearestPointTooltip,
-  useIsNarrow,
+  percentAxisMax,
   useSlidingWindow,
   withGaps,
 } from './liveStatsAxis';
-import { LIVE_CHART_HEIGHT, LiveStatAverage, LiveStatCard } from './LiveStatCard';
+import { useIsNarrow } from '@/hooks/useIsNarrow';
+import { MissingReading } from './LiveReading';
+import { LiveServerList } from './LiveServerList';
+import type { LiveServer } from './liveServers';
+import {
+  LIVE_CHART_HEIGHT,
+  LIVE_CHART_HEIGHT_LISTED,
+  LiveStatAverage,
+  LiveStatCard,
+} from './LiveStatCard';
+import { lineDash } from './serverLines';
 import { Cpu, MemoryStick } from 'lucide-react';
 import {
   AXIS_LABEL_STYLE,
   baseChartOptions,
-  LEGEND_MUTED,
+  fadingFill,
   NO_TITLE,
   TOOLTIP_SURFACE,
 } from './chartUtils';
@@ -24,23 +39,10 @@ import {
 const COLORS = {
   process: 'oklch(var(--chart-1))',
   system: 'oklch(var(--chart-2))',
-  processGradientStart: 'oklch(var(--chart-1) / 0.3)',
-  processGradientEnd: 'oklch(var(--chart-1) / 0.05)',
-  systemGradientStart: 'oklch(var(--chart-2) / 0.3)',
-  systemGradientEnd: 'oklch(var(--chart-2) / 0.05)',
 };
 
 type ProcessKey = 'processCpuUtilization' | 'processMemoryUtilization';
 type HostKey = 'hostCpuUtilization' | 'hostMemoryUtilization';
-
-export interface ResourceMultiSeries {
-  serverId: string;
-  serverName: string;
-  color: string;
-  /** How long this server's line may go without a sample before it breaks. */
-  gapSeconds: number;
-  data: ServerResourceDataPoint[];
-}
 
 interface ServerResourceChartsProps {
   data: ServerResourceDataPoint[] | undefined;
@@ -51,11 +53,13 @@ interface ServerResourceChartsProps {
     hostMemory: number | null;
     processMemory: number;
   } | null;
-  /** One per-server line each; host metrics are dropped in this mode */
-  multiSeries?: ResourceMultiSeries[];
+  /** Two or three servers, a line each; host metrics are dropped in this mode */
+  servers?: LiveServer[];
+  /** The one server the charts are of, to say why they have nothing to draw */
+  server?: Pick<Server, 'id' | 'type'>;
   /** Single-view name for the process series */
   processLabel?: string;
-  /** Single-view counterpart of a series' gapSeconds */
+  /** Single-view counterpart of a server's gap */
   gapSeconds?: number;
   clockSkewMs?: number;
 }
@@ -65,6 +69,7 @@ interface ResourceChartProps extends Omit<ServerResourceChartsProps, 'averages'>
   icon: React.ReactNode;
   processKey: ProcessKey;
   hostKey: HostKey;
+  processAvgKey: 'processCpu' | 'processMemory';
   processAvg?: number | null;
   hostAvg?: number | null;
 }
@@ -73,6 +78,9 @@ const pointsFor = (
   data: ServerResourceDataPoint[],
   key: ProcessKey | HostKey
 ): [number, number | null][] => data.map((p) => [p.at * 1000, p[key]]);
+
+const percentLabel = (value: number | null | undefined) =>
+  value == null ? null : `${Math.round(value)}%`;
 
 function averageLabel(value: number | null | undefined): string {
   return `${value ?? '\u2014'}%`;
@@ -84,10 +92,12 @@ function ResourceChart({
   data,
   processKey,
   hostKey,
+  processAvgKey,
   processAvg,
   hostAvg,
   isLoading,
-  multiSeries,
+  servers,
+  server,
   processLabel,
   gapSeconds: gap = SERVER_STATS_CONFIG.GAP_BREAK_SECONDS,
   clockSkewMs = 0,
@@ -96,14 +106,19 @@ function ResourceChart({
   const chartRef = useRef<HighchartsReact.RefObject | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const narrow = useIsNarrow(containerRef);
-  const isMulti = !!multiSeries && multiSeries.length > 0;
-  // A server that does not report this metric gets no line and no average, not an empty one
+  const isMulti = !!servers && servers.length > 0;
+  // A server that does not report this metric gets no line, not an empty one
   const plotted = useMemo(
-    () => (multiSeries ?? []).filter((s) => s.data.some((p) => p[processKey] != null)),
-    [multiSeries, processKey]
+    () =>
+      (servers ?? [])
+        .map((live, index) => ({ ...live, index }))
+        .filter(({ stats }) => stats.statistics.some((p) => p[processKey] != null)),
+    [servers, processKey]
   );
   const processPlotted = !!data?.some((p) => p[processKey] != null);
   const hasData = isMulti ? plotted.length > 0 : !!data?.length;
+
+  const height = isMulti ? LIVE_CHART_HEIGHT_LISTED : LIVE_CHART_HEIGHT;
 
   useSlidingWindow(chartRef, clockSkewMs);
 
@@ -115,35 +130,27 @@ function ResourceChart({
       ...(processLabel === undefined ? {} : { name: processLabel }),
       color: COLORS.process,
       data: withGaps(pointsFor(data ?? [], processKey), gap),
-      fillColor: {
-        linearGradient: { x1: 0, y1: 0, x2: 0, y2: 1 },
-        stops: [
-          [0, COLORS.processGradientStart],
-          [1, COLORS.processGradientEnd],
-        ],
-      },
+      fillColor: fadingFill('--chart-1'),
     };
     const systemSeries: Highcharts.SeriesOptionsType = {
       type: 'area',
       name: t('dashboard.resources.system'),
       color: COLORS.system,
       data: withGaps(pointsFor(data ?? [], hostKey), gap),
-      fillColor: {
-        linearGradient: { x1: 0, y1: 0, x2: 0, y2: 1 },
-        stops: [
-          [0, COLORS.systemGradientStart],
-          [1, COLORS.systemGradientEnd],
-        ],
-      },
+      fillColor: fadingFill('--chart-2'),
     };
 
     // Host metrics belong to the box: N co-hosted servers, N identical lines
     const series: Highcharts.SeriesOptionsType[] = isMulti
       ? plotted.map((s) => ({
           type: 'line' as const,
-          name: s.serverName,
+          name: s.server.name,
           color: s.color,
-          data: withGaps(pointsFor(s.data, processKey), s.gapSeconds),
+          dashStyle: lineDash(s.index),
+          data: withGaps(
+            pointsFor(s.stats.statistics, processKey),
+            liveStatsGapSeconds(s.server.type)
+          ),
         }))
       : processPlotted
         ? [processSeries, systemSeries]
@@ -154,23 +161,11 @@ function ResourceChart({
         .map(([, y]) => y)
         .filter((v): v is number => v != null)
     );
-    const maxValue = Math.max(...values, 0);
-
-    // Process metrics idle near zero; only host values need a coarse scale
-    const yMax =
-      maxValue <= 5 ? Math.max(2, Math.ceil(maxValue * 1.3)) : Math.ceil(maxValue / 10) * 10;
+    const yMax = percentAxisMax(Math.max(...values, 0));
 
     return {
-      ...baseChartOptions({ type: 'area', height: LIVE_CHART_HEIGHT, spacing: [0, 10, 15, 10] }),
-      legend: {
-        enabled: true,
-        align: 'left',
-        verticalAlign: 'top',
-        floating: false,
-        itemStyle: { ...LEGEND_MUTED.itemStyle, fontWeight: 'normal', fontSize: '12px' },
-        itemHoverStyle: LEGEND_MUTED.itemHoverStyle,
-        ...(narrow ? LIVE_STATS_NARROW_LEGEND : {}),
-      },
+      ...baseChartOptions({ type: 'area', height, spacing: [isMulti ? 10 : 0, 10, 15, 10] }),
+      legend: liveStatsLegend(!isMulti, narrow),
       xAxis: liveStatsTimeAxis(Date.now() + clockSkewMs, narrow),
       yAxis: {
         title: NO_TITLE,
@@ -181,7 +176,7 @@ function ResourceChart({
         gridLineColor: 'oklch(var(--border) / 0.5)',
         min: 0,
         max: yMax,
-        tickInterval: yMax <= 10 ? 1 : yMax <= 20 ? 5 : 10,
+        tickInterval: yMax <= 10 ? (isMulti ? 2 : 1) : yMax <= 20 ? 5 : 10,
       },
       plotOptions: {
         series: {
@@ -211,6 +206,7 @@ function ResourceChart({
     gap,
     clockSkewMs,
     narrow,
+    height,
     t,
   ]);
 
@@ -230,28 +226,45 @@ function ResourceChart({
       }
       isLoading={isLoading}
       hasData={hasData}
-      emptyMessage={t('common:empty.noData')}
+      emptyMessage={
+        server ? <MissingReading server={server} state="noData" /> : t('common:empty.noData')
+      }
       chartRef={chartRef}
       containerRef={containerRef}
       narrow={narrow}
       options={chartOptions}
+      height={height}
+      label={`${title}, ${isMulti ? servers.map((s) => s.server.name).join(', ') : (processLabel ?? '')}`}
       averages={
-        isMulti ? (
-          plotted.map((s) => {
-            const values = s.data.map((p) => p[processKey]).filter((v): v is number => v != null);
-            const avg =
-              values.length > 0
-                ? Math.round(values.reduce((sum, v) => sum + v, 0) / values.length)
-                : null;
-            return <LiveStatAverage key={s.serverId} color={s.color} value={averageLabel(avg)} />;
-          })
-        ) : (
+        isMulti ? undefined : (
           <>
             {processPlotted && (
-              <LiveStatAverage color={COLORS.process} value={averageLabel(processAvg)} />
+              <LiveStatAverage
+                color={COLORS.process}
+                name={processLabel}
+                value={averageLabel(processAvg)}
+              />
             )}
-            <LiveStatAverage color={COLORS.system} value={averageLabel(hostAvg)} />
+            <LiveStatAverage
+              color={COLORS.system}
+              name={t('dashboard.resources.system')}
+              value={averageLabel(hostAvg)}
+            />
           </>
+        )
+      }
+      list={
+        isMulti && (
+          <LiveServerList
+            label={title}
+            entries={servers.map(({ server, color, stats, states, averages }) => ({
+              server,
+              color,
+              state: states.statistics,
+              value: percentLabel(stats.currentStatistics?.[processKey]),
+              average: percentLabel(averages.statisticsAverages?.[processAvgKey]),
+            }))}
+          />
         )
       }
     />
@@ -263,12 +276,13 @@ export function ServerResourceCharts({
   data,
   isLoading,
   averages,
-  multiSeries,
+  servers,
+  server,
   processLabel,
   gapSeconds,
   clockSkewMs,
 }: ServerResourceChartsProps) {
-  const shared = { data, isLoading, multiSeries, processLabel, gapSeconds, clockSkewMs };
+  const shared = { data, isLoading, servers, server, processLabel, gapSeconds, clockSkewMs };
 
   return (
     <>
@@ -278,6 +292,7 @@ export function ServerResourceCharts({
         icon={<Cpu className="h-4 w-4" />}
         processKey="processCpuUtilization"
         hostKey="hostCpuUtilization"
+        processAvgKey="processCpu"
         processAvg={averages?.processCpu}
         hostAvg={averages?.hostCpu}
       />
@@ -287,6 +302,7 @@ export function ServerResourceCharts({
         icon={<MemoryStick className="h-4 w-4" />}
         processKey="processMemoryUtilization"
         hostKey="hostMemoryUtilization"
+        processAvgKey="processMemory"
         processAvg={averages?.processMemory}
         hostAvg={averages?.hostMemory}
       />

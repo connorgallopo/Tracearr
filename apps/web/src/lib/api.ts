@@ -167,12 +167,8 @@ import type {
   MediaPlatformBreakdownResponse,
   MediaSeasonHeatResponse,
   ImageCacheStatus,
-  ServerResourceDataPoint,
-  ServerBandwidthDataPoint,
-  BandwidthSample,
-  BandwidthAccount,
-  BandwidthDevice,
   MapDetailStatus,
+  ServersLiveStats,
   TEMPLATE_GROUPS,
   TemplateDefinition,
   TemplateEnvelope,
@@ -959,16 +955,10 @@ class ApiClient {
         method: 'POST',
         body: JSON.stringify({ historical }),
       }),
-    liveStats: (id: string) =>
-      this.request<{
-        serverId: string;
-        statistics: ServerResourceDataPoint[];
-        bandwidth: ServerBandwidthDataPoint[];
-        bandwidthSamples: BandwidthSample[];
-        bandwidthAccounts: BandwidthAccount[];
-        bandwidthDevices: BandwidthDevice[];
-        fetchedAt: string;
-      }>(`/servers/${id}/live-stats`),
+    liveStats: (serverIds: string[], signal: AbortSignal) => {
+      const params = new URLSearchParams(serverIds.map((id) => ['serverIds', id]));
+      return this.request<ServersLiveStats>(`/servers/live-stats?${params}`, { signal });
+    },
     health: async () => {
       const response = await this.request<{
         data: { serverId: string; serverName: string; reason?: ServerDownReason }[];

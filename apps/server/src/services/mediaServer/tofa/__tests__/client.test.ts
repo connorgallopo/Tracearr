@@ -81,6 +81,14 @@ describe('TofaClient', () => {
     expect(await client().getWatchedRulePercent()).toBe(90);
   });
 
+  it('waits 10 s for its host metrics', async () => {
+    serve({ '/system/metrics': { cadence_secs: 2, history: [] } });
+
+    await client().getMetrics();
+
+    expect(mockFetchJson.mock.calls[0]?.[1]?.timeout).toBe(10_000);
+  });
+
   it('maps users with their own email and the library access the cloud list grants', async () => {
     serve({ '/users': tofa.users, '/cloud/users': tofa.cloudUsers, '/profiles': tofa.profiles });
 

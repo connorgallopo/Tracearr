@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useMemo, type ReactNode } from 'react';
+import { Suspense, useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Play,
@@ -7,7 +7,6 @@ import {
   MapPin,
   Calendar,
   Users,
-  Activity,
   ArrowRight,
   Server as ServerIcon,
 } from 'lucide-react';
@@ -16,33 +15,26 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { StatCard } from '@/components/ui/stat-card';
-import { ServerResourceCharts } from '@/components/charts/ServerResourceCharts';
-import { ServerBandwidthChart } from '@/components/charts/BandwidthChart';
+import { ServerResourcesSection } from '@/components/charts/ServerResourcesSection';
 import { ErrorState } from '@/components/library/ErrorState';
 import { NowPlayingSection } from '@/components/dashboard/NowPlayingSection';
 import { SectionHeading } from '@/components/dashboard/SectionHeading';
 import { PersonalDashboard } from '@/components/dashboard/PersonalDashboard';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useDashboardStats, useActiveSessions } from '@/hooks/queries';
-import {
-  useServers,
-  useServerLiveStats,
-  useMultiServerLiveStats,
-} from '@/hooks/queries/useServers';
+import { useServers } from '@/hooks/queries/useServers';
 import { useAuth } from '@/hooks/useAuth';
 import { useServer } from '@/hooks/useServer';
 import { useServerColorMap } from '@/hooks/useServerColorMap';
 import { useSocket } from '@/hooks/useSocket';
-import { SERVER_PROFILES, liveStatsGapSeconds, pickServerColor } from '@tracearr/shared';
 import { formatWatchTime } from '@/lib/dateFormat';
-import { cn } from '@/lib/utils';
 import { lazyPage } from '@/lib/lazyPage';
 
 const StreamCard = lazyPage(() => import('@/components/map/StreamCard').then((m) => m.StreamCard));
 
 function ServerDashboard({ actions }: { actions?: ReactNode }) {
   const { t } = useTranslation(['pages', 'common']);
-  const { selectedServerIds, selectedServers, isMultiServer, selectedServerId } = useServer();
+  const { selectedServerIds, selectedServers, isMultiServer } = useServer();
   const { isConnected } = useSocket();
   const {
     data: stats,
@@ -68,108 +60,6 @@ function ServerDashboard({ actions }: { actions?: ReactNode }) {
       (a, b) => (orderMap.get(a.serverId) ?? 0) - (orderMap.get(b.serverId) ?? 0)
     );
   }, [sessions, selectedServers]);
-
-  // Single-server view: Plex always shows the section; Jellyfin/Emby show it
-  // once the SSE plugin's server.stats samples start arriving
-  const singleServer = !isMultiServer ? selectedServers[0] : undefined;
-  const singleProfile = singleServer && SERVER_PROFILES[singleServer.type];
-
-  // Multi-server view fans out to every selected server and overlays one
-  // line per server that reports data. Servers without a stats source yet
-  // (Jellyfin/Emby until the SSE plugin samples them) return empty series
-  // and contribute no line.
-  const statsServerIds = useMemo(
-    () => (isMultiServer ? selectedServers.filter((s) => !s.historicalAt).map((s) => s.id) : []),
-    [isMultiServer, selectedServers]
-  );
-
-  const {
-    statistics: serverStats,
-    statisticsAverages: averages,
-    bandwidth: bandwidthStats,
-    bandwidthAverages,
-    clockSkewMs: singleClockSkewMs,
-    isLoading: liveStatsLoading,
-  } = useServerLiveStats(
-    selectedServerId ?? undefined,
-    !!singleServer && !singleServer.historicalAt
-  );
-
-  const showServerResources =
-    !!singleServer &&
-    !singleServer.historicalAt &&
-    (singleProfile?.hostStats === 'plexStatistics' || (serverStats?.length ?? 0) > 0);
-
-  const liveSelected = selectedServers.filter((s) => !s.historicalAt);
-
-  const showBandwidthChart =
-    !!singleProfile?.reportsBandwidth ||
-    (isMultiServer && liveSelected.some((s) => SERVER_PROFILES[s.type].reportsBandwidth));
-  const singleProcessLabel = singleProfile?.displayName;
-
-  const {
-    series: multiLiveStats,
-    clockSkewMs: multiClockSkewMs,
-    isLoading: multiStatsLoading,
-  } = useMultiServerLiveStats(statsServerIds, statsServerIds.length > 0);
-
-  const clockSkewMs = showServerResources ? singleClockSkewMs : multiClockSkewMs;
-
-  const hasAnyMultiData = multiLiveStats.some(
-    (s) => s.statistics.length > 0 || s.bandwidth.length > 0
-  );
-  const showMultiServerResources =
-    isMultiServer &&
-    (hasAnyMultiData ||
-      liveSelected.some((s) => SERVER_PROFILES[s.type].hostStats === 'plexStatistics'));
-
-  const seriesMeta = useCallback(
-    (server: (typeof selectedServers)[number]) => ({
-      serverId: server.id,
-      serverName: server.name,
-      color:
-        serverColorMap.get(server.id) ??
-        pickServerColor(
-          server.type,
-          selectedServers.map((p) => p.color)
-        ),
-    }),
-    [selectedServers, serverColorMap]
-  );
-
-  // A series whose server is no longer selected (its stats answered after the selection
-  // changed) draws no line
-  const resourceMultiSeries = useMemo(
-    () =>
-      showMultiServerResources
-        ? multiLiveStats.flatMap((s) => {
-            const server = selectedServers.find((p) => p.id === s.serverId);
-            return server && s.statistics.length > 0
-              ? [
-                  {
-                    ...seriesMeta(server),
-                    gapSeconds: liveStatsGapSeconds(server.type),
-                    data: s.statistics,
-                  },
-                ]
-              : [];
-          })
-        : undefined,
-    [showMultiServerResources, multiLiveStats, seriesMeta, selectedServers]
-  );
-
-  const bandwidthMultiSeries = useMemo(
-    () =>
-      showMultiServerResources
-        ? multiLiveStats.flatMap((s) => {
-            const server = selectedServers.find((p) => p.id === s.serverId);
-            return server && s.bandwidth.length > 0
-              ? [{ ...seriesMeta(server), data: s.bandwidth }]
-              : [];
-          })
-        : undefined,
-    [showMultiServerResources, multiLiveStats, seriesMeta, selectedServers]
-  );
 
   const hasActiveStreams = (sessions?.length ?? 0) > 0;
 
@@ -254,38 +144,7 @@ function ServerDashboard({ actions }: { actions?: ReactNode }) {
         </section>
       )}
 
-      {/* Server Resource Stats (single server, or per-server overlay lines) */}
-      {(showServerResources || showMultiServerResources) && (
-        <section>
-          <SectionHeading icon={Activity} title={t('dashboard.serverResources')} />
-          <div
-            className={cn('grid gap-4', showBandwidthChart ? 'md:grid-cols-3' : 'md:grid-cols-2')}
-          >
-            <ServerResourceCharts
-              data={showServerResources ? serverStats : undefined}
-              isLoading={
-                showServerResources ? liveStatsLoading : multiStatsLoading && !hasAnyMultiData
-              }
-              averages={showServerResources ? averages : undefined}
-              multiSeries={showMultiServerResources ? resourceMultiSeries : undefined}
-              processLabel={singleProcessLabel}
-              gapSeconds={singleServer ? liveStatsGapSeconds(singleServer.type) : undefined}
-              clockSkewMs={clockSkewMs}
-            />
-            {showBandwidthChart && (
-              <ServerBandwidthChart
-                data={showServerResources ? bandwidthStats : undefined}
-                isLoading={
-                  showServerResources ? liveStatsLoading : multiStatsLoading && !hasAnyMultiData
-                }
-                averages={showServerResources ? bandwidthAverages : undefined}
-                multiSeries={showMultiServerResources ? bandwidthMultiSeries : undefined}
-                clockSkewMs={clockSkewMs}
-              />
-            )}
-          </div>
-        </section>
-      )}
+      <ServerResourcesSection />
     </div>
   );
 }

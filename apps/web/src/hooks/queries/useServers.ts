@@ -1,18 +1,21 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { focusManager, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
   SERVER_STATS_CONFIG,
   BANDWIDTH_STATS_CONFIG,
+  LIVE_STATS_STALE_SECONDS,
   liveStatsRetentionSeconds,
+  type LiveStatsStatus,
   type Server,
   type ServerLocationEntry,
   type ServerResourceDataPoint,
   type ServerBandwidthDataPoint,
+  type ServerLiveReadings,
+  type ServersLiveStats,
 } from '@tracearr/shared';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
-import { useMultiServerQuery } from '@/hooks/useMultiServerQuery';
-import { useRef, useCallback, useEffect } from 'react';
+import { useRef, useCallback, useEffect, useMemo, useState } from 'react';
 
 export function useServers() {
   return useQuery({
@@ -360,9 +363,11 @@ export function mergeWindow<T extends { at: number }>(
   }
 
   const cutoff = nowSeconds - liveStatsRetentionSeconds(windowSeconds);
+  // Samples of a server whose clock runs ahead would push the present ones out of maxPoints
+  const latest = nowSeconds + SERVER_STATS_CONFIG.NOW_DELAY_SECONDS;
   const kept = Array.from(map.values())
     .sort((a, b) => b.at - a.at)
-    .filter((p) => p.at >= cutoff)
+    .filter((p) => p.at >= cutoff && p.at <= latest)
     .slice(0, maxPoints);
 
   ref.current = new Map(kept.map((p) => [p.at, p]));
@@ -392,80 +397,264 @@ function averageOf(values: (number | null)[]): number | null {
     : null;
 }
 
-// Servers with no live-stats source (no plugin, or offline) back off to this
-// cadence instead of hammering at chart speed; data appearing restores it
-const EMPTY_STATS_BACKOFF_MS = 30_000;
+const LIVE_STATS_KEY = ['servers', 'live-stats'];
+const LIVE_STATS_POLL_MS = SERVER_STATS_CONFIG.POLL_INTERVAL_SECONDS * 1000;
+// While a server has yet to answer for the first time, so its chart is not a whole poll late
+const PENDING_POLL_MS = 2_000;
 
-interface LiveStatsData {
-  statistics: unknown[];
-  bandwidth: unknown[];
+// The server answers within about a second; the rest is for the download on a slow connection
+const LIVE_STATS_TIMEOUT_MS = 10_000;
+
+const WAITING: LiveStatsStatus = { state: 'pending', readAt: null, liveUntil: null };
+const NO_DATA: LiveStatsStatus = { state: 'noData', readAt: null, liveUntil: null };
+
+interface LiveWindows {
+  statistics: { current: Map<number, ServerResourceDataPoint> };
+  bandwidth: { current: Map<number, ServerBandwidthDataPoint> };
 }
 
-function liveStatsInterval(pollMs: number) {
-  return (query: { state: { data?: LiveStatsData } }) => {
-    const data = query.state.data;
-    const empty = !data || (data.statistics.length === 0 && data.bandwidth.length === 0);
-    return empty ? EMPTY_STATS_BACKOFF_MS : pollMs;
+interface LiveReply {
+  /** On Tracearr's clock */
+  fetchedAtMs: number;
+  /** On this browser's clock, before the request, so the way here counts toward the reply's age */
+  askedAtMs: number;
+  clockSkewMs: number;
+  serverNowSeconds: number;
+  servers: Map<string, ServerLiveReadings>;
+}
+
+const isPending = (status: LiveStatsStatus) => status.state === 'pending';
+
+/** Asks once, and gives up when Tracearr does not answer in time. */
+async function fetchLiveStats(serverIds: string[], signal: AbortSignal): Promise<ServersLiveStats> {
+  const request = new AbortController();
+  const abort = () => request.abort();
+  signal.addEventListener('abort', abort);
+  const timer = setTimeout(abort, LIVE_STATS_TIMEOUT_MS);
+  try {
+    return await api.servers.liveStats(serverIds, request.signal);
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener('abort', abort);
+  }
+}
+
+/** A status after some time without another reply; `nowMs` is on Tracearr's clock. */
+function statusAt(status: LiveStatsStatus, nowMs: number): LiveStatsStatus {
+  if (!status.liveUntil) return status;
+  const liveUntil = Date.parse(status.liveUntil);
+  if (nowMs <= liveUntil) return status;
+  return nowMs <= liveUntil + LIVE_STATS_STALE_SECONDS * 1000
+    ? { ...status, state: 'stale' }
+    : NO_DATA;
+}
+
+/**
+ * How old a reply is, updated only when that changes one of its statuses. A difference on the
+ * browser's clock, so it does not matter when that clock is wrong. Checked against the clock each
+ * second because a timer set for the moment itself does not run while the computer sleeps.
+ */
+function useReplyAge(reply: LiveReply | undefined): number {
+  const [passed, setPassed] = useState<{ reply?: LiveReply; ms: number }>({ ms: 0 });
+
+  useEffect(() => {
+    if (!reply) return;
+    const changes = [...reply.servers.values()].flatMap(({ statisticsStatus, bandwidthStatus }) =>
+      [statisticsStatus, bandwidthStatus].flatMap(({ liveUntil }) => {
+        if (!liveUntil) return [];
+        const staleAfter = Date.parse(liveUntil) - reply.fetchedAtMs + 1;
+        return [staleAfter, staleAfter + LIVE_STATS_STALE_SECONDS * 1000];
+      })
+    );
+    const check = () => {
+      const age = Date.now() - reply.askedAtMs;
+      const ms = Math.max(0, ...changes.filter((change) => change <= age));
+      if (ms === 0) return;
+      setPassed((prev) => (prev.reply === reply && prev.ms === ms ? prev : { reply, ms }));
+    };
+    const timer = setInterval(check, 1_000);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [reply]);
+
+  return passed.reply === reply ? passed.ms : 0;
+}
+
+/**
+ * Bytes per second over one poll, at the right edge of the chart. The rows of a server with a slow
+ * clock end before that edge, so the poll ends at the newest second it reported on: its newest CPU
+ * sample, or the row before its newest, which may still be filling.
+ */
+function currentBandwidth({ statistics, bandwidth }: ServerLiveReadings, status: LiveStatsStatus) {
+  if (!status.readAt) return null;
+  const chartEdge =
+    Math.floor(Date.parse(status.readAt) / 1000) - SERVER_STATS_CONFIG.NOW_DELAY_SECONDS;
+  const newestSample = statistics[statistics.length - 1]?.at ?? 0;
+  const newestRow = bandwidth[bandwidth.length - 1]?.at ?? 0;
+  const edge = Math.min(chartEdge, Math.max(newestSample, newestRow - 1));
+  const seconds = SERVER_STATS_CONFIG.POLL_INTERVAL_SECONDS;
+  const recent = bandwidth.filter((p) => p.at <= edge && p.at > edge - seconds);
+  return {
+    local: recent.reduce((sum, p) => sum + p.lanBytes / p.timespan, 0) / seconds,
+    remote: recent.reduce((sum, p) => sum + p.wanBytes / p.timespan, 0) / seconds,
+  };
+}
+
+export interface ServerLiveStatsSeries {
+  serverId: string;
+  /** Every sample collected inside the chart window, oldest first */
+  statistics: ServerResourceDataPoint[];
+  statisticsStatus: LiveStatsStatus;
+  /** The newest sample; null when there is no data, so an old one is never read as now */
+  currentStatistics: ServerResourceDataPoint | null;
+  bandwidth: ServerBandwidthDataPoint[];
+  bandwidthStatus: LiveStatsStatus;
+  /** Bytes per second; null when there is no data */
+  currentBandwidth: { local: number; remote: number } | null;
+}
+
+/**
+ * Live CPU/RAM and bandwidth of the given servers, one request for all of them. Each server
+ * accumulates its own rolling window. Cadence is fixed: points merge by timestamp, so polling
+ * faster returns the same samples.
+ *
+ * @param serverIds - Servers to read; one with no stats source is an empty series
+ */
+export function useMultiServerLiveStats(serverIds: string[]) {
+  const queryClient = useQueryClient();
+  const windowsRef = useRef(new Map<string, LiveWindows>());
+
+  // The interval skips a hidden tab by itself; the request already running does not stop
+  useEffect(
+    () =>
+      focusManager.subscribe((focused) => {
+        if (!focused) void queryClient.cancelQueries({ queryKey: LIVE_STATS_KEY });
+      }),
+    [queryClient]
+  );
+
+  const query = useQuery({
+    queryKey: [...LIVE_STATS_KEY, serverIds],
+    queryFn: async ({ signal }): Promise<LiveReply> => {
+      const askedAtMs = Date.now();
+      const response = await fetchLiveStats(serverIds, signal);
+      const clock = serverClock(response.fetchedAt);
+      // A deselected server added again later starts clean
+      for (const id of windowsRef.current.keys()) {
+        if (!serverIds.includes(id)) windowsRef.current.delete(id);
+      }
+      const servers = new Map(
+        Object.entries(response.servers).map(([id, readings]): [string, ServerLiveReadings] => {
+          let windows = windowsRef.current.get(id);
+          if (!windows) {
+            windows = { statistics: { current: new Map() }, bandwidth: { current: new Map() } };
+            windowsRef.current.set(id, windows);
+          }
+          const statistics = mergeWindow(
+            windows.statistics,
+            readings.statistics,
+            clock.serverNowSeconds,
+            SERVER_STATS_CONFIG.WINDOW_SECONDS,
+            SERVER_STATS_CONFIG.MAX_POINTS
+          );
+          const bandwidth = mergeWindow(
+            windows.bandwidth,
+            readings.bandwidth,
+            clock.serverNowSeconds,
+            BANDWIDTH_STATS_CONFIG.WINDOW_SECONDS,
+            BANDWIDTH_STATS_CONFIG.MAX_POINTS
+          );
+          return [id, { ...readings, statistics, bandwidth }];
+        })
+      );
+      return {
+        ...clock,
+        fetchedAtMs: Date.parse(response.fetchedAt),
+        askedAtMs,
+        servers,
+      };
+    },
+    enabled: serverIds.length > 0,
+    refetchInterval: ({ state }) =>
+      [...(state.data?.servers.values() ?? [])].some(
+        (s) => isPending(s.statisticsStatus) || isPending(s.bandwidthStatus)
+      )
+        ? PENDING_POLL_MS
+        : LIVE_STATS_POLL_MS,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: true,
+    // The next poll is the retry
+    retry: false,
+    placeholderData: (prev) => prev,
+    staleTime: LIVE_STATS_POLL_MS - 500,
+    // A reply kept from the last visit to the page would be shown as live
+    gcTime: 2 * LIVE_STATS_POLL_MS,
+  });
+
+  const { data, isPlaceholderData } = query;
+
+  const replyAgeMs = useReplyAge(data);
+  const isWaiting = isPlaceholderData || query.isPending;
+  const idsKey = serverIds.join(',');
+
+  const series = useMemo(() => {
+    const ids = idsKey === '' ? [] : idsKey.split(',');
+    const nowMs = (data?.fetchedAtMs ?? 0) + replyAgeMs;
+
+    return ids.map((serverId): ServerLiveStatsSeries => {
+      const readings = data?.servers.get(serverId);
+      if (!readings) {
+        const status = isWaiting ? WAITING : NO_DATA;
+        return {
+          serverId,
+          statistics: [],
+          statisticsStatus: status,
+          currentStatistics: null,
+          bandwidth: [],
+          bandwidthStatus: status,
+          currentBandwidth: null,
+        };
+      }
+      const statisticsStatus = statusAt(readings.statisticsStatus, nowMs);
+      const bandwidthStatus = statusAt(readings.bandwidthStatus, nowMs);
+      return {
+        serverId,
+        statistics: readings.statistics,
+        statisticsStatus,
+        currentStatistics: statisticsStatus.readAt
+          ? (readings.statistics[readings.statistics.length - 1] ?? null)
+          : null,
+        bandwidth: readings.bandwidth,
+        bandwidthStatus,
+        currentBandwidth: currentBandwidth(readings, bandwidthStatus),
+      };
+    });
+  }, [data, idsKey, replyAgeMs, isWaiting]);
+
+  return {
+    series,
+    clockSkewMs: data?.clockSkewMs ?? 0,
+    serverNowSeconds: data?.serverNowSeconds ?? 0,
+    isLoading:
+      query.isLoading ||
+      series.some((s) => isPending(s.statisticsStatus) && s.statistics.length === 0),
   };
 }
 
 /**
- * Combined live server stats (CPU/RAM + bandwidth), one request per tick.
- * Cadence is fixed: both endpoints serve a rolling window and points merge by
- * timestamp, so polling faster returns the same samples.
+ * What one server's live charts print as averages. Counts only what is still on screen, so a stalled
+ * server's numbers decay with it.
  */
-export function useServerLiveStats(serverId: string | undefined, enabled: boolean = true) {
-  const statsMapRef = useRef<Map<number, ServerResourceDataPoint>>(new Map());
-  const bandwidthMapRef = useRef<Map<number, ServerBandwidthDataPoint>>(new Map());
-
-  // A server switch must not blend the previous server's window into the next
-  const lastServerIdRef = useRef(serverId);
-  if (lastServerIdRef.current !== serverId) {
-    lastServerIdRef.current = serverId;
-    statsMapRef.current = new Map();
-    bandwidthMapRef.current = new Map();
-  }
-
-  const query = useQuery({
-    queryKey: ['servers', 'live-stats', serverId],
-    queryFn: async () => {
-      if (!serverId) throw new Error('Server ID required');
-      const response = await api.servers.liveStats(serverId);
-      const clock = serverClock(response.fetchedAt);
-      return {
-        ...response,
-        ...clock,
-        statistics: mergeWindow(
-          statsMapRef,
-          response.statistics,
-          clock.serverNowSeconds,
-          SERVER_STATS_CONFIG.WINDOW_SECONDS,
-          SERVER_STATS_CONFIG.MAX_POINTS
-        ),
-        bandwidth: mergeWindow(
-          bandwidthMapRef,
-          response.bandwidth,
-          clock.serverNowSeconds,
-          BANDWIDTH_STATS_CONFIG.WINDOW_SECONDS,
-          BANDWIDTH_STATS_CONFIG.MAX_POINTS
-        ),
-      };
-    },
-    enabled: enabled && !!serverId,
-    refetchInterval: liveStatsInterval(SERVER_STATS_CONFIG.POLL_INTERVAL_SECONDS * 1000),
-    refetchIntervalInBackground: false,
-    refetchOnWindowFocus: false,
-    placeholderData: (prev) => prev,
-    staleTime: SERVER_STATS_CONFIG.POLL_INTERVAL_SECONDS * 1000 - 500,
-  });
-
-  const statistics = query.data?.statistics;
-  const serverNow = query.data?.serverNowSeconds ?? 0;
-
-  // Only what's still on screen, so a stalled server's numbers decay with it
+export function liveAverages(
+  { statistics, bandwidth }: Partial<Pick<ServerLiveStatsSeries, 'statistics' | 'bandwidth'>>,
+  serverNowSeconds: number
+) {
   const recentStats = inWindow(
     statistics,
-    serverNow,
+    serverNowSeconds,
     liveStatsRetentionSeconds(SERVER_STATS_CONFIG.WINDOW_SECONDS)
   );
   const statisticsAverages =
@@ -480,10 +669,9 @@ export function useServerLiveStats(serverId: string | undefined, enabled: boolea
         }
       : null;
 
-  const bandwidth = query.data?.bandwidth;
   const recentBandwidth = inWindow(
     bandwidth,
-    serverNow,
+    serverNowSeconds,
     liveStatsRetentionSeconds(BANDWIDTH_STATS_CONFIG.WINDOW_SECONDS)
   );
   // Over the window, not the row count - idle seconds have no row but count
@@ -501,111 +689,15 @@ export function useServerLiveStats(serverId: string | undefined, enabled: boolea
         }
       : null;
 
-  return {
-    ...query,
-    clockSkewMs: query.data?.clockSkewMs ?? 0,
-    statistics,
-    statisticsAverages,
-    bandwidth,
-    bandwidthAverages,
-    bandwidthSamples: query.data?.bandwidthSamples,
-    bandwidthAccounts: query.data?.bandwidthAccounts,
-    bandwidthDevices: query.data?.bandwidthDevices,
-  };
+  return { statisticsAverages, bandwidthAverages };
 }
 
-export interface ServerLiveStatsSeries {
-  serverId: string;
-  statistics: ServerResourceDataPoint[];
-  bandwidth: ServerBandwidthDataPoint[];
-}
+/** Live stats of one server, with the averages its charts print. */
+export function useServerLiveStats(serverId: string) {
+  const { series, clockSkewMs, serverNowSeconds, isLoading } = useMultiServerLiveStats([serverId]);
+  const statistics = series[0]?.statistics;
+  const bandwidth = series[0]?.bandwidth;
+  const averages = liveAverages({ statistics, bandwidth }, serverNowSeconds);
 
-/**
- * Live stats for several servers at once, one query per server sharing the
- * single-server cache keys. Each server accumulates its own rolling window.
- *
- * @param serverIds - Servers to poll (Plex plus any Jellyfin/Emby running the
- *   SSE plugin; servers with no stats source surface as empty series)
- * @param enabled - Whether polling is enabled
- */
-export function useMultiServerLiveStats(serverIds: string[], enabled: boolean = true) {
-  const statsWindowsRef = useRef(
-    new Map<string, { current: Map<number, ServerResourceDataPoint> }>()
-  );
-  const bandwidthWindowsRef = useRef(
-    new Map<string, { current: Map<number, ServerBandwidthDataPoint> }>()
-  );
-
-  // Prune windows for deselected servers so re-adding one later starts clean
-  const idsKey = serverIds.join(',');
-  const lastIdsKeyRef = useRef(idsKey);
-  if (lastIdsKeyRef.current !== idsKey) {
-    lastIdsKeyRef.current = idsKey;
-    const keep = new Set(serverIds);
-    for (const store of [statsWindowsRef.current, bandwidthWindowsRef.current]) {
-      for (const key of Array.from(store.keys())) {
-        if (!keep.has(key)) store.delete(key);
-      }
-    }
-  }
-
-  const windowFor = useCallback(function <T>(
-    store: Map<string, { current: Map<number, T> }>,
-    serverId: string
-  ): { current: Map<number, T> } {
-    let ref = store.get(serverId);
-    if (!ref) {
-      ref = { current: new Map<number, T>() };
-      store.set(serverId, ref);
-    }
-    return ref;
-  }, []);
-
-  const { byServer, isLoading } = useMultiServerQuery<
-    Awaited<ReturnType<typeof api.servers.liveStats>> & ReturnType<typeof serverClock>
-  >(enabled ? serverIds : [], (serverId) => ({
-    queryKey: ['servers', 'live-stats', serverId],
-    queryFn: async () => {
-      const response = await api.servers.liveStats(serverId);
-      const clock = serverClock(response.fetchedAt);
-      return {
-        ...response,
-        ...clock,
-        statistics: mergeWindow(
-          windowFor(statsWindowsRef.current, serverId),
-          response.statistics,
-          clock.serverNowSeconds,
-          SERVER_STATS_CONFIG.WINDOW_SECONDS,
-          SERVER_STATS_CONFIG.MAX_POINTS
-        ),
-        bandwidth: mergeWindow(
-          windowFor(bandwidthWindowsRef.current, serverId),
-          response.bandwidth,
-          clock.serverNowSeconds,
-          BANDWIDTH_STATS_CONFIG.WINDOW_SECONDS,
-          BANDWIDTH_STATS_CONFIG.MAX_POINTS
-        ),
-      };
-    },
-    refetchInterval: liveStatsInterval(SERVER_STATS_CONFIG.POLL_INTERVAL_SECONDS * 1000),
-    refetchIntervalInBackground: false,
-    refetchOnWindowFocus: false,
-    placeholderData: (prev) => prev,
-    staleTime: SERVER_STATS_CONFIG.POLL_INTERVAL_SECONDS * 1000 - 500,
-  }));
-
-  const series: ServerLiveStatsSeries[] = serverIds.map((serverId) => {
-    const result = byServer.get(serverId);
-    return {
-      serverId,
-      statistics: result?.data?.statistics ?? [],
-      bandwidth: result?.data?.bandwidth ?? [],
-    };
-  });
-
-  // Every response carries Tracearr's clock, so any server's is the anchor
-  const clockSkewMs =
-    serverIds.map((id) => byServer.get(id)?.data?.clockSkewMs).find((v) => v != null) ?? 0;
-
-  return { series, clockSkewMs, isLoading };
+  return { statistics, bandwidth, ...averages, clockSkewMs, isLoading };
 }
