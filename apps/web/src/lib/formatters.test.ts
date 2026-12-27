@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compactCount } from './formatters';
+import { compactCount, formatMbps } from './formatters';
 
 describe('compactCount', () => {
   it('leaves values under 1000 unchanged', () => {
@@ -18,5 +18,12 @@ describe('compactCount', () => {
 
   it('formats billions', () => {
     expect(compactCount(2_000_000_000)).toBe('2B');
+  });
+});
+
+describe('formatMbps', () => {
+  it('keeps one decimal and separates thousands', () => {
+    expect(formatMbps(1645.24)).toBe('1,645.2 Mbps');
+    expect(formatMbps(3)).toBe('3.0 Mbps');
   });
 });

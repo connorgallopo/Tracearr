@@ -1,10 +1,11 @@
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import Highcharts from 'highcharts';
 import { HighchartsReact } from 'highcharts-react-official';
 import type { HoursByBitrate } from '@tracearr/shared';
 import { ChartSkeleton } from '@/components/ui/skeleton';
 import { formatHoursMinutes } from '@/lib/dateFormat';
+import { formatNumber } from '@/lib/formatters';
 import { ChartEmpty } from './ChartEmpty';
 import {
   AXIS_LABEL_STYLE,
@@ -19,14 +20,18 @@ import {
 interface HoursByBitrateChartProps {
   hoursByBitrate: HoursByBitrate | undefined;
   isLoading?: boolean;
-  height?: number;
 }
 
-/** Hours the combined bitrate sat in each Mbps band over the range. */
-export function HoursByBitrateChart({
+const HEIGHT = 250;
+const FILL = { style: { position: 'absolute', inset: 0 } } as const;
+
+/**
+ * Hours the combined bitrate sat in each Mbps band over the range. As high as the card it is in.
+ * Memoized, since pointing at a server in the list beside it does not change it.
+ */
+export const HoursByBitrateChart = memo(function HoursByBitrateChart({
   hoursByBitrate,
   isLoading,
-  height = 250,
 }: HoursByBitrateChartProps) {
   const { t } = useTranslation(['common', 'pages']);
 
@@ -36,14 +41,14 @@ export function HoursByBitrateChart({
     const { stepKbps, bands, streamingSeconds } = hoursByBitrate;
     const categories = bands.map(({ fromKbps }) =>
       t('pages:statsBandwidth.bandRange', {
-        from: fromKbps / 1000,
-        to: (fromKbps + stepKbps) / 1000,
+        from: formatNumber(fromKbps / 1000),
+        to: formatNumber((fromKbps + stepKbps) / 1000),
       })
     );
 
     return {
       lang: chartLang(),
-      ...baseChartOptions({ type: 'column', height }),
+      ...baseChartOptions({ type: 'column' }),
       legend: { enabled: false },
       xAxis: {
         categories,
@@ -82,21 +87,19 @@ export function HoursByBitrateChart({
         },
       ],
     };
-  }, [hoursByBitrate, height, t]);
+  }, [hoursByBitrate, t]);
 
   if (isLoading) {
-    return <ChartSkeleton height={height} />;
+    return <ChartSkeleton height={HEIGHT} />;
   }
 
   if (!options) {
-    return <ChartEmpty height={height} message={t('pages:statsBandwidth.noData')} />;
+    return <ChartEmpty height={HEIGHT} message={t('pages:statsBandwidth.noData')} />;
   }
 
   return (
-    <HighchartsReact
-      highcharts={Highcharts}
-      options={options}
-      containerProps={{ style: { width: '100%', height: '100%' } }}
-    />
+    <div className="relative h-full" style={{ minHeight: HEIGHT }}>
+      <HighchartsReact highcharts={Highcharts} options={options} containerProps={FILL} />
+    </div>
   );
-}
+});

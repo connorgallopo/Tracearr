@@ -63,6 +63,11 @@ export function formatNumber(value: number | null | undefined): string {
   return value.toLocaleString();
 }
 
+/** A bitrate with one decimal, such as 1,645.2 Mbps. */
+export function formatMbps(mbps: number): string {
+  return `${formatDecimal(mbps)} Mbps`;
+}
+
 /** Format a number with separators and a fixed count of decimals, such as hours watched. */
 export function formatDecimal(value: number, decimals = 1): string {
   return value.toLocaleString(undefined, {

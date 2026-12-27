@@ -1,6 +1,6 @@
 import type Highcharts from 'highcharts';
 import type { TFunction } from 'i18next';
-import type { PlaysMediaGroup, SeriesMeta, Server } from '@tracearr/shared';
+import type { PlaysMediaGroup, SeriesMeta } from '@tracearr/shared';
 import {
   axisDateTimeLabelFormats,
   browserTimeZone,
@@ -21,39 +21,6 @@ export function chartLang(): Highcharts.LangOptions {
     decimalPoint: parts.find((part) => part.type === 'decimal')?.value,
     thousandsSep: parts.find((part) => part.type === 'group')?.value,
   };
-}
-
-/**
- * Build one Highcharts series per server in stable server order.
- * Rows not matching any server in `servers` are silently dropped. With `xs`, each series is
- * aligned to those x positions with null where the server has no row; without it, a series is
- * its sorted [x, y] pairs.
- */
-export function buildPerServerSeries<T extends { serverId: string }>(
-  rows: T[],
-  servers: Pick<Server, 'id' | 'name' | 'color'>[],
-  getPoint: (row: T) => [number, number | null],
-  opts?: { type?: 'area' | 'column' | 'line'; stacking?: 'normal'; yAxis?: number; xs?: number[] }
-): Highcharts.SeriesOptionsType[] {
-  const type = opts?.type ?? 'area';
-  // Lines per server are drawn over each other, never stacked into a total.
-  const stacking = opts?.stacking ?? (type === 'line' ? undefined : 'normal');
-  const { xs, yAxis } = opts ?? {};
-
-  return servers.map((server) => {
-    const points = rows.filter((r) => r.serverId === server.id).map(getPoint);
-    const valueAt = new Map(points);
-    const data = xs ? xs.map((x) => valueAt.get(x) ?? null) : points.sort((a, b) => a[0] - b[0]);
-
-    return {
-      type,
-      name: server.name,
-      color: server.color ?? undefined,
-      ...(stacking && { stacking }),
-      ...(yAxis === undefined ? {} : { yAxis }),
-      data,
-    };
-  });
 }
 
 export const NO_TITLE = { text: undefined };
@@ -120,6 +87,11 @@ export function rangeTimeAxis(): Pick<Highcharts.Options, 'time' | 'xAxis'> {
 /** Labels an axis with separators at any size: 2,000. */
 export const numberTick: Highcharts.AxisLabelsFormatterCallbackFunction = function () {
   return Number(this.value).toLocaleString();
+};
+
+/** The same for a bitrate: 1,500 Mbps. */
+export const mbpsTick: Highcharts.AxisLabelsFormatterCallbackFunction = function () {
+  return `${Number(this.value).toLocaleString()} Mbps`;
 };
 
 /** Line and area points show a marker only while hovered. */
