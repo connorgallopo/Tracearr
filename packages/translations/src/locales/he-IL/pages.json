@@ -610,8 +610,8 @@
       },
       "stale": {
         "tabs": {
-          "neverWatched": "לא נצפה אף פעם ({{count}})",
-          "stale": "לא נצפה לאחרונה ({{count}})"
+          "neverWatched": "",
+          "stale": ""
         },
         "empty": {
           "title": "אין תוכן שלא נצפה לאחרונה",
@@ -669,6 +669,8 @@
       "itemCount_one": "{{count}} פריט",
       "itemCount_two": "{{count}} פריטים",
       "itemCount_other": "{{count}} פריטים",
+      "predictedIn_one": "",
+      "predictedIn_two": "",
       "predictedIn_other": ""
     },
     "watch": {
@@ -2595,7 +2597,11 @@
     "directPlayHigh": "",
     "directPlayMid": "",
     "directPlayLow": "",
+    "transcodedOf_one": "",
+    "transcodedOf_two": "",
     "transcodedOf_other": "",
+    "compatibilityMatrixMinimum_one": "",
+    "compatibilityMatrixMinimum_two": "",
     "compatibilityMatrixMinimum_other": ""
   },
   "downloads": {
