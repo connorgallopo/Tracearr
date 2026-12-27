@@ -552,8 +552,8 @@
       },
       "stale": {
         "tabs": {
-          "neverWatched": "시청 기록 없음 ({{count}})",
-          "stale": "장기 미시청 콘텐츠 ({{count}})"
+          "neverWatched": "",
+          "stale": ""
         },
         "empty": {
           "title": "장기 미시청 콘텐츠 없음",
@@ -2528,10 +2528,10 @@
     },
     "summary": {
       "active": "활동 사용자",
-      "activeOf": "전체 {{total}}명 중",
+      "activeOf": "",
       "topThreeShare": "상위 3명의 비중",
       "transcoderShare": "최다 트랜스코딩 사용자의 비중",
-      "transcodesOf": "전체 트랜스코딩 {{total}}건 중 {{top}}건",
+      "transcodesOf": "",
       "quiet": "장기 비활동 사용자",
       "quietDays": "{{days}}일 이상"
     },
@@ -2781,7 +2781,7 @@
           "caption": "재개 체인, 짧은 세션 제외"
         },
         "watchTime": {
-          "detail": "지난 30일 동안 +{{hours}}시간"
+          "detail": ""
         },
         "viewers": {
           "label": "시청자",
@@ -2943,7 +2943,7 @@
           "watch_time": "시청 시간",
           "viewers": "시청자"
         },
-        "count": "전체 {{total}}개 중 {{loaded}}개 · {{size}}",
+        "count": "",
         "countTotal_other": "콘텐츠 {{count}}개 · {{size}}"
       },
       "scrubber": {
@@ -3034,7 +3034,7 @@
       "requested": "요청됨",
       "landed": "추가됨",
       "watched": "시청함",
-      "share": "총 {{total}}건의 요청 중 {{count}}건",
+      "share": "",
       "empty": "아직 요청이 없습니다."
     },
     "unplayed": {
