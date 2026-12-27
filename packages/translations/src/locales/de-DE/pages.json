@@ -54,26 +54,26 @@
   },
   "setup": {
     "serverTitle": "",
-    "connectTitle": "",
+    "connectTitle": "Verbinde dein {{server}} Server",
     "connectDescription": "",
-    "linkPlexTitle": "",
+    "linkPlexTitle": "Verbinde dein Plex Konto",
     "linkPlexDescription": "",
     "stepsLabel": "",
     "stepOfNamed": "",
     "steps": {
       "server": "",
-      "account": "",
+      "account": "Besitzer Konto",
       "connect": "",
       "import": ""
     },
     "stepStatus": {
-      "done": "",
+      "done": "Abgeschlossen",
       "current": "",
-      "upcoming": ""
+      "upcoming": "nicht gestartet"
     },
     "signedInAs": "",
     "serverHint": "",
-    "ownerTitle": "",
+    "ownerTitle": "Erstelle den Besitzer Konto",
     "ownerDescription": "",
     "ownerDescriptionSignIn": "",
     "plexWaitingDescription": "",
@@ -581,7 +581,7 @@
       },
       "stale": {
         "tabs": {
-          "neverWatched": "Noch nie gesehen ({{count}})",
+          "neverWatched": "",
           "stale": ""
         },
         "empty": {
@@ -635,6 +635,7 @@
       "groupCount_other": "",
       "itemCount_one": "",
       "itemCount_other": "",
+      "predictedIn_one": "",
       "predictedIn_other": ""
     },
     "watch": {
@@ -2531,7 +2532,9 @@
     "directPlayHigh": "80 % direkt",
     "directPlayMid": "",
     "directPlayLow": "",
+    "transcodedOf_one": "",
     "transcodedOf_other": "",
+    "compatibilityMatrixMinimum_one": "",
     "compatibilityMatrixMinimum_other": ""
   },
   "downloads": {
@@ -2579,6 +2582,7 @@
     "allStreams": "",
     "shareOfStreaming": "",
     "bandRange": "",
+    "streamsAtPeak_one": "",
     "streamsAtPeak_other": ""
   },
   "statsUsers": {
