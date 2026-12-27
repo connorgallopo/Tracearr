@@ -17,7 +17,7 @@
     "signOut": "Выйти",
     "continue": "Продолжить",
     "back": "Назад",
-    "skip": "",
+    "skip": "Пропустить",
     "next": "Следующий",
     "acknowledge": "Подтвердить",
     "dismiss": "Отклонить",
@@ -94,7 +94,7 @@
   "time": {
     "today": "Сегодня",
     "allTime": "За всё время",
-    "ago": ""
+    "ago": "{{age}} назад"
   },
   "periods": {
     "last7Days": "Последние 7 дней",
@@ -115,7 +115,7 @@
     "platform": "Платформа",
     "location": "Местоположение",
     "local": "Локальная сеть",
-    "moreInfo": "",
+    "moreInfo": "Подробнее",
     "ipAddress": "IP-адрес",
     "quality": "Качество",
     "status": "Статус",
@@ -162,14 +162,14 @@
     "playback": "Воспроизведение",
     "plays": "Просмотры",
     "weekOf": "Неделя с {{date}}",
-    "soFar": "",
+    "soFar": "(на сегодня)",
     "viewers": "Зрители",
     "watchHours": "Часы просмотра",
     "completion": "Досмотрено",
     "serverLegend": "Легенда серверов",
-    "profile": "",
-    "profiles": "",
-    "profileRemoved": ""
+    "profile": "Профиль",
+    "profiles": "Профили",
+    "profileRemoved": "{{name}} (удалён)"
   },
   "search": {
     "searchUsers": "Поиск пользователей...",
@@ -178,7 +178,7 @@
   "table": {
     "selectAllOnPage": "Выбрать все на странице",
     "selectRow": "Выберите строку",
-    "pageOf": "Страница {{page}} из {{total}}",
+    "pageOf": "",
     "pagination": "Постраничная навигация",
     "goToPage": "Перейти на страницу {{page}}",
     "sortedAscending": "",
