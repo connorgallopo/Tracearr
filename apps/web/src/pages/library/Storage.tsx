@@ -18,10 +18,11 @@ import {
   StaleContentTabs,
   RoiTable,
   StorageLibrariesTable,
+  StorageTrendTable,
   type StorageLibraryTableRow,
 } from '@/components/library';
 import { StoragePredictionChart } from '@/components/charts';
-import { PerServerCardGrid } from '@/components/server';
+import { PerServerCardGrid, SERVER_ROWS_FROM } from '@/components/server';
 import {
   useLibraryDuplicates,
   useLibraryStale,
@@ -33,6 +34,7 @@ import { useMultiServerQuery } from '@/hooks/useMultiServerQuery';
 import { useServer } from '@/hooks/useServer';
 import { useTimeRange } from '@/hooks/useTimeRange';
 import { formatBytes, formatDecimal } from '@/lib/formatters';
+import { libraryNeedsSetup } from '@/lib/libraryStatus';
 import { api } from '@/lib/api';
 import { toast } from 'sonner';
 
@@ -232,13 +234,9 @@ export function LibraryStorage() {
   };
 
   // Show empty state only if ALL selected servers need setup
-  const allNeedSetup = useMemo(() => {
-    if (statusResult.isLoading || selectedServerIds.length === 0) return false;
-    return selectedServerIds.every((id) => {
-      const s = statusResult.byServer.get(id)?.data;
-      return !s?.isSynced || s.needsBackfill || s.isBackfillRunning;
-    });
-  }, [statusResult, selectedServerIds]);
+  const allNeedSetup =
+    selectedServerIds.length > 0 &&
+    selectedServerIds.every((id) => libraryNeedsSetup(statusResult.byServer.get(id)?.data));
 
   if (allStorageErrors && firstStorageError) {
     return (
@@ -419,14 +417,30 @@ export function LibraryStorage() {
           </div>
         </CardHeader>
         <CardContent>
-          {isMultiServer ? (
-            /* Multi-server: one chart card per server */
+          {isMultiServer && selectedServers.length >= SERVER_ROWS_FROM ? (
+            <StorageTrendTable
+              servers={selectedServers}
+              queries={storageMulti.byServer}
+              period={timeRange.period}
+              showPredictions={showPredictions}
+            />
+          ) : isMultiServer ? (
+            /* Two or three servers: one chart card per server */
             <PerServerCardGrid
               servers={selectedServers}
               renderServer={(server) => {
                 const entry = storageMulti.byServer.get(server.id);
+                if (entry?.isError && !entry.data) {
+                  return (
+                    <InlineErrorState
+                      message={t('library.storage.failedToLoad')}
+                      onRetry={() => void entry.refetch()}
+                    />
+                  );
+                }
                 return (
                   <StoragePredictionChart
+                    label={`${t('library.storage.storageTrend')}, ${server.name}`}
                     data={entry?.data}
                     isLoading={entry?.isLoading ?? true}
                     height={250}
@@ -439,6 +453,7 @@ export function LibraryStorage() {
           ) : (
             /* Single-server: original chart */
             <StoragePredictionChart
+              label={t('library.storage.storageTrend')}
               data={singleStorageEntry?.data}
               isLoading={storageMulti.isLoading}
               height={300}

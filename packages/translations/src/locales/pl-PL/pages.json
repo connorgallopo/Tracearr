@@ -575,16 +575,17 @@
         "noMusic": {
           "title": "Brak treści muzycznych",
           "description": "Dane kodeków muzyki pojawią się po dodaniu utworów do twojej biblioteki."
-        }
+        },
+        "inOther": ""
       },
       "resolution": {
-        "tooltip": "<b>{{name}}</b>: {{value, number}} z {{total, number}} tytułów ({{percent}}%)",
-        "empty": "Brak danych o jakości: {{type}}",
         "itemCount_one": "{{count, number}} element",
         "itemCount_few": "{{count, number}} elementy",
         "itemCount_many": "{{count, number}} elementów",
         "itemCount_other": "{{count, number}} elementu"
-      }
+      },
+      "shareNote": "",
+      "openFullSize": ""
     },
     "storage": {
       "totalStorage": "Łączny rozmiar",
@@ -685,6 +686,7 @@
         "versions": "Wersje",
         "label": "{{confidence}} ({{match}})"
       },
+      "shrinkPerMonth": "",
       "groupCount_one": "{{count}} grupa",
       "groupCount_few": "{{count}} grupy",
       "groupCount_many": "{{count}} grup",
@@ -692,7 +694,8 @@
       "itemCount_one": "{{count}} element",
       "itemCount_few": "{{count}} elementy",
       "itemCount_many": "{{count}} elementów",
-      "itemCount_other": "{{count}} elementu"
+      "itemCount_other": "{{count}} elementu",
+      "predictedIn_other": ""
     },
     "watch": {
       "watched": "Obejrzane",
@@ -863,6 +866,7 @@
         "tooltip_many": "<b>{{count}}</b> elementów ({{percent}}%)",
         "tooltip_other": "<b>{{count}}</b> elementu ({{percent}}%)"
       },
+      "ownScale": "",
       "watchesValue_one": "Obejrzenia: {{count}}",
       "watchesValue_few": "Obejrzenia: {{count}}",
       "watchesValue_many": "Obejrzenia: {{count}}",

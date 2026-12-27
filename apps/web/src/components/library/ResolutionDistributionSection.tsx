@@ -1,30 +1,29 @@
-import { useMemo } from 'react';
-import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Film, Tv, PieChart, type LucideIcon } from 'lucide-react';
-import Highcharts from 'highcharts';
-import { HighchartsReact } from 'highcharts-react-official';
 import {
   RESOLUTION_LABELS,
   resolutionBucket,
   type LibraryResolutionResponse,
   type ResolutionBreakdown,
+  type ResolutionLabel,
   type Server,
 } from '@tracearr/shared';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ChartSkeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
-import { PerServerCardGrid } from '@/components/server';
-import { useLibraryResolution } from '@/hooks/queries';
+import {
+  PerServerCardGrid,
+  SERVER_ROWS_FROM,
+  ServerTable,
+  type ServerColumn,
+} from '@/components/server';
+import { libraryResolutionQuery, useLibraryResolution } from '@/hooks/queries/useLibrary';
+import { useMultiServerQuery } from '@/hooks/useMultiServerQuery';
 import { RESOLUTION_COLORS } from '@/lib/resolutionColors';
 import { browseHref } from '@/lib/browseLinks';
-import {
-  AXIS_LABEL_STYLE,
-  AXIS_LINE_COLOR,
-  baseChartOptions,
-  NO_TITLE,
-  TOOLTIP_SURFACE,
-} from '@/components/charts/chartUtils';
+import { formatNumber } from '@/lib/formatters';
+import { InlineErrorState } from './ErrorState';
+import { ShareCell, ShareList, ZeroShareCell, type ShareRow } from './ShareList';
 
 interface ResolutionDistributionSectionProps {
   serverId?: string | null;
@@ -32,145 +31,65 @@ interface ResolutionDistributionSectionProps {
   isMultiServer?: boolean;
 }
 
-interface ResolutionDonutProps {
-  data: ResolutionBreakdown | undefined;
-  isLoading?: boolean;
-  height?: number;
-  title: string;
-  /** A bar click opens Browse filtered to that resolution for this type and server. */
-  browseType: 'movie' | 'show';
-  serverId?: string | null;
-}
-
-function ResolutionDonut({
-  data,
-  isLoading,
-  height = 220,
-  title,
-  browseType,
-  serverId,
-}: ResolutionDonutProps) {
-  const { t } = useTranslation(['pages', 'common']);
-  const navigate = useNavigate();
-  const chartData = useMemo(() => {
-    if (!data) return [];
-    return RESOLUTION_LABELS.map((label) => ({
-      name: label,
-      y: data.counts[resolutionBucket(label) ?? 'sd'],
-      color: RESOLUTION_COLORS[label],
-    })).filter((d) => d.y > 0);
-  }, [data]);
-
-  const options = useMemo<Highcharts.Options>(() => {
-    if (chartData.length === 0) {
-      return {};
-    }
-
-    // Bars, not a donut: tiers overlap (a 4K+1080p title counts in both), so
-    // slices would claim a part-to-whole relationship the data does not have.
-    // Percentages are share-of-titles-having, against the real title count.
-    const total = data?.total ?? 0;
-    return {
-      ...baseChartOptions({ type: 'bar', height }),
-      tooltip: {
-        ...TOOLTIP_SURFACE,
-        formatter: function () {
-          const pct = total > 0 ? (((this.y ?? 0) / total) * 100).toFixed(1) : '0';
-          return t('library.quality.resolution.tooltip', {
-            name: this.key,
-            value: this.y ?? 0,
-            total,
-            percent: pct,
-          });
-        },
-      },
-      xAxis: {
-        type: 'category',
-        labels: {
-          style: {
-            color: 'oklch(var(--foreground))',
-            fontSize: '12px',
-          },
-        },
-        lineColor: AXIS_LINE_COLOR,
-        tickLength: 0,
-      },
-      yAxis: {
-        title: NO_TITLE,
-        labels: {
-          style: { ...AXIS_LABEL_STYLE, fontSize: '12px' },
-        },
-        gridLineColor: AXIS_LINE_COLOR,
-        min: 0,
-      },
-      plotOptions: {
-        bar: {
-          borderWidth: 0,
-          borderRadius: 3,
-          colorByPoint: true,
-          cursor: 'pointer',
-          point: {
-            events: {
-              click: function () {
-                void navigate(browseHref(browseType, { resolution: this.name, serverId }));
-              },
-            },
-          },
-          dataLabels: {
-            enabled: true,
-            style: {
-              color: 'oklch(var(--muted-foreground))',
-              fontSize: '12px',
-              textOutline: 'none',
-            },
-          },
-        },
-      },
-      legend: {
-        enabled: false,
-      },
-      series: [
-        {
-          type: 'bar',
-          name: t('common:labels.quality'),
-          data: chartData,
-        },
-      ],
-    };
-  }, [chartData, data, height, navigate, browseType, serverId, t]);
-
-  if (isLoading) {
-    return <ChartSkeleton height={height} />;
-  }
-
-  if (chartData.length === 0) {
-    return (
-      <EmptyState
-        icon={PieChart}
-        title={t('common:empty.noData')}
-        description={t('library.quality.resolution.empty', { type: title.toLowerCase() })}
-      />
-    );
-  }
-
-  return (
-    <HighchartsReact
-      highcharts={Highcharts}
-      options={options}
-      containerProps={{ style: { width: '100%', height: '100%' } }}
-    />
-  );
-}
-
 const RESOLUTION_KINDS = [
   { key: 'movies', icon: Film, labelKey: 'common:media.movie_plural', browseType: 'movie' },
-  { key: 'tv', icon: Tv, labelKey: 'common:media.tvShows', browseType: 'show' },
+  { key: 'tv', icon: Tv, labelKey: 'common:media.episode_plural', browseType: 'show' },
 ] as const satisfies readonly {
   key: keyof LibraryResolutionResponse;
   icon: LucideIcon;
   labelKey: string;
   browseType: 'movie' | 'show';
 }[];
+
+type ResolutionKind = (typeof RESOLUTION_KINDS)[number];
+
+const countOf = (data: ResolutionBreakdown, label: ResolutionLabel) =>
+  data.counts[resolutionBucket(label) ?? 'sd'] ?? 0;
+
+/**
+ * One tier of a server's movies or shows; it opens Browse filtered to that tier. Tiers overlap (a
+ * 4K+1080p title counts in both), so the share is of the real title count, never the tier sum.
+ */
+function tierRow(
+  data: ResolutionBreakdown,
+  label: ResolutionLabel,
+  browseType: ResolutionKind['browseType'],
+  serverId: string | null | undefined
+): ShareRow {
+  const count = countOf(data, label);
+  return {
+    id: label,
+    name: label,
+    count,
+    percent: data.total > 0 ? (count / data.total) * 100 : 0,
+    color: RESOLUTION_COLORS[label],
+    target: { href: browseHref(browseType, { resolution: label, serverId }) },
+  };
+}
+
+function ResolutionList({
+  data,
+  kind,
+  serverId,
+}: {
+  data: ResolutionBreakdown | undefined;
+  kind: ResolutionKind;
+  serverId: string | null | undefined;
+}) {
+  const { t } = useTranslation(['pages', 'common']);
+  const label = t(kind.labelKey);
+  const rows = data
+    ? RESOLUTION_LABELS.filter((tier) => countOf(data, tier) > 0).map((tier) =>
+        tierRow(data, tier, kind.browseType, serverId)
+      )
+    : [];
+
+  if (rows.length === 0) {
+    return <EmptyState icon={PieChart} title={t('common:empty.noData')} />;
+  }
+
+  return <ShareList label={label} rows={rows} />;
+}
 
 function ItemCount({ total }: { total: number | undefined }) {
   const { t } = useTranslation('pages');
@@ -182,33 +101,50 @@ function ItemCount({ total }: { total: number | undefined }) {
   );
 }
 
-/** Per-server resolution content rendered inside PerServerCardGrid (no outer Card). */
-function ServerResolutionCard({ serverId }: { serverId: string }) {
+/** A server's movies and shows, side by side where the space allows. */
+function ResolutionLists({
+  data,
+  serverId,
+}: {
+  data: LibraryResolutionResponse | undefined;
+  serverId: string;
+}) {
   const { t } = useTranslation(['pages', 'common']);
-  const resolution = useLibraryResolution(serverId);
-
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
-      {RESOLUTION_KINDS.map(({ key, icon: Icon, labelKey, browseType }) => (
-        <div key={key}>
-          <div className="mb-2 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Icon className="text-muted-foreground h-4 w-4" />
-              <h4 className="text-sm font-medium">{t(labelKey)}</h4>
+    <div className="@container">
+      <div className="grid gap-x-8 gap-y-4 @md:grid-cols-2">
+        {RESOLUTION_KINDS.map((kind) => (
+          <div key={kind.key} className="min-w-0">
+            <div className="mb-1 flex flex-wrap items-center justify-between gap-x-2">
+              <div className="flex items-center gap-2">
+                <kind.icon className="text-muted-foreground h-4 w-4" />
+                <h4 className="text-sm font-medium">{t(kind.labelKey)}</h4>
+              </div>
+              <ItemCount total={data?.[kind.key]?.total} />
             </div>
-            <ItemCount total={resolution.data?.[key]?.total} />
+            <ResolutionList data={data?.[kind.key]} kind={kind} serverId={serverId} />
           </div>
-          <ResolutionDonut
-            data={resolution.data?.[key]}
-            isLoading={resolution.isLoading}
-            title={t(labelKey)}
-            browseType={browseType}
-            serverId={serverId}
-          />
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
   );
+}
+
+/** Per-server resolution content rendered inside PerServerCardGrid (no outer Card). */
+function ServerResolutionCard({ serverId }: { serverId: string }) {
+  const { t } = useTranslation('pages');
+  const resolution = useLibraryResolution(serverId);
+
+  if (resolution.isLoading) return <ChartSkeleton height={220} />;
+  if (resolution.isError && !resolution.data) {
+    return (
+      <InlineErrorState
+        message={t('library.quality.failedToLoad')}
+        onRetry={() => void resolution.refetch()}
+      />
+    );
+  }
+  return <ResolutionLists data={resolution.data} serverId={serverId} />;
 }
 
 /** Single-server layout - two side-by-side cards as the original design. */
@@ -218,25 +154,35 @@ function SingleServerResolutionSection({ serverId }: { serverId?: string | null 
 
   return (
     <div className="grid gap-6 md:grid-cols-2">
-      {RESOLUTION_KINDS.map(({ key, icon: Icon, labelKey, browseType }) => (
-        <Card key={key}>
+      {RESOLUTION_KINDS.map((kind) => (
+        <Card
+          key={kind.key}
+          role="group"
+          aria-label={t(kind.labelKey)}
+          data-retry-scope
+          tabIndex={-1}
+          className="focus-visible:ring-ring outline-none focus-visible:ring-2"
+        >
           <CardHeader>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Icon className="text-muted-foreground h-4 w-4" />
-                <CardTitle className="text-base font-medium">{t(labelKey)}</CardTitle>
+                <kind.icon className="text-muted-foreground h-4 w-4" />
+                <CardTitle className="text-base font-medium">{t(kind.labelKey)}</CardTitle>
               </div>
-              <ItemCount total={resolution.data?.[key]?.total} />
+              <ItemCount total={resolution.data?.[kind.key]?.total} />
             </div>
           </CardHeader>
           <CardContent>
-            <ResolutionDonut
-              data={resolution.data?.[key]}
-              isLoading={resolution.isLoading}
-              title={t(labelKey)}
-              browseType={browseType}
-              serverId={serverId}
-            />
+            {resolution.isLoading ? (
+              <ChartSkeleton height={140} />
+            ) : resolution.isError && !resolution.data ? (
+              <InlineErrorState
+                message={t('library.quality.failedToLoad')}
+                onRetry={() => void resolution.refetch()}
+              />
+            ) : (
+              <ResolutionList data={resolution.data?.[kind.key]} kind={kind} serverId={serverId} />
+            )}
           </CardContent>
         </Card>
       ))}
@@ -244,17 +190,83 @@ function SingleServerResolutionSection({ serverId }: { serverId?: string | null 
   );
 }
 
+/** One row per server and one column per tier, movies above shows. */
+function ResolutionTables({ servers }: { servers: Server[] }) {
+  const { t } = useTranslation(['pages', 'common']);
+  const { byServer } = useMultiServerQuery(
+    servers.map((server) => server.id),
+    libraryResolutionQuery
+  );
+  const loaded = [...byServer.values()].flatMap((query) => (query.data ? [query.data] : []));
+  // Both tables keep the same columns, so a tier reads straight down from movies to shows
+  const tiers = RESOLUTION_LABELS.filter((tier) =>
+    loaded.some((data) => countOf(data.movies, tier) > 0 || countOf(data.tv, tier) > 0)
+  );
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base font-medium">{t('common:labels.resolution')}</CardTitle>
+        <CardDescription className="text-xs">{t('library.quality.shareNote')}</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        {RESOLUTION_KINDS.map((kind) => (
+          <div key={kind.key}>
+            <div className="flex items-center gap-2">
+              <kind.icon className="text-muted-foreground h-4 w-4" />
+              <h4 className="text-sm font-medium">{t(kind.labelKey)}</h4>
+            </div>
+            <ServerTable
+              label={t(kind.labelKey)}
+              servers={servers}
+              queries={byServer}
+              columns={[
+                {
+                  id: 'items',
+                  header: t('common:labels.items'),
+                  width: 5.25,
+                  phoneWidth: 3.75,
+                  numeric: true,
+                  sortValue: (data) => data[kind.key].total,
+                  cell: (data) => formatNumber(data[kind.key].total),
+                },
+                ...tiers.map((tier): ServerColumn<LibraryResolutionResponse> => ({
+                  id: tier,
+                  header: tier,
+                  width: 5.325,
+                  // Four fit a phone. With more, one shows cut off as a sign that the row scrolls
+                  phoneWidth: tiers.length > 4 ? 4.25 : 3.625,
+                  sortValue: (data) => tierRow(data[kind.key], tier, kind.browseType, null).percent,
+                  cell: (data, server) => {
+                    const row = tierRow(data[kind.key], tier, kind.browseType, server.id);
+                    return row.count > 0 ? <ShareCell {...row} /> : <ZeroShareCell />;
+                  },
+                })),
+              ]}
+              errorMessage={t('library.quality.failedToLoad')}
+              renderDetail={(data, server) => <ResolutionLists data={data} serverId={server.id} />}
+            />
+          </div>
+        ))}
+      </CardContent>
+    </Card>
+  );
+}
+
 /**
  * Resolution Distribution Section
  *
- * Single-server: two side-by-side cards (Movies + TV) as today.
- * Multi-server: one PerServerCardGrid card per server, each containing Movies + TV donuts.
+ * One server: two side-by-side cards. Up to three: a card per server. More: a row per server.
  */
 export function ResolutionDistributionSection({
   serverId,
   selectedServers,
   isMultiServer,
 }: ResolutionDistributionSectionProps) {
+  if (isMultiServer && selectedServers && selectedServers.length >= SERVER_ROWS_FROM) {
+    return <ResolutionTables servers={selectedServers} />;
+  }
+
   if (isMultiServer && selectedServers && selectedServers.length > 0) {
     return (
       <PerServerCardGrid

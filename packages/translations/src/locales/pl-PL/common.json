@@ -179,7 +179,9 @@
     "selectRow": "Zaznacz wiersz",
     "pageOf": "Strona {{page}} z {{total}}",
     "pagination": "Paginacja",
-    "goToPage": "Przejdź do strony {{page}}"
+    "goToPage": "Przejdź do strony {{page}}",
+    "sortedAscending": "",
+    "sortedDescending": ""
   },
   "filters": {
     "clearAll": "Wyczyść wszystko",

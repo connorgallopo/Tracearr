@@ -179,7 +179,9 @@
     "selectRow": "حدد الصف",
     "pageOf": "",
     "pagination": "",
-    "goToPage": ""
+    "goToPage": "",
+    "sortedAscending": "",
+    "sortedDescending": ""
   },
   "filters": {
     "clearAll": "",

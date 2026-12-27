@@ -519,14 +519,15 @@
         "noMusic": {
           "title": "No music content",
           "description": "Music codec data will appear once music tracks are in your library."
-        }
+        },
+        "inOther": "In Other"
       },
       "resolution": {
-        "tooltip": "<b>{{name}}</b>: {{value, number}} of {{total, number}} titles ({{percent}}%)",
         "itemCount_one": "{{count, number}} item",
-        "itemCount_other": "{{count, number}} items",
-        "empty": "No {{type}} quality data available"
-      }
+        "itemCount_other": "{{count, number}} items"
+      },
+      "shareNote": "Bars show the share of each server's items",
+      "openFullSize": "Open {{server}} at full size"
     },
     "storage": {
       "totalStorage": "Total Storage",
@@ -624,7 +625,10 @@
         "fuzzy": "Fuzzy",
         "versions": "Versions",
         "label": "{{confidence}} ({{match}})"
-      }
+      },
+      "shrinkPerMonth": "-{{size}}/mo",
+      "predictedIn_one": "In {{count}} day",
+      "predictedIn_other": "In {{count}} days"
     },
     "watch": {
       "watched": "Watched",
@@ -788,7 +792,8 @@
           "title": "No completion data",
           "description": "Completion breakdown will appear here once watch data is available"
         }
-      }
+      },
+      "ownScale": "Each chart has its own scale"
     }
   },
   "activity": {

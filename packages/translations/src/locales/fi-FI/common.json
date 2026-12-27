@@ -179,7 +179,9 @@
     "selectRow": "Valitse rivi",
     "pageOf": "Sivu {{page}} / {{total}}",
     "pagination": "Sivutus",
-    "goToPage": "Siirry sivulle {{page}}"
+    "goToPage": "Siirry sivulle {{page}}",
+    "sortedAscending": "",
+    "sortedDescending": ""
   },
   "filters": {
     "clearAll": "Tyhjennä kaikki",

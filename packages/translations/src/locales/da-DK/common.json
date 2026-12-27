@@ -179,7 +179,9 @@
     "selectRow": "Vælg række",
     "pageOf": "",
     "pagination": "",
-    "goToPage": ""
+    "goToPage": "",
+    "sortedAscending": "",
+    "sortedDescending": ""
   },
   "filters": {
     "clearAll": "",

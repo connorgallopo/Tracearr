@@ -7,7 +7,7 @@
  * - Consistent queryKey structure: ['library', endpoint, ...params, timezone?]
  */
 
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, type UseQueryOptions } from '@tanstack/react-query';
 import { serverScopeFromIds, serverScopeKey } from '@tracearr/shared';
 import { api } from '@/lib/api';
 import { browserTimeZone } from '@/lib/dateFormat';
@@ -71,6 +71,23 @@ export function useLibraryGrowth(
   });
 }
 
+/** One server's quality evolution (resolution breakdown over time) */
+export function libraryQualityQuery(
+  serverId: string | null | undefined,
+  period: string,
+  mediaType: LibraryQualityResponse['mediaType'],
+  startDate?: string,
+  endDate?: string
+) {
+  const timezone = browserTimeZone();
+  return {
+    queryKey: ['library', 'quality', serverId, period, mediaType, timezone, startDate, endDate],
+    queryFn: () =>
+      api.library.quality(serverId ?? undefined, period, mediaType, startDate, endDate),
+    staleTime: LIBRARY_STALE_TIME,
+  } satisfies UseQueryOptions<LibraryQualityResponse>;
+}
+
 /** Fetch library quality evolution (resolution breakdown over time) */
 export function useLibraryQuality(
   serverId?: string | null,
@@ -80,12 +97,8 @@ export function useLibraryQuality(
   startDate?: string,
   endDate?: string
 ) {
-  const timezone = browserTimeZone();
   return useQuery<LibraryQualityResponse>({
-    queryKey: ['library', 'quality', serverId, period, mediaType, timezone, startDate, endDate],
-    queryFn: () =>
-      api.library.quality(serverId ?? undefined, period, mediaType, startDate, endDate),
-    staleTime: LIBRARY_STALE_TIME,
+    ...libraryQualityQuery(serverId, period, mediaType, startDate, endDate),
     enabled,
   });
 }
@@ -365,26 +378,36 @@ export function useTopShows(
   });
 }
 
+/** One server's codec distribution */
+export function libraryCodecsQuery(serverId: string | null | undefined) {
+  return {
+    queryKey: ['library', 'codecs', serverId],
+    queryFn: () => api.library.codecs(serverId ?? undefined),
+    staleTime: LIBRARY_STALE_TIME,
+  } satisfies UseQueryOptions<LibraryCodecsResponse>;
+}
+
 /**
  * Fetch codec distribution for library items
  */
 export function useLibraryCodecs(serverId?: string | null) {
-  return useQuery<LibraryCodecsResponse>({
-    queryKey: ['library', 'codecs', serverId],
-    queryFn: () => api.library.codecs(serverId ?? undefined),
+  return useQuery<LibraryCodecsResponse>(libraryCodecsQuery(serverId));
+}
+
+/** One server's resolution distribution (movies vs TV) */
+export function libraryResolutionQuery(serverId: string | null | undefined) {
+  return {
+    queryKey: ['library', 'resolution', serverId],
+    queryFn: () => api.library.resolution(serverId ?? undefined),
     staleTime: LIBRARY_STALE_TIME,
-  });
+  } satisfies UseQueryOptions<LibraryResolutionResponse>;
 }
 
 /**
  * Fetch resolution distribution for library items (movies vs TV)
  */
 export function useLibraryResolution(serverId?: string | null) {
-  return useQuery<LibraryResolutionResponse>({
-    queryKey: ['library', 'resolution', serverId],
-    queryFn: () => api.library.resolution(serverId ?? undefined),
-    staleTime: LIBRARY_STALE_TIME,
-  });
+  return useQuery<LibraryResolutionResponse>(libraryResolutionQuery(serverId));
 }
 
 export type { LibraryStatusResponse } from '@/lib/api';

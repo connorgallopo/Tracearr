@@ -519,14 +519,15 @@
         "noMusic": {
           "title": "No hi ha contingut musical",
           "description": "Les dades de còdecs de música apareixeran quan hi hagi pistes de música a la biblioteca."
-        }
+        },
+        "inOther": ""
       },
       "resolution": {
-        "tooltip": "<b>{{name}}</b>: {{value, number}} de {{total, number}} títols ({{percent}}%)",
-        "empty": "No hi ha dades de qualitat de {{type}}",
         "itemCount_one": "{{count, number}} element",
         "itemCount_other": "{{count, number}} elements"
-      }
+      },
+      "shareNote": "",
+      "openFullSize": ""
     },
     "storage": {
       "totalStorage": "Emmagatzematge total",
@@ -621,10 +622,12 @@
         "versions": "Versions",
         "label": "{{confidence}} ({{match}})"
       },
+      "shrinkPerMonth": "",
       "groupCount_one": "{{count}} grup",
       "groupCount_other": "{{count}} grups",
       "itemCount_one": "{{count}} element",
-      "itemCount_other": "{{count}} elements"
+      "itemCount_other": "{{count}} elements",
+      "predictedIn_other": ""
     },
     "watch": {
       "watched": "Vist",
@@ -787,6 +790,7 @@
         "tooltip_one": "<b>{{count}}</b> element ({{percent}}%)",
         "tooltip_other": "<b>{{count}}</b> elements ({{percent}}%)"
       },
+      "ownScale": "",
       "watchesValue_one": "Visualitzacions: {{count}}",
       "watchesValue_other": "Visualitzacions: {{count}}"
     }

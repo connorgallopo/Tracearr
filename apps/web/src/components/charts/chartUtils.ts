@@ -74,6 +74,11 @@ export function baseChartOptions(
   };
 }
 
+/** Container props that name a chart for screen readers, which cannot read the drawing itself. */
+export function namedChart(label: string) {
+  return { role: 'img', 'aria-label': label, style: { width: '100%', height: '100%' } };
+}
+
 /** Popover colors for a tooltip; a chart spreads this and adds its own formatter. */
 export const TOOLTIP_SURFACE: Highcharts.TooltipOptions = {
   backgroundColor: 'oklch(var(--popover))',
@@ -130,7 +135,7 @@ export const LEGEND_FOREGROUND = {
   itemHoverStyle: { color: 'oklch(var(--primary))' },
 } satisfies Pick<Highcharts.LegendOptions, 'itemStyle' | 'itemHoverStyle'>;
 
-/** Unordered categories (platforms, top lists) cycle these in order. */
+/** Unordered categories, such as platforms, cycle these in order. */
 export const CATEGORICAL_COLORS = [
   'oklch(var(--chart-1))',
   'oklch(var(--chart-2))',
@@ -154,6 +159,17 @@ export const PLAYBACK_COLORS = {
   audioTranscode: 'oklch(var(--playback-audio))',
   transcode: 'oklch(var(--playback-transcode))',
 } as const;
+
+/** Fill under a line that fades toward the axis. `token` is the color's variable, such as --primary. */
+export function fadingFill(token: string): Highcharts.GradientColorObject {
+  return {
+    linearGradient: { x1: 0, y1: 0, x2: 0, y2: 1 },
+    stops: [
+      [0, `oklch(var(${token}) / 0.3)`],
+      [1, `oklch(var(${token}) / 0.05)`],
+    ],
+  };
+}
 
 /** Fill for stacked areas: light enough that the series below and the grid show through. */
 export const STACKED_AREA_FILL_OPACITY = 0.25;

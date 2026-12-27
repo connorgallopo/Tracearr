@@ -179,7 +179,9 @@
     "selectRow": "Rij selecteren",
     "pageOf": "Pagina {{page}} van {{total}}",
     "pagination": "Paginering",
-    "goToPage": ""
+    "goToPage": "",
+    "sortedAscending": "",
+    "sortedDescending": ""
   },
   "filters": {
     "clearAll": "Alles wissen",

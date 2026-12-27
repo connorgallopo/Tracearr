@@ -491,13 +491,14 @@
         "noMusic": {
           "title": "음악 콘텐츠 없음",
           "description": "라이브러리에 음악 트랙이 추가되면 음악 코덱 데이터가 표시됩니다."
-        }
+        },
+        "inOther": ""
       },
       "resolution": {
-        "tooltip": "<b>{{name}}</b>: 전체 {{total, number}}개 제목 중 {{value, number}}개 ({{percent}}%)",
-        "empty": "{{type}} 품질 데이터가 없습니다.",
         "itemCount_other": "항목 {{count, number}}개"
-      }
+      },
+      "shareNote": "",
+      "openFullSize": ""
     },
     "storage": {
       "totalStorage": "전체 저장 공간",
@@ -589,8 +590,10 @@
         "versions": "버전",
         "label": "{{confidence}} ({{match}})"
       },
+      "shrinkPerMonth": "",
       "groupCount_other": "그룹 {{count}}개",
-      "itemCount_other": "항목 {{count}}개"
+      "itemCount_other": "항목 {{count}}개",
+      "predictedIn_other": ""
     },
     "watch": {
       "watched": "시청됨",
@@ -749,6 +752,7 @@
         },
         "tooltip_other": "항목 <b>{{count}}</b>개 ({{percent}}%)"
       },
+      "ownScale": "",
       "watchesValue_other": "시청 횟수: {{count}}"
     }
   },

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { Link, MemoryRouter } from 'react-router';
+import { makeServers } from '@/test/servers';
 import { LibraryStorage } from './Storage';
 
 vi.mock('react-i18next', () => ({
@@ -46,9 +47,13 @@ vi.mock('@/components/library', () => ({
   StaleContentTabs: () => <div data-testid="stale-tabs" />,
   RoiTable: mockRoiTable,
   StorageLibrariesTable: mockLibrariesTable,
+  StorageTrendTable: () => <div data-testid="rows" />,
 }));
 vi.mock('@/components/charts', () => ({ StoragePredictionChart: () => null }));
-vi.mock('@/components/server', () => ({ PerServerCardGrid: () => null }));
+vi.mock('@/components/server', () => ({
+  PerServerCardGrid: () => <div data-testid="cards" />,
+  SERVER_ROWS_FROM: 4,
+}));
 vi.mock('@/lib/api', () => ({
   api: { library: { storage: vi.fn() }, servers: { sync: vi.fn() } },
 }));
@@ -155,6 +160,24 @@ describe('LibraryStorage', () => {
     expect(
       screen.getByText('library.storage.libraries.serverFailed:{"servers":"Loft"}')
     ).toBeInTheDocument();
+  });
+
+  it.each([
+    [1, null],
+    [3, 'cards'],
+    [4, 'rows'],
+  ])('shows the storage trend of %i servers as %s', (count, layout) => {
+    const selectedServers = makeServers(count);
+    Object.assign(serverState, {
+      selectedServerIds: selectedServers.map((server) => server.id),
+      selectedServers,
+      isMultiServer: count > 1,
+    });
+    renderAt('/library/storage');
+
+    expect(screen.queryAllByTestId(/^(cards|rows)$/).map((e) => e.dataset.testid)).toEqual(
+      layout ? [layout] : []
+    );
   });
 
   it('passes a custom range to the storage queries as its start and end', () => {

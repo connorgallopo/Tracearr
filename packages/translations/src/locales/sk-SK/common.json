@@ -179,7 +179,9 @@
     "selectRow": "Vybrať riadok",
     "pageOf": "Strana {{page}} z {{total}}",
     "pagination": "Stránkovanie",
-    "goToPage": "Prejsť na stranu {{page}}"
+    "goToPage": "Prejsť na stranu {{page}}",
+    "sortedAscending": "",
+    "sortedDescending": ""
   },
   "filters": {
     "clearAll": "Vymazať všetko",

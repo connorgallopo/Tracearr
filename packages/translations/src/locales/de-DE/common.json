@@ -179,7 +179,9 @@
     "selectRow": "Zeile auswählen",
     "pageOf": "Seite {{page}} von {{total}}",
     "pagination": "Seitennavigation",
-    "goToPage": "Gehe zur Seite {{page}}"
+    "goToPage": "Gehe zur Seite {{page}}",
+    "sortedAscending": "",
+    "sortedDescending": ""
   },
   "filters": {
     "clearAll": "Alle löschen",

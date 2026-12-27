@@ -179,7 +179,9 @@
     "selectRow": "Selecciona la fila",
     "pageOf": "Pàgina {{page}} de {{total}}",
     "pagination": "Paginació",
-    "goToPage": "Ves a la pàgina {{page}}"
+    "goToPage": "Ves a la pàgina {{page}}",
+    "sortedAscending": "",
+    "sortedDescending": ""
   },
   "filters": {
     "clearAll": "Neteja-ho tot",

@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
+import { makeServers } from '@/test/servers';
 import { LibraryLayout } from './LibraryLayout';
 import { LibraryQuality } from './Quality';
 
@@ -10,17 +11,25 @@ vi.mock('react-i18next', () => ({
 }));
 
 const mockUseLibraryQuality = vi.hoisted(() => vi.fn());
+const statusState = vi.hoisted(() => ({ data: [] as [string, object | undefined][] }));
 vi.mock('@/hooks/queries', () => ({
   useLibraryQuality: mockUseLibraryQuality,
-  useLibraryStatus: () => ({ byServer: new Map(), isLoading: false }),
+  useLibraryStatus: () => ({
+    byServer: new Map(statusState.data.map(([id, data]) => [id, { data, isLoading: false }])),
+    isLoading: false,
+  }),
 }));
 
+const serverState = vi.hoisted(() => ({ count: 1 }));
 vi.mock('@/hooks/useServer', () => ({
-  useServer: () => ({
-    selectedServers: [{ id: 'srv-1' }],
-    selectedServerIds: ['srv-1'],
-    isMultiServer: false,
-  }),
+  useServer: () => {
+    const selectedServers = makeServers(serverState.count);
+    return {
+      selectedServers,
+      selectedServerIds: selectedServers.map((server) => server.id),
+      isMultiServer: serverState.count > 1,
+    };
+  },
 }));
 
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { role: 'owner' } }) }));
@@ -28,12 +37,16 @@ vi.mock('@/components/ui/time-range-picker', () => ({ TimeRangePicker: () => nul
 
 vi.mock('@/components/library', () => ({
   ErrorState: () => null,
-  LibraryEmptyState: () => null,
+  LibraryEmptyState: () => <div data-testid="needs-setup" />,
   CodecDistributionSection: () => null,
   ResolutionDistributionSection: () => null,
+  QualityEvolutionGrid: () => <div data-testid="small-charts" />,
 }));
 vi.mock('@/components/charts', () => ({ QualityTimelineChart: () => null }));
-vi.mock('@/components/server', () => ({ PerServerCardGrid: () => null }));
+vi.mock('@/components/server', () => ({
+  PerServerCardGrid: () => <div data-testid="cards" />,
+  SERVER_ROWS_FROM: 4,
+}));
 
 function renderAt(url: string) {
   return render(
@@ -49,6 +62,8 @@ function renderAt(url: string) {
 
 describe('LibraryQuality', () => {
   beforeEach(() => {
+    serverState.count = 1;
+    statusState.data = [];
     mockUseLibraryQuality.mockReturnValue({ data: undefined, isLoading: false, isError: false });
   });
 
@@ -63,6 +78,34 @@ describe('LibraryQuality', () => {
       undefined
     );
   });
+
+  it.each([
+    [1, null],
+    [3, 'cards'],
+    [4, 'small-charts'],
+  ])('shows the quality evolution of %i servers as %s', (count, layout) => {
+    serverState.count = count;
+    renderAt('/library/quality');
+
+    expect(screen.queryAllByTestId(/^(cards|small-charts)$/).map((e) => e.dataset.testid)).toEqual(
+      layout ? [layout] : []
+    );
+  });
+
+  it.each([1, 2])(
+    'keeps its content when the status of %i servers could not be loaded',
+    (count) => {
+      serverState.count = count;
+      statusState.data = makeServers(count).map((server) => [server.id, undefined]);
+      const { unmount } = renderAt('/library/quality');
+      expect(screen.queryByTestId('needs-setup')).not.toBeInTheDocument();
+      unmount();
+
+      statusState.data = makeServers(count).map((server) => [server.id, { isSynced: false }]);
+      renderAt('/library/quality');
+      expect(screen.getByTestId('needs-setup')).toBeInTheDocument();
+    }
+  );
 
   it('passes a custom range to the query as its start and end', () => {
     renderAt('/library/quality?period=custom&from=2026-03-02&to=2026-03-05');

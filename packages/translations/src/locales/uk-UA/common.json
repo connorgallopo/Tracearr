@@ -179,7 +179,9 @@
     "selectRow": "Виберіть рядок",
     "pageOf": "Сторінка {{page}} з {{total}}",
     "pagination": "",
-    "goToPage": "Перейти на сторінку {{page}}"
+    "goToPage": "Перейти на сторінку {{page}}",
+    "sortedAscending": "",
+    "sortedDescending": ""
   },
   "filters": {
     "clearAll": "Очистити все",

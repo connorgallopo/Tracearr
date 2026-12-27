@@ -519,14 +519,15 @@
         "noMusic": {
           "title": "",
           "description": ""
-        }
+        },
+        "inOther": ""
       },
       "resolution": {
-        "tooltip": "<b>title=\"Variablen nicht übersetzen\">{{name}}</b>: {{value, number}} von {{total, number}} Titeln (title=\"Variablen nicht übersetzen\">{{percent}} %)",
-        "empty": "",
         "itemCount_one": "",
         "itemCount_other": ""
-      }
+      },
+      "shareNote": "",
+      "openFullSize": ""
     },
     "storage": {
       "totalStorage": "Gesamter Speicher",
@@ -621,10 +622,12 @@
         "versions": "Versionen",
         "label": ""
       },
+      "shrinkPerMonth": "",
       "groupCount_one": "",
       "groupCount_other": "",
       "itemCount_one": "",
-      "itemCount_other": ""
+      "itemCount_other": "",
+      "predictedIn_other": ""
     },
     "watch": {
       "watched": "Gesehen",
@@ -787,6 +790,7 @@
         "tooltip_one": "",
         "tooltip_other": ""
       },
+      "ownScale": "",
       "watchesValue_one": "",
       "watchesValue_other": ""
     }

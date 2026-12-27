@@ -575,16 +575,17 @@
         "noMusic": {
           "title": "Žiadny hudobný obsah",
           "description": "Údaje o hudobných kodekoch sa zobrazia, keď budú v knižnici hudobné skladby."
-        }
+        },
+        "inOther": ""
       },
       "resolution": {
-        "tooltip": "<b>{{name}}</b>: {{value, number}} z {{total, number}} titulov ({{percent}} %)",
-        "empty": "Pre typ {{type}} nie sú dostupné žiadne údaje o kvalite",
         "itemCount_one": "{{count, number}} položka",
         "itemCount_few": "{{count, number}} položky",
         "itemCount_many": "{{count, number}} položky",
         "itemCount_other": "{{count, number}} položiek"
-      }
+      },
+      "shareNote": "",
+      "openFullSize": ""
     },
     "storage": {
       "totalStorage": "Celkové úložisko",
@@ -685,6 +686,7 @@
         "versions": "Verzie",
         "label": "{{confidence}} ({{match}})"
       },
+      "shrinkPerMonth": "",
       "groupCount_one": "{{count}} skupina",
       "groupCount_few": "{{count}} skupiny",
       "groupCount_many": "{{count}} skupiny",
@@ -692,7 +694,8 @@
       "itemCount_one": "{{count}} položka",
       "itemCount_few": "{{count}} položky",
       "itemCount_many": "{{count}} položky",
-      "itemCount_other": "{{count}} položiek"
+      "itemCount_other": "{{count}} položiek",
+      "predictedIn_other": ""
     },
     "watch": {
       "watched": "Sledované",
@@ -863,6 +866,7 @@
         "tooltip_many": "<b>{{count}}</b> položky ({{percent}} %)",
         "tooltip_other": "<b>{{count}}</b> položiek ({{percent}} %)"
       },
+      "ownScale": "",
       "watchesValue_one": "Prehratie: {{count}}",
       "watchesValue_few": "Prehratia: {{count}}",
       "watchesValue_many": "Prehratia: {{count}}",

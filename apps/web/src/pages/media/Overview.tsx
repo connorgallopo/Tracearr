@@ -51,6 +51,7 @@ import { useServer } from '@/hooks/useServer';
 import { resolveWindow, toApiDayParams, useTimeRange } from '@/hooks/useTimeRange';
 import { browseHref } from '@/lib/browseLinks';
 import { formatBytes, formatNumber } from '@/lib/formatters';
+import { libraryNeedsSetup } from '@/lib/libraryStatus';
 import { formatCompactAge, formatLastUpdated, toIsoDate } from '@/lib/dateFormat';
 
 /**
@@ -95,12 +96,7 @@ function serversNeedingSync(
   statusByServer: Map<string, { data?: LibraryStatusResponse }>,
   selectedServers: Server[]
 ): Server[] {
-  return selectedServers.filter((server) => {
-    const result = statusByServer.get(server.id);
-    const data = result?.data;
-    if (!data) return false;
-    return !data.isSynced || data.needsBackfill || data.isBackfillRunning;
-  });
+  return selectedServers.filter((server) => libraryNeedsSetup(statusByServer.get(server.id)?.data));
 }
 
 /**

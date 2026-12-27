@@ -575,16 +575,17 @@
         "noMusic": {
           "title": "Нет музыки",
           "description": "Данные о кодеках музыки появятся, когда в библиотеке будут музыкальные треки."
-        }
+        },
+        "inOther": ""
       },
       "resolution": {
-        "tooltip": "<b>{{name}}</b>: {{value, number}} из {{total, number}} названий ({{percent}}%)",
-        "empty": "Нет данных о качестве: {{type}}",
         "itemCount_one": "{{count, number}} элемент",
         "itemCount_few": "{{count, number}} элемента",
         "itemCount_many": "{{count, number}} элементов",
         "itemCount_other": "{{count, number}} элементов"
-      }
+      },
+      "shareNote": "",
+      "openFullSize": ""
     },
     "storage": {
       "totalStorage": "Хранилище",
@@ -685,6 +686,7 @@
         "versions": "Версии",
         "label": "{{confidence}} ({{match}})"
       },
+      "shrinkPerMonth": "",
       "groupCount_one": "{{count}} группа",
       "groupCount_few": "{{count}} группы",
       "groupCount_many": "{{count}} групп",
@@ -692,7 +694,8 @@
       "itemCount_one": "{{count}} элемент",
       "itemCount_few": "{{count}} элемента",
       "itemCount_many": "{{count}} элементов",
-      "itemCount_other": "{{count}} элементов"
+      "itemCount_other": "{{count}} элементов",
+      "predictedIn_other": ""
     },
     "watch": {
       "watched": "Просмотрено",
@@ -863,6 +866,7 @@
         "tooltip_many": "<b>{{count}}</b> элементов ({{percent}}%)",
         "tooltip_other": "<b>{{count}}</b> элементов ({{percent}}%)"
       },
+      "ownScale": "",
       "watchesValue_one": "Просмотры: {{count}}",
       "watchesValue_few": "Просмотры: {{count}}",
       "watchesValue_many": "Просмотры: {{count}}",

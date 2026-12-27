@@ -547,15 +547,16 @@
         "noMusic": {
           "title": "",
           "description": ""
-        }
+        },
+        "inOther": ""
       },
       "resolution": {
-        "tooltip": "",
-        "empty": "",
         "itemCount_one": "",
         "itemCount_few": "",
         "itemCount_other": ""
-      }
+      },
+      "shareNote": "",
+      "openFullSize": ""
     },
     "storage": {
       "totalStorage": "",
@@ -653,12 +654,14 @@
         "versions": "",
         "label": ""
       },
+      "shrinkPerMonth": "",
       "groupCount_one": "",
       "groupCount_few": "",
       "groupCount_other": "",
       "itemCount_one": "",
       "itemCount_few": "",
-      "itemCount_other": ""
+      "itemCount_other": "",
+      "predictedIn_other": ""
     },
     "watch": {
       "watched": "",
@@ -825,6 +828,7 @@
         "tooltip_few": "",
         "tooltip_other": ""
       },
+      "ownScale": "",
       "watchesValue_one": "",
       "watchesValue_few": "",
       "watchesValue_other": ""

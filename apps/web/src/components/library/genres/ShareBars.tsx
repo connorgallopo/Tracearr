@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { formatPercent } from '@/lib/formatters';
-import { cn } from '@/lib/utils';
+import { ShareTrack } from '../ShareList';
 
 const COLLAPSED = 12;
 
@@ -34,12 +34,11 @@ export function ShareBar({
 }) {
   return (
     <div className="flex items-center gap-2">
-      <div className="bg-muted h-2 flex-1 overflow-hidden rounded-full">
-        <div
-          className={cn('h-full rounded-full', className)}
-          style={{ width: `${scale > 0 ? (value / scale) * 100 : 0}%` }}
-        />
-      </div>
+      <ShareTrack
+        className="flex-1"
+        percent={scale > 0 ? (value / scale) * 100 : 0}
+        fillClassName={className}
+      />
       <span className="text-muted-foreground w-12 text-right text-xs tabular-nums">
         {formatPercent(value)}
       </span>

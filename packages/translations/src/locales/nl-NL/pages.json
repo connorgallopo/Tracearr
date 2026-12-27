@@ -519,14 +519,15 @@
         "noMusic": {
           "title": "",
           "description": ""
-        }
+        },
+        "inOther": ""
       },
       "resolution": {
-        "tooltip": "",
-        "empty": "",
         "itemCount_one": "",
         "itemCount_other": ""
-      }
+      },
+      "shareNote": "",
+      "openFullSize": ""
     },
     "storage": {
       "totalStorage": "Totale opslag",
@@ -621,10 +622,12 @@
         "versions": "",
         "label": ""
       },
+      "shrinkPerMonth": "",
       "groupCount_one": "",
       "groupCount_other": "",
       "itemCount_one": "",
-      "itemCount_other": ""
+      "itemCount_other": "",
+      "predictedIn_other": ""
     },
     "watch": {
       "watched": "Bekeken",
@@ -787,6 +790,7 @@
         "tooltip_one": "",
         "tooltip_other": ""
       },
+      "ownScale": "",
       "watchesValue_one": "",
       "watchesValue_other": ""
     }

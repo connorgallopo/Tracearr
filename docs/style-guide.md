@@ -269,7 +269,7 @@ Three kinds of palette, each with one job.
 
 ### 8.1 Categorical: `chart-1` to `chart-8`
 
-For unordered categories: platforms, top lists, media types, playback decisions. Light mode
+For unordered categories: platforms, media types, playback decisions. Light mode
 varies lightness by hue (warm hues lighter, so orange stays orange instead of brown) and keeps
 every step at 3:1 or better against the white card. Dark mode sits at L 0.70 to 0.78.
 The dark column is against the dark card for the lowest preset.

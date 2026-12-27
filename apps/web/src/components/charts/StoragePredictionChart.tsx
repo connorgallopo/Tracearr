@@ -2,43 +2,35 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import Highcharts from 'highcharts/highcharts-more';
 import { HighchartsReact } from 'highcharts-react-official';
-import type { LibraryStorageResponse } from '@tracearr/shared';
+import { TIME_MS, type LibraryStorageResponse } from '@tracearr/shared';
 import { ChartSkeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
-import { formatDate } from '@/lib/dateFormat';
+import { axisDateTimeLabelFormats, formatDate } from '@/lib/dateFormat';
 import { TrendingUp } from 'lucide-react';
 import {
   AXIS_LABEL_STYLE,
   AXIS_LINE_COLOR,
   baseChartOptions,
   chartLang,
+  fadingFill,
   HOVER_MARKER,
   LEGEND_MUTED,
+  namedChart,
   NO_TITLE,
   TOOLTIP_SURFACE,
 } from './chartUtils';
+import { byteUnit, forecastDays, storageForecast, type StoragePeriod } from './storageForecast';
 
 interface StoragePredictionChartProps {
+  /** Names the chart for screen readers. */
+  label: string;
   data: LibraryStorageResponse | undefined;
   isLoading?: boolean;
   height?: number;
   /** Time period for determining prediction range. 'all' hides predictions. */
-  period?: 'day' | 'week' | 'month' | 'year' | 'all' | 'custom';
+  period?: StoragePeriod;
   /** Whether to show predictions. When false, historical takes full chart. */
   showPredictions?: boolean;
-}
-
-const BYTE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'] as const;
-
-/**
- * Determine the best unit for displaying a range of byte values.
- * Returns the unit index and divisor.
- */
-function getBestUnit(maxBytes: number): { unitIndex: number; divisor: number } {
-  if (maxBytes === 0) return { unitIndex: 3, divisor: 1024 ** 3 }; // Default to GB
-  const k = 1024;
-  const unitIndex = Math.min(Math.floor(Math.log(maxBytes) / Math.log(k)), BYTE_UNITS.length - 1);
-  return { unitIndex, divisor: Math.pow(k, unitIndex) };
 }
 
 /**
@@ -49,6 +41,7 @@ function bytesToUnit(bytes: string, divisor: number): number {
 }
 
 export function StoragePredictionChart({
+  label,
   data,
   isLoading,
   height = 300,
@@ -61,19 +54,7 @@ export function StoragePredictionChart({
       return {};
     }
 
-    // Determine prediction days based on period (matches historical range)
-    // 'all' and 'custom' hide predictions, or when explicitly disabled via prop
-    const showPredictions = showPredictionsProp && period !== 'all' && period !== 'custom';
-    const predictionDays =
-      period === 'day'
-        ? 1
-        : period === 'week'
-          ? 7
-          : period === 'month'
-            ? 30
-            : period === 'year'
-              ? 365
-              : 0;
+    const showPredictions = showPredictionsProp && forecastDays(period) > 0;
 
     // Find max value to determine best unit for display
     const maxHistorical = Math.max(...data.history.map((d) => Number(BigInt(d.totalSizeBytes))));
@@ -89,8 +70,7 @@ export function StoragePredictionChart({
     }
 
     const maxValue = Math.max(maxHistorical, maxPrediction);
-    const { unitIndex, divisor } = getBestUnit(maxValue);
-    const unitLabel = BYTE_UNITS[unitIndex];
+    const { unit: unitLabel, divisor } = byteUnit(maxValue);
 
     // Convert historical data to chosen unit
     const historicalData = data.history.map((d) => ({
@@ -104,41 +84,19 @@ export function StoragePredictionChart({
     }
     const lastHistoricalDate = lastHistoricalPoint.x;
 
-    // Build prediction data points (only if not 'all')
-    const predictionPoints: { x: number; y: number; low: number; high: number }[] = [];
-    const predictions = data.predictions;
-
-    // Start prediction line from last historical point
-    const predictionLineData: [number, number][] = [[lastHistoricalDate, lastHistoricalPoint.y]];
-
-    // Only add predictions if we're showing them and they exist
-    if (showPredictions && predictionDays > 0) {
-      const bytesPerDay = Number(data.growthRate.bytesPerDay);
-      const currentBytes = Number(BigInt(data.current.totalSizeBytes));
-      const confidence = predictions.confidence;
-      const marginPercent = confidence === 'high' ? 0.1 : confidence === 'medium' ? 0.25 : 0.5;
-      const msPerDay = 24 * 60 * 60 * 1000;
-
-      // Match prediction point granularity to X-axis tick intervals
-      // year = monthly (~12 points), month = every 2 days (~15 points), week = daily (7 points)
-      const intervalDays = period === 'year' ? 30 : period === 'month' ? 2 : 1;
-      const numPoints = Math.ceil(predictionDays / intervalDays);
-
-      for (let i = 1; i <= numPoints; i++) {
-        const daysOut = Math.min(i * intervalDays, predictionDays);
-        const predictedBytes = currentBytes + bytesPerDay * daysOut;
-        // Margin grows with time (uncertainty increases)
-        const margin = predictedBytes * marginPercent * (daysOut / predictionDays);
-
-        const timestamp = lastHistoricalDate + daysOut * msPerDay;
-        const predicted = predictedBytes / divisor;
-        const min = Math.max(0, predictedBytes - margin) / divisor;
-        const max = (predictedBytes + margin) / divisor;
-
-        predictionPoints.push({ x: timestamp, y: predicted, low: min, high: max });
-        predictionLineData.push([timestamp, predicted]);
-      }
-    }
+    const predictionPoints = (showPredictions ? storageForecast(data, period) : []).map(
+      ({ daysOut, bytes, low, high }) => ({
+        x: lastHistoricalDate + daysOut * TIME_MS.DAY,
+        y: bytes / divisor,
+        low: low / divisor,
+        high: high / divisor,
+      })
+    );
+    // The prediction line starts from the last historical point
+    const predictionLineData: [number, number][] = [
+      [lastHistoricalDate, lastHistoricalPoint.y],
+      ...predictionPoints.map(({ x, y }): [number, number] => [x, y]),
+    ];
 
     // Build arearange data for confidence bands
     const confidenceBandData: [number, number, number][] = predictionPoints.map((p) => [
@@ -153,13 +111,7 @@ export function StoragePredictionChart({
         type: 'area',
         name: t('library.charts.storage.historical'),
         data: historicalData,
-        fillColor: {
-          linearGradient: { x1: 0, y1: 0, x2: 0, y2: 1 },
-          stops: [
-            [0, 'oklch(var(--primary) / 0.3)'],
-            [1, 'oklch(var(--primary) / 0.05)'],
-          ],
-        },
+        fillColor: fadingFill('--primary'),
         lineColor: 'oklch(var(--primary))',
         lineWidth: 2,
         marker: HOVER_MARKER,
@@ -208,17 +160,9 @@ export function StoragePredictionChart({
       },
       xAxis: {
         type: 'datetime',
+        dateTimeLabelFormats: axisDateTimeLabelFormats(),
         labels: {
           style: AXIS_LABEL_STYLE,
-          formatter: function () {
-            // Include year for longer time periods (year/all) to differentiate labels
-            return formatDate(
-              new Date(this.value),
-              period === 'year' || period === 'all'
-                ? { month: 'short', year: '2-digit' }
-                : { month: 'short', day: 'numeric' }
-            );
-          },
         },
         lineColor: AXIS_LINE_COLOR,
         tickColor: AXIS_LINE_COLOR,
@@ -263,7 +207,13 @@ export function StoragePredictionChart({
         ...TOOLTIP_SURFACE,
         shared: true,
         formatter: function () {
-          const dateStr = formatDate(this.x, { month: 'short', day: 'numeric', year: 'numeric' });
+          // Every point is the UTC midnight of its day, the predicted ones included
+          const dateStr = formatDate(this.x, {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+            timeZone: 'UTC',
+          });
 
           let html = `<b>${dateStr}</b>`;
           const points = this.points || [];
@@ -313,6 +263,9 @@ export function StoragePredictionChart({
     };
   }, [data, height, period, showPredictionsProp, t]);
 
+  // Highcharts updates the chart whenever this is a new object
+  const containerProps = useMemo(() => namedChart(label), [label]);
+
   if (isLoading) {
     return <ChartSkeleton height={height} />;
   }
@@ -328,10 +281,6 @@ export function StoragePredictionChart({
   }
 
   return (
-    <HighchartsReact
-      highcharts={Highcharts}
-      options={options}
-      containerProps={{ style: { width: '100%', height: '100%' } }}
-    />
+    <HighchartsReact highcharts={Highcharts} options={options} containerProps={containerProps} />
   );
 }

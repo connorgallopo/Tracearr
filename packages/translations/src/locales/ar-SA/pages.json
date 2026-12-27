@@ -631,18 +631,19 @@
         "noMusic": {
           "title": "",
           "description": ""
-        }
+        },
+        "inOther": ""
       },
       "resolution": {
-        "tooltip": "",
-        "empty": "",
         "itemCount_zero": "",
         "itemCount_one": "",
         "itemCount_two": "",
         "itemCount_few": "",
         "itemCount_many": "",
         "itemCount_other": ""
-      }
+      },
+      "shareNote": "",
+      "openFullSize": ""
     },
     "storage": {
       "totalStorage": "إجمالي التخزين",
@@ -749,6 +750,7 @@
         "versions": "",
         "label": ""
       },
+      "shrinkPerMonth": "",
       "groupCount_zero": "",
       "groupCount_one": "",
       "groupCount_two": "",
@@ -760,7 +762,8 @@
       "itemCount_two": "",
       "itemCount_few": "",
       "itemCount_many": "",
-      "itemCount_other": ""
+      "itemCount_other": "",
+      "predictedIn_other": ""
     },
     "watch": {
       "watched": "مشاهدة",
@@ -939,6 +942,7 @@
         "tooltip_many": "",
         "tooltip_other": ""
       },
+      "ownScale": "",
       "watchesValue_zero": "",
       "watchesValue_one": "",
       "watchesValue_two": "",

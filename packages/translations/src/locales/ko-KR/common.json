@@ -179,7 +179,9 @@
     "selectRow": "행 선택",
     "pageOf": "{{page}}페이지 중 {{total}}페이지",
     "pagination": "페이지 이동",
-    "goToPage": "{{page}} 페이지로 이동"
+    "goToPage": "{{page}} 페이지로 이동",
+    "sortedAscending": "",
+    "sortedDescending": ""
   },
   "filters": {
     "clearAll": "모두 지우기",

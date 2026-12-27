@@ -13,3 +13,6 @@ export { MostWatchedSection } from './MostWatchedSection';
 export { CodecDistributionSection } from './CodecDistributionSection';
 export { ResolutionDistributionSection } from './ResolutionDistributionSection';
 export { getCompletionBadge, MediaTypeBadge } from './badges';
+export { QualityEvolutionGrid } from './QualityEvolutionGrid';
+export { StorageTrendTable } from './StorageTrendTable';
+export { ShareCell, ShareList, type ShareRow } from './ShareList';

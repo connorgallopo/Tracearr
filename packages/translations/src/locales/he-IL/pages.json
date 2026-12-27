@@ -547,15 +547,16 @@
         "noMusic": {
           "title": "אין מוזיקה",
           "description": "נתוני קודקי המוזיקה יופיעו כשיהיו רצועות מוזיקה בספרייה."
-        }
+        },
+        "inOther": ""
       },
       "resolution": {
-        "tooltip": "<b>{{name}}</b>: {{value, number}} מתוך {{total, number}} כותרים ({{percent}}%)",
-        "empty": "אין נתוני איכות עבור {{type}}",
         "itemCount_one": "{{count, number}} פריט",
         "itemCount_two": "{{count, number}} פריטים",
         "itemCount_other": "{{count, number}} פריטים"
-      }
+      },
+      "shareNote": "",
+      "openFullSize": ""
     },
     "storage": {
       "totalStorage": "סה\"כ אחסון",
@@ -653,12 +654,14 @@
         "versions": "גרסאות",
         "label": "{{confidence}} ({{match}})"
       },
+      "shrinkPerMonth": "",
       "groupCount_one": "{{count}} קבוצה",
       "groupCount_two": "{{count}} קבוצות",
       "groupCount_other": "{{count}} קבוצות",
       "itemCount_one": "{{count}} פריט",
       "itemCount_two": "{{count}} פריטים",
-      "itemCount_other": "{{count}} פריטים"
+      "itemCount_other": "{{count}} פריטים",
+      "predictedIn_other": ""
     },
     "watch": {
       "watched": "נצפו",
@@ -825,6 +828,7 @@
         "tooltip_two": "",
         "tooltip_other": ""
       },
+      "ownScale": "",
       "watchesValue_one": "",
       "watchesValue_two": "",
       "watchesValue_other": ""

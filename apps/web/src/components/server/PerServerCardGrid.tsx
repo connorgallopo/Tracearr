@@ -23,7 +23,14 @@ export function PerServerCardGrid({ servers, renderServer, className }: PerServe
       )}
     >
       {servers.map((server) => (
-        <div key={server.id} className="bg-card rounded-xl border p-4">
+        <div
+          key={server.id}
+          role="group"
+          aria-label={server.name}
+          data-retry-scope
+          tabIndex={-1}
+          className="bg-card focus-visible:ring-ring min-w-0 rounded-xl border p-4 outline-none focus-visible:ring-2"
+        >
           <div className="mb-3">
             <ServerName label server={server} />
           </div>

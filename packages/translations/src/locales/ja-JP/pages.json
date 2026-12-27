@@ -491,13 +491,14 @@
         "noMusic": {
           "title": "",
           "description": ""
-        }
+        },
+        "inOther": ""
       },
       "resolution": {
-        "tooltip": "",
-        "empty": "",
         "itemCount_other": ""
-      }
+      },
+      "shareNote": "",
+      "openFullSize": ""
     },
     "storage": {
       "totalStorage": "合計ストレージ",
@@ -589,8 +590,10 @@
         "versions": "",
         "label": ""
       },
+      "shrinkPerMonth": "",
       "groupCount_other": "",
-      "itemCount_other": ""
+      "itemCount_other": "",
+      "predictedIn_other": ""
     },
     "watch": {
       "watched": "視聴済み",
@@ -749,6 +752,7 @@
         },
         "tooltip_other": ""
       },
+      "ownScale": "",
       "watchesValue_other": ""
     }
   },

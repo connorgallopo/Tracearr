@@ -179,7 +179,9 @@
     "selectRow": "Select row",
     "pageOf": "Page {{page, number}} of {{total, number}}",
     "pagination": "Pagination",
-    "goToPage": "Go to page {{page}}"
+    "goToPage": "Go to page {{page}}",
+    "sortedAscending": "Sorted by {{column}}, ascending",
+    "sortedDescending": "Sorted by {{column}}, descending"
   },
   "filters": {
     "clearAll": "Clear all",

@@ -179,7 +179,9 @@
     "selectRow": "选择行",
     "pageOf": "第 {{page}} 页，共 {{total}} 页",
     "pagination": "分页",
-    "goToPage": "转到第 {{page}} 页"
+    "goToPage": "转到第 {{page}} 页",
+    "sortedAscending": "",
+    "sortedDescending": ""
   },
   "filters": {
     "clearAll": "清除所有",

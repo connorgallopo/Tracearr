@@ -10,6 +10,7 @@ import {
   AXIS_LABEL_STYLE,
   AXIS_LINE_COLOR,
   baseChartOptions,
+  fadingFill,
   chartLang,
   HOVER_MARKER,
   LEGEND_MUTED,
@@ -100,13 +101,7 @@ export function PlaysChart({
       ...comparisonSeries,
     ];
     const area: Highcharts.PlotAreaOptions = {
-      fillColor: {
-        linearGradient: { x1: 0, y1: 0, x2: 0, y2: 1 },
-        stops: [
-          [0, 'oklch(var(--primary) / 0.3)'],
-          [1, 'oklch(var(--primary) / 0.05)'],
-        ],
-      },
+      fillColor: fadingFill('--primary'),
       marker: HOVER_MARKER,
       lineWidth: 2,
       lineColor: 'oklch(var(--primary))',

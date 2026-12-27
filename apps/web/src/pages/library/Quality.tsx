@@ -5,14 +5,17 @@ import {
   ErrorState,
   LibraryEmptyState,
   CodecDistributionSection,
+  InlineErrorState,
+  QualityEvolutionGrid,
   ResolutionDistributionSection,
 } from '@/components/library';
 import { QualityTimelineChart } from '@/components/charts';
-import { PerServerCardGrid } from '@/components/server';
+import { PerServerCardGrid, SERVER_ROWS_FROM } from '@/components/server';
 import { useLibraryQuality, useLibraryStatus } from '@/hooks/queries';
 import { QUALITY_MEDIA_TYPES, useMediaType } from '@/hooks/useMediaType';
 import { useServer } from '@/hooks/useServer';
 import { useTimeRange, type ApiLibraryParams } from '@/hooks/useTimeRange';
+import { libraryNeedsSetup } from '@/lib/libraryStatus';
 import type { Server } from '@tracearr/shared';
 
 type MediaTypeFilter = (typeof QUALITY_MEDIA_TYPES)[number];
@@ -25,13 +28,12 @@ function ServerQualityEvolutionCard({
   server,
   apiParams,
   mediaType,
-  timeRangePeriod,
 }: {
   server: Server;
   apiParams: ApiLibraryParams;
   mediaType: MediaTypeFilter;
-  timeRangePeriod: string;
 }) {
+  const { t } = useTranslation('pages');
   const quality = useLibraryQuality(
     server.id,
     apiParams.period,
@@ -41,12 +43,21 @@ function ServerQualityEvolutionCard({
     apiParams.endDate
   );
 
+  if (quality.isError && !quality.data) {
+    return (
+      <InlineErrorState
+        message={t('library.quality.failedToLoad')}
+        onRetry={() => void quality.refetch()}
+      />
+    );
+  }
+
   return (
     <QualityTimelineChart
+      label={`${t('library.quality.qualityEvolution')}, ${server.name}`}
       data={quality.data}
       isLoading={quality.isLoading}
       height={300}
-      period={timeRangePeriod}
     />
   );
 }
@@ -56,7 +67,7 @@ export function LibraryQuality() {
   const { selectedServers, isMultiServer, selectedServerIds } = useServer();
   // When single-server, the one selected ID drives the quality/status hooks
   const singleServerId = !isMultiServer ? (selectedServerIds[0] ?? null) : null;
-  const { value: timeRange, apiLibraryParams } = useTimeRange();
+  const { apiLibraryParams } = useTimeRange();
   const { value: mediaType } = useMediaType(QUALITY_MEDIA_TYPES);
 
   const serverIds = useMemo(() => selectedServers.map((s) => s.id), [selectedServers]);
@@ -85,29 +96,10 @@ export function LibraryQuality() {
     );
   }
 
-  // Gate on empty/setup state:
-  // - Single-server: same as before - check the one server.
-  // - Multi-server: only show page-level empty state if EVERY selected server needs setup.
-  const needsSetup = (() => {
-    if (isMultiServer) {
-      // All servers need setup -> show page-level empty state
-      return (
-        serverIds.length > 0 &&
-        serverIds.every((id) => {
-          const entry = statusResult.byServer.get(id);
-          if (!entry || entry.isLoading) return false;
-          const d = entry.data;
-          return !d?.isSynced || d?.needsBackfill || d?.isBackfillRunning;
-        })
-      );
-    }
-    if (singleServerId) {
-      const entry = statusResult.byServer.get(singleServerId);
-      const d = entry?.data;
-      return !statusResult.isLoading && (!d?.isSynced || d?.needsBackfill || d?.isBackfillRunning);
-    }
-    return false;
-  })();
+  // Several servers show the page as soon as one of them has data
+  const needsSetup =
+    serverIds.length > 0 &&
+    serverIds.every((id) => libraryNeedsSetup(statusResult.byServer.get(id)?.data));
 
   if (needsSetup) {
     return (
@@ -127,7 +119,13 @@ export function LibraryQuality() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          {isMultiServer ? (
+          {isMultiServer && selectedServers.length >= SERVER_ROWS_FROM ? (
+            <QualityEvolutionGrid
+              servers={selectedServers}
+              apiParams={apiLibraryParams}
+              mediaType={mediaType}
+            />
+          ) : isMultiServer ? (
             <PerServerCardGrid
               servers={selectedServers}
               renderServer={(server) => (
@@ -135,16 +133,15 @@ export function LibraryQuality() {
                   server={server}
                   apiParams={apiLibraryParams}
                   mediaType={mediaType}
-                  timeRangePeriod={timeRange.period}
                 />
               )}
             />
           ) : (
             <QualityTimelineChart
+              label={t('library.quality.qualityEvolution')}
               data={singleQuality.data}
               isLoading={singleQuality.isLoading}
               height={300}
-              period={timeRange.period}
             />
           )}
         </CardContent>

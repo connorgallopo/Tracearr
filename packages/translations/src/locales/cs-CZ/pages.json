@@ -575,16 +575,17 @@
         "noMusic": {
           "title": "",
           "description": ""
-        }
+        },
+        "inOther": ""
       },
       "resolution": {
-        "tooltip": "",
-        "empty": "",
         "itemCount_one": "",
         "itemCount_few": "",
         "itemCount_many": "",
         "itemCount_other": ""
-      }
+      },
+      "shareNote": "",
+      "openFullSize": ""
     },
     "storage": {
       "totalStorage": "Celkový počet úložišť",
@@ -685,6 +686,7 @@
         "versions": "",
         "label": ""
       },
+      "shrinkPerMonth": "",
       "groupCount_one": "",
       "groupCount_few": "",
       "groupCount_many": "",
@@ -692,7 +694,8 @@
       "itemCount_one": "",
       "itemCount_few": "",
       "itemCount_many": "",
-      "itemCount_other": ""
+      "itemCount_other": "",
+      "predictedIn_other": ""
     },
     "watch": {
       "watched": "Zhlédnuto",
@@ -863,6 +866,7 @@
         "tooltip_many": "",
         "tooltip_other": ""
       },
+      "ownScale": "",
       "watchesValue_one": "",
       "watchesValue_few": "",
       "watchesValue_many": "",

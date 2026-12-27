@@ -179,7 +179,9 @@
     "selectRow": "Выберите строку",
     "pageOf": "Страница {{page}} из {{total}}",
     "pagination": "Постраничная навигация",
-    "goToPage": "Перейти на страницу {{page}}"
+    "goToPage": "Перейти на страницу {{page}}",
+    "sortedAscending": "",
+    "sortedDescending": ""
   },
   "filters": {
     "clearAll": "Очистить всё",

@@ -179,7 +179,9 @@
     "selectRow": "Sélectionner la ligne",
     "pageOf": "Page {{page}} sur {{total}}",
     "pagination": "Pagination",
-    "goToPage": "Aller à la page {{page}}"
+    "goToPage": "Aller à la page {{page}}",
+    "sortedAscending": "",
+    "sortedDescending": ""
   },
   "filters": {
     "clearAll": "Tout effacer",

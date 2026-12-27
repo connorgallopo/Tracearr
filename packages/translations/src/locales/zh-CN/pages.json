@@ -491,13 +491,14 @@
         "noMusic": {
           "title": "暂无音乐内容",
           "description": "媒体库中有音乐曲目后，就会显示音乐编解码器数据。"
-        }
+        },
+        "inOther": ""
       },
       "resolution": {
-        "tooltip": "<b>{{name}}</b>：{{total, number}} 个条目中的 {{value, number}} 个（{{percent}}%）",
-        "empty": "暂无 {{type}} 画质数据",
         "itemCount_other": "{{count, number}} 个项目"
-      }
+      },
+      "shareNote": "",
+      "openFullSize": ""
     },
     "storage": {
       "totalStorage": "总存储",
@@ -589,8 +590,10 @@
         "versions": "版本",
         "label": "{{confidence}}（{{match}}）"
       },
+      "shrinkPerMonth": "",
       "groupCount_other": "{{count}} 组",
-      "itemCount_other": "{{count}} 个项目"
+      "itemCount_other": "{{count}} 个项目",
+      "predictedIn_other": ""
     },
     "watch": {
       "watched": "观看了",
@@ -749,6 +752,7 @@
         },
         "tooltip_other": "<b>{{count}}</b> 个项目 ({{percent}}%)"
       },
+      "ownScale": "",
       "watchesValue_other": "观看次数：{{count}}"
     }
   },
