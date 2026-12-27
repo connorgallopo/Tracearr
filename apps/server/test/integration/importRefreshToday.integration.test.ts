@@ -31,7 +31,9 @@ describe('refreshing the aggregates after an import with plays from today', () =
   let serverUserId: string;
 
   beforeEach(async () => {
-    // Another file on this worker may have stored today already, which emptying the tables keeps
+    // Another file on this worker may have stored today already, which emptying the tables keeps.
+    // Its rows have to go too: the next refresh sets the watermark by the newest one.
+    await storeToday();
     await db.execute(sql`
       UPDATE _timescaledb_catalog.continuous_aggs_watermark
       SET watermark = LEAST(watermark,
