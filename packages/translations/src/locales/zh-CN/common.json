@@ -57,7 +57,7 @@
     "saving": "保存中......",
     "dismissing": "正在忽略……",
     "acknowledging": "正在确认……",
-    "unreachable": ""
+    "unreachable": "无法访问"
   },
   "playback": {
     "playing": "播放中",
@@ -178,11 +178,11 @@
   "table": {
     "selectAllOnPage": "选择页面上的所有内容",
     "selectRow": "选择行",
-    "pageOf": "",
+    "pageOf": "第 {{page, number}} 页，共 {{total, number}} 页",
     "pagination": "分页",
     "goToPage": "转到第 {{page}} 页",
-    "sortedAscending": "",
-    "sortedDescending": ""
+    "sortedAscending": "按 {{column}} 升序排序",
+    "sortedDescending": "按 {{column}} 降序排序"
   },
   "filters": {
     "clearAll": "清除所有",
@@ -226,7 +226,7 @@
   },
   "count": {
     "user_other": "{{count}} 个用户",
-    "session_other": "{{count}}会话",
+    "session_other": "{{count, number}} 个会话",
     "download_other": "{{count}}下载",
     "stream_other": "{{count}}流",
     "server_other": "{{count}}服务器",
@@ -259,7 +259,7 @@
     "noSessionsFound": "未找到会话",
     "noUserData": "没有可用的用户数据",
     "noPlayData": "暂无播放数据",
-    "nothingPlayedInRange": "",
+    "nothingPlayedInRange": "此范围内没有播放记录",
     "noLocationData": "暂无位置数据"
   },
   "confirmations": {
