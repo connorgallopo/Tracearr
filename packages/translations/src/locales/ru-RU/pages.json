@@ -155,14 +155,14 @@
     "resources": {
       "system": "Система",
       "perServer": "по серверам",
-      "programOnly": "",
-      "windowAverage": "",
-      "notReported": "",
-      "tokenRejected": "",
-      "noTraffic": "",
-      "needsPlugin": "",
-      "pluginProblem": "",
-      "lastReading": "",
+      "programOnly": "ЦП и ОЗУ показывают, сколько использует программа медиасервера, а не весь компьютер.",
+      "windowAverage": "Сред. за 2 мин",
+      "notReported": "Не сообщается",
+      "tokenRejected": "Токен отклонён",
+      "noTraffic": "Нет трафика",
+      "needsPlugin": "Нужен плагин Tracearr",
+      "pluginProblem": "Плагин не работает",
+      "lastReading": "Последнее значение, не текущее",
       "average": "Сред.:",
       "total": "Всего"
     },
@@ -544,14 +544,14 @@
         "title": "Здесь пока ничего нет",
         "description": "Фильмы и сериалы появятся здесь после синхронизации библиотеки сервера."
       },
-      "movieCount_one": "{{count}} фильм",
-      "movieCount_few": "{{count}} фильма",
-      "movieCount_many": "{{count}} фильмов",
-      "movieCount_other": "{{count}} фильмов",
-      "showCount_one": "{{count}} сериал",
-      "showCount_few": "{{count}} сериала",
-      "showCount_many": "{{count}} сериалов",
-      "showCount_other": "{{count}} сериалов"
+      "movieCount_one": "{{count, number}} фильм",
+      "movieCount_few": "{{count, number}} фильма",
+      "movieCount_many": "{{count, number}} фильмов",
+      "movieCount_other": "{{count, number}} фильмов",
+      "showCount_one": "{{count, number}} сериал",
+      "showCount_few": "{{count, number}} сериала",
+      "showCount_many": "{{count, number}} сериалов",
+      "showCount_other": "{{count, number}} сериалов"
     },
     "quality": {
       "qualityEvolution": "Изменения Качества",
@@ -561,14 +561,14 @@
       "codecBrowse": {
         "movies": "Перейти к фильмам",
         "shows": "Перейти к сериалам",
-        "movieCount_one": "{{count}} фильм",
-        "movieCount_few": "{{count}} фильма",
-        "movieCount_many": "{{count}} фильмов",
-        "movieCount_other": "{{count}} фильмов",
-        "episodeCount_one": "{{count}} серия",
-        "episodeCount_few": "{{count}} серии",
-        "episodeCount_many": "{{count}} серий",
-        "episodeCount_other": "{{count}} серий"
+        "movieCount_one": "{{count, number}} фильм",
+        "movieCount_few": "{{count, number}} фильма",
+        "movieCount_many": "{{count, number}} фильмов",
+        "movieCount_other": "{{count, number}} фильмов",
+        "episodeCount_one": "{{count, number}} серия",
+        "episodeCount_few": "{{count, number}} серии",
+        "episodeCount_many": "{{count, number}} серий",
+        "episodeCount_other": "{{count, number}} серий"
       },
       "codec": {
         "title": "Распределение кодеков",
@@ -584,7 +584,7 @@
           "title": "Нет музыки",
           "description": "Данные о кодеках музыки появятся, когда в библиотеке будут музыкальные треки."
         },
-        "inOther": ""
+        "inOther": "В «Other»"
       },
       "resolution": {
         "itemCount_one": "{{count, number}} элемент",
@@ -592,8 +592,8 @@
         "itemCount_many": "{{count, number}} элементов",
         "itemCount_other": "{{count, number}} элементов"
       },
-      "shareNote": "",
-      "openFullSize": ""
+      "shareNote": "Полосы показывают долю от элементов каждого сервера",
+      "openFullSize": "Открыть {{server}} в полном размере"
     },
     "storage": {
       "totalStorage": "Хранилище",
@@ -639,8 +639,8 @@
       },
       "stale": {
         "tabs": {
-          "neverWatched": "",
-          "stale": ""
+          "neverWatched": "Не просмотрено ни разу ({{count, number}})",
+          "stale": "Невостребованный контент ({{count, number}})"
         },
         "empty": {
           "title": "Невостребованного контента нет",
@@ -694,19 +694,19 @@
         "versions": "Версии",
         "label": "{{confidence}} ({{match}})"
       },
-      "shrinkPerMonth": "",
-      "groupCount_one": "{{count}} группа",
-      "groupCount_few": "{{count}} группы",
-      "groupCount_many": "{{count}} групп",
-      "groupCount_other": "{{count}} групп",
-      "itemCount_one": "{{count}} элемент",
-      "itemCount_few": "{{count}} элемента",
-      "itemCount_many": "{{count}} элементов",
-      "itemCount_other": "{{count}} элементов",
-      "predictedIn_one": "",
-      "predictedIn_few": "",
-      "predictedIn_many": "",
-      "predictedIn_other": ""
+      "shrinkPerMonth": "-{{size}}/мес.",
+      "groupCount_one": "{{count, number}} группа",
+      "groupCount_few": "{{count, number}} группы",
+      "groupCount_many": "{{count, number}} групп",
+      "groupCount_other": "{{count, number}} групп",
+      "itemCount_one": "{{count, number}} элемент",
+      "itemCount_few": "{{count, number}} элемента",
+      "itemCount_many": "{{count, number}} элементов",
+      "itemCount_other": "{{count, number}} элементов",
+      "predictedIn_one": "Через {{count}} день",
+      "predictedIn_few": "Через {{count}} дня",
+      "predictedIn_many": "Через {{count}} дней",
+      "predictedIn_other": "Через {{count}} дня"
     },
     "watch": {
       "totalWatchTime": "Общее время просмотра",
@@ -739,8 +739,8 @@
           "description": "Посмотрите несколько серий подряд, чтобы увидеть марафоны."
         }
       },
-      "playedOfValue": "",
-      "avgPlaysPerItemValue": "",
+      "playedOfValue": "из {{total, number}} элементов, {{pct}}%",
+      "avgPlaysPerItemValue": "{{value}} просмотров на элемент в среднем",
       "top": {
         "movies": {
           "empty": {
@@ -858,16 +858,16 @@
       },
       "completion": {
         "inProgress": "В процессе",
-        "notPlayedInRange": "",
+        "notPlayedInRange": "Не воспроизводилось за этот период",
         "empty": {
           "title": "Нет данных о досмотре"
         }
       },
-      "ownScale": "",
-      "watchesValue_one": "Просмотры: {{count}}",
-      "watchesValue_few": "Просмотры: {{count}}",
-      "watchesValue_many": "Просмотры: {{count}}",
-      "watchesValue_other": "Просмотры: {{count}}"
+      "ownScale": "У каждого графика своя шкала",
+      "watchesValue_one": "Просмотры: {{count, number}}",
+      "watchesValue_few": "Просмотры: {{count, number}}",
+      "watchesValue_many": "Просмотры: {{count, number}}",
+      "watchesValue_other": "Просмотры: {{count, number}}"
     }
   },
   "activity": {
@@ -2567,10 +2567,10 @@
     "interruptionDescription": "Одна или несколько сервисов бэкэнда недоступны. Эта страница будет автоматически обновляться, когда подключение восстановлено.",
     "unreachable": "Сейчас не удаётся связаться с сервером Tracearr. Обновления в реальном времени приостановлены и возобновятся сами.",
     "restoreTitle": "Восстановление из резервной копии...",
-    "restoreDuration": "",
+    "restoreDuration": "Это может занять некоторое время, для большой базы данных больше. По завершении страница перезагрузится.",
     "restoreFailed": "Не удалось восстановить",
-    "restoreDataUnchanged": "",
-    "restoreRecovering": "",
+    "restoreDataUnchanged": "Ваши данные не изменились. Владелец увидит причину, когда Tracearr снова запустится.",
+    "restoreRecovering": "Tracearr пытается запуститься снова. Если эта страница не исчезает, проверьте логи сервера.",
     "restorePhase": {
       "validating": "Проверка резервной копии",
       "creating_restore_point": "Создание точки восстановления",
@@ -2614,7 +2614,7 @@
     "lastSeen": "Последняя активность",
     "areaName": "{{name}} и окрестности",
     "areaPlaces": "Места",
-    "onlyServer": "",
+    "onlyServer": "Цветом выделен только {{server}}",
     "noneInView": "В этой части карты нет местоположений",
     "showAll": "Показать все",
     "streamCount_one": "{{count, number}} поток",
@@ -2640,14 +2640,14 @@
   },
   "devices": {
     "analyzedSessions": "Проанализированные сессии",
-    "analyzedSessionsScope": "",
+    "analyzedSessionsScope": "Все сессии за период, у которых известен видеокодек. Сессии без данных о кодеке не учитываются.",
     "directPlayRate": "Доля прямого воспроизведения",
     "videoAndAudio": "Видео + аудио",
     "uniqueDevices": "Уникальные устройства",
     "uniqueCodecs": "Уникальные кодеки",
     "deviceHealth": "Здоровье устройства",
     "deviceHealthDesc": "Доля прямого воспроизведения по типам устройств.",
-    "deviceHealthOrder": "",
+    "deviceHealthOrder": "Сортировка по количеству сессий с транскодированием.",
     "transcodeHotspots": "Очаги транскодирования",
     "transcodeHotspotsDesc": "Сочетания, чаще всего вызывающие транскодирование.",
     "deviceAndCodec": "Устройство + кодек",
@@ -2656,20 +2656,20 @@
     "noTranscodeHotspots": "Нет активных точек для транскодирования",
     "compatibilityMatrix": "Матрица совместимости",
     "compatibilityMatrixDesc": "Доля прямого воспроизведения по устройствам и видеокодекам. Сортировка по количеству сессий.",
-    "compatibilityMatrixServers": "",
+    "compatibilityMatrixServers": "Доля прямого воспроизведения по серверам и видеокодекам. Откройте сервер, чтобы увидеть его устройства.",
     "noDeviceDataPeriod": "Нет данных об устройстве за этот период",
     "legend": "Легенда:",
-    "directPlayHigh": "<unk> 80% Прямо",
+    "directPlayHigh": "≥80% прямое",
     "directPlayMid": "50-79%",
     "directPlayLow": "<50%",
-    "transcodedOf_one": "",
-    "transcodedOf_few": "",
-    "transcodedOf_many": "",
-    "transcodedOf_other": "",
-    "compatibilityMatrixMinimum_one": "",
-    "compatibilityMatrixMinimum_few": "",
-    "compatibilityMatrixMinimum_many": "",
-    "compatibilityMatrixMinimum_other": ""
+    "transcodedOf_one": "Транскодировано: {{count, number}} из {{sessions, number}}",
+    "transcodedOf_few": "Транскодировано: {{count, number}} из {{sessions, number}}",
+    "transcodedOf_many": "Транскодировано: {{count, number}} из {{sessions, number}}",
+    "transcodedOf_other": "Транскодировано: {{count, number}} из {{sessions, number}}",
+    "compatibilityMatrixMinimum_one": "Сочетания устройства и кодека, у которых меньше {{count}} сессии, не показаны.",
+    "compatibilityMatrixMinimum_few": "Сочетания устройства и кодека, у которых меньше {{count}} сессий, не показаны.",
+    "compatibilityMatrixMinimum_many": "Сочетания устройства и кодека, у которых меньше {{count}} сессий, не показаны.",
+    "compatibilityMatrixMinimum_other": "Сочетания устройства и кодека, у которых меньше {{count}} сессии, не показаны."
   },
   "downloads": {
     "dataDownloaded": "Скачано данных",
@@ -2693,20 +2693,20 @@
     "peakBitrate": "Пик: {{value}} Mbps",
     "totalWatchTime": "Общее время просмотра",
     "uniqueUsers": "Уникальные пользователи",
-    "dailyUsage": "Ежедневное использование трафика",
-    "usageView": "",
-    "usageData": "",
-    "usageAverage": "",
-    "usageByWeek": "",
-    "usageByMonth": "",
-    "sessionsPerDay": "",
-    "sessionsPerWeek": "",
-    "sessionsPerMonth": "",
-    "listPeriod": "",
-    "wholeRange": "",
-    "serverPeak": "",
-    "serverPeaks": "",
-    "chooseServer": "",
+    "dailyUsage": "Использование трафика",
+    "usageView": "Что показывает график",
+    "usageData": "Объём переданных данных, включая локальные потоки.",
+    "usageAverage": "Средний битрейт сессии, включая локальные потоки. Это скорость, а не объём данных.",
+    "usageByWeek": "Одно значение на неделю.",
+    "usageByMonth": "Одно значение на месяц.",
+    "sessionsPerDay": "Сессии в день",
+    "sessionsPerWeek": "Сессии в неделю",
+    "sessionsPerMonth": "Сессии в месяц",
+    "listPeriod": "Период, показанный в списке",
+    "wholeRange": "Весь период",
+    "serverPeak": "Наибольший пик",
+    "serverPeaks": "Наибольший пик по серверам",
+    "chooseServer": "Выберите сервер, чтобы выделить его цветом на графике выше.",
     "noData": "Нет доступных данных о пропускной способности",
     "topPeopleTitle": "Люди по объёму данных",
     "topPeopleCaption": "Первые пять за этот период",
@@ -2718,10 +2718,10 @@
     "allStreams": "Все потоки",
     "shareOfStreaming": "{{value}}% времени воспроизведения",
     "bandRange": "{{from}}–{{to}}",
-    "streamsAtPeak_one": "",
-    "streamsAtPeak_few": "",
-    "streamsAtPeak_many": "",
-    "streamsAtPeak_other": ""
+    "streamsAtPeak_one": "{{count, number}} поток",
+    "streamsAtPeak_few": "{{count, number}} потока",
+    "streamsAtPeak_many": "{{count, number}} потоков",
+    "streamsAtPeak_other": "{{count, number}} потоков"
   },
   "statsUsers": {
     "noActivity": "Нет активности",
@@ -2735,10 +2735,10 @@
     },
     "summary": {
       "active": "Активные люди",
-      "activeOf": "",
+      "activeOf": "из {{total, number}}",
       "topThreeShare": "Доля первой тройки",
       "transcoderShare": "Доля лидера по транскодированию",
-      "transcodesOf": "",
+      "transcodesOf": "{{top, number}} из {{total, number}} транскодирований",
       "quiet": "Неактивные люди",
       "quietDays": "от {{days}} дней"
     },
@@ -2929,10 +2929,10 @@
         "title": "Тенденция по жанрам"
       },
       "chart": {
-        "itemCount_one": "{{count}} название",
-        "itemCount_few": "{{count}} названия",
-        "itemCount_many": "{{count}} названий",
-        "itemCount_other": "{{count}} названий"
+        "itemCount_one": "{{count, number}} название",
+        "itemCount_few": "{{count, number}} названия",
+        "itemCount_many": "{{count, number}} названий",
+        "itemCount_other": "{{count, number}} названий"
       },
       "table": {
         "title": "Разбивка по жанрам",
@@ -2956,10 +2956,10 @@
         "topArtists": "Топ исполнителей",
         "browse": "Перейти к этому жанру",
         "allGenresPeak": "пик всех жанров: {{hour}}",
-        "artistCount_one": "{{count}} исполнитель",
-        "artistCount_few": "{{count}} исполнителя",
-        "artistCount_many": "{{count}} исполнителей",
-        "artistCount_other": "{{count}} исполнителей"
+        "artistCount_one": "{{count, number}} исполнитель",
+        "artistCount_few": "{{count, number}} исполнителя",
+        "artistCount_many": "{{count, number}} исполнителей",
+        "artistCount_other": "{{count, number}} исполнителей"
       }
     },
     "detail": {
@@ -3012,7 +3012,7 @@
           "caption": "с учётом возобновлений, без коротких сессий"
         },
         "watchTime": {
-          "detail": ""
+          "detail": "+{{hours, number}} ч за последние 30 дней"
         },
         "viewers": {
           "label": "Зрители",
@@ -3195,11 +3195,11 @@
           "watch_time": "Время просмотра",
           "viewers": "Зрители"
         },
-        "count": "",
-        "countTotal_one": "{{count}} название · {{size}}",
-        "countTotal_few": "{{count}} названия · {{size}}",
-        "countTotal_many": "{{count}} названий · {{size}}",
-        "countTotal_other": "{{count}} названий · {{size}}"
+        "count": "Названия: {{loaded, number}} из {{total, number}} · {{size}}",
+        "countTotal_one": "{{count, number}} название · {{size}}",
+        "countTotal_few": "{{count, number}} названия · {{size}}",
+        "countTotal_many": "{{count, number}} названий · {{size}}",
+        "countTotal_other": "{{count, number}} названий · {{size}}"
       },
       "scrubber": {
         "label": "Перейти к букве",
@@ -3280,10 +3280,10 @@
         "neverPlayed": "Не воспроизводилось",
         "ofLanded": "{{share}} от появившихся",
         "onDisk": "{{size}} на диске",
-        "landedOf_one": "Появилось: {{count}}",
-        "landedOf_few": "Появилось: {{count}}",
-        "landedOf_many": "Появилось: {{count}}",
-        "landedOf_other": "Появилось: {{count}}"
+        "landedOf_one": "Появилось: {{count, number}}",
+        "landedOf_few": "Появилось: {{count, number}}",
+        "landedOf_many": "Появилось: {{count, number}}",
+        "landedOf_other": "Появилось: {{count, number}}"
       }
     },
     "funnel": {
@@ -3292,7 +3292,7 @@
       "requested": "Запрошено",
       "landed": "Появилось",
       "watched": "Просмотрено",
-      "share": "",
+      "share": "Запросы: {{count, number}} из {{total, number}}",
       "empty": "Запросов пока нет"
     },
     "unplayed": {
