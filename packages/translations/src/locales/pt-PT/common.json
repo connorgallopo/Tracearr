@@ -178,7 +178,7 @@
   "table": {
     "selectAllOnPage": "Selecionar tudo na página",
     "selectRow": "Selecione a linha",
-    "pageOf": "Página {{page}} de {{total}}",
+    "pageOf": "",
     "pagination": "Paginação",
     "goToPage": "Ir para a página {{page}}",
     "sortedAscending": "",
