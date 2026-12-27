@@ -140,7 +140,7 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
 LABEL org.opencontainers.image.source="https://github.com/connorgallopo/Tracearr" \
       org.opencontainers.image.url="https://github.com/connorgallopo/Tracearr" \
       org.opencontainers.image.title="Tracearr" \
-      org.opencontainers.image.description="Streaming access manager for Plex, Jellyfin, and Emby" \
+      org.opencontainers.image.description="Streaming access manager for Plex, Jellyfin, Emby, tofa, and Silo" \
       org.opencontainers.image.vendor="connorgallopo" \
       org.opencontainers.image.licenses="AGPL-3.0" \
       org.opencontainers.image.version="${APP_VERSION}" \

@@ -1,4 +1,4 @@
-# Tracearr - PostgreSQL 18 Deployment (Experimental)
+# Tracearr - PostgreSQL 18 Deployment
 #
 # WARNING: NEW INSTALLATIONS ONLY
 # Do NOT use with existing data volumes. PostgreSQL 18 data format is
