@@ -231,7 +231,7 @@ describe('restoring a backup', () => {
         `CREATE DATABASE ${quote(live)} TEMPLATE template0 OWNER ${quote(role)} ENCODING 'SQL_ASCII'
          LC_COLLATE 'C' LC_CTYPE 'C' CONNECTION LIMIT 90`
       );
-      await queryIn(live, 'CREATE TABLE sessions (id int)');
+      await queryIn(live, 'CREATE TABLE sessions (id int); CREATE TABLE users (id uuid)');
       await admin(`COMMENT ON DATABASE ${quote(live)} IS 'It''s ours'`);
       await admin(`REVOKE CONNECT ON DATABASE ${quote(live)} FROM PUBLIC`);
       await admin(`GRANT CREATE ON DATABASE ${quote(live)} TO ${quote(role)} WITH GRANT OPTION`);

@@ -73,6 +73,11 @@
       "text": "members with limited libraries no longer see posters, file sizes, seasons or counts from closed ones"
     },
     {
+      "type": "security",
+      "text": "restoring a backup where it was made no longer brings back removed phones and sign-ins or old passwords",
+      "docs": "https://docs.tracearr.com/configuration/backup"
+    },
+    {
       "type": "note",
       "text": "the full world map (540 MB) downloads once by itself after updating, the map works meanwhile"
     }

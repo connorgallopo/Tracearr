@@ -766,7 +766,9 @@
       "databaseImageFix": "",
       "databaseImageHelm": "",
       "databaseImageOwnServer": "",
-      "copyImage": ""
+      "copyImage": "",
+      "warningSameInstall": "",
+      "warningOtherInstall": ""
     },
     "toast": {
       "backupCreated": "הגיבוי נוצר בהצלחה",

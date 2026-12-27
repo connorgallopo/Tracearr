@@ -744,7 +744,7 @@
       "automations": "Automations",
       "libraryItems": "Library Items",
       "tables": "Tables",
-      "warning": "Your current data stays in place until the restore has finished, then the backup replaces all of it. You may have to sign in again, with an account from the backup.",
+      "warning": "Your current data stays in place until the restore has finished, then the backup replaces all of it. You may have to sign in again.",
       "trust": "A backup can run any command on your database, so only restore backups you trust.",
       "confirmLabel": "I understand this will replace all data",
       "confirm": "Start Restore",
@@ -760,7 +760,9 @@
       "databaseImageFix": "To restore it, change the database image to the one below, start it again as you did to install, and restore again. Your current data is kept.",
       "databaseImageHelm": "With Helm, upgrade the chart. If you set the image tag yourself, or it stays the old one, set it to this:",
       "databaseImageOwnServer": "On a PostgreSQL server you manage yourself, install TimescaleDB {{version}} there instead.",
-      "copyImage": "Copy the image for {{setup}}"
+      "copyImage": "Copy the image for {{setup}}",
+      "warningSameInstall": "If the backup was made on this install, your current passwords and API key stay, and phones and browsers you signed out stay signed out. People you blocked, deleted or unlinked since then can get in again.",
+      "warningOtherInstall": "If it was made on another install, sign in with an account from that install, then remove phones you no longer want under Mobile devices."
     },
     "toast": {
       "backupCreated": "Backup created successfully",

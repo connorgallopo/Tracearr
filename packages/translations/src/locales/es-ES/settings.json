@@ -760,7 +760,9 @@
       "databaseImageFix": "",
       "databaseImageHelm": "",
       "databaseImageOwnServer": "",
-      "copyImage": ""
+      "copyImage": "",
+      "warningSameInstall": "",
+      "warningOtherInstall": ""
     },
     "toast": {
       "backupCreated": "Copia de seguridad creada con éxito",

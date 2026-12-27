@@ -441,6 +441,8 @@ export function RestoreCard({ backup, onClose }: { backup: BackupListItem; onClo
             <AlertTriangle />
             <AlertDescription>
               <p>{t('backup.restore.warning')}</p>
+              <p>{t('backup.restore.warningSameInstall')}</p>
+              <p>{t('backup.restore.warningOtherInstall')}</p>
               <p>{t('backup.restore.trust')}</p>
             </AlertDescription>
           </Alert>

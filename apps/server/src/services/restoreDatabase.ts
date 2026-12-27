@@ -33,6 +33,7 @@ import {
 import { floorToUtcDay } from '../db/sessions/rules.js';
 import { getBackfillMarker, refreshLibraryAggregates } from '../db/timescale.js';
 import { execCommand, getClientMajorVersion } from './backup.js';
+import { keepAccessClosed } from './restoreAccess.js';
 import { getSetting, setSetting, type AggregatesBehind } from './settings.js';
 
 const { escapeIdentifier, escapeLiteral } = pg;
@@ -844,7 +845,7 @@ export async function loadBeside(
   loadAt: string,
   backupVersion: string
 ): Promise<Loaded> {
-  const { incoming } = databaseNames();
+  const { live, incoming } = databaseNames();
   const inTheWay = namesInTheWay(await findDatabases());
   if (inTheWay) throw new Error(inTheWay);
 
@@ -897,6 +898,8 @@ export async function loadBeside(
     const loaded = await on(incoming, describeLoaded);
     await on(incoming, forgetForeignRestore);
     await onAnother(copyDatabaseSettings);
+    // Last, so that it goes by who can get in when the two swap
+    await on(live, (now) => on(incoming, (restored) => keepAccessClosed(now, restored)));
     return { id, ...loaded };
   } catch (err) {
     await dropIncoming()

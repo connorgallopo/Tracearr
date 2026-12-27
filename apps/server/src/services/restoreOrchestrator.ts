@@ -183,7 +183,7 @@ async function bringUpRestoredDatabase(log: FastifyBaseLogger): Promise<void> {
   log.info('Migrations complete on restored database');
 
   // Voids the tokens of older mobile apps only. Browser sessions and paired phones are rows in the
-  // backup and come back with it, those removed since then too
+  // backup, which keepAccessClosed went through before the swap
   await setSetting('jwtRevokedBefore', new Date().toISOString());
   await loadJwtRevokeSettings();
 
