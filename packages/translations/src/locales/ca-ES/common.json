@@ -178,7 +178,7 @@
   "table": {
     "selectAllOnPage": "Selecciona-ho tot a la pàgina",
     "selectRow": "Selecciona la fila",
-    "pageOf": "Pàgina {{page}} de {{total}}",
+    "pageOf": "",
     "pagination": "Paginació",
     "goToPage": "Ves a la pàgina {{page}}",
     "sortedAscending": "",
