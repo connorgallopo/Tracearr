@@ -2504,6 +2504,7 @@
     "areaPlaces": "Places",
     "inViewCount_one": "{{count, number}} of {{total, number}} in view",
     "inViewCount_other": "{{count, number}} of {{total, number}} in view",
+    "onlyServer": "Only {{server}} is in color",
     "noneInView": "No locations in this part of the map",
     "showAll": "Show all"
   },

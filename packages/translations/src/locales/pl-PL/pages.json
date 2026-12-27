@@ -2611,6 +2611,7 @@
     "lastSeen": "Ostatnio widziano",
     "areaName": "Obszar {{name}}",
     "areaPlaces": "Miejsca",
+    "onlyServer": "",
     "noneInView": "Brak lokalizacji w tej części mapy",
     "showAll": "Pokaż wszystkie",
     "streamCount_one": "{{count, number}} strumień",

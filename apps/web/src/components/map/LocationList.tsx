@@ -22,6 +22,8 @@ interface LocationListProps {
   onHover: (key: string | null) => void;
   onSelect: (key: string) => void;
   onShowAll?: () => void;
+  /** False under a tab that already says what the list is and how it is ranked. */
+  titled?: boolean;
 }
 
 export function LocationList({
@@ -32,6 +34,7 @@ export function LocationList({
   onHover,
   onSelect,
   onShowAll,
+  titled = true,
 }: LocationListProps) {
   const { t } = useTranslation(['pages']);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -54,20 +57,25 @@ export function LocationList({
     overscan: 10,
   });
   const topCount = locations[0]?.count ?? 0;
+  const inViewCount = rows.length < locations.length && (
+    <span className="text-muted-foreground text-xs tabular-nums">
+      {t('map.inViewCount', { count: rows.length, total: locations.length })}
+    </span>
+  );
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex items-baseline justify-between gap-2 border-b px-4 py-2.5">
-        <div className="flex items-baseline gap-2">
-          <h2 className="text-sm font-semibold">{t('userDetail.locations')}</h2>
-          {rows.length < locations.length && (
-            <span className="text-muted-foreground text-xs tabular-nums">
-              {t('map.inViewCount', { count: rows.length, total: locations.length })}
-            </span>
-          )}
+      {titled ? (
+        <div className="flex items-baseline justify-between gap-2 border-b px-4 py-2.5">
+          <div className="flex items-baseline gap-2">
+            <h2 className="text-sm font-semibold">{t('userDetail.locations')}</h2>
+            {inViewCount}
+          </div>
+          <span className="text-muted-foreground text-xs">{t('map.byStreams')}</span>
         </div>
-        <span className="text-muted-foreground text-xs">{t('map.byStreams')}</span>
-      </div>
+      ) : (
+        inViewCount && <div className="border-b px-4 py-2">{inViewCount}</div>
+      )}
       {!isLoading && anyPlaced && placedInView === 0 && (
         <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
           <p className="text-muted-foreground text-sm">{t('map.noneInView')}</p>

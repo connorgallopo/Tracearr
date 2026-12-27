@@ -3,6 +3,7 @@ import { act, render, screen } from '@testing-library/react';
 import type { FeatureCollection } from 'geojson';
 import type { StyleSpecification } from 'maplibre-gl';
 import type { LocationStats } from '@tracearr/shared';
+import { makeServers } from '@/test/servers';
 import { groupIntoAreas, mercatorAt } from './areas';
 import { locationKey } from './locationKey';
 import { HEAT_FADE, HIGHLIGHTED, locationsGeojson } from './maplibre';
@@ -70,6 +71,11 @@ const fake = vi.hoisted(() => {
       removeFeatureState: vi.fn(),
       easeTo: vi.fn(),
       fitBounds: vi.fn(),
+      flyTo: vi.fn(),
+      getMinZoom: () => 0,
+      setPadding: vi.fn(),
+      getPadding: () => ({ top: 0 }),
+      getContainer: () => ({ clientWidth: 900, clientHeight: 600 }),
       getCenter: () => fake.center,
       getZoom: () => fake.zoom,
       getBounds: () => ({
@@ -200,14 +206,14 @@ describe('StreamMap', () => {
     const boise = location({ city: 'Boise', lat: 43.6, lon: -116.2 });
     const { rerender } = render(<StreamMap locations={[trenton]} selectedMembers={new Set()} />);
     rerender(<StreamMap locations={[trenton]} selectedMembers={keys(trenton)} />);
-    fake.map.fitBounds.mockClear();
+    fake.map.flyTo.mockClear();
     rerender(<StreamMap locations={[trenton, boise]} selectedMembers={keys(trenton)} />);
-    expect(fake.map.fitBounds).not.toHaveBeenCalled();
+    expect(fake.map.flyTo).not.toHaveBeenCalled();
     fake.map.easeTo.mockClear();
 
     rerender(<StreamMap locations={[trenton, boise]} selectedMembers={new Set()} />);
 
-    expect(fake.map.fitBounds).toHaveBeenCalledTimes(1);
+    expect(fake.map.flyTo).toHaveBeenCalledTimes(1);
     expect(fake.map.easeTo).not.toHaveBeenCalled();
   });
 
@@ -512,18 +518,15 @@ describe('StreamMap', () => {
 
   it('fits every point again each time the fit-all signal changes', () => {
     const { rerender } = render(<StreamMap locations={pair} fitAllSignal={0} />);
-    fake.map.fitBounds.mockClear();
+    fake.map.flyTo.mockClear();
     rerender(<StreamMap locations={pair} fitAllSignal={1} />);
-    expect(fake.map.fitBounds).toHaveBeenCalledTimes(1);
-    expect(fake.map.fitBounds).toHaveBeenLastCalledWith(
-      [
-        [-74.8, 40.2],
-        [-74.7, 40.27],
-      ],
-      expect.objectContaining({ maxZoom: 8 })
-    );
+    expect(fake.map.flyTo).toHaveBeenCalledTimes(1);
+    const camera = fake.map.flyTo.mock.lastCall?.[0];
+    expect(camera).toMatchObject({ zoom: 8 });
+    expect(camera.center[0]).toBeCloseTo(-74.75, 0);
+    expect(camera.center[1]).toBeCloseTo(40.2, 0);
     rerender(<StreamMap locations={[...pair]} fitAllSignal={1} />);
-    expect(fake.map.fitBounds).toHaveBeenCalledTimes(1);
+    expect(fake.map.flyTo).toHaveBeenCalledTimes(1);
   });
 
   describe('camera around an area selection', () => {
@@ -556,6 +559,83 @@ describe('StreamMap', () => {
       expect(fake.map.easeTo).toHaveBeenLastCalledWith(
         expect.objectContaining({ center: { lng: 1, lat: 2 }, zoom: 3 })
       );
+    });
+  });
+
+  describe('several servers', () => {
+    const served = location({
+      servers: [
+        { serverId: 'srv-1', count: 3 },
+        { serverId: 'srv-2', count: 1 },
+      ],
+    });
+    const names = { 'srv-1': 'Attic', 'srv-2': 'Den' };
+    const colors = new Map([
+      ['srv-1', '#3B82F6'],
+      ['srv-2', '#9D60C4'],
+    ]);
+    const over = (l: LocationStats) =>
+      act(() =>
+        fake.handlers['mousemove:circles']?.forEach((fn) =>
+          fn({ features: [{ properties: { key: locationKey(l) } }], point: { x: 5, y: 6 } })
+        )
+      );
+
+    it('names the servers behind a circle, with their streams', () => {
+      render(
+        <StreamMap locations={[served]} isMultiServer serverColorMap={colors} serverNames={names} />
+      );
+      over(served);
+
+      expect(screen.getByText('Attic').closest('li')).toHaveTextContent('Attic3');
+      expect(screen.getByText('Den').closest('li')).toHaveTextContent('Den1');
+    });
+
+    it('leaves the servers out of the tooltip with one', () => {
+      render(<StreamMap locations={[served]} />);
+      over(served);
+
+      expect(screen.queryByRole('list')).not.toBeInTheDocument();
+    });
+
+    it('keeps the points clear of the legend, which sits away from the credit and the zoom', () => {
+      vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(70);
+      const map = (locations: LocationStats[]) => (
+        <StreamMap
+          locations={locations}
+          isMultiServer
+          serverColorMap={colors}
+          legendServers={makeServers(2)}
+        />
+      );
+      const { rerender } = render(map([]));
+      rerender(map([served]));
+
+      // MapLibre puts both of its controls at the bottom right
+      const legend = screen.getByRole('group', { name: 'labels.serverLegend' });
+      expect(legend).toHaveClass('top-2', 'left-2');
+      expect(fake.map.setPadding).toHaveBeenCalledWith({ top: 78, right: 0, bottom: 0, left: 0 });
+      // A change of the padding stops a camera that is on its way to the points
+      expect(fake.map.flyTo).toHaveBeenCalled();
+      expect(Math.max(...fake.map.setPadding.mock.invocationCallOrder)).toBeLessThan(
+        fake.map.flyTo.mock.invocationCallOrder[0] ?? 0
+      );
+      vi.restoreAllMocks();
+    });
+
+    it('draws the circles of the other servers without color when one is chosen', () => {
+      render(
+        <StreamMap
+          locations={[served]}
+          isMultiServer
+          serverColorMap={colors}
+          onlyServerId="srv-2"
+        />
+      );
+
+      const circles = fake.style?.layers.find((layer) => layer.id === 'circles');
+      const color = circles?.type === 'circle' ? circles.paint?.['circle-color'] : undefined;
+      expect(color).toEqual(['match', ['get', 'serverId'], 'srv-2', '#9D60C4', 'rgba(0, 0, 0, 0)']);
     });
   });
 });

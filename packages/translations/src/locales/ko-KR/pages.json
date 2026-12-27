@@ -2434,6 +2434,7 @@
     "lastSeen": "마지막 확인",
     "areaName": "{{name}} 지역",
     "areaPlaces": "위치",
+    "onlyServer": "",
     "noneInView": "현재 지도 영역에 위치 데이터가 없습니다.",
     "showAll": "모두 표시",
     "streamCount_other": "스트림 {{count, number}}개",

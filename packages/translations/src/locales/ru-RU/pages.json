@@ -2611,6 +2611,7 @@
     "lastSeen": "Последняя активность",
     "areaName": "{{name}} и окрестности",
     "areaPlaces": "Места",
+    "onlyServer": "",
     "noneInView": "В этой части карты нет местоположений",
     "showAll": "Показать все",
     "streamCount_one": "{{count, number}} поток",

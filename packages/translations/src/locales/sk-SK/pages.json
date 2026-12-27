@@ -2613,6 +2613,7 @@
     "lastSeen": "Naposledy videné",
     "areaName": "Oblasť {{name}}",
     "areaPlaces": "Miesta",
+    "onlyServer": "",
     "noneInView": "V tejto časti mapy nie sú žiadne lokality",
     "showAll": "Zobraziť všetko",
     "streamCount_one": "{{count, number}} stream",

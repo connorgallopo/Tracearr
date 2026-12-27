@@ -3,6 +3,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, createMemoryRouter, RouterProvider } from 'react-router';
 import type { LocationStats } from '@tracearr/shared';
+import { makeServers } from '@/test/servers';
 import { locationKey } from '@/components/map/locationKey';
 import { Map as MapPage } from './Map';
 
@@ -492,6 +493,87 @@ describe('Map', () => {
         'true'
       );
       expect(screen.getByRole('button', { name: /Ewing/ })).toHaveAttribute('data-hovered', 'true');
+    });
+  });
+
+  describe('servers', () => {
+    function select(count: number) {
+      const servers = makeServers(count);
+      mockUseServer.mockReturnValue({
+        selectedServerIds: servers.map((server) => server.id),
+        selectedServers: servers,
+        isMultiServer: count > 1,
+      } as unknown as ReturnType<typeof useServer>);
+      const boise = { ...trenton, city: 'Boise', count: 3 };
+      withLocations([
+        {
+          ...trenton,
+          servers: [
+            { serverId: 'srv-1', count: 7 },
+            { serverId: 'srv-2', count: 5 },
+          ],
+        },
+        { ...boise, servers: [{ serverId: 'srv-2', count: 3 }] },
+      ]);
+    }
+
+    it('names two or three servers on the map and leaves the panel as it is', async () => {
+      select(3);
+      renderMap();
+      await screen.findByTestId('stream-map');
+
+      expect(streamMap.props.legendServers).toHaveLength(3);
+      expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'userDetail.locations' })).toBeInTheDocument();
+    });
+
+    it('covers nothing from four, opens on Locations and lists every server in a tab', async () => {
+      select(30);
+      renderMap();
+      await screen.findByTestId('stream-map');
+
+      expect(streamMap.props.legendServers).toBeUndefined();
+      expect(streamMap.props.serverNames).toMatchObject({ 'srv-4': 'Server 4' });
+      expect(screen.getByRole('tab', { name: /locations/i })).toHaveAttribute(
+        'aria-selected',
+        'true'
+      );
+      expect(screen.getByRole('button', { name: /Trenton/ })).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('tab', { name: /servers/ }));
+
+      const rows = screen.getAllByRole('button', { name: /^Server \d+/ });
+      expect(rows).toHaveLength(30);
+      expect(rows.slice(0, 3).map((row) => row.textContent)).toEqual([
+        'Server 28',
+        'Server 17',
+        'Server 30',
+      ]);
+      const bars = rows.map((row) => row.lastElementChild as HTMLElement);
+      expect(bars.slice(0, 3).map((bar) => bar.style.width)).toEqual(['100%', '87.5%', '0%']);
+    });
+
+    it('colors only a chosen server and lists its places, until all are shown again', async () => {
+      select(4);
+      renderMap();
+      await screen.findByTestId('stream-map');
+      await userEvent.click(screen.getByRole('tab', { name: /servers/ }));
+      const row = screen.getByRole('button', { name: /^Server 2/ });
+
+      await userEvent.click(row);
+
+      expect(row).toHaveAttribute('aria-pressed', 'true');
+      expect(streamMap.props.onlyServerId).toBe('srv-2');
+      expect(mockUseLocationStats).toHaveBeenLastCalledWith(
+        expect.objectContaining({ serverIds: ['srv-2'] })
+      );
+
+      await userEvent.click(screen.getByRole('button', { name: 'map.showAll' }));
+
+      expect(streamMap.props.onlyServerId).toBeNull();
+      expect(mockUseLocationStats).toHaveBeenLastCalledWith(
+        expect.objectContaining({ serverIds: ['srv-1', 'srv-2', 'srv-3', 'srv-4'] })
+      );
     });
   });
 });

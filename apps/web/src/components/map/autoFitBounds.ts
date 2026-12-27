@@ -37,14 +37,11 @@ function farTail(points: FitPoint[], axis: 0 | 1, fromHighEnd: boolean, total: n
 }
 
 /**
- * Box to fit the map to. A far-off place with a sliver of the plays is left
- * outside it, so one play on another continent cannot centre the view on
- * empty ocean. Points with no weight count as one each.
+ * The points to fit the map to. A far-off place with a sliver of the plays is left
+ * out, so one play on another continent cannot center the view on empty ocean.
+ * Points with no weight count as one each.
  */
-export function autoFitBounds(
-  points: FitPoint[]
-): [[minLon: number, minLat: number], [maxLon: number, maxLat: number]] | null {
-  if (points.length === 0) return null;
+export function withoutFarTails(points: FitPoint[]): FitPoint[] {
   const total = points.reduce((sum, point) => sum + (point[2] ?? 1), 0);
   const dropped = new Set([
     ...farTail(points, 0, false, total),
@@ -52,10 +49,16 @@ export function autoFitBounds(
     ...farTail(points, 1, false, total),
     ...farTail(points, 1, true, total),
   ]);
-  const kept = points.filter((_, i) => !dropped.has(i));
+  return points.filter((_, i) => !dropped.has(i));
+}
 
+/** Box around the points to fit the map to. */
+export function autoFitBounds(
+  points: FitPoint[]
+): [[minLon: number, minLat: number], [maxLon: number, maxLat: number]] | null {
+  if (points.length === 0) return null;
   let [minLon, minLat, maxLon, maxLat] = [Infinity, Infinity, -Infinity, -Infinity];
-  for (const [lon, lat] of kept) {
+  for (const [lon, lat] of withoutFarTails(points)) {
     minLon = Math.min(minLon, lon);
     minLat = Math.min(minLat, lat);
     maxLon = Math.max(maxLon, lon);

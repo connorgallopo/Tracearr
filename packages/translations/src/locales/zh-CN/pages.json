@@ -2434,6 +2434,7 @@
     "lastSeen": "最近出现",
     "areaName": "{{name}} 区域",
     "areaPlaces": "地点",
+    "onlyServer": "",
     "noneInView": "地图的这一区域没有位置",
     "showAll": "显示全部",
     "streamCount_other": "{{count, number}} 个流",

@@ -15,7 +15,8 @@ import './map.css';
 import { useTranslation } from 'react-i18next';
 import { recordClientError } from '@/lib/clientErrors';
 import { accentPreset, useTheme } from '@/components/theme-provider';
-import { autoFitBounds, type FitPoint } from './autoFitBounds';
+import type { FitPoint } from './autoFitBounds';
+import { fitCamera } from './fitCamera';
 import {
   getBasemapUrl,
   isWebglSupported,
@@ -212,8 +213,15 @@ export function useAutoFit(
 }
 
 export function fitTo(map: MLMap, points: FitPoint[], maxZoom: number): boolean {
-  const bounds = autoFitBounds(points);
-  if (!bounds) return false;
-  map.fitBounds(bounds, { padding: 50, maxZoom, duration: 600 });
+  const { clientWidth, clientHeight } = map.getContainer();
+  const camera = fitCamera(points, {
+    width: clientWidth,
+    height: clientHeight,
+    top: map.getPadding().top ?? 0,
+    minZoom: map.getMinZoom(),
+    maxZoom,
+  });
+  if (!camera) return false;
+  map.flyTo({ ...camera, duration: 600 });
   return true;
 }

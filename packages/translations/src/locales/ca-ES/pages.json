@@ -2493,6 +2493,7 @@
     "lastSeen": "Darrera activitat",
     "areaName": "Zona de {{name}}",
     "areaPlaces": "Llocs",
+    "onlyServer": "",
     "noneInView": "No hi ha cap ubicació en aquesta part del mapa",
     "showAll": "Mostra-ho tot",
     "streamCount_one": "{{count, number}} transmissió",

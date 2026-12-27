@@ -11,8 +11,10 @@ import {
   locationHistoryParams,
   locationKey,
 } from '@/components/map/locationKey';
-import { ServerLegend } from '@/components/server';
 import { hasMapPosition, type ViewBounds } from '@/components/map/mapPosition';
+import { MapServerList } from '@/components/map/MapServerList';
+import { SERVER_ROWS_FROM } from '@/components/server';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Select,
   SelectContent,
@@ -24,12 +26,13 @@ import { TimeRangePicker } from '@/components/ui/time-range-picker';
 import { Button } from '@/components/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { X, Flame, CircleDot } from 'lucide-react';
-import { ErrorState } from '@/components/library/ErrorState';
+import { ErrorState, InlineErrorState } from '@/components/library/ErrorState';
 import { useLocationPeople, useLocationStats } from '@/hooks/queries';
 import { useServer } from '@/hooks/useServer';
 import { useServerColorMap } from '@/hooks/useServerColorMap';
 import { resolveWindow, useTimeRange } from '@/hooks/useTimeRange';
 import type { LocationPeopleSelector } from '@/lib/api';
+import { formatNumber } from '@/lib/formatters';
 import { lazyPage } from '@/lib/lazyPage';
 
 const StreamMap = lazyPage(() => import('@/components/map/StreamMap').then((m) => m.StreamMap));
@@ -84,7 +87,7 @@ export function Map() {
       serverIds: selectedServerIds.length ? selectedServerIds : undefined,
       mediaType: filters.mediaType,
     }),
-    [timeRange, filters, selectedServerIds]
+    [rangeParams, filters, selectedServerIds]
   );
 
   const filterKey = useMemo(() => JSON.stringify(apiParams), [apiParams]);
@@ -117,6 +120,22 @@ export function Map() {
     () => Object.fromEntries(selectedServers.map((s) => [s.id, s.name])),
     [selectedServers]
   );
+
+  // From four servers the panel lists them, since their names would cover the map
+  const manyServers = selectedServers.length >= SERVER_ROWS_FROM;
+  const [pickedServerId, setPickedServerId] = useState<string | null>(null);
+  const pickedServer = manyServers
+    ? selectedServers.find((s) => s.id === pickedServerId)
+    : undefined;
+  const onlyServerId = pickedServer?.id ?? null;
+  // The map keeps every circle and the panel counts the picked server alone. Without one this is
+  // the same query.
+  const listParams = useMemo(
+    () => (onlyServerId ? { ...apiParams, serverIds: [onlyServerId] } : apiParams),
+    [apiParams, onlyServerId]
+  );
+  const listed = useLocationStats(listParams);
+  const listLocations = useMemo(() => listed.data?.data ?? [], [listed.data]);
 
   // If the selected person drops out of the option list (e.g. a server or media
   // type change narrows the context so they no longer have matching activity),
@@ -214,8 +233,8 @@ export function Map() {
   );
   const selectedMembers = useMemo(() => new Set(selectedKeys), [selectedKeys]);
   const byKey = useMemo(
-    () => new globalThis.Map(locations.map((l) => [locationKey(l), l] as const)),
-    [locations]
+    () => new globalThis.Map(listLocations.map((l) => [locationKey(l), l] as const)),
+    [listLocations]
   );
   const selectedFound = useMemo(
     () => selectedKeys.flatMap((k) => byKey.get(k) ?? []),
@@ -226,7 +245,7 @@ export function Map() {
   // members missing from them drop out: one left becomes that place, none returns the list.
   const [lastSelected, setLastSelected] = useState<LocationStats[]>([]);
   if (selectedFound.length > 0 && selectedFound !== lastSelected) setLastSelected(selectedFound);
-  if (selectedFound.length < selectedKeys.length && !locationsLoading && locationData) {
+  if (selectedFound.length < selectedKeys.length && !listed.isLoading && listed.data) {
     const [only] = selectedFound;
     if (only === undefined) setSelection(null);
     else if (selectedFound.length === 1) setSelection({ kind: 'place', key: locationKey(only) });
@@ -236,10 +255,10 @@ export function Map() {
     () =>
       selectedFound.length > 0
         ? selectedFound
-        : selection !== null && locationsLoading
+        : selection !== null && listed.isLoading
           ? lastSelected
           : [],
-    [selectedFound, selection, locationsLoading, lastSelected]
+    [selectedFound, selection, listed.isLoading, lastSelected]
   );
 
   // The list carries a few people per place; the panel fetches all of them and shows the list's
@@ -258,7 +277,7 @@ export function Map() {
     }
     return box;
   }, [selection, shown]);
-  const { data: people } = useLocationPeople(apiParams, peopleOf);
+  const { data: people } = useLocationPeople(listParams, peopleOf);
   const panelPlaces = useMemo(() => {
     const full = new globalThis.Map(people?.data.map((l) => [locationKey(l), l.users] as const));
     return shown.map((l) => {
@@ -284,7 +303,7 @@ export function Map() {
     () => resolveWindow(timeRange.period, rangeStart, rangeEnd),
     [timeRange.period, rangeStart, rangeEnd]
   );
-  const mapServerIds = selectedServerIds.length ? selectedServerIds : undefined;
+  const mapServerIds = listParams.serverIds;
   const mapServerUserIds =
     filters.serverUserIds ?? (filters.serverUserId ? [filters.serverUserId] : undefined);
 
@@ -309,17 +328,41 @@ export function Map() {
     return parts.join(' · ') || t('map.allActivity');
   }, [selectedUser, selectedMediaType, t]);
 
-  const hasData = locations.length > 0;
+  // The button goes away with the choice, so focus moves to the open tab
+  const showAllServers = () => {
+    setPickedServerId(null);
+    listRef.current?.querySelector<HTMLElement>('[role=tab][aria-selected=true]')?.focus();
+  };
+
+  const locationList = listed.isError ? (
+    <div className="p-4">
+      <InlineErrorState
+        message={listed.error?.message ?? t('common:errors.unexpectedError')}
+        onRetry={() => void listed.refetch()}
+      />
+    </div>
+  ) : (
+    <LocationList
+      titled={!manyServers}
+      locations={listLocations}
+      bounds={view}
+      isLoading={listed.isLoading}
+      hoveredKeys={hoveredKeys}
+      onHover={hoverRow}
+      onSelect={selectPlace}
+      onShowAll={() => setFitAllSignal((n) => n + 1)}
+    />
+  );
 
   return (
     <div className="-m-6 flex h-[calc(100vh-3rem)] flex-col md:h-screen">
       {/* Filter bar */}
-      <div className="bg-card/50 relative z-20 flex items-center gap-3 border-b px-4 py-2 backdrop-blur">
+      <div className="bg-card/50 relative z-20 flex flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-2 backdrop-blur">
         <h1 className="sr-only">{t('nav:map')}</h1>
         {/* Time range picker */}
         <TimeRangePicker value={timeRange} onChange={setTimeRange} />
 
-        <div className="bg-border h-4 w-px" />
+        <div className="bg-border hidden h-4 w-px lg:block" />
 
         {/* User filter */}
         <Select value={filters.serverUserId ?? '_all'} onValueChange={setUserFilter}>
@@ -365,7 +408,7 @@ export function Map() {
           </Button>
         )}
 
-        <div className="bg-border h-4 w-px" />
+        <div className="bg-border hidden h-4 w-px lg:block" />
 
         {/* View mode toggle */}
         <ToggleGroup
@@ -390,15 +433,19 @@ export function Map() {
 
         {/* Summary stats - right side */}
         <div className="ml-auto flex items-center gap-4 text-sm">
-          <div className="text-muted-foreground">{summaryContext}</div>
+          <div className="text-muted-foreground hidden xl:block">{summaryContext}</div>
           <div className="flex items-center gap-3">
             <div>
-              <span className="font-semibold tabular-nums">{summary?.totalStreams ?? 0}</span>
+              <span className="font-semibold tabular-nums">
+                {formatNumber(summary?.totalStreams ?? 0)}
+              </span>
               <span className="text-muted-foreground ml-1">{t('map.streams')}</span>
             </div>
             <div className="bg-border h-4 w-px" />
             <div>
-              <span className="font-semibold tabular-nums">{summary?.uniqueLocations ?? 0}</span>
+              <span className="font-semibold tabular-nums">
+                {formatNumber(summary?.uniqueLocations ?? 0)}
+              </span>
               <span className="text-muted-foreground ml-1">{t('map.locations')}</span>
             </div>
           </div>
@@ -414,7 +461,7 @@ export function Map() {
           />
         </div>
       ) : (
-        <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+        <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
           <div className="relative min-h-0 flex-1">
             <Suspense fallback={<div className="bg-muted/30 h-full w-full animate-pulse" />}>
               <StreamMap
@@ -431,27 +478,68 @@ export function Map() {
                 onSelectArea={selectArea}
                 onViewChange={setView}
                 fitAllSignal={fitAllSignal}
+                legendServers={
+                  isMultiServer && !manyServers && filters.viewMode === 'circles'
+                    ? selectedServers
+                    : undefined
+                }
+                serverNames={serverNameMap}
+                onlyServerId={onlyServerId}
               />
             </Suspense>
-            {isMultiServer && hasData && filters.viewMode === 'circles' && (
-              <ServerLegend variant="floating" servers={selectedServers} />
-            )}
           </div>
-          <aside className="bg-card/50 relative h-72 shrink-0 border-t md:h-auto md:w-[380px] md:border-t-0 md:border-l">
+          <aside className="bg-card/50 relative h-72 shrink-0 border-t lg:h-auto lg:w-[380px] lg:border-t-0 lg:border-l">
             <div
               ref={listRef}
               className="h-full"
               style={shown.length > 0 ? { visibility: 'hidden' } : undefined}
             >
-              <LocationList
-                locations={locations}
-                bounds={view}
-                isLoading={locationsLoading}
-                hoveredKeys={hoveredKeys}
-                onHover={hoverRow}
-                onSelect={selectPlace}
-                onShowAll={() => setFitAllSignal((n) => n + 1)}
-              />
+              {manyServers ? (
+                <Tabs defaultValue="locations" className="h-full min-h-0 gap-0">
+                  <div className="flex items-center justify-between gap-2 border-b px-4 py-2">
+                    <TabsList className="max-md:h-11!">
+                      <TabsTrigger value="locations" className="max-md:h-11">
+                        {t('userDetail.locations')}
+                      </TabsTrigger>
+                      <TabsTrigger value="servers" className="max-md:h-11">
+                        {t('library.watch.binge.columns.servers')}
+                        <span className="text-muted-foreground tabular-nums">
+                          {selectedServers.length}
+                        </span>
+                      </TabsTrigger>
+                    </TabsList>
+                    <span className="text-muted-foreground text-xs">{t('map.byStreams')}</span>
+                  </div>
+                  {pickedServer && (
+                    <div className="flex items-center justify-between gap-3 border-b px-4 py-2 text-xs">
+                      <p className="min-w-0 wrap-anywhere">
+                        {t('map.onlyServer', { server: pickedServer.name })}
+                      </p>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-7 shrink-0 text-xs max-md:h-11"
+                        onClick={showAllServers}
+                      >
+                        {t('map.showAll')}
+                      </Button>
+                    </div>
+                  )}
+                  <TabsContent value="locations" className="min-h-0">
+                    {locationList}
+                  </TabsContent>
+                  <TabsContent value="servers" className="min-h-0">
+                    <MapServerList
+                      servers={selectedServers}
+                      locations={locations}
+                      picked={onlyServerId}
+                      onPick={setPickedServerId}
+                    />
+                  </TabsContent>
+                </Tabs>
+              ) : (
+                locationList
+              )}
             </div>
             {selectedLocation && (
               <div className="absolute inset-0">
@@ -474,6 +562,7 @@ export function Map() {
                   onBack={closePanel}
                   onSelectPerson={selectPerson}
                   serverNames={isMultiServer ? serverNameMap : undefined}
+                  serverColors={serverColorMap}
                 />
               </div>
             )}

@@ -16,7 +16,7 @@ import { ActiveSessionBadge } from '@/components/sessions/ActiveSessionBadge';
 import { AvatarWithProfile } from '@/components/sessions/AvatarWithProfile';
 import { LocalBadge } from '@/components/sessions/LocalBadge';
 import { MediaPageLink } from '@/components/media/MediaPageLink';
-import { ServerLegend } from '@/components/server';
+import { SERVER_ROWS_FROM, ServerLegend, ServerName } from '@/components/server';
 import { User, MapPin } from 'lucide-react';
 import { getAvatarUrl } from '@/components/users/utils';
 import { useAuth } from '@/hooks/useAuth';
@@ -30,6 +30,7 @@ import {
   useMapLibre,
   useResolvedDark,
 } from './useMapLibre';
+import { useLegendRoom } from './useLegendRoom';
 
 function formatMediaTitle(session: ActiveSession): { primary: string; secondary: string | null } {
   const { mediaType, mediaTitle, seasonNumber, episodeNumber, year } = session;
@@ -99,18 +100,15 @@ export function StreamCard({
     sessions?.some((s) => s.geoLat && s.geoLon) || locations?.some((l) => l.lat && l.lon);
 
   const legendServers = useMemo(() => {
-    if (!sessions) return [];
-    const seen = new Map<string, { id: string; name: string; color: string | null }>();
-    for (const s of sessions) {
-      if (s.server && !seen.has(s.server.id)) {
-        seen.set(s.server.id, {
-          id: s.server.id,
-          name: s.server.name,
-          color: serverColorMap?.get(s.server.id) ?? null,
-        });
-      }
-    }
-    return [...seen.values()];
+    const streaming = new Map(
+      sessions?.flatMap(({ server }) => (server ? [[server.id, server]] : []))
+    );
+    // The color map holds the servers in the order of the picker
+    const order = new Set([...(serverColorMap?.keys() ?? []), ...streaming.keys()]);
+    return [...order].flatMap((id) => {
+      const server = streaming.get(id);
+      return server ? [{ id, name: server.name, color: serverColorMap?.get(id) ?? null }] : [];
+    });
   }, [sessions, serverColorMap]);
 
   const style = useMemo<StyleSpecification | null>(
@@ -119,6 +117,11 @@ export function StreamCard({
   );
 
   const map = useMapLibre(containerRef, style);
+  const legendRef = useRef<HTMLDivElement>(null);
+  const showLegend = isMultiServer && hasData;
+  // By the selected servers, not those streaming, so the legend stays put as streams come and go
+  const legendBelow = (serverColorMap?.size ?? 0) >= SERVER_ROWS_FROM;
+  useLegendRoom(map, legendRef, showLegend && !legendBelow ? legendServers : undefined);
 
   const points = useMemo<[number, number][]>(() => {
     const pts: [number, number][] = [];
@@ -208,14 +211,21 @@ export function StreamCard({
     };
   }, [map]);
 
-  return (
+  const card = (
     <div className={cn('relative overflow-hidden rounded-lg', className)} style={{ height }}>
       <div ref={containerRef} className="h-full w-full" />
 
       {map && popup && (
         <MapPopup map={map} lngLat={popup.lngLat} onClose={() => setPopup(null)}>
           {popup.kind === 'session' ? (
-            <SessionPopupContent session={popup.session} />
+            <SessionPopupContent
+              session={popup.session}
+              server={
+                isMultiServer
+                  ? legendServers.find((server) => server.id === popup.session.server.id)
+                  : undefined
+              }
+            />
           ) : (
             <LocationPopupContent location={popup.location} />
           )}
@@ -228,12 +238,29 @@ export function StreamCard({
         </div>
       )}
 
-      {isMultiServer && hasData && <ServerLegend variant="floating" servers={legendServers} />}
+      {showLegend && !legendBelow && (
+        <ServerLegend ref={legendRef} variant="floating" servers={legendServers} />
+      )}
     </div>
+  );
+
+  if (!legendBelow) return card;
+  return (
+    <>
+      {card}
+      {showLegend && <ServerLegend servers={legendServers} className="px-3 py-2.5" />}
+    </>
   );
 }
 
-function SessionPopupContent({ session }: { session: ActiveSession }) {
+function SessionPopupContent({
+  session,
+  server,
+}: {
+  session: ActiveSession;
+  /** Named when there are several */
+  server?: { name: string; color: string | null };
+}) {
   const viewer = useAuth().user;
   const canOpenUser = !!viewer && isStaff(viewer.role);
   const avatarUrl = getAvatarUrl(session.serverId, session.user.thumbUrl, 32);
@@ -300,6 +327,7 @@ function SessionPopupContent({ session }: { session: ActiveSession }) {
           </>
         )}
       </div>
+      {server && <ServerName server={server} className="mt-1 text-xs" />}
     </div>
   );
 }

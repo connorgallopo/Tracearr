@@ -31,8 +31,20 @@ vi.mock('maplibre-gl', () => {
     remove() {
       return this;
     }
-    fitBounds() {
+    getMinZoom() {
+      return 0;
+    }
+    flyTo() {
       return this;
+    }
+    setPadding() {
+      return this;
+    }
+    getPadding() {
+      return { top: 0 };
+    }
+    getContainer() {
+      return { clientWidth: 900, clientHeight: 300 };
     }
     getCanvas() {
       return { style: {} };
@@ -134,6 +146,7 @@ vi.mock('react-i18next', () => ({
 }));
 
 import { DEFAULT_STREAM_DETAILS, type ActiveSession, type NonMainProfile } from '@tracearr/shared';
+import { makeServers } from '@/test/servers';
 import { StreamCard } from '@/components/map/StreamCard';
 
 const KIDS: NonMainProfile = { name: 'Kids', thumbUrl: null, removed: false };
@@ -303,5 +316,59 @@ describe('StreamCard session popup', () => {
 
     await openPopup(playing);
     expect(screen.queryByRole('img', { name: 'Kids' })).toBeNull();
+  });
+});
+
+describe('StreamCard with several servers', () => {
+  const on = (id: string, name: string): ActiveSession => ({
+    ...playing,
+    id: `session-${id}`,
+    server: { id, name, type: 'plex' },
+  });
+  const card = (selected: number) =>
+    render(
+      <MemoryRouter>
+        <StreamCard
+          sessions={[on('srv-1', 'Attic'), on('srv-2', 'Den')]}
+          isMultiServer
+          serverColorMap={new Map(makeServers(selected).map((s) => [s.id, s.color ?? null]))}
+        />
+      </MemoryRouter>
+    );
+
+  it('names three servers on the map, and four or more below it', () => {
+    const { unmount } = card(3);
+    expect(screen.getByRole('group', { name: 'labels.serverLegend' })).toHaveClass('absolute');
+    unmount();
+
+    card(4);
+    const legend = screen.getByRole('group', { name: 'labels.serverLegend' });
+    expect(legend).not.toHaveClass('absolute');
+    expect(legend).toHaveTextContent('AtticDen');
+  });
+
+  it('names the servers in the order of the picker, not of their streams', () => {
+    const colors = new Map(makeServers(3).map((s) => [s.id, s.color ?? null]));
+    render(
+      <MemoryRouter>
+        <StreamCard
+          sessions={[on('srv-3', 'Den'), on('srv-1', 'Attic')]}
+          isMultiServer
+          serverColorMap={colors}
+        />
+      </MemoryRouter>
+    );
+    expect(screen.getByRole('group', { name: 'labels.serverLegend' })).toHaveTextContent(
+      'AtticDen'
+    );
+  });
+
+  it('names the server in the popup', async () => {
+    markerEls.length = 0;
+    card(4);
+    await waitFor(() => expect(markerEls.length).toBeGreaterThan(0));
+    fireEvent.click(markerEls[0]!);
+
+    expect(await screen.findAllByText('Attic')).toHaveLength(2);
   });
 });

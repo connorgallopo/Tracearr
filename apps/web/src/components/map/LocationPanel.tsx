@@ -13,6 +13,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { ServerName } from '@/components/server';
 import { LocalBadge } from '@/components/sessions/LocalBadge';
 import { SessionDetailSheet } from '@/components/history/SessionDetailSheet';
 import { getAvatarUrl } from '@/components/users/utils';
@@ -30,8 +31,9 @@ interface LocationPanelProps {
   historyHref: string;
   onBack: () => void;
   onSelectPerson: (person: LocationUserInfo) => void;
-  /** Server names by id; the per-server split shows when given and the location has several. */
+  /** Server names by id; the count per server shows when given. */
   serverNames?: Record<string, string>;
+  serverColors?: ReadonlyMap<string, string | null>;
 }
 
 export function LocationPanel({
@@ -41,6 +43,7 @@ export function LocationPanel({
   onBack,
   onSelectPerson,
   serverNames,
+  serverColors,
 }: LocationPanelProps) {
   const { t } = useTranslation(['pages', 'common', 'nav']);
   const panelRef = useRef<HTMLElement>(null);
@@ -115,16 +118,25 @@ export function LocationPanel({
                 value={formatDate(new Date(location.lastActivity), FULL_DATE_TIME_OPTIONS)}
               />
             )}
-            {serverNames &&
-              servers.length > 1 &&
-              servers.map((entry) => (
-                <Detail
-                  key={entry.serverId}
-                  term={serverNames[entry.serverId] ?? entry.serverId}
-                  value={entry.count.toLocaleString()}
-                />
-              ))}
           </dl>
+          {serverNames && servers.length > 0 && (
+            <ul
+              aria-label={t('library.watch.binge.columns.servers')}
+              className="max-h-40 scrollbar-thin space-y-1 overflow-auto text-xs"
+            >
+              {servers.map(({ serverId, count }) => (
+                <li key={serverId} className="flex items-start justify-between gap-3">
+                  <ServerName
+                    server={{
+                      name: serverNames[serverId] ?? serverId,
+                      color: serverColors?.get(serverId),
+                    }}
+                  />
+                  <span className="tabular-nums">{count.toLocaleString()}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col gap-4 px-4 pt-3.5">

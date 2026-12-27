@@ -25,7 +25,8 @@ export function circleRadius(count: number, maxCount: number, isArea: boolean): 
   return isArea ? Math.min(AREA_MAX_PX, r) : r;
 }
 
-const TILE_PX = 512;
+/** Width and height of the world at zoom 0. */
+export const TILE_PX = 512;
 const MAX_LAT = 85.0511;
 
 /**
