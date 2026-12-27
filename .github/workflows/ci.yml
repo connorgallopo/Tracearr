@@ -173,11 +173,15 @@ jobs:
         # is split in two because on pg15 it still took over three minutes.
         # The restore tests create, copy and drop whole databases for one to
         # three minutes, and slow down whatever shares the server with them.
+        # So do the history tests, which fill and rebuild months of days. With
+        # most of them in one half, the tests beside them timed out.
         part:
           - name: suite 1/2
-            args: --exclude '**/catalogExplain.integration.test.ts' --exclude '**/restore*.integration.test.ts' --shard=1/2
+            args: --exclude '**/{catalogExplain,restore*,libraryHistory*,libraryCleanup*,libraryAggregate*,snapshotNormalization,playHistory*}.integration.test.ts' --shard=1/2
           - name: suite 2/2
-            args: --exclude '**/catalogExplain.integration.test.ts' --exclude '**/restore*.integration.test.ts' --shard=2/2
+            args: --exclude '**/{catalogExplain,restore*,libraryHistory*,libraryCleanup*,libraryAggregate*,snapshotNormalization,playHistory*}.integration.test.ts' --shard=2/2
+          - name: history
+            args: test/integration/libraryHistory test/integration/libraryCleanup test/integration/libraryAggregate test/integration/snapshotNormalization test/integration/playHistory
           - name: explain gate
             args: catalogExplain
           - name: restore

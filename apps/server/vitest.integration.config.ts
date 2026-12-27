@@ -33,7 +33,8 @@ export default defineConfig({
     exclude: ['**/node_modules/**', '**/dist/**'],
     setupFiles: ['./src/test/setup.integration.ts'],
     globalSetup: ['./src/test/globalSetup.integration.ts'],
-    testTimeout: 30000, // Longer timeout for database operations
+    // Longer timeout for database operations, which take up to five times as long on a CI runner
+    testTimeout: isCI ? 120_000 : 30_000,
     hookTimeout: 30000,
     clearMocks: true,
     restoreMocks: true,
