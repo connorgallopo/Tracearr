@@ -196,6 +196,14 @@ import ruRU_nav from './locales/ru-RU/nav.json' with { type: 'json' };
 import ruRU_pages from './locales/ru-RU/pages.json' with { type: 'json' };
 import ruRU_mobile from './locales/ru-RU/mobile.json' with { type: 'json' };
 
+// sk-SK
+import skSK_common from './locales/sk-SK/common.json' with { type: 'json' };
+import skSK_notifications from './locales/sk-SK/notifications.json' with { type: 'json' };
+import skSK_settings from './locales/sk-SK/settings.json' with { type: 'json' };
+import skSK_nav from './locales/sk-SK/nav.json' with { type: 'json' };
+import skSK_pages from './locales/sk-SK/pages.json' with { type: 'json' };
+import skSK_mobile from './locales/sk-SK/mobile.json' with { type: 'json' };
+
 // sr-SP
 import srSP_common from './locales/sr-SP/common.json' with { type: 'json' };
 import srSP_notifications from './locales/sr-SP/notifications.json' with { type: 'json' };
@@ -291,6 +299,7 @@ export const supportedLanguages = [
   'pt-PT',
   'ro-RO',
   'ru-RU',
+  'sk-SK',
   'sr-SP',
   'sv-SE',
   'tr-TR',
@@ -495,6 +504,14 @@ const allLocaleResources: Record<string, LocaleResources> = {
     nav: ruRU_nav,
     pages: ruRU_pages,
     mobile: ruRU_mobile,
+  },
+  'sk-SK': {
+    common: skSK_common,
+    notifications: skSK_notifications,
+    settings: skSK_settings,
+    nav: skSK_nav,
+    pages: skSK_pages,
+    mobile: skSK_mobile,
   },
   'sr-SP': {
     common: srSP_common,

@@ -48,6 +48,7 @@ export const languageNames = {
   'pt-PT': 'Português (Portugal)',
   'ro-RO': 'Română',
   'ru-RU': 'Русский',
+  'sk-SK': 'Slovenčina',
   'sr-SP': 'Српски',
   'sv-SE': 'Svenska',
   'tr-TR': 'Türkçe',

@@ -61,6 +61,7 @@ export const supportedLanguages = [
   'pt-PT',
   'ro-RO',
   'ru-RU',
+  'sk-SK',
   'sr-SP',
   'sv-SE',
   'tr-TR',
