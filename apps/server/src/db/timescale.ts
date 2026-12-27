@@ -868,38 +868,6 @@ async function createContentIndexes(): Promise<void> {
 }
 
 /**
- * Check if TimescaleDB Toolkit is installed
- */
-async function isToolkitInstalled(): Promise<boolean> {
-  try {
-    const result = await db.execute(sql`
-      SELECT EXISTS(
-        SELECT 1 FROM pg_extension WHERE extname = 'timescaledb_toolkit'
-      ) as installed
-    `);
-    return (result.rows[0] as { installed: boolean })?.installed ?? false;
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Check if TimescaleDB Toolkit is available to be installed on the system
- */
-async function isToolkitAvailableOnSystem(): Promise<boolean> {
-  try {
-    const result = await db.execute(sql`
-      SELECT EXISTS(
-        SELECT 1 FROM pg_available_extensions WHERE name = 'timescaledb_toolkit'
-      ) as available
-    `);
-    return (result.rows[0] as { available: boolean })?.available ?? false;
-  } catch {
-    return false;
-  }
-}
-
-/**
  * Create continuous aggregates for library statistics
  *
  * Library aggregates (library_stats_daily, content_quality_daily) use simple
@@ -2802,20 +2770,6 @@ export async function initTimescaleDB(): Promise<{
         'See: https://docs.timescale.com/about/latest/timescaledb-editions/',
       err
     );
-  }
-
-  // Enable Toolkit if available - not using any hyperfunctions yet but might later
-  const toolkitAvailable = await isToolkitAvailableOnSystem();
-  if (toolkitAvailable) {
-    const toolkitInstalled = await isToolkitInstalled();
-    if (!toolkitInstalled) {
-      await db.execute(sql`CREATE EXTENSION IF NOT EXISTS timescaledb_toolkit`);
-      actions.push('TimescaleDB Toolkit extension enabled');
-    } else {
-      actions.push('TimescaleDB Toolkit extension already enabled');
-    }
-  } else {
-    actions.push('TimescaleDB Toolkit not available (optional - using standard aggregates)');
   }
 
   // Check if sessions is already a hypertable

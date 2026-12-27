@@ -32,7 +32,7 @@ Secrets were auto-generated. Back them up for reinstalls:
 {{- end }}
 {{- if not .Values.timescale.enabled }}
 
-External DB: ensure timescaledb, timescaledb_toolkit, and pg_trgm extensions are enabled
+External DB: ensure the timescaledb and pg_trgm extensions are enabled
 on {{ .Values.externalDatabase.host }}:{{ .Values.externalDatabase.port }}.
 {{- end }}
 
