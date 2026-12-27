@@ -82,7 +82,7 @@
     },
     {
       "type": "fix",
-      "text": "tofa's CPU line counts its database and background work, as tofa's own Health page does"
+      "text": "the tofa CPU line counts its database and background work, as tofa's own Health page does"
     },
     {
       "type": "fix",
