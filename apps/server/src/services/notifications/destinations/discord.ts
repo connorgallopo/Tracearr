@@ -114,26 +114,23 @@ function buildViolationEmbed(payload: NotificationPayload, ctx: ViolationContext
   };
 }
 
-function sessionFields(session: ActiveSession, mediaTitle: string): DiscordField[] {
+function sessionFields(session: ActiveSession): DiscordField[] {
+  const { title, subtitle, subtitleLabel } = getMediaDisplay(session);
   return [
     { name: 'User', value: getUserDisplayName(session), inline: true },
     ...(session.nonMainProfile
       ? [{ name: 'Profile', value: session.nonMainProfile.name, inline: true }]
       : []),
-    { name: 'Media', value: mediaTitle, inline: true },
+    { name: 'Media', value: title, inline: true },
+    ...(subtitle ? [{ name: subtitleLabel, value: subtitle, inline: true }] : []),
   ];
 }
 
 function buildSessionStartedEmbed(payload: NotificationPayload, ctx: SessionContext): DiscordEmbed {
   const { session } = ctx;
-  const { title: mediaTitle, subtitle } = getMediaDisplay(session);
   const playbackType = getPlaybackType(session);
 
-  const fields = sessionFields(session, mediaTitle);
-
-  if (subtitle) {
-    fields.push({ name: 'Episode', value: subtitle, inline: true });
-  }
+  const fields = sessionFields(session);
 
   fields.push({ name: 'Playback', value: playbackType, inline: true });
 
@@ -164,14 +161,9 @@ function buildSessionStartedEmbed(payload: NotificationPayload, ctx: SessionCont
 
 function buildSessionStoppedEmbed(payload: NotificationPayload, ctx: SessionContext): DiscordEmbed {
   const { session } = ctx;
-  const { title: mediaTitle, subtitle } = getMediaDisplay(session);
   const durationStr = session.durationMs ? formatDuration(session.durationMs) : 'Unknown';
 
-  const fields = sessionFields(session, mediaTitle);
-
-  if (subtitle) {
-    fields.push({ name: 'Episode', value: subtitle, inline: true });
-  }
+  const fields = sessionFields(session);
 
   fields.push({ name: 'Duration', value: durationStr, inline: true });
 

@@ -27,6 +27,7 @@ export function formatDuration(ms: number): string {
 export function getMediaDisplay(session: ActiveSession): {
   title: string;
   subtitle: string | null;
+  subtitleLabel: 'Episode' | 'Year';
 } {
   if (namesShow(session)) {
     const episodeInfo =
@@ -34,11 +35,13 @@ export function getMediaDisplay(session: ActiveSession): {
     return {
       title: session.grandparentTitle,
       subtitle: episodeInfo ? `${episodeInfo} · ${session.mediaTitle}` : session.mediaTitle,
+      subtitleLabel: 'Episode',
     };
   }
   return {
     title: session.mediaTitle,
     subtitle: session.year ? `${session.year}` : null,
+    subtitleLabel: 'Year',
   };
 }
 
