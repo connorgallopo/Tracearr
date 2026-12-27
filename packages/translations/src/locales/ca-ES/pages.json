@@ -581,8 +581,8 @@
       },
       "stale": {
         "tabs": {
-          "neverWatched": "Mai vistos ({{count}})",
-          "stale": "Contingut obsolet ({{count}})"
+          "neverWatched": "",
+          "stale": ""
         },
         "empty": {
           "title": "No hi ha contingut obsolet",
@@ -635,6 +635,7 @@
       "groupCount_other": "{{count}} grups",
       "itemCount_one": "{{count}} element",
       "itemCount_other": "{{count}} elements",
+      "predictedIn_one": "",
       "predictedIn_other": ""
     },
     "watch": {
@@ -2531,7 +2532,9 @@
     "directPlayHigh": "≥80 % directa",
     "directPlayMid": "50-79 %",
     "directPlayLow": "<50 %",
+    "transcodedOf_one": "",
     "transcodedOf_other": "",
+    "compatibilityMatrixMinimum_one": "",
     "compatibilityMatrixMinimum_other": ""
   },
   "downloads": {
@@ -2594,10 +2597,10 @@
     },
     "summary": {
       "active": "Persones actives",
-      "activeOf": "de {{total}}",
+      "activeOf": "",
       "topThreeShare": "Proporció de les tres primeres",
       "transcoderShare": "Proporció de qui més transcodifica",
-      "transcodesOf": "{{top}} de {{total}} transcodificacions",
+      "transcodesOf": "",
       "quiet": "Persones inactives",
       "quietDays": "{{days}} dies o més"
     },
@@ -2855,7 +2858,7 @@
           "caption": "cadenes de represa, sessions curtes excloses"
         },
         "watchTime": {
-          "detail": "+{{hours}} h els darrers 30 dies"
+          "detail": ""
         },
         "viewers": {
           "label": "Espectadors",
@@ -3024,7 +3027,7 @@
           "watch_time": "Temps de visionament",
           "viewers": "Espectadors"
         },
-        "count": "{{loaded}} de {{total}} títols · {{size}}",
+        "count": "",
         "countTotal_one": "{{count}} títol · {{size}}",
         "countTotal_other": "{{count}} títols · {{size}}"
       },
@@ -3117,7 +3120,7 @@
       "requested": "Sol·licitats",
       "landed": "Arribats",
       "watched": "Vist",
-      "share": "{{count}} de {{total}} sol·licituds",
+      "share": "",
       "empty": "Encara no hi ha cap sol·licitud"
     },
     "unplayed": {
