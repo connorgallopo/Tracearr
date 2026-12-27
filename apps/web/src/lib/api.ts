@@ -172,6 +172,7 @@ import type {
   BandwidthSample,
   BandwidthAccount,
   BandwidthDevice,
+  MapDetailStatus,
   TEMPLATE_GROUPS,
   TemplateDefinition,
   TemplateEnvelope,
@@ -2011,6 +2012,8 @@ class ApiClient {
     dismissStorageWarning: () =>
       this.request<void>('/settings/storage-warning/dismiss', { method: 'POST' }),
     getImageCache: () => this.request<ImageCacheStatus>('/settings/image-cache'),
+    getMapDetail: () => this.request<MapDetailStatus>('/settings/map-detail'),
+    retryMap: () => this.request<void>('/settings/map-detail/retry', { method: 'POST' }),
   };
 
   map = {

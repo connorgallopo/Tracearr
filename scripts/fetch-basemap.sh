@@ -1,57 +1,49 @@
 #!/usr/bin/env sh
-# Extracts the stream map basemap from the Protomaps daily planet build.
-# Usage: scripts/fetch-basemap.sh [output path]
-# BASEMAP_BUILD (YYYYMMDD) overrides the build and BASEMAP_MAXZOOM the zoom ceiling.
+# Puts the world map that ships in the image at data/basemap.pmtiles.
+# The release, size and checksum come from apps/server/src/services/basemapPin.json; a file that
+# does not match is replaced, and anything else that comes back fails.
+# Usage: scripts/fetch-basemap.sh
+# BASEMAP_RELEASE overrides where the file comes from, for files that are not published yet
+# (file:///path/to/folder).
 set -eu
 
-BUILD=${BASEMAP_BUILD:-}
-MAXZOOM=${BASEMAP_MAXZOOM:-8}
-PMTILES_VERSION=1.31.2
-OUT=${1:-data/basemap.pmtiles}
+cd "$(dirname "$0")/.."
+PIN=apps/server/src/services/basemapPin.json
+OUT=data/basemap.pmtiles
 
-if command -v pmtiles >/dev/null 2>&1; then
-  PMTILES=pmtiles
-else
-  os=$(uname -s)
-  arch=$(uname -m)
-  case "$arch" in aarch64) arch=arm64 ;; esac
-  tmp=$(mktemp -d)
-  trap 'rm -rf "$tmp"' EXIT
-  base=https://github.com/protomaps/go-pmtiles/releases/download/v$PMTILES_VERSION
-  case "$os" in
-    Linux)
-      curl -fsSL "$base/go-pmtiles_${PMTILES_VERSION}_Linux_${arch}.tar.gz" | tar -xz -C "$tmp" pmtiles
-      ;;
-    Darwin)
-      curl -fsSL -o "$tmp/pmtiles.zip" "$base/go-pmtiles-${PMTILES_VERSION}_Darwin_${arch}.zip"
-      unzip -q "$tmp/pmtiles.zip" pmtiles -d "$tmp"
-      ;;
-    *)
-      echo "no pmtiles build for $os; install one from $base and put it on PATH" >&2
-      exit 1
-      ;;
-  esac
-  PMTILES=$tmp/pmtiles
+pin() {
+  sed -n "$1"' s/.*"'"$2"'": *"\{0,1\}\([^",]*\).*/\1/p' "$PIN" | head -n 1
+}
+RELEASE=${BASEMAP_RELEASE:-$(pin '' release)}
+FILE=$(pin '/"standard"/,/}/' file)
+BYTES=$(pin '/"standard"/,/}/' bytes)
+SHA256=$(pin '/"standard"/,/}/' sha256)
+
+matches() {
+  [ -f "$1" ] && [ "$(wc -c <"$1" | tr -d ' ')" = "$BYTES" ] || return 1
+  if command -v sha256sum >/dev/null 2>&1; then
+    sum=$(sha256sum "$1")
+  else
+    sum=$(shasum -a 256 "$1")
+  fi
+  [ "${sum%% *}" = "$SHA256" ]
+}
+
+if matches "$OUT"; then
+  echo "basemap: $OUT is $FILE"
+  exit 0
 fi
 
-if [ -n "$BUILD" ]; then
-  builds=$BUILD
-else
-  builds=$(curl -fsSL https://build-metadata.protomaps.dev/builds.json \
-    | grep -o '"key": *"[0-9]\{8\}\.pmtiles"' | grep -o '[0-9]\{8\}' | sort -r | head -n 3)
-fi
-if [ -z "$builds" ]; then
-  echo "no Protomaps build found in https://build-metadata.protomaps.dev/builds.json" >&2
+mkdir -p data
+trap 'rm -f "$OUT.part"' EXIT
+if ! curl -fsSL --retry 3 -o "$OUT.part" "$RELEASE/$FILE"; then
+  echo "basemap: could not download $RELEASE/$FILE" >&2
+  echo "The World Map workflow publishes it. Run this again once that has finished." >&2
   exit 1
 fi
-
-mkdir -p "$(dirname "$OUT")"
-for build in $builds; do
-  if "$PMTILES" extract "https://build.protomaps.com/$build.pmtiles" "$OUT" --maxzoom="$MAXZOOM"; then
-    echo "basemap: Protomaps build $build, zoom 0-$MAXZOOM"
-    exit 0
-  fi
-  echo "Protomaps build $build failed, trying an older one" >&2
-done
-echo "could not extract a basemap from Protomaps builds: $builds" >&2
-exit 1
+if ! matches "$OUT.part"; then
+  echo "basemap: $RELEASE/$FILE is not the file pinned in $PIN ($BYTES bytes, sha256 $SHA256)" >&2
+  exit 1
+fi
+mv "$OUT.part" "$OUT"
+echo "basemap: $OUT is now $FILE"

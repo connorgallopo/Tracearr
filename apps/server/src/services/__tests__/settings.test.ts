@@ -39,6 +39,7 @@ import {
   getWatchedThresholds,
   resetSettingsCache,
   setSetting,
+  setSettingIfMissing,
   setSettings,
   watchedThresholdFor,
 } from '../settings.js';
@@ -96,6 +97,19 @@ describe('settings cache', () => {
     expect(after.usePlexGeoip).toBe(true);
     // The write-through cache update means no extra SELECT was needed.
     expect(mockDbSelect).toHaveBeenCalledTimes(1);
+  });
+
+  it('setSettingIfMissing keeps the stored value of another process and reads it next', async () => {
+    mockSettingRow(undefined);
+    expect(await getSetting('mapDetail')).toBe('standard');
+    const returning = vi.fn().mockResolvedValue([]);
+    const onConflictDoNothing = vi.fn(() => ({ returning }));
+    mockDbInsertValues.mockReturnValue({ onConflictDoNothing });
+    await setSettingIfMissing('mapDetail', 'standard');
+    expect(onConflictDoNothing).toHaveBeenCalled();
+
+    mockSettingRow('full');
+    expect(await getSetting('mapDetail')).toBe('full');
   });
 
   it('refetches once the TTL expires even without an explicit write', async () => {

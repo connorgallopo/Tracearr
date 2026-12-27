@@ -12,6 +12,8 @@ vi.mock('@/hooks/queries', () => ({
   useSettings: vi.fn(),
 }));
 
+vi.mock('./MapDetailCard', () => ({ MapDetailCard: () => null }));
+
 vi.mock('@/hooks/useDebouncedSave', () => ({
   useDebouncedSave: vi.fn(),
   TEXT_INPUT_DELAY: 1000,

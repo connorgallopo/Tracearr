@@ -15,6 +15,7 @@
 import { randomUUID } from 'node:crypto';
 import { Redis } from 'ioredis';
 import { getRedisPrefix } from '@tracearr/shared';
+import { RELEASE_LEASE, RENEW_LEASE } from '../lib/redisLease.js';
 
 const LEASE_TTL_MS = 30_000;
 const LEASE_RENEW_MS = 10_000;
@@ -22,21 +23,6 @@ const LEASE_RENEW_MS = 10_000;
 // is 20s against a 30s TTL: we stand down before another instance can have
 // acquired an expired lease, so producers never run twice.
 const MAX_RENEW_FAILURES = 2;
-
-// Renew and release must only touch the lease while this instance still
-// holds it, so both compare the stored holder id before acting.
-const RENEW_SCRIPT = `
-  if redis.call('get', KEYS[1]) == ARGV[1] then
-    return redis.call('pexpire', KEYS[1], ARGV[2])
-  end
-  return 0
-`;
-const RELEASE_SCRIPT = `
-  if redis.call('get', KEYS[1]) == ARGV[1] then
-    return redis.call('del', KEYS[1])
-  end
-  return 0
-`;
 
 export interface LeaderLeaseCallbacks {
   onAcquired: () => void | Promise<void>;
@@ -78,7 +64,7 @@ async function tick(): Promise<void> {
 
   try {
     if (leader) {
-      const renewed = (await client.eval(RENEW_SCRIPT, 1, leaseKey(), instanceId, LEASE_TTL_MS)) as
+      const renewed = (await client.eval(RENEW_LEASE, 1, leaseKey(), instanceId, LEASE_TTL_MS)) as
         number | null;
       if (tickGeneration !== generation) return;
       if (renewed) {
@@ -151,7 +137,7 @@ export async function stopLeaderLease(): Promise<void> {
 
   if (releasingClient && wasLeader) {
     try {
-      await releasingClient.eval(RELEASE_SCRIPT, 1, leaseKey(), instanceId);
+      await releasingClient.eval(RELEASE_LEASE, 1, leaseKey(), instanceId);
     } catch {
       // The lease expires on its own within LEASE_TTL_MS
     }

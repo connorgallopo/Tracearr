@@ -144,6 +144,34 @@
       "needHint_few": "{{count}} plakaty × {{size}}",
       "needHint_many": "{{count}} plakatów × {{size}}",
       "needHint_other": "{{count}} plakatów × {{size}}"
+    },
+    "mapDetail": {
+      "title": "",
+      "description": "",
+      "standard": "",
+      "standardDesc": "",
+      "full": "",
+      "fullDesc": "",
+      "inUse": "",
+      "custom": "",
+      "deleteTitle": "",
+      "deleteDescription": "",
+      "starting": "",
+      "progress": "",
+      "failed": "",
+      "standardStays": "",
+      "nextTry": "",
+      "dailyLimit": "",
+      "error": {
+        "unreachable": "",
+        "interrupted": "",
+        "refused": "",
+        "wrong_file": "",
+        "checksum": "",
+        "no_space": "",
+        "not_writable": "",
+        "not_kept": ""
+      }
     }
   },
   "servers": {

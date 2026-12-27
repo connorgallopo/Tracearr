@@ -7,7 +7,12 @@ import {
   type QueryClient,
 } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import type { SettingsResponse, StorageWarning } from '@tracearr/shared';
+import type {
+  MapDetail,
+  MapDetailStatus,
+  SettingsResponse,
+  StorageWarning,
+} from '@tracearr/shared';
 import { toast } from 'sonner';
 import { api, type SettingsUpdate } from '@/lib/api';
 
@@ -92,6 +97,38 @@ export function useImageCacheStatus() {
     queryKey: ['settings', 'image-cache'],
     queryFn: api.settings.getImageCache,
     staleTime: 60_000,
+  });
+}
+
+const MAP_DETAIL_KEY = ['settings', 'map-detail'];
+
+/** Follows a download closely, a failed one now and then, and nothing once `wanted` is in use. */
+export function useMapDetailStatus(wanted: MapDetail | undefined) {
+  return useQuery({
+    queryKey: MAP_DETAIL_KEY,
+    queryFn: api.settings.getMapDetail,
+    refetchInterval: ({ state: { data } }) => {
+      if (!data || wanted !== 'full' || data.inUse === 'full' || data.inUse === 'custom') {
+        return false;
+      }
+      return data.error && !data.downloading ? 30_000 : 2000;
+    },
+  });
+}
+
+export function useRetryMapDownload() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: api.settings.retryMap,
+    // The try starts right after the answer; polling takes over from here
+    onSuccess: () => {
+      queryClient.setQueryData<MapDetailStatus>(
+        MAP_DETAIL_KEY,
+        (old) => old && { ...old, downloading: true }
+      );
+    },
+    onError: (err) => toast.error(err.message),
   });
 }
 

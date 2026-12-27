@@ -4,13 +4,7 @@ import type { MapMouseEvent, StyleSpecification } from 'maplibre-gl';
 import { useTheme } from '@/components/theme-provider';
 import { addDataLayers, buildBaseStyle, hsl, isWebglSupported } from './maplibre';
 import { MapUnavailable } from './MapUnavailable';
-import {
-  useAccentH,
-  useBasemapAvailable,
-  useMapLang,
-  useMapLibre,
-  useResolvedDark,
-} from './useMapLibre';
+import { useAccentH, useBasemapUrl, useMapLang, useMapLibre, useResolvedDark } from './useMapLibre';
 
 export function LocationPicker({
   lat,
@@ -26,15 +20,15 @@ export function LocationPicker({
   const dark = useResolvedDark();
   const accentH = useAccentH();
   const lang = useMapLang();
-  const basemapOk = useBasemapAvailable();
+  const basemapUrl = useBasemapUrl();
   const containerRef = useRef<HTMLDivElement>(null);
   const onPickRef = useRef(onPick);
   onPickRef.current = onPick;
   const pinned = lat !== null && lon !== null;
 
   const style = useMemo<StyleSpecification | null>(() => {
-    if (!basemapOk) return null;
-    const s = buildBaseStyle({ dark, basemapOk, lang, accentH });
+    if (!basemapUrl) return null;
+    const s = buildBaseStyle({ dark, basemapUrl, lang, accentH });
     if (lat !== null && lon !== null) {
       s.sources.pin = {
         type: 'geojson',
@@ -57,7 +51,7 @@ export function LocationPicker({
       });
     }
     return s;
-  }, [basemapOk, dark, lang, lat, lon, accentHue, accentH]);
+  }, [basemapUrl, dark, lang, lat, lon, accentHue, accentH]);
 
   const map = useMapLibre(containerRef, style, {
     center: pinned ? [lon, lat] : [0, 20],
@@ -81,7 +75,7 @@ export function LocationPicker({
     <div className="h-48 w-full overflow-hidden rounded-lg border">
       {!isWebglSupported() ? (
         <MapUnavailable compact />
-      ) : basemapOk === false ? (
+      ) : basemapUrl === false ? (
         <MapUnavailable compact message={t('map.basemapMissing')} />
       ) : (
         <div ref={containerRef} className="h-full w-full cursor-crosshair" />

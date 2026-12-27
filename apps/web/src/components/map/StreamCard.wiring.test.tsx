@@ -22,6 +22,9 @@ vi.mock('maplibre-gl', () => {
     addControl() {
       return this;
     }
+    setMaxZoom() {
+      return this;
+    }
     setStyle() {
       return this;
     }
@@ -101,7 +104,14 @@ vi.mock('maplibre-gl', () => {
 vi.mock('maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url', () => ({ default: 'worker.js' }));
 vi.mock('maplibre-gl/dist/maplibre-gl.css', () => ({}));
 vi.mock('pmtiles', () => ({
+  EtagMismatch: class extends Error {},
+  FetchSource: class {
+    getKey() {
+      return '/map/basemap';
+    }
+  },
   PMTiles: class {
+    constructor(public source: unknown) {}
     getHeader() {
       return Promise.resolve({});
     }

@@ -18,6 +18,11 @@ import { db } from '../db/client.js';
 import { users, sessions } from '../db/schema.js';
 import { getPubSubService } from '../services/cache.js';
 import { geoipService } from '../services/geoip.js';
+import {
+  applyMapDetail,
+  getMapDetailStatus,
+  retryMapDownload,
+} from '../services/basemapDownload.js';
 import { getImageCacheStatus } from '../services/imageCacheSweep.js';
 import {
   getAllSettings,
@@ -194,6 +199,10 @@ export const settingsRoutes: FastifyPluginAsync = async (app) => {
       await rearmImportedHistoryLink({ keepProviderPass: true });
     }
 
+    // Not awaited: it may download for minutes, and logs its own failures
+    if (fields.mapDetail === 'full') void retryMapDownload();
+    else if (fields.mapDetail === 'standard') void applyMapDetail();
+
     // Return updated settings with masks
     return settingsResponse();
   });
@@ -269,6 +278,23 @@ export const settingsRoutes: FastifyPluginAsync = async (app) => {
       return reply.forbidden('Only server owners can view settings');
     }
     return getImageCacheStatus();
+  });
+
+  /** GET /settings/map-detail - which world map is in use and how its download is going */
+  app.get('/map-detail', readSettings, async (request, reply) => {
+    if (request.user.role !== 'owner') {
+      return reply.forbidden('Only server owners can view settings');
+    }
+    return getMapDetailStatus();
+  });
+
+  /** POST /settings/map-detail/retry - try the full map download now */
+  app.post('/map-detail/retry', writeSettings, async (request, reply) => {
+    if (request.user.role !== 'owner') {
+      return reply.forbidden('Only server owners can update settings');
+    }
+    void retryMapDownload();
+    return reply.code(204).send();
   });
 
   /** GET /settings/storage-warning - data volumes on a FUSE mount, from this boot's check */

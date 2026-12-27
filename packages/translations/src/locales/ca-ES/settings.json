@@ -142,6 +142,34 @@
       "notPersisting": "La memòria cau de pòsters no sobreviu als reinicis. Munteu un volum al directori de la memòria cau; si no, cada pòster es torna a baixar cada vegada que es recrea el contenidor.",
       "needHint_one": "{{count}} pòster × {{size}}",
       "needHint_other": "{{count}} pòsters × {{size}}"
+    },
+    "mapDetail": {
+      "title": "",
+      "description": "",
+      "standard": "",
+      "standardDesc": "",
+      "full": "",
+      "fullDesc": "",
+      "inUse": "",
+      "custom": "",
+      "deleteTitle": "",
+      "deleteDescription": "",
+      "starting": "",
+      "progress": "",
+      "failed": "",
+      "standardStays": "",
+      "nextTry": "",
+      "dailyLimit": "",
+      "error": {
+        "unreachable": "",
+        "interrupted": "",
+        "refused": "",
+        "wrong_file": "",
+        "checksum": "",
+        "no_space": "",
+        "not_writable": "",
+        "not_kept": ""
+      }
     }
   },
   "servers": {

@@ -38,7 +38,7 @@ apps/e2e/playwright-report/
 npm-debug.log*
 pnpm-debug.log*
 
-# Database (keep GeoLite2 database committed; pnpm basemap builds the pmtiles archive)
+# Database (keep GeoLite2 database committed; pnpm basemap downloads the pmtiles archive)
 data/*.mmdb
 data/*.pmtiles
 !data/GeoLite2-City.mmdb

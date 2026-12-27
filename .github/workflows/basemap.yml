@@ -1,0 +1,135 @@
+name: World Map
+
+# Publishes the two map files that apps/server/src/services/basemapPin.json names, as a release of
+# their own. Image builds and every install on full detail download from it, so a published one is
+# never changed or deleted.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/server/src/services/basemapPin.json'
+      - '.github/workflows/basemap.yml'
+  workflow_dispatch:
+    inputs:
+      build:
+        description: 'Protomaps build for a new map, YYYYMMDD and at most a week old. Empty publishes the pinned one'
+        required: false
+        type: string
+
+concurrency:
+  group: basemap
+  cancel-in-progress: false
+
+env:
+  PIN: apps/server/src/services/basemapPin.json
+
+jobs:
+  publish:
+    name: Publish map files
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+
+    steps:
+      # Leaves no token behind for the tools that make the map files
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Pick the build
+        id: pick
+        env:
+          BUILD: ${{ inputs.build }}
+        run: |
+          pinned=$(jq -r .release "$PIN" | sed 's/.*basemap-//')
+          build=${BUILD:-$pinned}
+          if [[ ! "$build" =~ ^[0-9]{8}$ ]]; then
+            echo "::error::'$build' is not a date like 20270131"
+            exit 1
+          fi
+          {
+            echo "build=$build"
+            echo "tag=basemap-$build"
+            echo "new=$([[ "$build" == "$pinned" ]] && echo false || echo true)"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Look for the release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.pick.outputs.tag }}
+        run: |
+          echo '[]' > published.json
+          if gh release view "$TAG" --json assets,isDraft > view.json 2> view.err; then
+            if [[ "$(jq .isDraft view.json)" == true ]]; then
+              echo "Removing the draft a run left behind when it was cut off"
+              gh release delete "$TAG" --yes
+            else
+              jq -c '.assets | map([.name, .size, .digest]) | sort' view.json > published.json
+              echo "exists=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          elif ! grep -q 'release not found' view.err; then
+            cat view.err >&2
+            exit 1
+          fi
+          echo "exists=false" >> "$GITHUB_OUTPUT"
+
+      - name: Make the map files
+        if: steps.release.outputs.exists == 'false' || steps.pick.outputs.new == 'true'
+        env:
+          BUILD: ${{ steps.pick.outputs.build }}
+          NEW: ${{ steps.pick.outputs.new }}
+        run: |
+          if ! curl -fsSIL -o /dev/null "https://build.protomaps.com/$BUILD.pmtiles"; then
+            echo "::error::Protomaps no longer has build $BUILD. Run this workflow with a newer date."
+            exit 1
+          fi
+          sh scripts/make-basemaps.sh "$BUILD" maps > pin.json
+          if [[ "$NEW" == false ]] && ! diff <(jq -S . "$PIN") <(jq -S . pin.json); then
+            echo "::error::The files made from build $BUILD are not the pinned ones"
+            exit 1
+          fi
+
+      - name: Compare with what is published
+        if: steps.release.outputs.exists == 'true'
+        env:
+          TAG: ${{ steps.pick.outputs.tag }}
+          NEW: ${{ steps.pick.outputs.new }}
+        run: |
+          pin=$([[ "$NEW" == true ]] && echo pin.json || echo "$PIN")
+          wanted=$(jq -c '[.standard, .full] | map([.file, .bytes, "sha256:" + .sha256]) | sort' "$pin")
+          if [[ "$wanted" != "$(cat published.json)" ]]; then
+            echo "::error::$TAG holds other files. Wanted $wanted, found $(cat published.json)"
+            exit 1
+          fi
+          echo "$TAG is published and holds the right files"
+
+      # Not as the latest release: the update check of every install and the API links in the docs
+      # read that one. As a draft first, so nobody sees it with one file missing.
+      - name: Publish the release
+        if: steps.release.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.pick.outputs.tag }}
+          BUILD: ${{ steps.pick.outputs.build }}
+        run: |
+          gh release create "$TAG" --draft --prerelease --latest=false --target "$(git rev-parse HEAD)" \
+            --title "World map $BUILD" --notes-file data/BASEMAP_NOTICE.txt maps/*.pmtiles
+          gh release edit "$TAG" --draft=false --prerelease --latest=false
+
+      # A new pin has to reach main past the ruleset, as in cut-release.yml
+      - name: Pin the new map
+        if: steps.pick.outputs.new == 'true'
+        env:
+          BUILD: ${{ steps.pick.outputs.build }}
+          PUSH_TOKEN: ${{ secrets.RELEASE_PAT }}
+        run: |
+          cp pin.json "$PIN"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "world map from $BUILD" "$PIN"
+          git push "https://x-access-token:$PUSH_TOKEN@github.com/$GITHUB_REPOSITORY.git" HEAD:main

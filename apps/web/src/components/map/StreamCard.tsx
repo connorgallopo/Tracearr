@@ -24,7 +24,7 @@ import {
   useAccentH,
   MapPopup,
   useAutoFit,
-  useBasemapAvailable,
+  useBasemapUrl,
   useMapLang,
   useMapLibre,
   useResolvedDark,
@@ -90,7 +90,7 @@ export function StreamCard({
   const dark = useResolvedDark();
   const accentH = useAccentH();
   const lang = useMapLang();
-  const basemapOk = useBasemapAvailable();
+  const basemapUrl = useBasemapUrl();
   const containerRef = useRef<HTMLDivElement>(null);
   const [popup, setPopup] = useState<CardPopup | null>(null);
 
@@ -113,8 +113,8 @@ export function StreamCard({
   }, [sessions, serverColorMap]);
 
   const style = useMemo<StyleSpecification | null>(
-    () => (basemapOk === null ? null : buildBaseStyle({ dark, basemapOk, lang, accentH })),
-    [basemapOk, dark, lang, accentH]
+    () => (basemapUrl === null ? null : buildBaseStyle({ dark, basemapUrl, lang, accentH })),
+    [basemapUrl, dark, lang, accentH]
   );
 
   const map = useMapLibre(containerRef, style);

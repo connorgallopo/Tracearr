@@ -1,7 +1,7 @@
 import { addProtocol, setWorkerUrl } from 'maplibre-gl';
 import type { ExpressionSpecification, LayerSpecification, StyleSpecification } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-import { PMTiles, Protocol } from 'pmtiles';
+import { EtagMismatch, FetchSource, PMTiles, Protocol } from 'pmtiles';
 import { type Flavor, layers as flavorLayers, namedFlavor } from '@protomaps/basemaps';
 import type { Feature, FeatureCollection } from 'geojson';
 import type { LocationStats } from '@tracearr/shared';
@@ -16,23 +16,92 @@ const BASEMAP_URL = `${API_BASE_URL}/map/basemap`;
 
 const protocol = new Protocol();
 addProtocol('pmtiles', protocol.tile);
+
+// The server can go over to another map file while a tab is open. The library then reads the new
+// file under the zoom levels it announced for the old one, which leaves blank areas.
+const SWITCH_INTERVAL_MS = 30_000;
+let switchedAt = -Infinity;
+let switching: ReturnType<typeof setTimeout> | null = null;
+
+class BasemapSource extends FetchSource {
+  override async getBytes(...args: Parameters<FetchSource['getBytes']>) {
+    try {
+      return await super.getBytes(...args);
+    } catch (err) {
+      if (err instanceof EtagMismatch) {
+        if (this === archive.source) switchBasemap();
+      } else if (args[0] === 0 && !this.mustReload && !args[2]?.aborted) {
+        // A browser that kept part of an older file asks for the header in a way that a changed
+        // file answers whole. Past its cache it gets the part.
+        this.mustReload = true;
+        return super.getBytes(...args);
+      }
+      throw err;
+    }
+  }
+}
+
 // One shared archive: the availability probe and the tile protocol reuse the
 // same header and directory cache instead of fetching them twice.
-const basemapArchive = new PMTiles(BASEMAP_URL);
-protocol.add(basemapArchive);
-
-let basemapCheck: Promise<boolean> | null = null;
+let archive = openArchive(BASEMAP_URL);
 let archiveMaxZoom: number | null = null;
+let basemapCheck: Promise<void> | null = null;
+let basemapUrl: string | false | null = null;
+const listeners = new Set<() => void>();
 
-export function checkBasemap(): Promise<boolean> {
-  basemapCheck ??= basemapArchive
-    .getHeader()
-    .then((header) => {
+function openArchive(url: string): PMTiles {
+  const opened = new PMTiles(new BasemapSource(url));
+  protocol.add(opened);
+  return opened;
+}
+
+function setBasemap(url: string | false): void {
+  basemapUrl = url;
+  for (const listener of listeners) listener();
+}
+
+/** Under a URL of its own, so nothing the browser kept of the old file answers for the new one. */
+function switchBasemap(): void {
+  switching ??= setTimeout(
+    () => {
+      switching = null;
+      switchedAt = Date.now();
+      const next = openArchive(`${BASEMAP_URL}?t=${switchedAt}`);
+      next.getHeader().then(
+        (header) => {
+          archive = next;
+          archiveMaxZoom = header.maxZoom;
+          setBasemap(next.source.getKey());
+        },
+        () => switchBasemap()
+      );
+    },
+    Math.max(0, switchedAt + SWITCH_INTERVAL_MS - Date.now())
+  );
+}
+
+export function checkBasemap(): Promise<void> {
+  basemapCheck ??= archive.getHeader().then(
+    (header) => {
       archiveMaxZoom = header.maxZoom;
-      return true;
-    })
-    .catch(() => false);
+      setBasemap(archive.source.getKey());
+    },
+    () => setBasemap(false)
+  );
   return basemapCheck;
+}
+
+/** The URL tiles come from; false without a map file, null until that is known. */
+export function getBasemapUrl(): string | false | null {
+  return basemapUrl;
+}
+
+export function subscribeBasemap(listener: () => void): () => void {
+  listeners.add(listener);
+  void checkBasemap();
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
 // Vector tiles overzoom cleanly for a level or two; past that the coastlines
@@ -677,7 +746,7 @@ function withPlaceLabels(layer: LayerSpecification, p: MapPalette): LayerSpecifi
 
 export interface BaseStyleOptions {
   dark: boolean;
-  basemapOk: boolean;
+  basemapUrl: string | false;
   lang: string;
   /** The accent preset's OKLCH hue, which the basemap grays take. */
   accentH: number;
@@ -685,7 +754,7 @@ export interface BaseStyleOptions {
 
 export function buildBaseStyle({
   dark,
-  basemapOk,
+  basemapUrl,
   lang,
   accentH,
 }: BaseStyleOptions): StyleSpecification {
@@ -705,12 +774,12 @@ export function buildBaseStyle({
       },
     ],
   };
-  if (basemapOk) {
+  if (basemapUrl) {
     style.sources.basemap = {
       type: 'vector',
-      url: `pmtiles://${BASEMAP_URL}`,
+      url: `pmtiles://${basemapUrl}`,
       attribution:
-        'Protomaps &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+        'Protomaps &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://esa-worldcover.org">ESA WorldCover</a>',
     };
     style.layers.push(
       ...flavorLayers('basemap', flavorFor(colors, dark), { lang })

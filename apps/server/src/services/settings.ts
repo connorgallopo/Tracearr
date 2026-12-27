@@ -51,6 +51,7 @@ const PUBLIC_DEFAULTS: Settings = {
   preferredPosterServerId: null,
   memberServerActivity: false,
   memberSsoOnly: false,
+  mapDetail: 'standard',
 };
 
 export interface ImportedHistoryLinkState {
@@ -254,6 +255,21 @@ export async function setSetting<K extends SettingKey>(
     set: { value },
   });
   cacheSetting(key, value);
+}
+
+/** Store a value only when the key has none yet; another process that got there first wins. */
+export async function setSettingIfMissing<K extends SettingKey>(
+  key: K,
+  value: SettingTypes[K]
+): Promise<void> {
+  const rows = await db
+    .insert(settings)
+    .values({ name: key, value })
+    .onConflictDoNothing({ target: settings.name })
+    .returning({ name: settings.name });
+  // Either way the default a read before this one may have cached is no longer the answer
+  if (rows.length > 0) cacheSetting(key, value);
+  else settingsCache.delete(key);
 }
 
 const LINK_GENERATION = sql`COALESCE((${settings.value}->>'generation')::int, 0)`;

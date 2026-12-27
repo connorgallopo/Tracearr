@@ -22,7 +22,12 @@ import {
   readDiskSpace,
   setCacheTallyBytes,
 } from './imageCacheGuard.js';
-import { IMAGE_CACHE_DIR, isVersionedFileName, posterCacheFileName } from './imageProxy.js';
+import {
+  BASEMAP_FOLDER,
+  IMAGE_CACHE_DIR,
+  isVersionedFileName,
+  posterCacheFileName,
+} from './imageProxy.js';
 import { registerService, unregisterService } from './serviceTracker.js';
 import type { Redis } from 'ioredis';
 
@@ -100,6 +105,7 @@ async function listShards(cacheDir: string): Promise<Array<{ shard: string; name
     return out;
   }
   for (const entry of entries) {
+    if (entry.name === BASEMAP_FOLDER) continue;
     if (entry.isDirectory()) {
       try {
         out.push({ shard: entry.name, names: await readdir(join(cacheDir, entry.name)) });

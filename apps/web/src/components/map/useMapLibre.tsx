@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { AttributionControl, Map as MLMap, NavigationControl, Popup } from 'maplibre-gl';
 import type { LngLatLike, StyleSpecification } from 'maplibre-gl';
@@ -8,7 +16,13 @@ import { useTranslation } from 'react-i18next';
 import { recordClientError } from '@/lib/clientErrors';
 import { accentPreset, useTheme } from '@/components/theme-provider';
 import { autoFitBounds, type FitPoint } from './autoFitBounds';
-import { checkBasemap, isWebglSupported, mapMaxZoom, worldFillZoom } from './maplibre';
+import {
+  getBasemapUrl,
+  isWebglSupported,
+  mapMaxZoom,
+  subscribeBasemap,
+  worldFillZoom,
+} from './maplibre';
 
 export function useResolvedDark(): boolean {
   const { theme } = useTheme();
@@ -22,18 +36,9 @@ export function useAccentH(): number {
   return accentPreset(useTheme().accentHue).okHue;
 }
 
-export function useBasemapAvailable(): boolean | null {
-  const [ok, setOk] = useState<boolean | null>(null);
-  useEffect(() => {
-    let live = true;
-    void checkBasemap().then((v) => {
-      if (live) setOk(v);
-    });
-    return () => {
-      live = false;
-    };
-  }, []);
-  return ok;
+/** Changes when the server goes over to another map file, so a style built from it reloads. */
+export function useBasemapUrl(): string | false | null {
+  return useSyncExternalStore(subscribeBasemap, getBasemapUrl);
 }
 
 export function useMapLang(): string {
@@ -95,7 +100,9 @@ export function useMapLibre(
   }, [containerRef, hasStyle]);
 
   useEffect(() => {
-    if (map && style) map.setStyle(style);
+    if (!map || !style) return;
+    map.setMaxZoom(mapMaxZoom());
+    map.setStyle(style);
   }, [map, style]);
 
   return map;

@@ -1,76 +1,112 @@
 /**
  * Map basemap routes
  *
- * Serves the self-hosted PMTiles vector basemap from data/basemap.pmtiles via
- * HTTP range requests. The browser fetches only the byte ranges for tiles in
- * the current viewport, so the archive is never read whole.
+ * Serves the self-hosted PMTiles vector basemap via HTTP range requests. The
+ * browser fetches only the byte ranges for tiles in the current viewport, so
+ * the archive is never read whole. Which file it is comes from
+ * services/basemapDownload.ts.
  */
 
-import { createReadStream } from 'node:fs';
-import { open, stat, type FileHandle } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { open, type FileHandle } from 'node:fs/promises';
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import { fromNodeHeaders } from 'better-auth/node';
 import { getAuth } from '../lib/auth.js';
-
-// Same project-root resolution as the GeoLite2 databases in index.ts: works
-// from src/ under tsx in dev and from dist/ in the Docker image, where cwd
-// and the code location differ.
-const PROJECT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
-
-function basemapPath(): string {
-  return process.env.MAP_BASEMAP_PATH
-    ? resolve(process.env.MAP_BASEMAP_PATH)
-    : resolve(PROJECT_ROOT, 'data', 'basemap.pmtiles');
-}
+import {
+  findBasemap,
+  isBuiltInBasemapMissing,
+  onBasemapChange,
+} from '../services/basemapDownload.js';
 
 const RANGE_RE = /^bytes=(\d+)-(\d*)$/;
+const MAX_BUFFERED_BYTES = 4 * 1024 * 1024;
 const STAT_TTL_MS = 10_000;
 
-interface Archive {
-  path: string;
+interface OpenFile {
   fh: FileHandle;
   size: number;
   mtimeMs: number;
   etag: string;
+}
+
+interface Archive extends OpenFile {
+  path: string;
   checkedAt: number;
 }
 
 let archive: Archive | null = null;
+let refreshing: Promise<Archive | null> | null = null;
 
 // One open handle serves all range reads via pread; a viewport pan is dozens
 // of small ranges and per-request open/stat/close is pure syscall churn. The
 // stat is revalidated on a short TTL so a swapped archive is picked up.
+// Everyone who arrives during a refresh shares it: a second open would drop a
+// handle unclosed, and Node ends the process when it garbage collects one.
+// Start reading as soon as this resolves: close() waits for reads already
+// running, but one started after it fails.
 async function getArchive(): Promise<Archive | null> {
-  const path = basemapPath();
-  const now = Date.now();
-  if (archive?.path === path && now - archive.checkedAt < STAT_TTL_MS) {
+  if (archive && Date.now() - archive.checkedAt < STAT_TTL_MS) {
     return archive;
   }
-  let info;
-  try {
-    info = await stat(path);
-  } catch {
-    await archive?.fh.close().catch(() => undefined);
-    archive = null;
+  refreshing ??= refreshArchive().finally(() => {
+    refreshing = null;
+  });
+  return refreshing;
+}
+
+async function refreshArchive(): Promise<Archive | null> {
+  const checkedAt = Date.now();
+  const found = await findBasemap();
+  if (!found) {
+    replaceArchive(null);
     return null;
   }
-  if (archive?.path === path && archive.mtimeMs === info.mtimeMs) {
-    archive.checkedAt = now;
+  const { path } = found;
+  if (archive?.path === path && archive.mtimeMs === found.mtimeMs && archive.size === found.size) {
+    archive.checkedAt = checkedAt;
     return archive;
   }
-  await archive?.fh.close().catch(() => undefined);
-  archive = {
-    path,
-    fh: await open(path, 'r'),
-    size: info.size,
-    mtimeMs: info.mtimeMs,
-    etag: `"${info.size.toString(16)}-${info.mtimeMs.toString(16)}"`,
-    checkedAt: now,
-  };
-  return archive;
+  let file;
+  try {
+    file = await openFile(path);
+  } catch (err) {
+    // Deleted since it was found, so another one is next in line
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return refreshArchive();
+    throw err;
+  }
+  const next: Archive = { path, checkedAt, ...file };
+  replaceArchive(next);
+  return next;
 }
+
+/** Size and ETag are those of the opened file: the path may already lead to another one. */
+async function openFile(path: string): Promise<OpenFile> {
+  const fh = await open(path, 'r');
+  try {
+    const { size, mtimeMs } = await fh.stat();
+    return { fh, size, mtimeMs, etag: `"${size.toString(16)}-${mtimeMs.toString(16)}"` };
+  } catch (err) {
+    await fh.close();
+    throw err;
+  }
+}
+
+// Not awaited, so a slow read on the old file does not hold up the new one.
+function replaceArchive(next: Archive | null): void {
+  const previous = archive;
+  archive = next;
+  previous?.fh.close().catch(() => undefined);
+}
+
+// A deleted map keeps its disk space for as long as it is open here.
+onBasemapChange(() => {
+  void Promise.resolve(refreshing)
+    .then(() => {
+      if (!archive) return null;
+      archive.checkedAt = 0;
+      return getArchive();
+    })
+    .catch(() => undefined);
+});
 
 // Tiles are public OpenStreetMap-derived bytes, so this is the one authorized
 // surface that accepts Better Auth's signed cookie cache instead of forcing a
@@ -93,7 +129,7 @@ export const mapRoutes: FastifyPluginAsync = async (app) => {
   // — almost always a volume mounted over the directory it lives in.
   app.get('/basemap/status', { preHandler: [requireSession] }, async () => {
     const current = await getArchive();
-    return { installed: current !== null };
+    return { installed: current !== null && !(await isBuiltInBasemapMissing()) };
   });
 
   app.get('/basemap', { preHandler: [requireSession] }, async (request, reply) => {
@@ -113,7 +149,11 @@ export const mapRoutes: FastifyPluginAsync = async (app) => {
       return reply.status(304).send();
     }
 
-    const match = RANGE_RE.exec(request.headers.range ?? '');
+    // If-Range names the version the client has a part of; of another one it needs the whole
+    const ifRange = request.headers['if-range'];
+    const sameVersion = ifRange === undefined || ifRange === current.etag;
+    const match = sameVersion ? RANGE_RE.exec(request.headers.range ?? '') : null;
+    let part: { start: number; end: number } | null = null;
     if (match?.[1] !== undefined) {
       const start = Number(match[1]);
       const end = match[2] ? Math.min(Number(match[2]), current.size - 1) : current.size - 1;
@@ -121,16 +161,31 @@ export const mapRoutes: FastifyPluginAsync = async (app) => {
         reply.header('Content-Range', `bytes */${current.size}`);
         return reply.status(416).send();
       }
-      const length = end - start + 1;
+      part = { start, end };
+    }
+    const partHeaders = ({ start, end }: { start: number; end: number }, bytes: number) =>
+      reply
+        .status(206)
+        .header('Content-Range', `bytes ${start}-${end}/${current.size}`)
+        .header('Content-Length', bytes);
+
+    // What the map asks for. Anything longer is streamed, as it could be the whole file.
+    if (part && part.end - part.start < MAX_BUFFERED_BYTES) {
+      const length = part.end - part.start + 1;
       const buffer = Buffer.allocUnsafe(length);
-      const { bytesRead } = await current.fh.read(buffer, 0, length, start);
-      reply.status(206);
-      reply.header('Content-Range', `bytes ${start}-${end}/${current.size}`);
-      reply.header('Content-Length', bytesRead);
+      const { bytesRead } = await current.fh.read(buffer, 0, length, part.start);
+      partHeaders(part, bytesRead);
       return reply.send(bytesRead === length ? buffer : buffer.subarray(0, bytesRead));
     }
 
-    reply.header('Content-Length', current.size);
-    return reply.send(createReadStream(current.path));
+    // A handle of its own: the shared one closes when the map is swapped, mid-stream too
+    const file = await openFile(current.path);
+    if (part && file.etag === current.etag) {
+      partHeaders(part, part.end - part.start + 1);
+      return reply.send(file.fh.createReadStream(part));
+    }
+    reply.header('ETag', file.etag);
+    reply.header('Content-Length', file.size);
+    return reply.send(file.fh.createReadStream());
   });
 };

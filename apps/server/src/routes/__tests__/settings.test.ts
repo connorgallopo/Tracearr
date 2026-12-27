@@ -10,7 +10,13 @@ import { describe, it, expect, afterEach, vi, beforeEach } from 'vitest';
 import Fastify, { type FastifyInstance } from 'fastify';
 import sensible from '@fastify/sensible';
 import { randomUUID } from 'node:crypto';
-import type { AuthUser, ImageCacheStatus, Settings, StorageWarning } from '@tracearr/shared';
+import type {
+  AuthUser,
+  ImageCacheStatus,
+  MapDetailStatus,
+  Settings,
+  StorageWarning,
+} from '@tracearr/shared';
 
 // Mock the settings service
 vi.mock('../../services/settings.js', () => ({
@@ -23,6 +29,12 @@ vi.mock('../../services/settings.js', () => ({
   getGeoIPSettings: vi.fn(),
   getNetworkSettings: vi.fn(),
   getBackupScheduleSettings: vi.fn(),
+}));
+
+vi.mock('../../services/basemapDownload.js', () => ({
+  applyMapDetail: vi.fn(async () => undefined),
+  getMapDetailStatus: vi.fn(),
+  retryMapDownload: vi.fn(async () => undefined),
 }));
 
 // Mock the image cache service
@@ -82,6 +94,11 @@ import {
 } from '../../services/settings.js';
 import { assertOwnerKeepsALoginMethod } from '../../lib/authGuards.js';
 import { revokeSessionsForUsers, revokeUnlessStillIn } from '../../lib/revoke.js';
+import {
+  applyMapDetail,
+  getMapDetailStatus,
+  retryMapDownload,
+} from '../../services/basemapDownload.js';
 import { getImageCacheStatus } from '../../services/imageCacheSweep.js';
 import { dismissStorageWarning, getStorageWarning } from '../../services/storageCheck.js';
 import { geoipService } from '../../services/geoip.js';
@@ -117,6 +134,7 @@ const mockAllSettings: Settings = {
   preferredPosterServerId: null,
   memberServerActivity: false,
   memberSsoOnly: false,
+  mapDetail: 'standard',
 };
 
 const mockImageCacheStatus: ImageCacheStatus = {
@@ -664,6 +682,63 @@ describe('Settings Routes', () => {
 
       expect(response.statusCode).toBe(404);
       expect(getImageCacheStatus).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('map detail', () => {
+    const status: MapDetailStatus = {
+      inUse: 'standard',
+      sizes: { standard: 191_232_673, full: 566_255_628 },
+      downloading: false,
+      receivedBytes: 0,
+      error: { code: 'refused', httpStatus: 404 },
+      nextAttemptAt: '2026-12-27T00:00:00.000Z',
+      dailyLimitReached: false,
+    };
+
+    it('applies a changed choice without waiting for the download', async () => {
+      app = await buildTestApp(ownerUser);
+      vi.mocked(retryMapDownload).mockReturnValueOnce(new Promise(() => undefined));
+      const response = await app.inject({
+        method: 'PATCH',
+        url: '/settings',
+        payload: { mapDetail: 'full' },
+      });
+      expect(response.statusCode).toBe(200);
+      expect(setSettings).toHaveBeenCalledWith({ mapDetail: 'full' });
+      expect(retryMapDownload).toHaveBeenCalledTimes(1);
+    });
+
+    it('deletes the full map when standard is chosen', async () => {
+      app = await buildTestApp(ownerUser);
+      await app.inject({ method: 'PATCH', url: '/settings', payload: { mapDetail: 'standard' } });
+      expect(applyMapDetail).toHaveBeenCalledTimes(1);
+      expect(retryMapDownload).not.toHaveBeenCalled();
+    });
+
+    it('leaves the map alone when another setting changes', async () => {
+      app = await buildTestApp(ownerUser);
+      await app.inject({ method: 'PATCH', url: '/settings', payload: { usePlexGeoip: true } });
+      expect(applyMapDetail).not.toHaveBeenCalled();
+      expect(retryMapDownload).not.toHaveBeenCalled();
+    });
+
+    it('gives the owner the status and a retry', async () => {
+      app = await buildTestApp(ownerUser);
+      vi.mocked(getMapDetailStatus).mockResolvedValue(status);
+      const read = await app.inject({ method: 'GET', url: '/settings/map-detail' });
+      expect(read.json()).toEqual(status);
+      const retry = await app.inject({ method: 'POST', url: '/settings/map-detail/retry' });
+      expect(retry.statusCode).toBe(204);
+      expect(retryMapDownload).toHaveBeenCalledTimes(1);
+    });
+
+    it('gives nobody else either', async () => {
+      app = await buildTestApp(memberUser);
+      const read = await app.inject({ method: 'GET', url: '/settings/map-detail' });
+      const retry = await app.inject({ method: 'POST', url: '/settings/map-detail/retry' });
+      expect([read.statusCode, retry.statusCode]).toEqual([404, 404]);
+      expect(retryMapDownload).not.toHaveBeenCalled();
     });
   });
 

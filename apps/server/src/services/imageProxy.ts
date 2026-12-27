@@ -47,6 +47,8 @@ sharp.concurrency(1);
 // container's writable layer and is lost on recreate.
 export const IMAGE_CACHE_DIR =
   process.env.IMAGE_CACHE_DIR ?? join(process.cwd(), 'data', 'image-cache');
+/** Holds the downloaded world map, which is no poster: services/basemapDownload.ts looks after it. */
+export const BASEMAP_FOLDER = 'basemap';
 const CACHE_TTL_MS = TIME_MS.DAY;
 
 // Ensure cache directory exists
@@ -1007,17 +1009,6 @@ export async function proxyAccountPicture(url: string, size: number): Promise<Pr
   } finally {
     release();
   }
-}
-
-/**
- * Get a gravatar URL for an email
- */
-export function getGravatarUrl(email: string | null | undefined, size: number = 100): string {
-  if (!email) {
-    return ''; // Will use fallback
-  }
-  const hash = createHash('md5').update(email.toLowerCase().trim()).digest('hex');
-  return `https://www.gravatar.com/avatar/${hash}?s=${size}&d=mp`;
 }
 
 // ============================================================================

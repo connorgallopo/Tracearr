@@ -1,0 +1,13 @@
+{
+  "release": "https://github.com/connorgallopo/Tracearr/releases/download/basemap-20261223",
+  "standard": {
+    "file": "basemap-20261223-z7.pmtiles",
+    "bytes": 191232673,
+    "sha256": "0de13bf70a625f5ce6e1f9e594b8a1c5e60e16dee007765b959b5bb080037fb1"
+  },
+  "full": {
+    "file": "basemap-20261223-z8.pmtiles",
+    "bytes": 566255628,
+    "sha256": "d406434ad0886d75a432e9608cdb1673e1b4a0489fa7dba02610166214b3e4ad"
+  }
+}

@@ -77,6 +77,7 @@ import { statsRoutes } from './routes/stats/index.js';
 import { settingsRoutes } from './routes/settings.js';
 import { importRoutes } from './routes/import.js';
 import { imageRoutes } from './routes/images.js';
+import { startBasemapDownload, stopBasemapDownload } from './services/basemapDownload.js';
 import { startImageCacheSweepTimer, stopImageCacheSweep } from './services/imageCacheSweep.js';
 import { runStorageCheck } from './services/storageCheck.js';
 import { debugRoutes } from './routes/debug.js';
@@ -567,6 +568,7 @@ async function buildApp() {
       clearInterval(mobileTokenCleanupInterval);
     }
     stopImageCacheSweep();
+    await stopBasemapDownload();
     await closeAuth();
     if (pubSubRedis) await pubSubRedis.quit();
     if (wsSubscriber) await wsSubscriber.quit();
@@ -828,6 +830,9 @@ async function initializeServices(app: FastifyInstance) {
   } catch (err) {
     app.log.warn({ err }, "Failed to seed what's-new last-seen version");
   }
+
+  // Before anyone can sign up: whether there is an owner tells an update from a new install
+  await startBasemapDownload();
 
   // Wrapped the same way: a failed seed leaves the setting null and the first sync normalizes.
   try {
@@ -1475,6 +1480,7 @@ async function start() {
         stopPauseWakes();
         stopPlayWakes();
         stopPluginUpdateChecker();
+        void stopBasemapDownload();
         void sseManager
           .stop()
           .then(() => stopLeaderLease())

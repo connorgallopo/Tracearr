@@ -14,7 +14,14 @@ vi.mock('react-i18next', () => ({
 vi.mock('maplibre-gl', () => ({ addProtocol: vi.fn(), setWorkerUrl: vi.fn() }));
 vi.mock('maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url', () => ({ default: 'worker.js' }));
 vi.mock('pmtiles', () => ({
+  EtagMismatch: class extends Error {},
+  FetchSource: class {
+    getKey() {
+      return '/map/basemap';
+    }
+  },
   PMTiles: class {
+    constructor(public source: unknown) {}
     getHeader() {
       return Promise.resolve({ maxZoom: 8 });
     }
@@ -104,7 +111,7 @@ vi.mock('./useMapLibre', async (importOriginal) => {
       fake.style = style;
       return fake.map;
     },
-    useBasemapAvailable: () => true,
+    useBasemapUrl: () => '/map/basemap',
     useResolvedDark: () => false,
     useAccentH: () => 212,
     useMapLang: () => 'en',

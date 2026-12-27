@@ -140,6 +140,8 @@ export {
   useApiKey,
   useRegenerateApiKey,
   useImageCacheStatus,
+  useMapDetailStatus,
+  useRetryMapDownload,
   useStorageWarning,
   useDismissStorageWarning,
 } from './useSettings';

@@ -1275,12 +1275,41 @@ export interface Settings {
   memberServerActivity: boolean;
   // Admins and members sign in only through SSO; their Plex, Jellyfin and Emby sign-in is refused
   memberSsoOnly: boolean;
+  // standard is the world map in the image; full is downloaded into the image cache
+  mapDetail: MapDetail;
 }
 
 /** GET and PATCH /settings: the settings plus deployment facts that are not settings. */
 export interface SettingsResponse extends Settings {
   /** Read-only: all three OIDC env vars are set. Not stored, and a PATCH cannot change it. */
   oidcConfigured: boolean;
+}
+
+export type MapDetail = 'standard' | 'full';
+
+/**
+ * Why the full map is not there. `not_kept`: it was downloaded before and the folder lost it, so it
+ * is not fetched again until the owner asks.
+ */
+export type MapDownloadError =
+  | { code: 'refused'; httpStatus: number }
+  | { code: 'no_space'; neededBytes: number }
+  | {
+      code: 'unreachable' | 'interrupted' | 'wrong_file' | 'checksum' | 'not_writable' | 'not_kept';
+    };
+
+/** GET /settings/map-detail. Sizes in bytes. */
+export interface MapDetailStatus {
+  /** What the map draws from now; `custom` is a file the owner put in place, which always wins. */
+  inUse: MapDetail | 'custom' | null;
+  sizes: Record<MapDetail, number>;
+  downloading: boolean;
+  receivedBytes: number;
+  error: MapDownloadError | null;
+  /** ISO time of the next automatic try after `error`. */
+  nextAttemptAt: string | null;
+  /** That try is this late because of the daily limit on what repeated downloads may load. */
+  dailyLimitReached: boolean;
 }
 
 /** GET /settings/image-cache. Sizes in bytes; timestamps ISO. */

@@ -141,6 +141,34 @@
       "loadError": "无法加载缓存状态。",
       "notPersisting": "海报缓存在重启后无法保留。请在缓存目录挂载卷，否则每次容器重建后所有海报都会重新下载。",
       "needHint_other": "{{count}} 张海报 × {{size}}"
+    },
+    "mapDetail": {
+      "title": "",
+      "description": "",
+      "standard": "",
+      "standardDesc": "",
+      "full": "",
+      "fullDesc": "",
+      "inUse": "",
+      "custom": "",
+      "deleteTitle": "",
+      "deleteDescription": "",
+      "starting": "",
+      "progress": "",
+      "failed": "",
+      "standardStays": "",
+      "nextTry": "",
+      "dailyLimit": "",
+      "error": {
+        "unreachable": "",
+        "interrupted": "",
+        "refused": "",
+        "wrong_file": "",
+        "checksum": "",
+        "no_space": "",
+        "not_writable": "",
+        "not_kept": ""
+      }
     }
   },
   "servers": {

@@ -329,6 +329,10 @@ export const REDIS_KEYS = {
   IMAGE_CACHE_DISK_LIMITED: `${_redisPrefix}tracearr:image-cache:disk-limited`,
   // Global, not per-server: the cache directory is one path for the whole process.
   IMAGE_CACHE_NOT_PERSISTING: `${_redisPrefix}tracearr:image-cache:not-persisting`,
+  // The full map download: held while one runs, the outcome of the last try, and the bytes loaded
+  BASEMAP_DOWNLOAD_LOCK: `${_redisPrefix}tracearr:basemap:lock`,
+  BASEMAP_DOWNLOAD_STATE: `${_redisPrefix}tracearr:basemap:state`,
+  BASEMAP_DOWNLOAD_USAGE: `${_redisPrefix}tracearr:basemap:usage`,
   // Auth tokens
   PLEX_TEMP_TOKEN: (token: string) => `${_redisPrefix}tracearr:plex_temp:${token}`,
   PLEX_PIN: (handle: string) => `${_redisPrefix}tracearr:plex_pin:${handle}`,

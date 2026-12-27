@@ -995,6 +995,7 @@ export const updateSettingsSchema = z.object({
   memberServerActivity: z.boolean().optional(),
   // Admins and members sign in only through SSO
   memberSsoOnly: z.boolean().optional(),
+  mapDetail: z.enum(['standard', 'full']).optional(),
 });
 
 // ============================================================================

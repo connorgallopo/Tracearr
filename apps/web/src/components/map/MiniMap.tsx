@@ -3,25 +3,19 @@ import type { StyleSpecification } from 'maplibre-gl';
 import { useTheme } from '@/components/theme-provider';
 import { addDataLayers, buildBaseStyle, hsl, isWebglSupported } from './maplibre';
 import { MapUnavailable } from './MapUnavailable';
-import {
-  useAccentH,
-  useBasemapAvailable,
-  useMapLang,
-  useMapLibre,
-  useResolvedDark,
-} from './useMapLibre';
+import { useAccentH, useBasemapUrl, useMapLang, useMapLibre, useResolvedDark } from './useMapLibre';
 
 export function MiniMap({ lat, lon }: { lat: number; lon: number }) {
   const { accentHue } = useTheme();
   const dark = useResolvedDark();
   const accentH = useAccentH();
   const lang = useMapLang();
-  const basemapOk = useBasemapAvailable();
+  const basemapUrl = useBasemapUrl();
   const containerRef = useRef<HTMLDivElement>(null);
 
   const style = useMemo<StyleSpecification | null>(() => {
-    if (basemapOk === null) return null;
-    const s = buildBaseStyle({ dark, basemapOk, lang, accentH });
+    if (basemapUrl === null) return null;
+    const s = buildBaseStyle({ dark, basemapUrl, lang, accentH });
     s.sources.point = {
       type: 'geojson',
       data: {
@@ -43,7 +37,7 @@ export function MiniMap({ lat, lon }: { lat: number; lon: number }) {
       },
     });
     return s;
-  }, [basemapOk, dark, lang, lat, lon, accentHue, accentH]);
+  }, [basemapUrl, dark, lang, lat, lon, accentHue, accentH]);
 
   const map = useMapLibre(containerRef, style, {
     interactive: false,

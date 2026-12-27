@@ -141,6 +141,34 @@
       "loadError": "캐시 상태를 불러오지 못했습니다.",
       "notPersisting": "포스터 캐시가 재시작 후 유지되지 않습니다. 캐시 디렉터리에 볼륨을 마운트하세요. 그렇지 않으면 컨테이너를 다시 만들 때마다 모든 포스터를 다시 다운로드합니다.",
       "needHint_other": "포스터 {{count}}개 × {{size}}"
+    },
+    "mapDetail": {
+      "title": "",
+      "description": "",
+      "standard": "",
+      "standardDesc": "",
+      "full": "",
+      "fullDesc": "",
+      "inUse": "",
+      "custom": "",
+      "deleteTitle": "",
+      "deleteDescription": "",
+      "starting": "",
+      "progress": "",
+      "failed": "",
+      "standardStays": "",
+      "nextTry": "",
+      "dailyLimit": "",
+      "error": {
+        "unreachable": "",
+        "interrupted": "",
+        "refused": "",
+        "wrong_file": "",
+        "checksum": "",
+        "no_space": "",
+        "not_writable": "",
+        "not_kept": ""
+      }
     }
   },
   "servers": {

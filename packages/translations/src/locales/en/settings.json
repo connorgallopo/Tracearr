@@ -142,6 +142,34 @@
       "diskLimited": "Disk-limited since {{since}}: about {{shortfall}} of posters are not cached.",
       "loadError": "Could not load the cache status.",
       "notPersisting": "The poster cache is not surviving restarts. Mount a volume at the cache directory, or every poster is downloaded again after each container recreate."
+    },
+    "mapDetail": {
+      "title": "Map detail",
+      "description": "The world map behind streams and locations. Both look the same from afar. Zoomed in, the full map names more towns and roads.",
+      "standard": "Standard",
+      "standardDesc": "Comes with Tracearr.",
+      "full": "Full",
+      "fullDesc": "Downloaded once from GitHub and kept in the image cache. Choosing Standard deletes it.",
+      "inUse": "in use",
+      "custom": "A map file of your own is in use, so this choice changes nothing.",
+      "deleteTitle": "Delete the full map?",
+      "deleteDescription": "Tracearr then uses the standard map. Choosing Full again downloads {{size}}.",
+      "starting": "The download starts in a moment. The standard map is in use until it is done.",
+      "progress": "{{received}} of {{total}}. The standard map is in use until it is done.",
+      "failed": "The full map is not downloaded",
+      "standardStays": "The standard map stays in use.",
+      "nextTry": "The standard map stays in use. Next try {{when}}.",
+      "dailyLimit": "The standard map stays in use. The daily limit for repeated downloads is reached, so the next try is {{when}}.",
+      "error": {
+        "unreachable": "GitHub could not be reached.",
+        "interrupted": "The connection broke off. The next try continues where it stopped.",
+        "refused": "GitHub answered with error {{status}}.",
+        "wrong_file": "The answer was not the map file. A proxy on the way may be blocking it.",
+        "checksum": "The file arrived damaged and was deleted.",
+        "no_space": "The image cache needs {{size}} of free space for it.",
+        "not_writable": "Tracearr cannot write to the image cache folder.",
+        "not_kept": "It was downloaded before, but the image cache folder lost it. That folder is not on a volume, so the map is gone each time the container is recreated."
+      }
     }
   },
   "servers": {

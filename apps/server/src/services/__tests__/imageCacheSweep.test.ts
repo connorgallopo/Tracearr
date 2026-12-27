@@ -278,6 +278,18 @@ describe('sweepImageCache', () => {
     expect(result.files).toBe(1);
   });
 
+  it('neither deletes nor counts what is in the map folder', async () => {
+    const now = Date.now();
+    mockCacheDirFiles([{ shard: 'basemap', fileName: 'files' }]);
+    vi.mocked(stat).mockResolvedValue({ size: 566_000_000, mtimeMs: now - 2 * DAY_MS } as never);
+    mockLibraryItemsPages([]);
+
+    const result = await sweepImageCache({ cacheDir: CACHE_DIR, now, redis: null });
+
+    expect(unlink).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ scanned: 0, files: 0, bytes: 0 });
+  });
+
   it('deletes .tmp. files older than an hour, keeps younger ones', async () => {
     const now = Date.now();
     const staleTmp = 'abcd1234567890ab:v11223344.webp.tmp.111';

@@ -39,7 +39,7 @@ import {
   useAccentH,
   fitTo,
   useAutoFit,
-  useBasemapAvailable,
+  useBasemapUrl,
   useMapLang,
   useMapLibre,
   useResolvedDark,
@@ -139,7 +139,7 @@ export function StreamMap({
   const dark = useResolvedDark();
   const accentH = useAccentH();
   const lang = useMapLang();
-  const basemapOk = useBasemapAvailable();
+  const basemapUrl = useBasemapUrl();
   const containerRef = useRef<HTMLDivElement>(null);
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
   const savedCamera = useRef<{ center: LngLat; zoom: number } | null>(null);
@@ -177,10 +177,10 @@ export function StreamMap({
   }, [areaPoints, perServer, placedLocations]);
 
   const built = useMemo<{ style: StyleSpecification; areas?: Area[]; zoom: number } | null>(() => {
-    if (basemapOk === null) return null;
+    if (basemapUrl === null) return null;
     // oxlint-disable-next-line react/refs
     const zoom = zoomRef.current;
-    const s = buildBaseStyle({ dark, basemapOk, lang, accentH });
+    const s = buildBaseStyle({ dark, basemapUrl, lang, accentH });
     if (!hasData) return { style: s, zoom };
 
     // The style carries the grouping for the current zoom: a style rebuild diffs the source
@@ -224,7 +224,7 @@ export function StreamMap({
     }
     return { style: s, areas, zoom };
   }, [
-    basemapOk,
+    basemapUrl,
     dark,
     lang,
     hasData,
@@ -485,7 +485,7 @@ export function StreamMap({
         </div>
       )}
 
-      {basemapOk === false && (
+      {basemapUrl === false && (
         <div className="bg-card/80 text-muted-foreground absolute bottom-2 left-2 rounded-md border px-2 py-1 text-xs backdrop-blur-sm">
           {t('map.basemapMissing')}
         </div>

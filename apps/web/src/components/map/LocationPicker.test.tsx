@@ -26,16 +26,16 @@ vi.mock('./useMapLibre', () => ({
   useResolvedDark: () => false,
   useAccentH: () => 212,
   useMapLang: () => 'en',
-  useBasemapAvailable: vi.fn(() => true),
+  useBasemapUrl: vi.fn(() => '/map/basemap'),
   useMapLibre: () => fakeMap,
 }));
 
-import { useBasemapAvailable } from './useMapLibre';
+import { useBasemapUrl } from './useMapLibre';
 
 describe('LocationPicker', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(useBasemapAvailable).mockReturnValue(true);
+    vi.mocked(useBasemapUrl).mockReturnValue('/map/basemap');
   });
 
   it('wraps a click on a world copy back into range', () => {
@@ -48,7 +48,7 @@ describe('LocationPicker', () => {
   });
 
   it('shows the missing basemap instead of an empty map', () => {
-    vi.mocked(useBasemapAvailable).mockReturnValue(false);
+    vi.mocked(useBasemapUrl).mockReturnValue(false);
     const { container } = render(<LocationPicker lat={null} lon={null} onPick={vi.fn()} />);
 
     expect(screen.getByText('map.basemapMissing')).toBeInTheDocument();

@@ -1,10 +1,16 @@
-data/basemap.pmtiles contains map data from OpenStreetMap, available under the
-Open Database License (ODbL): https://www.openstreetmap.org/copyright
+data/basemap.pmtiles, and the full map Tracearr can download, contain map data
+from OpenStreetMap, available under the Open Database License (ODbL):
+https://www.openstreetmap.org/copyright
 
-The archive is an unmodified zoom-limited extract of a Protomaps daily
-planet build (https://protomaps.com), produced by scripts/fetch-basemap.sh
-from the newest build available when it runs. Protomaps basemap tilesets
+Both are unmodified zoom-limited extracts of one Protomaps daily planet build
+(https://protomaps.com), made by scripts/make-basemaps.sh. The build date is in
+the name of the release they are published under. Protomaps basemap tilesets
 are distributed under ODbL; the map styles rendering them are CC0.
 
-Replacing this file with a deeper extract (for example BASEMAP_MAXZOOM=10
-for more detail) is supported; the same attribution applies.
+The landcover comes from ESA WorldCover, available under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/):
+(c) ESA WorldCover project 2020 / Contains modified Copernicus Sentinel data
+(2020) processed by ESA WorldCover consortium. https://esa-worldcover.org
+
+Replacing this file with an extract of your own, or pointing MAP_BASEMAP_PATH
+at one, is supported; the same attribution applies.
