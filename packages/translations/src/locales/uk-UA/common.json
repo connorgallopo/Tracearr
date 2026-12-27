@@ -178,7 +178,7 @@
   "table": {
     "selectAllOnPage": "Вибрати все на сторінці",
     "selectRow": "Виберіть рядок",
-    "pageOf": "Сторінка {{page}} з {{total}}",
+    "pageOf": "",
     "pagination": "",
     "goToPage": "Перейти на сторінку {{page}}",
     "sortedAscending": "",
