@@ -552,8 +552,8 @@
       },
       "stale": {
         "tabs": {
-          "neverWatched": "从未观看（{{count}}）",
-          "stale": "长期未看内容（{{count}}）"
+          "neverWatched": "",
+          "stale": ""
         },
         "empty": {
           "title": "暂无长期未看的内容",
@@ -2528,10 +2528,10 @@
     },
     "summary": {
       "active": "活跃的人",
-      "activeOf": "共 {{total}} 人",
+      "activeOf": "",
       "topThreeShare": "前三名占比",
       "transcoderShare": "最高转码占比",
-      "transcodesOf": "{{total}} 次转码中的 {{top}} 次",
+      "transcodesOf": "",
       "quiet": "沉寂的人",
       "quietDays": "{{days}} 天或更久"
     },
@@ -2781,7 +2781,7 @@
           "caption": "恢复链，排除短会话"
         },
         "watchTime": {
-          "detail": "最近 30 天 +{{hours}} 小时"
+          "detail": ""
         },
         "viewers": {
           "label": "观众",
@@ -2943,7 +2943,7 @@
           "watch_time": "观看时长",
           "viewers": "观看人数"
         },
-        "count": "共 {{total}} 个标题中的 {{loaded}} 个 · {{size}}",
+        "count": "",
         "countTotal_other": "{{count}} 个标题 · {{size}}"
       },
       "scrubber": {
@@ -3034,7 +3034,7 @@
       "requested": "已请求",
       "landed": "已到达",
       "watched": "已观看",
-      "share": "{{total}} 次请求中的 {{count}} 次",
+      "share": "",
       "empty": "暂无申请记录"
     },
     "unplayed": {
