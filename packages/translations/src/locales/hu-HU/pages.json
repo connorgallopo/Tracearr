@@ -1,6 +1,6 @@
 {
   "login": {
-    "title": "",
+    "title": "Tracearr",
     "tagline": "Tracearr – lejátszás-hozzáférés kezelése",
     "signInHeading": "Jelentkezz be a fiókodba",
     "signInDescription": "Jelentkezz be az irányítópult eléréséhez",
@@ -111,7 +111,7 @@
     "plays": "Lejátszások",
     "watchTime": "Nézési idő",
     "activeUsers": "Aktív felhasználók",
-    "nowPlaying": "Most játszott",
+    "nowPlaying": "Most fut",
     "streamLocations": "Lejátszási helyszínek",
     "serverResources": "Szerver erőforrásai",
     "bandwidth": "Sávszélesség",
@@ -130,7 +130,7 @@
       "topTitles": "Legnézettebb címeid",
       "welcome": {
         "title": "Az irányítópultod nézés közben töltődik fel",
-        "description": "A lejátszások, sorozatok és legnézettebb címeid néhány perccel a nézés után jelennek meg itt.",
+        "description": "A lejátszásaid, az egymást követő nézős napjaid és a legnézettebb címeid néhány perccel a nézés után jelennek meg itt.",
         "browse": "Könyvtár böngészése"
       },
       "requests": {
@@ -151,14 +151,14 @@
     "resources": {
       "system": "Rendszer",
       "perServer": "szerverenként",
-      "programOnly": "",
-      "windowAverage": "",
-      "notReported": "",
-      "tokenRejected": "",
-      "noTraffic": "",
-      "needsPlugin": "",
-      "pluginProblem": "",
-      "lastReading": "",
+      "programOnly": "A CPU- és RAM-érték a médiaszerver programjának a használatát mutatja, nem az egész gépét.",
+      "windowAverage": "2 perces átlag",
+      "notReported": "Nincs jelentett adat",
+      "tokenRejected": "Token elutasítva",
+      "noTraffic": "Nincs forgalom",
+      "needsPlugin": "Tracearr-bővítmény szükséges",
+      "pluginProblem": "A bővítmény nem működik",
+      "lastReading": "Utolsó mérés, nem aktuális",
       "average": "Átlag:",
       "total": "Összesen"
     },
@@ -202,14 +202,14 @@
       "weeks_one": "{{count}} hét",
       "weeks_other": "{{count}} hét"
     },
-    "longestStreak": "Leghosszabb sorozat",
+    "longestStreak": "Legtöbb egymást követő nap",
     "firstPlay": "Első lejátszás",
     "biggestBinge": "Legnagyobb maraton",
     "topGenres": "Legnépszerűbb műfajok",
     "allTimeCaption": "teljes időszak",
     "tier": {
       "watched": "Megnézve",
-      "engaged": "Végignézett",
+      "engaged": "Nagyrészt megnézett",
       "sampled": "Belenézett",
       "abandoned": "Félbehagyott",
       "rewatched": "Újranézett"
@@ -221,7 +221,7 @@
   },
   "users": {
     "title": "Felhasználók",
-    "showRemoved": "Sorozat eltávolítva",
+    "showRemoved": "Eltávolítottak megjelenítése",
     "noUsersFound": "Nem található felhasználó.",
     "resetTrustScore": "Megbízhatósági pontszám visszaállítása",
     "resetTrustScoreConfirm": "Biztosan visszaállítod a megbízhatósági pontszámot 100-ra? Ez nem vonható vissza.",
@@ -235,10 +235,10 @@
     "mergeKeep": "Megmarad",
     "mergeFoldIn": "Beolvad, majd törlődik",
     "mergeSwap": "A megtartott felhasználó cseréje",
-    "mergeRequired": "{{name}} be tud jelentkezni a Tracearrba, ezért {{name}} marad meg.",
+    "mergeRequired": "{{name}} be tud jelentkezni a Tracearrbe, ezért {{name}} marad meg.",
     "mergeLastActive": "Utoljára aktív: {{relative}}",
     "mergeNeverActive": "Soha nem volt aktív",
-    "mergeMoreServers": "",
+    "mergeMoreServers": "+{{count}}",
     "mergeWhatHappens": "Mi történik",
     "mergeMovesNoCount": "{{foldName}} szerverfiókjai és munkamenetei átkerülnek ide: {{keepName}}.",
     "mergeCarriesOver": "A kapcsolattartó e-mail-címe, a hírlevél-kizárásai és a Seerr-kérései is átkerülnek.",
@@ -375,7 +375,7 @@
       "transcodes_other": "{{count}} átkódolás"
     },
     "overview": {
-      "playsOverTime": "Lejátszások időben",
+      "playsOverTime": "Lejátszások alakulása",
       "priorRange": "Előző időszak",
       "serverAverage": "Szerverátlag személyenként",
       "byHour": "Lejátszások a nap órái szerint",
@@ -417,7 +417,7 @@
       "continent": "Földrész",
       "postalCode": "Irányítószám",
       "coordinates": "Koordináták",
-      "asn": "",
+      "asn": "ASN",
       "asnOrg": "ASN szervezet"
     },
     "trailer": "Előzetes",
@@ -449,7 +449,7 @@
       "rebuffers": "Újrapufferelések",
       "droppedFrames": "Eldobott képkockák",
       "stereo": "Sztereó",
-      "mono": "",
+      "mono": "Monó",
       "noDetails": "Nincs részletes lejátszási információ",
       "source": "Forrás",
       "stream": "Adatfolyam",
@@ -496,10 +496,10 @@
         "title": "Még nincs itt semmi",
         "description": "A filmek és sorozatok a szerver könyvtárának szinkronizálása után jelennek meg itt."
       },
-      "movieCount_one": "",
-      "movieCount_other": "",
-      "showCount_one": "",
-      "showCount_other": ""
+      "movieCount_one": "{{count, number}} film",
+      "movieCount_other": "{{count, number}} film",
+      "showCount_one": "{{count, number}} sorozat",
+      "showCount_other": "{{count, number}} sorozat"
     },
     "quality": {
       "qualityEvolution": "Minőség alakulása",
@@ -509,10 +509,10 @@
       "codecBrowse": {
         "movies": "Filmek böngészése",
         "shows": "Sorozatok böngészése",
-        "movieCount_one": "",
-        "movieCount_other": "",
-        "episodeCount_one": "",
-        "episodeCount_other": ""
+        "movieCount_one": "{{count, number}} film",
+        "movieCount_other": "{{count, number}} film",
+        "episodeCount_one": "{{count, number}} epizód",
+        "episodeCount_other": "{{count, number}} epizód"
       },
       "codec": {
         "title": "Kodekek megoszlása",
@@ -528,14 +528,14 @@
           "title": "Nincs zenei tartalom",
           "description": "A zenei kodekadatok akkor jelennek meg, ha zeneszámok vannak a könyvtáradban."
         },
-        "inOther": ""
+        "inOther": "Az Egyéb között"
       },
       "resolution": {
         "itemCount_one": "{{count, number}} elem",
         "itemCount_other": "{{count, number}} elem"
       },
-      "shareNote": "",
-      "openFullSize": ""
+      "shareNote": "A sávok az egyes szerverek elemeinek arányát mutatják",
+      "openFullSize": "{{server}} megnyitása teljes méretben"
     },
     "storage": {
       "totalStorage": "Összes tárhely",
@@ -581,8 +581,8 @@
       },
       "stale": {
         "tabs": {
-          "neverWatched": "",
-          "stale": ""
+          "neverWatched": "Sosem nézett ({{count, number}})",
+          "stale": "Elavult tartalom ({{count, number}})"
         },
         "empty": {
           "title": "Nincs elavult tartalom",
@@ -628,21 +628,21 @@
         "possible": "Lehetséges",
         "fuzzy": "Hozzávetőleges",
         "versions": "Változatok",
-        "label": ""
+        "label": "{{confidence}} ({{match}})"
       },
-      "shrinkPerMonth": "",
-      "groupCount_one": "",
-      "groupCount_other": "",
-      "itemCount_one": "",
-      "itemCount_other": "",
-      "predictedIn_one": "",
-      "predictedIn_other": ""
+      "shrinkPerMonth": "-{{size}}/hó",
+      "groupCount_one": "{{count, number}} csoport",
+      "groupCount_other": "{{count, number}} csoport",
+      "itemCount_one": "{{count, number}} elem",
+      "itemCount_other": "{{count, number}} elem",
+      "predictedIn_one": "{{count}} nap múlva",
+      "predictedIn_other": "{{count}} nap múlva"
     },
     "watch": {
       "totalWatchTime": "Teljes nézési idő",
       "completed": "Befejezve",
       "peakHour": "Csúcsóra",
-      "viewingHours": "Nézett órák",
+      "viewingHours": "Nézési órák",
       "peak": "Csúcs:",
       "viewingTrend": "Nézési trend",
       "busiest": "Legforgalmasabb:",
@@ -669,8 +669,8 @@
           "description": "Nézz meg több epizódot egymás után, hogy lásd a maratonozási mintákat."
         }
       },
-      "playedOfValue": "",
-      "avgPlaysPerItemValue": "",
+      "playedOfValue": "{{total, number}} elemből, {{pct}}%",
+      "avgPlaysPerItemValue": "elemenként átlag {{value}} lejátszás",
       "top": {
         "movies": {
           "empty": {
@@ -782,18 +782,18 @@
       },
       "completion": {
         "inProgress": "Folyamatban",
-        "notPlayedInRange": "",
+        "notPlayedInRange": "Ebben az időszakban nem játszották le",
         "empty": {
           "title": "Nincs befejezettségi adat"
         }
       },
-      "ownScale": "",
-      "watchesValue_one": "",
-      "watchesValue_other": ""
+      "ownScale": "Minden grafikonnak saját skálája van",
+      "watchesValue_one": "Nézések: {{count, number}}",
+      "watchesValue_other": "Nézések: {{count, number}}"
     }
   },
   "activity": {
-    "playsOverTime": "Lejátszások időben",
+    "playsOverTime": "Lejátszások alakulása",
     "hoursOverTime": "Órák alakulása",
     "totalHours": "összesen {{value}}",
     "perPlay": "{{value}} lejátszásonként",
@@ -845,7 +845,7 @@
       "actions": "Végrehajtott műveletek",
       "timestamps": "Időbélyegek",
       "created": "Létrehozva",
-      "acknowledged": "Visszaigazolva",
+      "acknowledged": "Nyugtázva",
       "detected": "Észlelve",
       "inactivity": "Inaktivitás részletei",
       "daysInactive": "Inaktív napok",
@@ -891,7 +891,7 @@
       "addedDiscord": "A Tracearr adja hozzá az eseménytől függően: szín, mezők (például Felhasználó, Média, Lejátszó), médiaeseményeknél poszter és lábléc. Hosszú mezők esetén a leírás lerövidülhet.",
       "addedEmail": "A Tracearr adja hozzá: súlyossági címke, az esemény részletei, a küldés ideje és egy link a Tracearrhez",
       "addedPushSubtitle": "A legtöbb eseménynél a Tracearr által beállított alcím",
-      "previewCount": "",
+      "previewCount": "{{used, number}} / {{max, number}}",
       "previewCountBytes": "{{used, number}} / {{max, number}} bájt",
       "previewCut": "levágva, hogy elférjen",
       "previewPriority": "Prioritás: {{priority}}",
@@ -908,11 +908,11 @@
     },
     "variableGroups": {
       "account": "Fiók",
-      "stream": "Adatfolyam",
+      "stream": "Lejátszás",
       "server": "Szerver",
       "media": "Média",
       "device": "Eszköz",
-      "trust": "Bizalom",
+      "trust": "Megbízhatóság",
       "newsletter": "Hírlevél",
       "event": "Esemény"
     },
@@ -937,7 +937,7 @@
       },
       "device": {
         "name": "Eszköz neve",
-        "platform": "",
+        "platform": "Platform",
         "product": "Alkalmazás",
         "location": "Helyszín"
       },
@@ -1146,9 +1146,9 @@
         "scopeIncomplete": "Válaszd ki, kire vonatkozik",
         "triggerRequired": "Add meg, mi indítsa el, vagy kapcsolj vissza egyet",
         "policyNeedsSubject": "A szabálysértés egy személyhez kötődik, ezért lejátszás- vagy fiókalapú indító kell hozzá.",
-        "fieldUnavailable": "Ez az ellenőrzés nem minden itteni indítónál érhető el",
-        "operatorInvalid": "Ez az összehasonlítás nem illik az ellenőrzéshez",
-        "valueInvalid": "Ez az érték nem illik az ellenőrzéshez",
+        "fieldUnavailable": "Ez a feltétel nem minden itteni indítónál érhető el",
+        "operatorInvalid": "Ez az összehasonlítás nem illik a feltételhez",
+        "valueInvalid": "Ez az érték nem illik a feltételhez",
         "actionUnavailable": "Ezek az indítók nem adják meg, ami ehhez a művelethez kell",
         "variableUnavailable": "Az üzenet olyasmit említ, amit nem minden itteni indító ad meg",
         "minutesRange": "{{min}} és {{max}} perc között",
@@ -1195,16 +1195,16 @@
         "accountPlaceholder": "Fiók kiválasztása",
         "personLabel": "Személy",
         "personPlaceholder": "Személy kiválasztása",
-        "personHelper": "Ez a személy minden olyan szerveren egyezik, ahol van fiókja.",
+        "personHelper": "Erre a személyre minden olyan szerveren vonatkozik, ahol van fiókja.",
         "noServers": "Még nincs csatlakoztatott szerver.",
         "historicalNote": "Ez a szerver korábbi. Az élő kapcsolatot igénylő indítók (lejátszás-, szerver- és frissítési események) nem futnak le, amíg újra nem aktiválod.",
         "enforceAcrossServers": "Beavatkozás a lejátszásaiba bármelyik szerverén",
         "enforceAcrossServersDescription": "A személy bármelyik szerverén futó munkameneteire hat, nem csak arra, amelyik kiváltotta. Alapból ki van kapcsolva."
       },
       "conditions": {
-        "addGroup": "Külön ellenőrzéscsoport hozzáadása",
+        "addGroup": "Külön feltételcsoport hozzáadása",
         "fieldPlaceholder": "Válassz, mit ellenőrizzen",
-        "windowPrefix": "itt:",
+        "windowPrefix": "ennyi időn belül:",
         "windowUnit": "óra",
         "uniqueDevices": "Egyedi eszközök",
         "uniqueDevicesHint": "Csak a különböző fizikai eszközökről induló munkameneteket számolja.",
@@ -1219,17 +1219,17 @@
         "sectionTitle": "És csak akkor, ha…",
         "optional": "nem kötelező",
         "helper": "Előbb teljesülniük kell ezeknek. Üresen minden alkalommal lefut.",
-        "emptyLine": "Nincs további ellenőrzés. Minden alkalommal lefut.",
+        "emptyLine": "Nincs további feltétel. Minden alkalommal lefut.",
         "all": "és",
         "any": "vagy",
         "allHint": "és: minden feltételnek teljesülnie kell",
         "anyHint": "vagy: bármelyik feltétel elég",
         "matchLabel": "Feltételek összekapcsolása",
         "fieldLabel": "Mit ellenőrizzen",
-        "operatorLabel": "Ez legyen",
+        "operatorLabel": "Összehasonlítás",
         "valueLabel": "Érték",
-        "canNeverPass": "Ez sosem teljesülhet. Az indító már {{threshold}} értéknél elsül.",
-        "noFields": "Ezekhez az indítókhoz nincs ellenőrzés. Előbb adj hozzá lejátszás- vagy fiókalapú indítót.",
+        "canNeverPass": "Ez sosem teljesülhet. Az indító már {{threshold}} értéknél aktiválódik.",
+        "noFields": "Ezekhez az indítókhoz nincs választható feltétel. Előbb adj hozzá lejátszás- vagy fiókalapú indítót.",
         "groupSeparator": "és még",
         "addAnother": "Feltétel hozzáadása",
         "addFirst": "Feltétel hozzáadása",
@@ -1278,7 +1278,7 @@
       },
       "playedFor": {
         "prefix": "Egy néző megszakítás nélkül néz ennyi ideje:",
-        "unit": "perc szünet nélkül",
+        "unit": "perc",
         "pauseResets": "Egy perc vagy hosszabb szünet újraindítja a számlálást"
       },
       "inactiveFor": {
@@ -1302,7 +1302,7 @@
       "picker": {
         "searchPlaceholder": "Keress, vagy írd le, mi történjen",
         "empty": "Erre nincs találat.",
-        "navigate": "mozgatás",
+        "navigate": "lépkedés",
         "select": "kiválasztás",
         "close": "bezárás"
       },
@@ -1406,16 +1406,16 @@
         "newsletterFailed": "hírlevél küldése sikertelen"
       },
       "operators": {
-        "eq": "ez",
-        "neq": "nem ez",
-        "gt": "efölött van",
+        "eq": "ez:",
+        "neq": "nem ez:",
+        "gt": "nagyobb, mint",
         "gte": "legalább",
-        "lt": "ez alatt van",
+        "lt": "kisebb, mint",
         "lte": "legfeljebb",
-        "in": "ezek egyike",
-        "not_in": "egyik sem ezek közül",
-        "contains": "tartalmazza",
-        "not_contains": "nem tartalmazza"
+        "in": "ezek egyike:",
+        "not_in": "nem ezek egyike:",
+        "contains": "tartalmazza ezt:",
+        "not_contains": "nem tartalmazza ezt:"
       },
       "fields": {
         "concurrent_streams": "a lejátszások száma",
@@ -1750,7 +1750,7 @@
       "description": "Kész automatizálások. Válassz egyet, és töltsd ki a hiányzó részeket.",
       "searchPlaceholder": "Keresés",
       "noMatches": "Nincs találat erre: „{{query}}”.",
-      "noMatchesHint": "Próbálj egy angol szót az eredményből: discord, offline, paused.",
+      "noMatchesHint": "Próbálj egy szót az eredményből: discord, offline, szünet.",
       "group": {
         "notifications": "Értesítések",
         "server_health": "Szerver állapota",
@@ -1775,7 +1775,7 @@
       "retry": "Próbáld újra",
       "missing": "Ez a kész automatizálás nincs meg ezen a szerveren.",
       "hint": {
-        "move": "mozgatás",
+        "move": "lépkedés",
         "use": "használat",
         "close": "bezárás"
       },
@@ -1785,7 +1785,7 @@
       "title": "Megosztási kód beillesztése",
       "description": "Illeszd be a kódot. Minden benne van; a Tracearr semmit nem tölt le.",
       "reviewDescription": "Mit csinál a kód, és mit kell kitölteni.",
-      "placeholder": "",
+      "placeholder": "tracearr1.…",
       "formatHint": "A kód tracearr1. előtaggal kezdődik.",
       "check": "Ellenőrzés",
       "checking": "Beolvasás…",
@@ -1839,7 +1839,7 @@
     "cooldownLabel": "Legfeljebb egyszer ennyi idő alatt",
     "cooldownInvalid": "Adj meg egész percet (0 vagy több), vagy hagyd üresen.",
     "retentionLabel": "Futások megőrzése",
-    "retentionPlaceholder": "",
+    "retentionPlaceholder": "{{days}}",
     "retentionInvalid": "Adj meg egész napot (legalább 1), vagy hagyd üresen.",
     "noAutomationsFound": "Nem található automatizálás",
     "operators": {
@@ -1855,27 +1855,27 @@
       "not_contains": "nem tartalmazza"
     },
     "options": {
-      "4K": "",
-      "1080p": "",
-      "720p": "",
-      "480p": "",
-      "SD": "",
+      "4K": "4K (2160p)",
+      "1080p": "1080p",
+      "720p": "720p",
+      "480p": "480p",
+      "SD": "SD",
       "unknown": "Ismeretlen",
       "mobile": "Telefon",
       "tablet": "Táblagép",
-      "tv": "",
+      "tv": "TV",
       "desktop": "Számítógép",
       "browser": "Böngésző",
-      "ios": "",
-      "android": "",
-      "windows": "",
-      "macos": "",
-      "linux": "",
-      "tvos": "",
-      "androidtv": "",
-      "roku": "",
-      "webos": "",
-      "tizen": "",
+      "ios": "iOS",
+      "android": "Android",
+      "windows": "Windows",
+      "macos": "macOS",
+      "linux": "Linux",
+      "tvos": "tvOS",
+      "androidtv": "Android TV",
+      "roku": "Roku",
+      "webos": "webOS",
+      "tizen": "Tizen",
       "movie": "Film",
       "episode": "Sorozatepizód",
       "track": "Zene",
@@ -1886,21 +1886,21 @@
       "audio": "Hang",
       "video_or_audio": "Videó vagy hang",
       "neither": "Egyik sem (közvetlen lejátszás)",
-      "8K": "",
-      "1440p": "",
-      "sdr": "",
-      "hdr": "",
-      "hdr10": "",
-      "hdr10+": "",
-      "hlg": "",
-      "dolby vision": "",
+      "8K": "8K",
+      "1440p": "1440p",
+      "sdr": "SDR",
+      "hdr": "HDR",
+      "hdr10": "HDR10",
+      "hdr10+": "HDR10+",
+      "hlg": "HLG",
+      "dolby vision": "Dolby Vision",
       "libraryItemType": {
         "movie": "Film",
         "show": "Sorozat",
         "season": "Évad",
         "episode": "Epizód",
         "artist": "Előadó",
-        "album": "",
+        "album": "Album",
         "track": "Zeneszám",
         "photo": "Fénykép"
       }
@@ -1972,7 +1972,7 @@
       "high": "Magas"
     },
     "template": {
-      "version": "",
+      "version": "v{{version}}",
       "updateAvailable": "Elérhető frissítés",
       "updatedTitle": "A kész automatizálás már v{{version}} verziójú",
       "updatedBody": "Nézd át az alábbi válaszokat, majd frissíts.",
@@ -2116,13 +2116,13 @@
     "toggleAutomation": "{{name}} be- vagy kikapcsolása",
     "tryAdjustingFilters": "Próbáld módosítani a szűrőket.",
     "units": {
-      "km": "",
-      "kmh": "",
-      "mbps": "",
+      "km": "km",
+      "kmh": "km/h",
+      "mbps": "Mbps",
       "days": "nap",
       "minutes": "perc",
       "hours": "óra",
-      "gb": "",
+      "gb": "GB",
       "seconds": "másodperc"
     },
     "updateAutomation": "Módosítások mentése",
@@ -2145,7 +2145,7 @@
           "synonyms": "lejátszás, nézés, kezdés, indulás, play"
         },
         "sessionFirstSeen": {
-          "description": "A lejátszás első észlelésének pillanata, a megerősítési késleltetés előtt. Néhány sosem erősödik meg.",
+          "description": "A lejátszás első észlelésének pillanata, a megerősítési késleltetés előtt. Néhány sosem kap megerősítést.",
           "synonyms": "lejátszás, azonnali, első észlelés, korai, webhook"
         },
         "sessionStopped": {
@@ -2176,7 +2176,7 @@
         },
         "accountInactiveFor": {
           "label": "Egy fiók elcsendesedik",
-          "description": "Egy fiók a megadott napok óta nem nézett semmit.",
+          "description": "Egy fiók a megadott számú nap óta nem nézett semmit.",
           "synonyms": "inaktív, alvó, nem használt, elavult, takarítás"
         },
         "accountNewDevice": {
@@ -2292,7 +2292,7 @@
         "unreachable": "A gép nem elérhető",
         "reset": "A kapcsolat alaphelyzetbe állt",
         "tls": "TLS-hiba",
-        "http": "",
+        "http": "HTTP {{status}}",
         "relay": "Plex-átjátszó",
         "unknown": "A kapcsolódás sikertelen"
       },
@@ -2328,20 +2328,20 @@
       "emailDescription": "A Tracearr ezen az SMTP-szerveren keresztül küld levelet. A hírlevelek saját címzetteket választanak; az automatizálási riasztások az alábbi címekre mennek.",
       "empty": "Még nincs célhely.",
       "fields": {
-        "webhookUrl": "",
-        "url": "",
+        "webhookUrl": "Webhook URL-címe",
+        "url": "URL",
         "serverUrl": "Szerver URL-címe",
-        "apiUrl": "",
+        "apiUrl": "API URL-címe",
         "topic": "Téma",
         "authToken": "Hitelesítő token",
         "userKey": "Felhasználói kulcs",
         "apiToken": "API-token",
-        "botToken": "",
+        "botToken": "Bot tokenje",
         "chatId": "Csevegés azonosítója",
         "topicId": "Téma azonosítója",
         "preset": "Szolgáltató",
         "host": "SMTP-kiszolgáló",
-        "port": "",
+        "port": "Port",
         "security": "Biztonság",
         "verifyCertificate": "Tanúsítvány ellenőrzése",
         "username": "Felhasználónév",
@@ -2392,13 +2392,13 @@
         "securityTls": "TLS (általában 465-ös port)",
         "securityNone": "Nincs (titkosítatlan, 25-ös port)",
         "presetCustom": "Egyéni",
-        "presetPostmark": "",
-        "presetResend": "",
-        "presetSes": "",
-        "presetMailgun": "",
-        "presetSendgrid": "",
-        "presetBrevo": "",
-        "presetGmail": ""
+        "presetPostmark": "Postmark",
+        "presetResend": "Resend",
+        "presetSes": "Amazon SES",
+        "presetMailgun": "Mailgun",
+        "presetSendgrid": "SendGrid",
+        "presetBrevo": "Brevo",
+        "presetGmail": "Gmail"
       },
       "ownerOnly": "Az értesítési célhelyeket csak a tulajdonos kezelheti.",
       "pushNote": "A párosított mobileszközökre megy; minden eszköz a saját értesítési beállításai szerint szűr.",
@@ -2412,13 +2412,13 @@
       "testHint": "A teszthez előbb mentsd el",
       "testNeedsForm": "A teszthez töltsd ki a kötelező mezőket",
       "types": {
-        "discord": "",
-        "jsonWebhook": "",
-        "ntfy": "",
-        "gotify": "",
-        "apprise": "",
-        "pushover": "",
-        "telegram": "",
+        "discord": "Discord",
+        "jsonWebhook": "Webhook (JSON)",
+        "ntfy": "ntfy",
+        "gotify": "Gotify",
+        "apprise": "Apprise",
+        "pushover": "Pushover",
+        "telegram": "Telegram",
         "email": "E-mail",
         "push": "Mobil push",
         "webToast": "Böngészős értesítés"
@@ -2447,10 +2447,10 @@
     "interruptionDescription": "Egy vagy több háttérszolgáltatás nem elérhető. Az oldal automatikusan frissül, ha helyreáll a kapcsolat.",
     "unreachable": "A Tracearr szerver most nem elérhető. Az élő frissítések szünetelnek, és maguktól folytatódnak.",
     "restoreTitle": "Visszaállítás mentésből...",
-    "restoreDuration": "",
+    "restoreDuration": "Ez eltarthat egy ideig, nagy adatbázisnál tovább. Az oldal újratöltődik, amikor kész.",
     "restoreFailed": "A visszaállítás sikertelen",
-    "restoreDataUnchanged": "",
-    "restoreRecovering": "",
+    "restoreDataUnchanged": "Az adataid nem változtak. A tulajdonos a Tracearr újraindulása után látja az okot.",
+    "restoreRecovering": "A Tracearr megpróbál újra elindulni. Ha ez az oldal nem tűnik el, nézd meg a szerver naplóit.",
     "restorePhase": {
       "validating": "Mentés ellenőrzése",
       "creating_restore_point": "Visszaállítási pont létrehozása",
@@ -2494,7 +2494,7 @@
     "lastSeen": "Utoljára látva",
     "areaName": "{{name}} környéke",
     "areaPlaces": "Helyek",
-    "onlyServer": "",
+    "onlyServer": "Csak a(z) {{server}} színes",
     "noneInView": "A térkép ezen részén nincs helyszín",
     "showAll": "Mind megjelenítése",
     "streamCount_one": "{{count, number}} lejátszás",
@@ -2510,14 +2510,14 @@
   },
   "devices": {
     "analyzedSessions": "Elemzett munkamenetek",
-    "analyzedSessionsScope": "",
+    "analyzedSessionsScope": "Az időszak minden munkamenete, amelynek ismert a videokodeke. A kodekadat nélküli munkamenetek nem számítanak bele.",
     "directPlayRate": "Közvetlen lejátszás aránya",
     "videoAndAudio": "Videó + hang",
     "uniqueDevices": "Egyedi eszközök",
     "uniqueCodecs": "Egyedi kodekek",
     "deviceHealth": "Eszközök állapota",
     "deviceHealthDesc": "Közvetlen lejátszás aránya eszköztípusonként.",
-    "deviceHealthOrder": "",
+    "deviceHealthOrder": "Az átkódolt munkamenetek száma szerint rendezve.",
     "transcodeHotspots": "Átkódolási gócpontok",
     "transcodeHotspotsDesc": "A legtöbb átkódolást okozó párosítások.",
     "deviceAndCodec": "Eszköz + kodek",
@@ -2526,16 +2526,16 @@
     "noTranscodeHotspots": "Nincs átkódolási gócpont",
     "compatibilityMatrix": "Kompatibilitási mátrix",
     "compatibilityMatrixDesc": "Közvetlen lejátszás aránya eszköz és videokodek szerint, a munkamenetek száma szerint rendezve.",
-    "compatibilityMatrixServers": "",
+    "compatibilityMatrixServers": "Közvetlen lejátszás aránya szerver és videokodek szerint. Az eszközökhöz nyiss meg egy szervert.",
     "noDeviceDataPeriod": "Ebben az időszakban nincs eszközadat",
     "legend": "Jelmagyarázat:",
     "directPlayHigh": "≥80% közvetlen",
-    "directPlayMid": "",
-    "directPlayLow": "",
-    "transcodedOf_one": "",
-    "transcodedOf_other": "",
-    "compatibilityMatrixMinimum_one": "",
-    "compatibilityMatrixMinimum_other": ""
+    "directPlayMid": "50-79%",
+    "directPlayLow": "<50%",
+    "transcodedOf_one": "{{count, number}} / {{sessions, number}} átkódolva",
+    "transcodedOf_other": "{{count, number}} / {{sessions, number}} átkódolva",
+    "compatibilityMatrixMinimum_one": "Kimaradnak azok az eszköz-kodek párok, amelyeknél a munkamenetek száma kevesebb, mint {{count}}.",
+    "compatibilityMatrixMinimum_other": "Kimaradnak azok az eszköz-kodek párok, amelyeknél a munkamenetek száma kevesebb, mint {{count}}."
   },
   "downloads": {
     "dataDownloaded": "Letöltött adat",
@@ -2557,20 +2557,20 @@
     "peakBitrate": "Csúcs: {{value}} Mbps",
     "totalWatchTime": "Teljes nézési idő",
     "uniqueUsers": "Egyedi felhasználók",
-    "dailyUsage": "",
-    "usageView": "",
-    "usageData": "",
-    "usageAverage": "",
-    "usageByWeek": "",
-    "usageByMonth": "",
-    "sessionsPerDay": "",
-    "sessionsPerWeek": "",
-    "sessionsPerMonth": "",
-    "listPeriod": "",
-    "wholeRange": "",
-    "serverPeak": "",
-    "serverPeaks": "",
-    "chooseServer": "",
+    "dailyUsage": "Sávszélesség-használat",
+    "usageView": "Mit mutat a grafikon",
+    "usageData": "Átvitt adat, a helyi lejátszásokkal együtt.",
+    "usageAverage": "Egy munkamenet átlagos bitrátája, a helyi lejátszásokkal együtt. Ez sebesség, nem adatmennyiség.",
+    "usageByWeek": "Hetente egy érték.",
+    "usageByMonth": "Havonta egy érték.",
+    "sessionsPerDay": "Munkamenetek naponta",
+    "sessionsPerWeek": "Munkamenetek hetente",
+    "sessionsPerMonth": "Munkamenetek havonta",
+    "listPeriod": "A listában látható időszak",
+    "wholeRange": "A teljes kiválasztott időszak",
+    "serverPeak": "Legmagasabb csúcs",
+    "serverPeaks": "Legmagasabb csúcs szerverenként",
+    "chooseServer": "Válassz egy szervert, hogy fent a saját színével lásd.",
     "noData": "Nincs sávszélességadat",
     "topPeopleTitle": "Felhasználók adatforgalom szerint",
     "topPeopleCaption": "Az első öt ebben az időszakban",
@@ -2582,8 +2582,8 @@
     "allStreams": "Minden lejátszás",
     "shareOfStreaming": "A lejátszási idő {{value}}%-a",
     "bandRange": "{{from}} – {{to}}",
-    "streamsAtPeak_one": "",
-    "streamsAtPeak_other": ""
+    "streamsAtPeak_one": "{{count, number}} lejátszás",
+    "streamsAtPeak_other": "{{count, number}} lejátszás"
   },
   "statsUsers": {
     "noActivity": "Még nincs aktivitás",
@@ -2597,17 +2597,17 @@
     },
     "summary": {
       "active": "Aktív felhasználók",
-      "activeOf": "",
+      "activeOf": "/ {{total, number}}",
       "topThreeShare": "Az első három aránya",
       "transcoderShare": "A legtöbbet átkódoló aránya",
-      "transcodesOf": "",
+      "transcodesOf": "{{top, number}} / {{total, number}} átkódolás",
       "quiet": "Csendes felhasználók",
       "quietDays": "{{days}} napja vagy régebben"
     },
     "columns": {
       "person": "Személy",
       "requests": "Kérések",
-      "trend": ""
+      "trend": "Trend"
     },
     "requestsAllTime": "Teljes időszak, nem csak a kiválasztott. Kért, majd megnézett.",
     "linkTitle": {
@@ -2628,7 +2628,7 @@
     "backToSettings": "Vissza a Beállításokhoz",
     "apiKeyAutoLoaded": "API-kulcs automatikusan betöltve",
     "noApiKey": "Nincs API-kulcs – hozz létre egyet a Beállításokban a végpontok teszteléséhez",
-    "versionV1": "",
+    "versionV1": "v1",
     "versionV2": "v2 (jelenlegi)",
     "specLoadError": "Nem sikerült betölteni az API-leírást. Ellenőrizd az API-kulcsot, és próbáld újra."
   },
@@ -2783,8 +2783,8 @@
         "title": "Trend műfajonként"
       },
       "chart": {
-        "itemCount_one": "",
-        "itemCount_other": ""
+        "itemCount_one": "{{count, number}} cím",
+        "itemCount_other": "{{count, number}} cím"
       },
       "table": {
         "title": "Bontás műfajonként",
@@ -2808,8 +2808,8 @@
         "topArtists": "Legnépszerűbb előadók",
         "browse": "Műfaj böngészése",
         "allGenresPeak": "összes műfaj csúcsa: {{hour}}",
-        "artistCount_one": "",
-        "artistCount_other": ""
+        "artistCount_one": "{{count, number}} előadó",
+        "artistCount_other": "{{count, number}} előadó"
       }
     },
     "detail": {
@@ -2858,7 +2858,7 @@
           "caption": "folytatások összevonva, rövid munkamenetek nélkül"
         },
         "watchTime": {
-          "detail": ""
+          "detail": "+{{hours, number}} óra az elmúlt 30 napban"
         },
         "viewers": {
           "label": "Nézők",
@@ -2913,7 +2913,7 @@
         "trackCount_other": "{{count}} zeneszám"
       },
       "album": {
-        "kind": "",
+        "kind": "Album",
         "loadError": "Nem sikerült betölteni ezt az albumot",
         "finishedCaption": "végigjátszva",
         "vsPrior30": "az előző 30 naphoz képest",
@@ -2963,13 +2963,13 @@
         "watchedByOthers": "Mások megnézték",
         "watchedByYou": "Megnézted"
       },
-      "versionsChip": "",
+      "versionsChip": "{{count}}×",
       "moreServers": "+{{count}} további",
       "viewers_one": "{{count}} néző",
       "viewers_other": "{{count}} néző",
       "versions_one": "{{count}} változat",
       "versions_other": "{{count}} változat",
-      "albumCount_one": "",
+      "albumCount_one": "{{count}} album",
       "albumCount_other": "{{count}} album"
     },
     "grid": {
@@ -2995,7 +2995,7 @@
         "hdrLabel": "Dinamikatartomány",
         "hdrAll": "Bármely",
         "hdrOnly": "Csak HDR",
-        "hdrChip": "",
+        "hdrChip": "HDR",
         "audioCodecLabel": "Hangkodek",
         "audioCodecAll": "Bármely hangkodek",
         "audioChannelsLabel": "Hangcsatornák",
@@ -3003,7 +3003,7 @@
         "atmosLabel": "Hang",
         "atmosAll": "Bármely",
         "atmosOnly": "Csak Dolby Atmos",
-        "atmosChip": "",
+        "atmosChip": "Atmos",
         "genreLabel": "Műfaj",
         "genreAll": "Bármely műfaj",
         "serverLabel": "Szerver",
@@ -3015,9 +3015,9 @@
         "addedLabel": "Hozzáadva",
         "sizeGbMinLabel": "Min. méret (GB)",
         "sizeGbMaxLabel": "Max. méret (GB)",
-        "sizeChipAtLeast": "",
-        "sizeChipAtMost": "",
-        "sizeChipRange": "",
+        "sizeChipAtLeast": "≥ {{min}} GB",
+        "sizeChipAtMost": "≤ {{max}} GB",
+        "sizeChipRange": "{{min}}–{{max}} GB",
         "sortLabel": "Rendezés",
         "sort": {
           "title": "Cím A–Z",
@@ -3027,9 +3027,9 @@
           "watch_time": "Nézési idő",
           "viewers": "Nézők"
         },
-        "count": "",
-        "countTotal_one": "",
-        "countTotal_other": ""
+        "count": "{{loaded, number}} / {{total, number}} cím · {{size}}",
+        "countTotal_one": "{{count, number}} cím · {{size}}",
+        "countTotal_other": "{{count, number}} cím · {{size}}"
       },
       "scrubber": {
         "label": "Ugrás betűre",
@@ -3064,7 +3064,7 @@
     },
     "seasons": {
       "all": "Minden évad",
-      "item": ""
+      "item": "{{number}}. évad"
     },
     "flags": {
       "fourK": "4K-kérés",
@@ -3110,8 +3110,8 @@
         "neverPlayed": "Sosem játszották le",
         "ofLanded": "a megérkezettek {{share}}-a",
         "onDisk": "{{size}} a lemezen",
-        "landedOf_one": "",
-        "landedOf_other": ""
+        "landedOf_one": "{{count, number}} megérkezett",
+        "landedOf_other": "{{count, number}} megérkezett"
       }
     },
     "funnel": {
@@ -3120,7 +3120,7 @@
       "requested": "Kérve",
       "landed": "Megérkezett",
       "watched": "Megnézve",
-      "share": "",
+      "share": "{{count, number}} / {{total, number}} kérés",
       "empty": "Még nincs kérés"
     },
     "unplayed": {
