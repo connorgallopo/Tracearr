@@ -178,7 +178,7 @@
   "table": {
     "selectAllOnPage": "Seite komplett auswählen",
     "selectRow": "Zeile auswählen",
-    "pageOf": "",
+    "pageOf": "Seite {{page, number}} von {{total, number}}",
     "pagination": "Seitennavigation",
     "goToPage": "Gehe zur Seite {{page}}",
     "sortedAscending": "",
@@ -227,8 +227,8 @@
   "count": {
     "user_one": "{{count}} Benutzer",
     "user_other": "{{count}} Benutzer",
-    "session_one": "{{count}} Sitzung",
-    "session_other": "{{count}} Sitzungen",
+    "session_one": "{{count, number}} Sitzung",
+    "session_other": "{{count, number}} Sitzungen",
     "download_one": "{{count}} download",
     "download_other": "{{count}} downloads",
     "stream_one": "{{count}} Stream",
