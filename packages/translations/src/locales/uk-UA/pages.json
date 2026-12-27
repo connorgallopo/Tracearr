@@ -703,6 +703,9 @@
       "itemCount_few": "",
       "itemCount_many": "",
       "itemCount_other": "",
+      "predictedIn_one": "",
+      "predictedIn_few": "",
+      "predictedIn_many": "",
       "predictedIn_other": ""
     },
     "watch": {
@@ -2659,7 +2662,13 @@
     "directPlayHigh": "від 80% до прямого",
     "directPlayMid": "",
     "directPlayLow": "",
+    "transcodedOf_one": "",
+    "transcodedOf_few": "",
+    "transcodedOf_many": "",
     "transcodedOf_other": "",
+    "compatibilityMatrixMinimum_one": "",
+    "compatibilityMatrixMinimum_few": "",
+    "compatibilityMatrixMinimum_many": "",
     "compatibilityMatrixMinimum_other": ""
   },
   "downloads": {
@@ -2709,6 +2718,9 @@
     "allStreams": "",
     "shareOfStreaming": "",
     "bandRange": "",
+    "streamsAtPeak_one": "",
+    "streamsAtPeak_few": "",
+    "streamsAtPeak_many": "",
     "streamsAtPeak_other": ""
   },
   "statsUsers": {
