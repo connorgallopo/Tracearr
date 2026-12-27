@@ -178,7 +178,7 @@
   "table": {
     "selectAllOnPage": "בחר הכול בעמוד",
     "selectRow": "בחר שורה",
-    "pageOf": "עמוד {{page}} מתוך {{total}}",
+    "pageOf": "",
     "pagination": "ניווט בין עמודים",
     "goToPage": "עבור לעמוד {{page}}",
     "sortedAscending": "",
