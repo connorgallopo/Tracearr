@@ -698,7 +698,6 @@
       "predictedIn_other": ""
     },
     "watch": {
-      "watched": "Просмотрено",
       "totalWatchTime": "Общее время просмотра",
       "completed": "Выполнено",
       "peakHour": "Час пик",
@@ -729,8 +728,8 @@
           "description": "Посмотрите несколько серий подряд, чтобы увидеть марафоны."
         }
       },
-      "percentWatchedValue": "Просмотрено: {{pct}}%",
-      "avgPerItemValue": "{{value}} в среднем на элемент",
+      "playedOfValue": "",
+      "avgPlaysPerItemValue": "",
       "top": {
         "movies": {
           "empty": {
@@ -835,11 +834,7 @@
         "titles_other": "{{count, number}} названий"
       },
       "monthly": {
-        "watchCount": "Просмотры",
-        "empty": {
-          "title": "Нет данных о просмотрах",
-          "description": "Динамика просмотров появится здесь, когда накопятся данные"
-        }
+        "watchCount": "Просмотры"
       },
       "growth": {
         "empty": {
@@ -848,23 +843,14 @@
         }
       },
       "hourly": {
-        "watches": "Просмотры",
-        "empty": {
-          "title": "Нет данных по часам",
-          "description": "Распределение просмотров по часам появится здесь, когда будут данные"
-        }
+        "watches": "Просмотры"
       },
       "completion": {
         "inProgress": "В процессе",
-        "notStarted": "Не начато",
+        "notPlayedInRange": "",
         "empty": {
-          "title": "Нет данных о досмотре",
-          "description": "Разбивка по досмотру появится здесь, когда будут данные о просмотрах"
-        },
-        "tooltip_one": "<b>{{count}}</b> элемент ({{percent}}%)",
-        "tooltip_few": "<b>{{count}}</b> элемента ({{percent}}%)",
-        "tooltip_many": "<b>{{count}}</b> элементов ({{percent}}%)",
-        "tooltip_other": "<b>{{count}}</b> элементов ({{percent}}%)"
+          "title": "Нет данных о досмотре"
+        }
       },
       "ownScale": "",
       "watchesValue_one": "Просмотры: {{count}}",

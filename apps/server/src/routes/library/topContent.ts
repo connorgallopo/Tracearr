@@ -4,11 +4,11 @@
  * GET /top-movies - Top movies by plays, watch time, viewers or completion
  * GET /top-shows - Top shows by plays, watch time, viewers, completion or episodes per viewer
  *
- * Both read user_media_plays_daily by media identity within the page's window, the same play
- * set as ROI, the watch summary and a title page: a play counts once per resume chain, an
- * episode counts for its show, and a merged alias folds into its winner. Title, year and
- * poster come from a live library item on the selected servers, falling back to the media row
- * once every copy is gone. serverIds lists the servers whose plays contributed.
+ * Both read dailyPlaysSql by media identity over the page's window, the same play set as the
+ * watch summary: a play counts once per resume chain, an episode counts for its show, and a
+ * merged alias folds into its winner. Title, year and poster come from a live library item on
+ * the selected servers, falling back to the media row once every copy is gone. serverIds lists
+ * the servers whose plays contributed.
  */
 
 import {
@@ -22,15 +22,15 @@ import {
 import { sql, type SQL } from 'drizzle-orm';
 import type { FastifyPluginAsync } from 'fastify';
 import { db } from '../../db/client.js';
-import { rollupDayWindowSql } from '../../db/sessions/rules.js';
+import { dailyPlaysSql, type PlayWindow } from '../../db/sessions/rules.js';
 import { resolveServerIds, buildMultiServerFragment } from '../../utils/serverFiltering.js';
-import { buildLibraryCacheKey, LI_HAS_KNOWN_IMAGE, resolveLibraryWindow } from './utils.js';
+import { buildLibraryCacheKey, LI_HAS_KNOWN_IMAGE, resolveLocalLibraryWindow } from './utils.js';
 import { serverCacheSegment } from '../../lib/scope.js';
 
 type SortBy = TopContentQueryInput['sortBy'];
 
 export interface TopContentQuery {
-  window: { startDate: Date | null; endDate: Date };
+  window: PlayWindow;
   serverIds: string[] | undefined;
   sortBy: SortBy;
   sortOrder: 'asc' | 'desc';
@@ -70,27 +70,27 @@ const SORT_COLUMNS: Record<SortBy, string> = {
 const COMPLETED = sql`(p.any_watched OR p.max_progress_ms >= 0.85 * p.content_duration_ms)`;
 
 function playsCte(type: 'movie' | 'show', input: TopContentQuery): SQL {
-  const window = rollupDayWindowSql(input.window, sql`p.day`);
+  const plays = dailyPlaysSql(input.window);
   const serverFilter = buildMultiServerFragment(input.serverIds, 'p.server_id');
   if (type === 'movie') {
     return sql`
       SELECT COALESCE(pm.merged_into_id, p.media_id) AS ident,
         COALESCE(pm.merged_into_id, p.media_id) AS episode,
         su.user_id, p.server_id, p.chain_id, p.counted, p.watched_ms, p.day, ${COMPLETED} AS completed
-      FROM user_media_plays_daily p
+      FROM ${plays} p
       JOIN server_users su ON su.id = p.server_user_id
       LEFT JOIN media pm ON pm.id = p.media_id AND pm.merged_into_id IS NOT NULL
-      WHERE p.media_type = 'movie' ${window} ${serverFilter}`;
+      WHERE p.media_type = 'movie' ${serverFilter}`;
   }
   return sql`
       SELECT COALESCE(sh.merged_into_id, p.show_media_id) AS ident,
         COALESCE(pm.merged_into_id, p.media_id) AS episode,
         su.user_id, p.server_id, p.chain_id, p.counted, p.watched_ms, p.day, ${COMPLETED} AS completed
-      FROM user_media_plays_daily p
+      FROM ${plays} p
       JOIN server_users su ON su.id = p.server_user_id
       LEFT JOIN media pm ON pm.id = p.media_id AND pm.merged_into_id IS NOT NULL
       LEFT JOIN media sh ON sh.id = p.show_media_id AND sh.merged_into_id IS NOT NULL
-      WHERE p.media_type = 'episode' AND p.show_media_id IS NOT NULL ${window} ${serverFilter}`;
+      WHERE p.media_type = 'episode' AND p.show_media_id IS NOT NULL ${serverFilter}`;
 }
 
 /**
@@ -127,8 +127,8 @@ function topContentCtes(type: 'movie' | 'show', input: TopContentQuery): SQL {
       HAVING SUM(plays) > 0
     ),
     title_servers AS (
-      SELECT ident, array_agg(DISTINCT server_id::text ORDER BY server_id::text) AS server_ids
-      FROM plays
+      SELECT ident, array_agg(server_id::text ORDER BY server_id::text) AS server_ids
+      FROM (SELECT DISTINCT ident, server_id FROM plays) s
       GROUP BY ident
     ),
     summary AS (
@@ -274,7 +274,7 @@ export const libraryTopContentRoute: FastifyPluginAsync = async (app) => {
         }
 
         const { serverId, serverIds, sortBy, sortOrder, page, pageSize } = query.data;
-        const { startDate, endDate, cacheSegment } = resolveLibraryWindow(query.data);
+        const window = resolveLocalLibraryWindow(query.data, query.data.timezone);
         const resolvedIds = resolveServerIds(request.user, serverId, serverIds);
         if (resolvedIds?.length === 0) {
           return toResponse({ ...EMPTY_PAGE, page, pageSize });
@@ -283,7 +283,7 @@ export const libraryTopContentRoute: FastifyPluginAsync = async (app) => {
         const cacheKey = buildLibraryCacheKey(
           cachePrefix,
           serverCacheSegment(resolvedIds),
-          `${cacheSegment}-${sortBy}-${sortOrder}-${page}-${pageSize}`
+          `${window.cacheSegment}-${sortBy}-${sortOrder}-${page}-${pageSize}`
         );
         const cached = await app.redis.get(cacheKey);
         if (cached) {
@@ -295,7 +295,7 @@ export const libraryTopContentRoute: FastifyPluginAsync = async (app) => {
         }
 
         const result = await queryTopContent(type, {
-          window: { startDate, endDate },
+          window,
           serverIds: resolvedIds,
           sortBy,
           sortOrder,

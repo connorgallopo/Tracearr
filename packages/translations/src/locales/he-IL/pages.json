@@ -664,7 +664,6 @@
       "predictedIn_other": ""
     },
     "watch": {
-      "watched": "נצפו",
       "totalWatchTime": "סה\"כ זמן צפייה",
       "completed": "הושלמו",
       "peakHour": "שעת שיא",
@@ -695,8 +694,8 @@
           "description": "בינג'ים יופיעו כאן אחרי צפייה בכמה פרקים ברצף."
         }
       },
-      "percentWatchedValue": "{{pct}}% נצפו",
-      "avgPerItemValue": "{{value}} צפיות לפריט בממוצע",
+      "playedOfValue": "",
+      "avgPlaysPerItemValue": "",
       "top": {
         "movies": {
           "empty": {
@@ -798,11 +797,7 @@
         "titles_other": ""
       },
       "monthly": {
-        "watchCount": "",
-        "empty": {
-          "title": "",
-          "description": ""
-        }
+        "watchCount": ""
       },
       "growth": {
         "empty": {
@@ -811,22 +806,14 @@
         }
       },
       "hourly": {
-        "watches": "",
-        "empty": {
-          "title": "",
-          "description": ""
-        }
+        "watches": ""
       },
       "completion": {
         "inProgress": "",
-        "notStarted": "",
+        "notPlayedInRange": "",
         "empty": {
-          "title": "",
-          "description": ""
-        },
-        "tooltip_one": "",
-        "tooltip_two": "",
-        "tooltip_other": ""
+          "title": ""
+        }
       },
       "ownScale": "",
       "watchesValue_one": "",

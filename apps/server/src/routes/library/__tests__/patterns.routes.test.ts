@@ -72,14 +72,16 @@ describe('GET /library/patterns', () => {
 
     expect(response.statusCode).toBe(200);
     const queries = executed();
-    expect(queries).toHaveLength(4);
-    for (const query of queries) {
+    const readsSessions = queries.filter(({ sql }) => sql.includes('FROM sessions'));
+    expect(readsSessions).toHaveLength(4);
+    for (const query of readsSessions) {
       expect(query.sql).toContain('sess.started_at >=');
       expect(query.params).toEqual(expect.arrayContaining([start, end]));
     }
     expect(response.json().trend).toEqual({
       bucket: 'day',
       points: [],
+      partial: { first: false, last: false },
       busiest: null,
       quietest: null,
     });
@@ -88,11 +90,56 @@ describe('GET /library/patterns', () => {
     );
   });
 
+  describe('busiest and quietest day', () => {
+    const trendOf = async (counts: number[], partial: { first: boolean; last: boolean }) => {
+      vi.mocked(db.execute).mockImplementation((async (query: never) => {
+        const { sql } = renderSql(query);
+        if (sql.includes('AS first')) return { rows: [partial] };
+        if (!sql.includes('generate_series')) return { rows: [] };
+        const rows = counts.map((count, index) => ({
+          start: `2026-10-${16 + index}`,
+          watch_count: String(count),
+          total_watch_hours: '1',
+        }));
+        return { rows };
+      }) as never);
+      const response = await app.inject({
+        method: 'GET',
+        url: '/library/patterns?period=7d&timezone=America/Denver',
+      });
+      return response.json().trend;
+    };
+
+    it('never calls a day that is not over the quietest, but calls it the busiest once it is', async () => {
+      const partial = { first: false, last: true };
+      expect(await trendOf([5, 9, 3, 1], partial)).toMatchObject({
+        partial,
+        busiest: '2026-10-17',
+        quietest: '2026-10-18',
+      });
+      expect(await trendOf([5, 9, 3, 12], partial)).toMatchObject({
+        busiest: '2026-10-19',
+        quietest: '2026-10-18',
+      });
+    });
+
+    it('counts the last day once it is over', async () => {
+      const partial = { first: false, last: false };
+      expect(await trendOf([5, 9, 3, 1], partial)).toMatchObject({ quietest: '2026-10-19' });
+    });
+
+    it('names no quietest day while there is no whole one, and neither without plays', async () => {
+      const partial = { first: false, last: true };
+      expect(await trendOf([4], partial)).toMatchObject({ busiest: '2026-10-16', quietest: null });
+      expect(await trendOf([0, 0], partial)).toMatchObject({ busiest: null, quietest: null });
+    });
+  });
+
   it('drops periodWeeks', async () => {
     const response = await app.inject({ method: 'GET', url: '/library/patterns?periodWeeks=104' });
 
     expect(response.statusCode).toBe(200);
-    for (const query of executed()) {
+    for (const query of executed().filter(({ sql }) => sql.includes('FROM sessions'))) {
       expect(query.sql).not.toContain("INTERVAL '1 week' *");
       expect(query.params).toContainEqual(new Date('2026-09-23T00:00:00.000Z'));
     }

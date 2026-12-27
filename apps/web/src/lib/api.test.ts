@@ -157,3 +157,27 @@ describe('api.violations.list query params', () => {
     expect(requestedUrl.searchParams.has('userId')).toBe(false);
   });
 });
+
+describe('api.library watch page', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('sends the browser timezone with everything that counts plays', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(() => Promise.resolve(Response.json({})));
+    const range = { period: '7d' } as const;
+
+    await api.library.watch(['a'], undefined, range);
+    await api.library.patterns(['a'], undefined, range);
+    await api.library.topMovies(['a'], '7d');
+    await api.library.topShows(['a'], '7d');
+
+    const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+    const zones = fetchSpy.mock.calls.map(([url]) =>
+      new URL(String(url), 'http://localhost').searchParams.get('timezone')
+    );
+    expect(zones).toEqual([timeZone, timeZone, timeZone, timeZone]);
+  });
+});

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { makeServers } from '@/test/servers';
 import { LibraryWatch } from './Watch';
 
 vi.mock('react-i18next', () => ({
@@ -23,14 +24,15 @@ const serverState = vi.hoisted(() => ({
 }));
 vi.mock('@/hooks/useServer', () => ({ useServer: () => serverState }));
 
-const customRange = vi.hoisted(() => ({
+const customRange = {
   period: 'custom' as const,
   startDate: new Date(2026, 8, 1),
   endDate: new Date(2026, 8, 10),
-}));
+};
+const mockUseTimeRange = vi.hoisted(() => vi.fn());
 vi.mock('@/hooks/useTimeRange', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/hooks/useTimeRange')>()),
-  useTimeRange: () => ({ value: customRange }),
+  useTimeRange: mockUseTimeRange,
 }));
 
 vi.mock('@/lib/dateFormat', async (importOriginal) => ({
@@ -38,17 +40,20 @@ vi.mock('@/lib/dateFormat', async (importOriginal) => ({
   weekdayName: (day: number, width: string) => `${width}-day-${day}`,
 }));
 
+vi.mock('@/components/charts', () => ({
+  HourlyDistributionChart: () => null,
+  MonthlyTrendChart: () => null,
+}));
+const completionTable = vi.hoisted(() => vi.fn());
 vi.mock('@/components/library', () => ({
   ErrorState: () => null,
   BingeHighlightsTable: () => null,
   MostWatchedSection: () => <div data-testid="most-watched" />,
+  CompletionTable: (props: object) => {
+    completionTable(props);
+    return null;
+  },
 }));
-vi.mock('@/components/charts', () => ({
-  CompletionDonutChart: () => null,
-  HourlyDistributionChart: () => null,
-  MonthlyTrendChart: () => null,
-}));
-vi.mock('@/components/server', () => ({ PerServerCardGrid: () => null }));
 
 const counts = { completed: 0, inProgress: 0, notStarted: 0 };
 
@@ -69,8 +74,12 @@ function watchResponse(totalItems: number) {
   };
 }
 
+const ONE_SERVER = { ...serverState };
+
 describe('LibraryWatch', () => {
   beforeEach(() => {
+    Object.assign(serverState, ONE_SERVER);
+    mockUseTimeRange.mockReturnValue({ value: customRange });
     mockUseLibraryWatch.mockReset();
     mockUseLibraryPatterns.mockReset();
     mockUseLibraryPatterns.mockReturnValue({ data: undefined, isLoading: false, isError: false });
@@ -88,6 +97,21 @@ describe('LibraryWatch', () => {
     expect(mockUseLibraryPatterns).toHaveBeenCalledWith(['srv-1'], null, range);
   });
 
+  it.each([1, 3, 30])('shows the completion of %i servers in one table', (count) => {
+    const selectedServers = makeServers(count);
+    Object.assign(serverState, {
+      selectedServerIds: selectedServers.map((server) => server.id),
+      selectedServers,
+      isMultiServer: count > 1,
+    });
+    mockUseLibraryWatch.mockReturnValue(watchResponse(10));
+    render(<LibraryWatch />);
+
+    expect(completionTable).toHaveBeenLastCalledWith(
+      expect.objectContaining({ servers: selectedServers })
+    );
+  });
+
   it('keeps Most Watched and patterns visible when the range has no plays', () => {
     mockUseLibraryWatch.mockReturnValue(watchResponse(10));
     render(<LibraryWatch />);
@@ -101,6 +125,18 @@ describe('LibraryWatch', () => {
     render(<LibraryWatch />);
     expect(screen.getByText('library.watch.noData')).toBeInTheDocument();
     expect(screen.queryByTestId('most-watched')).not.toBeInTheDocument();
+  });
+
+  it('calls a title with any play played, not watched', () => {
+    mockUseLibraryWatch.mockReturnValue(watchResponse(10));
+    render(<LibraryWatch />);
+    expect(screen.getByText('common:playback.played')).toBeInTheDocument();
+    expect(
+      screen.getByText('library.watch.playedOfValue:{"total":10,"pct":"0"}')
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('library.watch.avgPlaysPerItemValue:{"value":"0.0"}')
+    ).toBeInTheDocument();
   });
 
   it('hides the peak hour and its badge when the range has no plays', () => {

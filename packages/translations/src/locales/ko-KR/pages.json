@@ -596,7 +596,6 @@
       "predictedIn_other": ""
     },
     "watch": {
-      "watched": "시청됨",
       "totalWatchTime": "전체 시청 시간",
       "completed": "완료됨",
       "peakHour": "피크 시간",
@@ -627,8 +626,8 @@
           "description": "여러 에피소드를 연속으로 시청하면 몰아보기 패턴이 표시됩니다."
         }
       },
-      "percentWatchedValue": "{{pct}}% 시청",
-      "avgPerItemValue": "항목당 평균 {{value}}",
+      "playedOfValue": "",
+      "avgPlaysPerItemValue": "",
       "top": {
         "movies": {
           "empty": {
@@ -724,11 +723,7 @@
         "titles_other": "제목 {{count, number}}개"
       },
       "monthly": {
-        "watchCount": "시청 횟수",
-        "empty": {
-          "title": "시청 데이터 없음",
-          "description": "데이터가 수집되면 시청 추이가 여기에 표시됩니다."
-        }
+        "watchCount": "시청 횟수"
       },
       "growth": {
         "empty": {
@@ -737,20 +732,14 @@
         }
       },
       "hourly": {
-        "watches": "시청 횟수",
-        "empty": {
-          "title": "시간대별 데이터 없음",
-          "description": "데이터가 수집되면 시간대별 시청 분포가 여기에 표시됩니다."
-        }
+        "watches": "시청 횟수"
       },
       "completion": {
         "inProgress": "진행 중",
-        "notStarted": "시작 전",
+        "notPlayedInRange": "",
         "empty": {
-          "title": "완료율 데이터 없음",
-          "description": "시청 데이터가 수집되면 완료율 분포가 여기에 표시됩니다."
-        },
-        "tooltip_other": "항목 <b>{{count}}</b>개 ({{percent}}%)"
+          "title": "완료율 데이터 없음"
+        }
       },
       "ownScale": "",
       "watchesValue_other": "시청 횟수: {{count}}"

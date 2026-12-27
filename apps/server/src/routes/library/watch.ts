@@ -5,8 +5,8 @@
  *
  * Titles are media identities (a merged alias folds into its winner), so a title on two
  * servers counts once and its plays on both are summed. The inventory is every title in scope
- * regardless of the window; plays, watch time and completion come from user_media_plays_daily
- * within the window, so a title re-added under a new rating key keeps its plays.
+ * regardless of the window; plays, watch time and completion come from dailyPlaysSql over the
+ * window, so a title re-added under a new rating key keeps its plays.
  */
 
 import type { FastifyPluginAsync } from 'fastify';
@@ -21,8 +21,8 @@ import {
 } from '@tracearr/shared';
 import { db } from '../../db/client.js';
 import { resolveServerIds, buildMultiServerFragment } from '../../utils/serverFiltering.js';
-import { rollupDayWindowSql } from '../../db/sessions/rules.js';
-import { buildLibraryCacheKey, resolveLibraryWindow } from './utils.js';
+import { dailyPlaysSql, type PlayWindow } from '../../db/sessions/rules.js';
+import { buildLibraryCacheKey, resolveLocalLibraryWindow } from './utils.js';
 import { serverCacheSegment } from '../../lib/scope.js';
 
 interface RawWatchRow {
@@ -39,7 +39,7 @@ interface RawWatchRow {
 }
 
 export function buildWatchSummaryQuery(input: {
-  window: { startDate: Date | null; endDate: Date };
+  window: PlayWindow;
   serverIds: string[] | undefined;
   libraryId: string | undefined;
 }): SQL {
@@ -48,7 +48,7 @@ export function buildWatchSummaryQuery(input: {
     WITH inventory AS (
       SELECT COALESCE(m.merged_into_id, li.media_id, li.id) AS ident, MIN(li.media_type) AS media_type
       FROM library_items li
-      LEFT JOIN media m ON m.id = li.media_id
+      LEFT JOIN media m ON m.id = li.media_id AND m.merged_into_id IS NOT NULL
       WHERE li.removed_at IS NULL AND li.media_type IN ('movie', 'episode')
         ${buildMultiServerFragment(input.serverIds, 'li.server_id')}
         ${libraryFilter}
@@ -60,10 +60,9 @@ export function buildWatchSummaryQuery(input: {
         SUM(p.watched_ms) AS watched_ms,
         BOOL_OR(p.any_watched OR p.max_progress_ms >= 0.85 * p.content_duration_ms)
           FILTER (WHERE p.counted) AS completed
-      FROM user_media_plays_daily p
-      LEFT JOIN media pm ON pm.id = p.media_id
+      FROM ${dailyPlaysSql(input.window)} p
+      LEFT JOIN media pm ON pm.id = p.media_id AND pm.merged_into_id IS NOT NULL
       WHERE p.media_type IN ('movie', 'episode')
-        ${rollupDayWindowSql(input.window, sql`p.day`)}
         ${buildMultiServerFragment(input.serverIds, 'p.server_id')}
       GROUP BY 1
     ),
@@ -121,7 +120,7 @@ export const libraryWatchRoute: FastifyPluginAsync = async (app) => {
       }
 
       const { serverId, serverIds: rawServerIds, libraryId } = query.data;
-      const { startDate, endDate, cacheSegment } = resolveLibraryWindow(query.data);
+      const window = resolveLocalLibraryWindow(query.data, query.data.timezone);
       const serverIds = resolveServerIds(request.user, serverId, rawServerIds);
       if (serverIds?.length === 0) {
         return toResponse(undefined);
@@ -130,7 +129,7 @@ export const libraryWatchRoute: FastifyPluginAsync = async (app) => {
       const cacheKey = buildLibraryCacheKey(
         REDIS_KEYS.LIBRARY_WATCH,
         serverCacheSegment(serverIds),
-        `${libraryId ?? 'all'}-${cacheSegment}`
+        `${libraryId ?? 'all'}-${window.cacheSegment}`
       );
 
       const cached = await app.redis.get(cacheKey);
@@ -142,9 +141,7 @@ export const libraryWatchRoute: FastifyPluginAsync = async (app) => {
         }
       }
 
-      const result = await db.execute(
-        buildWatchSummaryQuery({ window: { startDate, endDate }, serverIds, libraryId })
-      );
+      const result = await db.execute(buildWatchSummaryQuery({ window, serverIds, libraryId }));
       const response = toResponse(result.rows[0] as unknown as RawWatchRow | undefined);
 
       await app.redis.setex(cacheKey, CACHE_TTL.LIBRARY_WATCH, JSON.stringify(response));

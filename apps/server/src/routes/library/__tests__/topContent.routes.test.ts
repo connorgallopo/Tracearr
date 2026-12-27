@@ -96,8 +96,8 @@ describe('GET /library/top-movies and /library/top-shows', () => {
 
     expect(response.statusCode).toBe(200);
     const first = executed()[0];
-    expect(first?.sql).toContain('FROM user_media_plays_daily p');
-    expect(first?.sql).not.toContain('p.day >=');
+    expect(first?.sql).toContain('FROM user_media_plays_daily d');
+    expect(first?.sql).not.toContain('d.day >=');
     expect(String(redis.setex.mock.calls[0]?.[0])).toContain(':all-plays-desc-1-20');
   });
 });

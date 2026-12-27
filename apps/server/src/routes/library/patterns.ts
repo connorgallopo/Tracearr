@@ -16,21 +16,22 @@ import { sql, type SQL } from 'drizzle-orm';
 import {
   REDIS_KEYS,
   CACHE_TTL,
-  TIME_MS,
   libraryPatternsQuerySchema,
   type BingeShow,
   type HourlyDistribution,
   type LibraryPatternsQueryInput,
   type PatternsResponse,
+  type SeriesMeta,
   type TrendBucket,
   type TrendPoint,
 } from '@tracearr/shared';
-import { ceilToUtcDay, countedSessionSql, playCountSql } from '../../db/sessions/rules.js';
+import { countedSessionSql, playCountSql } from '../../db/sessions/rules.js';
 import { db } from '../../db/client.js';
 import { resolveServerIds, buildMultiServerFragment } from '../../utils/serverFiltering.js';
-import { buildLibraryCacheKey, resolveLibraryWindow } from './utils.js';
+import { buildLibraryCacheKey, resolveLocalLibraryWindow } from './utils.js';
 import { serverCacheSegment } from '../../lib/scope.js';
-import { bucketForDays } from '../stats/utils.js';
+import { queryBucketEdges } from '../stats/queries.js';
+import { bucketForDays, databaseZone, dayInRangeSql } from '../stats/utils.js';
 
 interface RawBingeRow {
   show_media_id: string;
@@ -60,13 +61,7 @@ interface RawTrendRow {
 
 type RawBingeQueryRow = { consecutive_plays_pct: string } & (RawBingeRow | { show_media_id: null });
 
-type Window = { startDate: Date | null; endDate: Date; lastDay: Date };
-
-function trendBucket(window: Window): TrendBucket {
-  return bucketForDays(
-    window.startDate && (window.endDate.getTime() - window.startDate.getTime()) / TIME_MS.DAY
-  );
-}
+type Window = ReturnType<typeof resolveLocalLibraryWindow>;
 
 // Sessions with a media identity, counted or not, started within the window, on the selected
 // servers and, when one is given, in a library that holds that title. Sessions are aliased sess.
@@ -99,7 +94,12 @@ function sessionScopeSql(
 // Every row carries the share of all plays that were consecutive, with no threshold; with no
 // binge shows it comes back alone in one row with no show. Servers and art are read only for
 // the shows that make the list.
-function buildBingeQuery(segments: SQL, bingeThreshold: number, limit: number): SQL {
+function buildBingeQuery(
+  segments: SQL,
+  bingeThreshold: number,
+  limit: number,
+  localDate: (ts: SQL) => SQL
+): SQL {
   const show = sql`COALESCE(sh.merged_into_id, sess.show_media_id)`;
   const episode = sql`COALESCE(em.merged_into_id, sess.media_id)`;
   return sql`
@@ -136,7 +136,7 @@ function buildBingeQuery(segments: SQL, bingeThreshold: number, limit: number): 
         COUNT(*) FILTER (WHERE consecutive) AS consecutive,
         COUNT(DISTINCT episode) AS episodes
       FROM plays
-      GROUP BY user_id, show_id, (started_at AT TIME ZONE 'UTC')::date
+      GROUP BY user_id, show_id, ${localDate(sql`started_at`)}
     ),
     per_person AS (
       SELECT user_id, show_id, SUM(plays) AS plays, SUM(consecutive) AS consecutive,
@@ -194,9 +194,14 @@ function buildBingeQuery(segments: SQL, bingeThreshold: number, limit: number): 
 
 // One point per bucket from the window's start (or the first session for all time) to its
 // last day, zero-filled, with buckets cut in the request timezone.
-function buildTrendQuery(scope: SQL, window: Window, bucket: TrendBucket, tz: string): SQL {
+function buildTrendQuery(
+  scope: SQL,
+  window: Window,
+  bucket: TrendBucket,
+  localDate: (ts: SQL) => SQL
+): SQL {
   const unit = sql.raw(`'${bucket}'`);
-  const local = (ts: SQL) => sql`date_trunc(${unit}, ${ts} AT TIME ZONE ${tz})`;
+  const local = (ts: SQL) => sql`date_trunc(${unit}, ${localDate(ts)}::timestamp)`;
   const first = window.startDate
     ? local(sql`${window.startDate}::timestamptz`)
     : sql`(SELECT MIN(bucket) FROM buckets)`;
@@ -224,19 +229,26 @@ function buildTrendQuery(scope: SQL, window: Window, bucket: TrendBucket, tz: st
     ORDER BY s.bucket`;
 }
 
-/** The earliest bucket with the most plays and the earliest with the fewest; null with no plays. */
-function busiestAndQuietest(points: TrendPoint[]): {
+/**
+ * The earliest bucket with the most plays and the earliest with the fewest; null with no plays.
+ * A bucket the window covers only part of, such as today, can already be the busiest, but not the
+ * quietest.
+ */
+function busiestAndQuietest(
+  trend: TrendPoint[],
+  partial: SeriesMeta['partial']
+): {
   busiest: string | null;
   quietest: string | null;
 } {
-  if (points.every((point) => point.watchCount === 0)) return { busiest: null, quietest: null };
-  let busiest: TrendPoint | undefined;
-  let quietest: TrendPoint | undefined;
-  for (const point of points) {
-    if (!busiest || point.watchCount > busiest.watchCount) busiest = point;
-    if (!quietest || point.watchCount < quietest.watchCount) quietest = point;
-  }
-  return { busiest: busiest?.start ?? null, quietest: quietest?.start ?? null };
+  if (trend.every((point) => point.watchCount === 0)) return { busiest: null, quietest: null };
+  const whole = trend.slice(partial.first ? 1 : 0, partial.last ? -1 : undefined);
+  const busiest = trend.reduce((a, b) => (b.watchCount > a.watchCount ? b : a));
+  const quietest = whole.reduce<TrendPoint | null>(
+    (a, b) => (a && b.watchCount >= a.watchCount ? a : b),
+    null
+  );
+  return { busiest: busiest.start, quietest: quietest?.start ?? null };
 }
 
 export const libraryPatternsRoute: FastifyPluginAsync = async (app) => {
@@ -261,20 +273,19 @@ export const libraryPatternsRoute: FastifyPluginAsync = async (app) => {
         timezone,
       } = query.data;
       const tz = timezone ?? 'UTC';
-      const { startDate, endDate, lastDay, cacheSegment } = resolveLibraryWindow(query.data);
-      // Rounded like rollupDayWindowSql, so a preset starts where the watch summary does
-      const window = { startDate: startDate && ceilToUtcDay(startDate), endDate, lastDay };
-      const bucket = trendBucket(window);
+      const window = resolveLocalLibraryWindow(query.data, timezone);
+      const bucket = bucketForDays(window.days);
 
       const resolvedIds = resolveServerIds(request.user, serverId, rawServerIds);
       const segments = sessionScopeSql(window, resolvedIds, libraryId);
       const scope = sql`${countedSessionSql('sess')} AND ${segments}`;
 
       const serverCacheKey = serverCacheSegment(resolvedIds);
+      // v2: the window and Max/Day moved from UTC days to the request timezone's
       const cacheKey = buildLibraryCacheKey(
-        REDIS_KEYS.LIBRARY_PATTERNS,
+        `${REDIS_KEYS.LIBRARY_PATTERNS}:v2`,
         serverCacheKey,
-        `${libraryId ?? 'all'}-${cacheSegment}-${bingeThreshold}-${limit}-${includeBinge}-${includePeakTimes}-${includeSeasonalTrends}-${tz}`
+        `${libraryId ?? 'all'}-${window.cacheSegment}-${bingeThreshold}-${limit}-${includeBinge}-${includePeakTimes}-${includeSeasonalTrends}-${tz}`
       );
 
       const cached = await app.redis.get(cacheKey);
@@ -286,11 +297,19 @@ export const libraryPatternsRoute: FastifyPluginAsync = async (app) => {
         }
       }
 
+      const zone = await databaseZone(tz);
+      const localDate = (ts: SQL) =>
+        dayInRangeSql(sql`(${ts} AT TIME ZONE ${zone})::date`, tz, {
+          start: window.startDate,
+          end: window.lastDay,
+        });
+
       let bingeShows: BingeShow[] = [];
       let hourlyDistribution: HourlyDistribution[] = [];
       let peakHour = 0;
       let peakDayOfWeek = 0;
       let points: TrendPoint[] = [];
+      let partial: SeriesMeta['partial'] = { first: false, last: false };
       let consecutivePlaysPct = 0;
 
       const queries: Promise<void>[] = [];
@@ -298,7 +317,7 @@ export const libraryPatternsRoute: FastifyPluginAsync = async (app) => {
       queries.push(
         (async () => {
           const result = await db.execute(
-            buildBingeQuery(segments, bingeThreshold, includeBinge ? limit : 0)
+            buildBingeQuery(segments, bingeThreshold, includeBinge ? limit : 0, localDate)
           );
           const rows = result.rows as unknown as RawBingeQueryRow[];
           consecutivePlaysPct = parseFloat(rows[0]?.consecutive_plays_pct ?? '0');
@@ -329,7 +348,7 @@ export const libraryPatternsRoute: FastifyPluginAsync = async (app) => {
             const hourlyResult = await db.execute(sql`
               WITH hourly AS (
                 SELECT
-                  EXTRACT(HOUR FROM sess.started_at AT TIME ZONE ${tz})::int AS hour,
+                  EXTRACT(HOUR FROM sess.started_at AT TIME ZONE ${zone})::int AS hour,
                   ${playCountSql('sess')} AS watch_count,
                   SUM(sess.duration_ms) AS total_watch_ms
                 FROM sessions sess
@@ -364,7 +383,7 @@ export const libraryPatternsRoute: FastifyPluginAsync = async (app) => {
 
             const peakResult = await db.execute(sql`
               SELECT
-                (SELECT EXTRACT(DOW FROM sess.started_at AT TIME ZONE ${tz})::int AS day_of_week
+                (SELECT EXTRACT(DOW FROM sess.started_at AT TIME ZONE ${zone})::int AS day_of_week
                  FROM sessions sess
                  WHERE ${scope}
                  GROUP BY 1
@@ -382,7 +401,16 @@ export const libraryPatternsRoute: FastifyPluginAsync = async (app) => {
       if (includeSeasonalTrends) {
         queries.push(
           (async () => {
-            const trendResult = await db.execute(buildTrendQuery(scope, window, bucket, tz));
+            const [trendResult, edges] = await Promise.all([
+              db.execute(buildTrendQuery(scope, window, bucket, localDate)),
+              queryBucketEdges({
+                bucketInterval: `1 ${bucket}`,
+                timezone: zone,
+                rangeStart: window.startDate,
+                rangeEnd: window.endDate,
+              }),
+            ]);
+            partial = edges;
             points = (trendResult.rows as unknown as RawTrendRow[]).map((row) => ({
               start: row.start,
               watchCount: parseInt(row.watch_count, 10),
@@ -401,7 +429,7 @@ export const libraryPatternsRoute: FastifyPluginAsync = async (app) => {
           peakHour,
           peakDayOfWeek,
         },
-        trend: { bucket, points, ...busiestAndQuietest(points) },
+        trend: { bucket, points, partial, ...busiestAndQuietest(points, partial) },
         summary: { consecutivePlaysPct },
       };
 

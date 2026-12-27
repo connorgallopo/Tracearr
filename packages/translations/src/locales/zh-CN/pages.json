@@ -596,7 +596,6 @@
       "predictedIn_other": ""
     },
     "watch": {
-      "watched": "观看了",
       "totalWatchTime": "总观看时长",
       "completed": "已完成",
       "peakHour": "高峰小时",
@@ -627,8 +626,8 @@
           "description": "连续观看多集即可看到追剧模式。"
         }
       },
-      "percentWatchedValue": "已观看 {{pct}}%",
-      "avgPerItemValue": "每项平均 {{value}}",
+      "playedOfValue": "",
+      "avgPlaysPerItemValue": "",
       "top": {
         "movies": {
           "empty": {
@@ -724,11 +723,7 @@
         "titles_other": "{{count, number}} 个条目"
       },
       "monthly": {
-        "watchCount": "观看次数",
-        "empty": {
-          "title": "暂无观看数据",
-          "description": "数据可用后，观看趋势就会显示在这里"
-        }
+        "watchCount": "观看次数"
       },
       "growth": {
         "empty": {
@@ -737,20 +732,14 @@
         }
       },
       "hourly": {
-        "watches": "观看",
-        "empty": {
-          "title": "暂无按小时数据",
-          "description": "数据可用后，按小时的观看分布就会显示在这里"
-        }
+        "watches": "观看"
       },
       "completion": {
         "inProgress": "进行中",
-        "notStarted": "未开始",
+        "notPlayedInRange": "",
         "empty": {
-          "title": "暂无完成度数据",
-          "description": "观看数据可用后，完成度细分就会显示在这里"
-        },
-        "tooltip_other": "<b>{{count}}</b> 个项目 ({{percent}}%)"
+          "title": "暂无完成度数据"
+        }
       },
       "ownScale": "",
       "watchesValue_other": "观看次数：{{count}}"

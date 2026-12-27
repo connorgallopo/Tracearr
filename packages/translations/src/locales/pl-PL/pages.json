@@ -698,7 +698,6 @@
       "predictedIn_other": ""
     },
     "watch": {
-      "watched": "Obejrzane",
       "totalWatchTime": "Całkowity czas oglądania",
       "completed": "Zakończone",
       "peakHour": "Godzina szczytu",
@@ -729,8 +728,8 @@
           "description": "Obejrzyj kilka odcinków pod rząd, aby zobaczyć wzorce maratonów."
         }
       },
-      "percentWatchedValue": "Obejrzano {{pct}}%",
-      "avgPerItemValue": "średnio {{value}} na element",
+      "playedOfValue": "",
+      "avgPlaysPerItemValue": "",
       "top": {
         "movies": {
           "empty": {
@@ -835,11 +834,7 @@
         "titles_other": "{{count, number}} tytułu"
       },
       "monthly": {
-        "watchCount": "Liczba obejrzeń",
-        "empty": {
-          "title": "Brak danych",
-          "description": "Trendy oglądania pojawią się tutaj, gdy dane będą dostępne"
-        }
+        "watchCount": "Liczba obejrzeń"
       },
       "growth": {
         "empty": {
@@ -848,23 +843,14 @@
         }
       },
       "hourly": {
-        "watches": "Obejrzenia",
-        "empty": {
-          "title": "Brak danych godzinowych",
-          "description": "Rozkład oglądania według godzin pojawi się tutaj, gdy będą dostępne dane"
-        }
+        "watches": "Obejrzenia"
       },
       "completion": {
         "inProgress": "W trakcie",
-        "notStarted": "Nierozpoczęte",
+        "notPlayedInRange": "",
         "empty": {
-          "title": "Brak danych o ukończeniu",
-          "description": "Podział ukończeń pojawi się tutaj, gdy będą dostępne dane o oglądaniu"
-        },
-        "tooltip_one": "<b>{{count}}</b> element ({{percent}}%)",
-        "tooltip_few": "<b>{{count}}</b> elementy ({{percent}}%)",
-        "tooltip_many": "<b>{{count}}</b> elementów ({{percent}}%)",
-        "tooltip_other": "<b>{{count}}</b> elementu ({{percent}}%)"
+          "title": "Brak danych o ukończeniu"
+        }
       },
       "ownScale": "",
       "watchesValue_one": "Obejrzenia: {{count}}",

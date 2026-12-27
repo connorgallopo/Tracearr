@@ -631,7 +631,6 @@
       "predictedIn_other": "In {{count}} days"
     },
     "watch": {
-      "watched": "Watched",
       "totalWatchTime": "Total Watch Time",
       "completed": "Completed",
       "peakHour": "Peak Hour",
@@ -662,8 +661,8 @@
           "description": "Watch multiple episodes in a row to see binge patterns."
         }
       },
-      "percentWatchedValue": "{{pct}}% watched",
-      "avgPerItemValue": "{{value}} avg per item",
+      "playedOfValue": "of {{total, number}} items, {{pct}}%",
+      "avgPlaysPerItemValue": "{{value}} avg plays per item",
       "top": {
         "movies": {
           "empty": {
@@ -762,11 +761,7 @@
         }
       },
       "monthly": {
-        "watchCount": "Watch Count",
-        "empty": {
-          "title": "No viewing data",
-          "description": "Viewing trends will appear here once data is available"
-        }
+        "watchCount": "Watch Count"
       },
       "watchesValue_one": "Watches: {{count, number}}",
       "watchesValue_other": "Watches: {{count, number}}",
@@ -777,20 +772,13 @@
         }
       },
       "hourly": {
-        "watches": "Watches",
-        "empty": {
-          "title": "No hourly data",
-          "description": "Watch distribution by hour will appear here once data is available"
-        }
+        "watches": "Watches"
       },
       "completion": {
         "inProgress": "In Progress",
-        "notStarted": "Not Started",
-        "tooltip_one": "<b>{{count}}</b> item ({{percent}}%)",
-        "tooltip_other": "<b>{{count}}</b> items ({{percent}}%)",
+        "notPlayedInRange": "Not played in this range",
         "empty": {
-          "title": "No completion data",
-          "description": "Completion breakdown will appear here once watch data is available"
+          "title": "No completion data"
         }
       },
       "ownScale": "Each chart has its own scale"

@@ -9,7 +9,12 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import sensible from '@fastify/sensible';
 import { sql } from 'drizzle-orm';
-import type { AuthUser, PatternsResponse, WatchResponse } from '@tracearr/shared';
+import type {
+  AuthUser,
+  PatternsResponse,
+  TopMoviesResponse,
+  WatchResponse,
+} from '@tracearr/shared';
 import {
   createTestServer,
   createTestUser,
@@ -18,10 +23,12 @@ import {
   createTestLibraryItem,
 } from '@tracearr/test-utils/factories';
 import { db } from '../../src/db/client.js';
+import { dailyPlaysSql } from '../../src/db/sessions/rules.js';
 import { getRedis } from '../../src/lib/redisShared.js';
 import { permissionGuard } from '../../src/lib/scope.js';
 import { libraryWatchRoute } from '../../src/routes/library/watch.js';
 import { libraryPatternsRoute } from '../../src/routes/library/patterns.js';
+import { libraryTopContentRoute } from '../../src/routes/library/topContent.js';
 import { getMediaStats } from '../../src/services/library/mediaDetailService.js';
 import { resolveMediaForItem } from '../../src/services/library/mediaResolutionService.js';
 
@@ -54,6 +61,7 @@ async function get<T>(url: string): Promise<T> {
     app.decorate('redis', getRedis() as never);
     await app.register(libraryWatchRoute, { prefix: '/library' });
     await app.register(libraryPatternsRoute, { prefix: '/library' });
+    await app.register(libraryTopContentRoute, { prefix: '/library' });
   }
   await getRedis().flushdb();
   const res = await app.inject({ method: 'GET', url });
@@ -456,6 +464,8 @@ describe('library watch patterns', () => {
       daysAgo(3).toISOString().slice(0, 10)
     );
     expect(week.busiest).toBe(daysAgo(3).toISOString().slice(0, 10));
+    expect(week.partial).toEqual({ first: false, last: true });
+    expect(week.quietest).not.toBe(week.points[week.points.length - 1]?.start);
     expect(year.bucket).toBe('month');
     expect(total(year.points)).toBe(4);
     expect(year.points.every((p) => p.start.endsWith('-01'))).toBe(true);
@@ -490,6 +500,89 @@ describe('library watch patterns', () => {
       ['2026-03-12', 1],
     ]);
   });
+
+  it.each([
+    {
+      timezone: 'America/New_York',
+      picked: ['2026-03-06', '2026-03-10'],
+      starts: '2026-03-06T05:00:00.000Z',
+      ends: '2026-03-11T04:00:00.000Z',
+    },
+    {
+      timezone: 'Asia/Kolkata',
+      picked: ['2026-12-10', '2026-12-14'],
+      starts: '2026-12-09T18:30:00.000Z',
+      ends: '2026-12-14T18:30:00.000Z',
+    },
+  ])('covers the picked days of $timezone', async ({ timezone, picked, starts, ends }) => {
+    const server = await createTestServer({ type: 'plex' });
+    const user = await account(server.id);
+    const movieId = await addMovie(server.id, 'rk-1', 'Harrow Lane', 9702);
+    const start = Date.parse(starts);
+    const end = Date.parse(ends);
+    for (const at of [start - 1000, start, end - 1000, end]) {
+      await play({
+        serverId: server.id,
+        serverUserId: user,
+        mediaId: movieId,
+        ratingKey: 'rk-1',
+        startedAt: new Date(at),
+        durationMs: HOUR_MS,
+      });
+    }
+    const [first, last] = picked.map((day) => Date.parse(day)) as [number, number];
+
+    const body = await get<PatternsResponse>(
+      `/library/patterns?timezone=${timezone}&startDate=${new Date(first).toISOString()}&endDate=${new Date(last + DAY_MS).toISOString()}`
+    );
+
+    expect(body.trend.points.map((p) => [p.start, p.watchCount])).toEqual([
+      [picked[0], 1],
+      ...[1, 2, 3].map((n) => [new Date(first + n * DAY_MS).toISOString().slice(0, 10), 0]),
+      [picked[1], 1],
+    ]);
+    expect(body.peakTimes.hourlyDistribution.map((h) => [h.hour, h.watchCount])).toEqual([
+      [0, 1],
+      [23, 1],
+    ]);
+  });
+
+  it.each(['America/New_York', 'Asia/Kolkata'])(
+    'ends a preset today and starts it on a whole day in %s',
+    async (timezone) => {
+      const server = await createTestServer({ type: 'plex' });
+      const user = await account(server.id);
+      const movieId = await addMovie(server.id, 'rk-1', 'Orchard Row', 9703);
+      const localDay = (at: number) =>
+        new Intl.DateTimeFormat('en-CA', { timeZone: timezone }).format(at);
+      const today = localDay(Date.now());
+      const firstDay = new Date(Date.parse(today) - 6 * DAY_MS).toISOString().slice(0, 10);
+      const hours = Array.from({ length: 9 * 24 }, (_, n) => Date.now() - (n + 1) * HOUR_MS);
+      const expected = hours.filter((at) => localDay(at) >= firstDay).length;
+      for (const at of hours) {
+        await play({
+          serverId: server.id,
+          serverUserId: user,
+          mediaId: movieId,
+          ratingKey: 'rk-1',
+          startedAt: new Date(at),
+          durationMs: HOUR_MS,
+        });
+      }
+
+      const { trend, peakTimes } = await get<PatternsResponse>(
+        `/library/patterns?period=7d&timezone=${timezone}`
+      );
+
+      expect(trend.points).toHaveLength(7);
+      expect([trend.points[0]?.start, trend.points.at(-1)?.start]).toEqual([firstDay, today]);
+      expect(trend.points[0]?.watchCount).toBe(
+        hours.filter((at) => localDay(at) === firstDay).length
+      );
+      expect(trend.points.reduce((sum, p) => sum + p.watchCount, 0)).toBe(expected);
+      expect(peakTimes.hourlyDistribution.reduce((sum, h) => sum + h.watchCount, 0)).toBe(expected);
+    }
+  );
 
   it('counts plays of a re-added title in the hourly distribution', async () => {
     const server = await createTestServer({ type: 'plex' });
@@ -550,6 +643,30 @@ describe('library watch patterns', () => {
       ['Marrow Creek', 9],
       ['Nettle Hill', 5],
     ]);
+  });
+
+  it("counts episodes per day on the viewer's days", async () => {
+    const server = await createTestServer({ type: 'plex' });
+    const user = await account(server.id);
+    const showId = await addShow(server.id, 'Sable Point', 9980);
+    const episodes: string[] = [];
+    for (let n = 1; n <= 4; n++) episodes.push(await addEpisode(server.id, showId, 9980 + n));
+    // Two before and two after UTC midnight, all in one New York evening
+    await binge({
+      serverId: server.id,
+      serverUserId: user,
+      showId,
+      episodes,
+      startedAt: new Date('2026-03-04T23:00:00.000Z'),
+    });
+
+    const range = 'startDate=2026-03-01T00:00:00.000Z&endDate=2026-03-08T00:00:00.000Z';
+    const maxPerDay = async (timezone: string) =>
+      (await get<PatternsResponse>(`/library/patterns?timezone=${timezone}&${range}`)).bingeShows[0]
+        ?.maxEpisodesInOneDay;
+
+    expect(await maxPerDay('America/New_York')).toBe(4);
+    expect(await maxPerDay('UTC')).toBe(2);
   });
 
   it('keeps two shows that share a title apart in binge highlights', async () => {
@@ -771,5 +888,212 @@ describe('library watch patterns', () => {
       ['Gannet Point', 3, 4],
       ['Heron Bight', 3, 3],
     ]);
+  });
+});
+
+describe('one count of plays on the watch page', () => {
+  const localMidnight = (day: string, offset: string) => Date.parse(`${day}T00:00:00${offset}`);
+  const localToday = (timezone: string) =>
+    new Intl.DateTimeFormat('en-CA', { timeZone: timezone }).format(Date.now());
+  // The clocks change at 2, so the offset at the day's UTC midnight is still its local midnight's
+  const offsetOn = (day: string, timezone: string) => {
+    const name = new Intl.DateTimeFormat('en-US', {
+      timeZone: timezone,
+      timeZoneName: 'longOffset',
+    })
+      .formatToParts(Date.parse(day))
+      .find((part) => part.type === 'timeZoneName')?.value;
+    return name === 'GMT' ? 'Z' : name!.slice(3);
+  };
+  const picked = (first: string, last: string, timezone: string) =>
+    `timezone=${timezone}&startDate=${first}T00:00:00.000Z&endDate=${new Date(Date.parse(last) + DAY_MS).toISOString()}`;
+  const presetStart = (timezone: string, days: number) => {
+    const day = new Date(Date.parse(localToday(timezone)) - (days - 1) * DAY_MS)
+      .toISOString()
+      .slice(0, 10);
+    return localMidnight(day, offsetOn(day, timezone));
+  };
+
+  async function seedMovie(): Promise<
+    (startedAt: number, minutes: number, chain?: string) => Promise<string>
+  > {
+    const server = await createTestServer({ type: 'plex' });
+    const user = await account(server.id);
+    const mediaId = await addMovie(server.id, 'rk-1', 'Mill Hollow', 9704);
+    return (startedAt, minutes, chain) =>
+      play({
+        serverId: server.id,
+        serverUserId: user,
+        mediaId,
+        ratingKey: 'rk-1',
+        startedAt: new Date(startedAt),
+        durationMs: minutes * MIN_MS,
+        referenceId: chain,
+      });
+  }
+
+  async function page(query: string) {
+    const { summary } = await get<WatchResponse>(`/library/watch?${query}`);
+    const { trend } = await get<PatternsResponse>(`/library/patterns?${query}`);
+    const movies = await get<TopMoviesResponse>(`/library/top-movies?${query}`);
+    return {
+      tile: { plays: summary.avgPlaysPerItem, hours: summary.totalWatchMs / HOUR_MS },
+      trendHours: trend.points.reduce((sum, point) => sum + point.totalWatchHours, 0),
+      mostWatched: {
+        plays: movies.items[0]?.totalPlays ?? 0,
+        hours: movies.items[0]?.totalWatchHours ?? 0,
+      },
+    };
+  }
+
+  it.each([
+    {
+      name: 'New York, picked days',
+      query: picked('2026-12-10', '2026-12-14', 'America/New_York'),
+      from: localMidnight('2026-12-10', '-05:00'),
+      to: localMidnight('2026-12-15', '-05:00'),
+    },
+    {
+      name: 'New York, one day',
+      query: picked('2026-12-10', '2026-12-10', 'America/New_York'),
+      from: localMidnight('2026-12-10', '-05:00'),
+      to: localMidnight('2026-12-11', '-05:00'),
+    },
+    {
+      name: 'New York, clocks forward',
+      query: picked('2026-03-07', '2026-03-09', 'America/New_York'),
+      from: localMidnight('2026-03-07', '-05:00'),
+      to: localMidnight('2026-03-10', '-04:00'),
+    },
+    {
+      name: 'New York, clocks back',
+      query: picked('2026-10-31', '2026-11-02', 'America/New_York'),
+      from: localMidnight('2026-10-31', '-04:00'),
+      to: localMidnight('2026-11-03', '-05:00'),
+    },
+    {
+      name: 'Kolkata, picked days',
+      query: picked('2026-12-10', '2026-12-14', 'Asia/Kolkata'),
+      from: localMidnight('2026-12-10', '+05:30'),
+      to: localMidnight('2026-12-15', '+05:30'),
+    },
+    {
+      name: 'UTC, picked days',
+      query: picked('2026-12-10', '2026-12-14', 'UTC'),
+      from: localMidnight('2026-12-10', 'Z'),
+      to: localMidnight('2026-12-15', 'Z'),
+    },
+  ])('counts the same plays in the tiles, the trend and Most Watched: $name', async (range) => {
+    const add = await seedMovie();
+    const seam = Math.ceil((range.from + 1) / DAY_MS) * DAY_MS;
+    // Lengths differ so that a play lost at one end cannot hide one gained at the other
+    await add(range.from - 1000, 12);
+    await add(range.from, 30);
+    await add(range.to - 1000, 60);
+    await add(range.to, 6);
+    // One play stopped and resumed across UTC midnight
+    const chain = await add(seam - 60 * MIN_MS, 30);
+    await add(seam + 10 * MIN_MS, 60, chain);
+
+    expect(await page(range.query)).toEqual({
+      tile: { plays: 3, hours: 3 },
+      trendHours: 3,
+      mostWatched: { plays: 3, hours: 3 },
+    });
+  });
+
+  it.each(['America/New_York', 'Asia/Kolkata', 'UTC'])(
+    'starts 7 days on a whole day everywhere in %s',
+    async (timezone) => {
+      const add = await seedMovie();
+      const from = presetStart(timezone, 7);
+      await add(from - 1000, 12);
+      await add(from, 30);
+      await add(from + 26 * HOUR_MS, 60);
+
+      expect(await page(`period=7d&timezone=${timezone}`)).toEqual({
+        tile: { plays: 2, hours: 1.5 },
+        trendHours: 1.5,
+        mostWatched: { plays: 2, hours: 1.5 },
+      });
+    }
+  );
+
+  it.each([
+    ['America/Edmonton', '-06:00'],
+    ['America/Winnipeg', '-05:00'],
+    ['PST', '-08:00'],
+    ['IST', '+05:30'],
+  ])('draws the picked days and no other in %s', async (timezone, offset) => {
+    const add = await seedMovie();
+    const from = localMidnight('2026-12-10', offset);
+    const to = localMidnight('2026-12-15', offset);
+    await add(from - 1000, 12);
+    await add(from, 30);
+    await add(to - 1000, 60);
+    await add(to, 6);
+
+    const { trend } = await get<PatternsResponse>(
+      `/library/patterns?${picked('2026-12-10', '2026-12-14', timezone)}`
+    );
+
+    expect(trend.points.map((point) => [point.start, point.totalWatchHours])).toEqual([
+      ['2026-12-10', 0.5],
+      ['2026-12-11', 0],
+      ['2026-12-12', 0],
+      ['2026-12-13', 0],
+      ['2026-12-14', 1],
+    ]);
+  });
+
+  it('counts every play for all time in any timezone', async () => {
+    const add = await seedMovie();
+    for (const days of [0.01, 1, 40, 900]) await add(Date.now() - days * DAY_MS, 30);
+
+    for (const timezone of ['America/New_York', 'Asia/Kolkata', 'UTC']) {
+      expect(await page(`period=all&timezone=${timezone}`)).toEqual({
+        tile: { plays: 4, hours: 2 },
+        trendHours: 2,
+        mostWatched: { plays: 4, hours: 2 },
+      });
+    }
+  });
+
+  it('builds a partial day the way the daily table does', async () => {
+    const add = await seedMovie();
+    const day = Date.parse('2026-12-10T00:00:00.000Z');
+    // Short, counted, resumed with a short segment, and a resume that ran into the next day
+    await add(day + HOUR_MS, 1);
+    const resumed = await add(day + 3 * HOUR_MS, 30);
+    await add(day + 4 * HOUR_MS, 1, resumed);
+    const overnight = await add(day + 23 * HOUR_MS, 20);
+    await add(day + 25 * HOUR_MS, 20, overnight);
+    await db.execute(
+      sql`CALL refresh_continuous_aggregate('user_media_plays_daily'::regclass, NULL, NULL)`
+    );
+
+    const rows = async (start: number, end: number) =>
+      (
+        await db.execute(sql`
+          SELECT p.* FROM ${dailyPlaysSql({ startDate: new Date(start), endDate: new Date(end), partialDays: true })} p
+          ORDER BY day, chain_id
+        `)
+      ).rows;
+
+    const whole = await rows(day, day + 2 * DAY_MS);
+    expect(whole).toHaveLength(4);
+    // A millisecond off both midnights reads both days from the plays
+    expect(await rows(day + 1, day + 2 * DAY_MS - 1)).toEqual(whole);
+  });
+
+  it('answers a request with no timezone as UTC days', async () => {
+    const add = await seedMovie();
+    const today = Math.floor(Date.now() / DAY_MS) * DAY_MS;
+    for (const at of [today - 7 * DAY_MS, today - 6 * DAY_MS, today]) await add(at, 30);
+    for (const path of ['watch', 'top-movies', 'patterns']) {
+      const query = `/library/${path}?period=7d`;
+      expect(await get(query)).toEqual(await get(`${query}&timezone=UTC`));
+    }
+    expect((await page('period=7d')).tile).toEqual({ plays: 2, hours: 1 });
   });
 });

@@ -1754,6 +1754,7 @@ class ApiClient {
       params.set('period', range.period);
       if (range.startDate) params.set('startDate', range.startDate);
       if (range.endDate) params.set('endDate', range.endDate);
+      params.set('timezone', browserTimeZone());
       return this.request<WatchResponse>(`/library/watch?${params.toString()}`);
     },
     patterns: (
@@ -1826,6 +1827,7 @@ class ApiClient {
       params.set('sortOrder', sortOrder);
       params.set('page', String(page));
       params.set('pageSize', String(pageSize));
+      params.set('timezone', browserTimeZone());
       return this.request<TopMoviesResponse>(`/library/top-movies?${params.toString()}`);
     },
     topShows: (
@@ -1851,6 +1853,7 @@ class ApiClient {
       params.set('sortOrder', sortOrder);
       params.set('page', String(page));
       params.set('pageSize', String(pageSize));
+      params.set('timezone', browserTimeZone());
       return this.request<TopShowsResponse>(`/library/top-shows?${params.toString()}`);
     },
     codecs: (serverId?: string) => {

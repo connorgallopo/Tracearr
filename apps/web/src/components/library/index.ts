@@ -15,4 +15,5 @@ export { ResolutionDistributionSection } from './ResolutionDistributionSection';
 export { getCompletionBadge, MediaTypeBadge } from './badges';
 export { QualityEvolutionGrid } from './QualityEvolutionGrid';
 export { StorageTrendTable } from './StorageTrendTable';
+export { CompletionTable } from './CompletionTable';
 export { ShareCell, ShareList, type ShareRow } from './ShareList';

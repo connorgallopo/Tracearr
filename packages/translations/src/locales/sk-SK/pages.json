@@ -698,7 +698,6 @@
       "predictedIn_other": ""
     },
     "watch": {
-      "watched": "Sledované",
       "totalWatchTime": "Celkový čas sledovania",
       "completed": "Dokončené",
       "peakHour": "Hodina špičky",
@@ -729,8 +728,8 @@
           "description": "Pozrite si viacero epizód za sebou, aby sa zobrazili vzorce maratónskeho sledovania."
         }
       },
-      "percentWatchedValue": "{{pct}} % sledovaných",
-      "avgPerItemValue": "{{value}} v priemere na položku",
+      "playedOfValue": "",
+      "avgPlaysPerItemValue": "",
       "top": {
         "movies": {
           "empty": {
@@ -835,11 +834,7 @@
         "titles_other": "{{count, number}} titulov"
       },
       "monthly": {
-        "watchCount": "Počet prehratí",
-        "empty": {
-          "title": "Žiadne údaje o sledovaní",
-          "description": "Trendy sledovania sa tu zobrazia, keď budú k dispozícii údaje"
-        }
+        "watchCount": "Počet prehratí"
       },
       "growth": {
         "empty": {
@@ -848,23 +843,16 @@
         }
       },
       "hourly": {
-        "watches": "Prehratia",
-        "empty": {
-          "title": "Žiadne hodinové údaje",
-          "description": "Rozloženie sledovania podľa hodín sa tu zobrazí, keď budú dostupné údaje"
-        }
+        "watches": "Prehratia"
       },
       "completion": {
         "inProgress": "Prebieha",
-        "notStarted": "Nezačaté",
+        "notPlayedInRange": "",
         "empty": {
-          "title": "Žiadne údaje o dokončení",
-          "description": "Prehľad dokončenia sa tu zobrazí, keď budú dostupné údaje o sledovaní"
+          "title": "Žiadne údaje o dokončení"
         },
-        "tooltip_one": "<b>{{count}}</b> položka ({{percent}} %)",
         "tooltip_few": "<b>{{count}}</b> položky ({{percent}} %)",
-        "tooltip_many": "<b>{{count}}</b> položky ({{percent}} %)",
-        "tooltip_other": "<b>{{count}}</b> položiek ({{percent}} %)"
+        "tooltip_many": "<b>{{count}}</b> položky ({{percent}} %)"
       },
       "ownScale": "",
       "watchesValue_one": "Prehratie: {{count}}",

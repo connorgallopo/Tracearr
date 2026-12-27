@@ -1413,6 +1413,7 @@ export const libraryWatchQuerySchema = withCustomWindow(
     libraryId: z.string().optional(),
     period: z.enum(['7d', '30d', '90d', '1y', 'all']).default('30d'),
     ...customWindowFields,
+    timezone: timezoneSchema,
   })
 );
 
@@ -1464,6 +1465,7 @@ export const topContentQuerySchema = withCustomWindow(
     serverIds: serverIdsQuerySchema,
     period: z.enum(['7d', '30d', '90d', '1y', 'all']).default('30d'),
     ...customWindowFields,
+    timezone: timezoneSchema,
     sortBy: z
       .enum(['plays', 'watch_hours', 'viewers', 'completion_rate', 'episodes_per_viewer'])
       .default('plays'),

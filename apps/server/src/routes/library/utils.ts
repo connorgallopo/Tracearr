@@ -7,10 +7,16 @@
 
 import { sql, type SQL } from 'drizzle-orm';
 import type { Redis } from 'ioredis';
-import { REDIS_KEYS } from '@tracearr/shared';
+import { REDIS_KEYS, TIME_MS } from '@tracearr/shared';
 import { scopeFragment, type Scope } from '../../lib/scope.js';
 import { buildMultiServerFragment } from '../../utils/serverFiltering.js';
-import { lastDaysWindow, rollupDayWindowSql } from '../../db/sessions/rules.js';
+import {
+  ceilToUtcDay,
+  lastDaysWindow,
+  rollupDayWindowSql,
+  type PlayWindow,
+} from '../../db/sessions/rules.js';
+import { localDay, localDayStart } from '../stats/utils.js';
 
 // A library_items row `li` whose thumb_path names a real image. Jellyfin/Emby paths carry
 // ?tag= only when the item had a Primary image at sync time; an untagged one 404s. The same
@@ -132,6 +138,59 @@ export function resolveLibraryWindow(
   }
   const days = query.period === 'all' ? null : LIBRARY_PERIOD_DAYS[query.period];
   return { ...lastDaysWindow(days, now), lastDay: now, cacheSegment: query.period };
+}
+
+type LocalLibraryWindow = PlayWindow & {
+  lastDay: Date;
+  /** Length in days, null for all time. */
+  days: number | null;
+  cacheSegment: string;
+};
+
+/**
+ * resolveLibraryWindow in the person's own days. A custom range arrives as the UTC midnights of
+ * its first day and of the day after its last, and covers those calendar days in `timezone`; a
+ * preset is its number of days ending with today. Without a timezone the days are UTC ones.
+ */
+export function resolveLocalLibraryWindow(
+  query: { period: LibraryPeriod; startDate?: string; endDate?: string },
+  timezone: string | undefined,
+  now = new Date()
+): LocalLibraryWindow {
+  const utc = resolveLibraryWindow(query, now);
+  if (!timezone) {
+    const startDate = utc.startDate && ceilToUtcDay(utc.startDate);
+    const days = startDate && (utc.endDate.getTime() - startDate.getTime()) / TIME_MS.DAY;
+    return { ...utc, startDate, days };
+  }
+
+  const cacheSegment = `${utc.cacheSegment}-${timezone}`;
+  // Nothing has played after now, so a range that reaches today needs no part of a later day
+  const upToToday = (end: Date) => new Date(Math.min(end.getTime(), ceilToUtcDay(now).getTime()));
+  if (query.startDate && query.endDate) {
+    const startDate = localDayStart(timezone, ceilToUtcDay(new Date(query.startDate)));
+    const endDate = localDayStart(timezone, ceilToUtcDay(new Date(query.endDate)));
+    return {
+      startDate,
+      endDate: upToToday(endDate),
+      partialDays: true,
+      lastDay: new Date(endDate.getTime() - 1),
+      // A day the clocks change is 23 or 25 hours
+      days: Math.round((endDate.getTime() - startDate.getTime()) / TIME_MS.DAY),
+      cacheSegment,
+    };
+  }
+  if (query.period === 'all') return { ...utc, days: null, cacheSegment };
+
+  const days = LIBRARY_PERIOD_DAYS[query.period];
+  return {
+    startDate: localDayStart(timezone, new Date(localDay(timezone, now)), 1 - days),
+    endDate: ceilToUtcDay(now),
+    partialDays: true,
+    lastDay: now,
+    days,
+    cacheSegment,
+  };
 }
 
 // Movie and episode plays keyed by the top-level title they count for: the show for an

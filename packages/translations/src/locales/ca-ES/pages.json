@@ -630,7 +630,6 @@
       "predictedIn_other": ""
     },
     "watch": {
-      "watched": "Vist",
       "totalWatchTime": "Temps total de visionament",
       "completed": "Completat",
       "peakHour": "Hora punta",
@@ -661,8 +660,8 @@
           "description": "Mireu diversos episodis seguits per veure els patrons de marató."
         }
       },
-      "percentWatchedValue": "{{pct}}% vist",
-      "avgPerItemValue": "{{value}} de mitjana per element",
+      "playedOfValue": "",
+      "avgPlaysPerItemValue": "",
       "top": {
         "movies": {
           "empty": {
@@ -761,11 +760,7 @@
         "titles_other": "{{count, number}} títols"
       },
       "monthly": {
-        "watchCount": "Visualitzacions",
-        "empty": {
-          "title": "No hi ha dades de visionament",
-          "description": "Les tendències de visionament apareixeran aquí quan hi hagi dades disponibles"
-        }
+        "watchCount": "Visualitzacions"
       },
       "growth": {
         "empty": {
@@ -774,21 +769,14 @@
         }
       },
       "hourly": {
-        "watches": "Visualitzacions",
-        "empty": {
-          "title": "No hi ha dades per hores",
-          "description": "La distribució de les visualitzacions per hora apareixerà aquí quan hi hagi dades"
-        }
+        "watches": "Visualitzacions"
       },
       "completion": {
         "inProgress": "En curs",
-        "notStarted": "Sense començar",
+        "notPlayedInRange": "",
         "empty": {
-          "title": "No hi ha dades de finalització",
-          "description": "El desglossament de la finalització apareixerà aquí quan hi hagi dades de visualització"
-        },
-        "tooltip_one": "<b>{{count}}</b> element ({{percent}}%)",
-        "tooltip_other": "<b>{{count}}</b> elements ({{percent}}%)"
+          "title": "No hi ha dades de finalització"
+        }
       },
       "ownScale": "",
       "watchesValue_one": "Visualitzacions: {{count}}",

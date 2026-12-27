@@ -110,6 +110,59 @@ export function rollupDayWindowSql(
   return sql`${lower} AND ${dayCol} < ${window.endDate}::timestamptz`;
 }
 
+/** A window over plays. With `partialDays` its ends need not fall on UTC midnights. */
+export interface PlayWindow {
+  startDate: Date | null;
+  endDate: Date;
+  partialDays?: boolean;
+}
+
+// The select list of user_media_plays_daily, for rows it does not hold
+const playsOfPartialDaySql = (from: Date, to: Date): SQL => sql`
+  SELECT
+    time_bucket('1 day', started_at) AS day,
+    server_user_id,
+    server_id,
+    media_id,
+    COALESCE(reference_id, id) AS chain_id,
+    MAX(show_media_id::text)::uuid AS show_media_id,
+    MAX(media_type) AS media_type,
+    BOOL_OR(${countedSessionSql()}) AS counted,
+    SUM(CASE WHEN ${countedSessionSql()} THEN duration_ms ELSE 0 END) AS watched_ms,
+    MAX(progress_ms) AS max_progress_ms,
+    MAX(total_duration_ms) AS content_duration_ms,
+    BOOL_OR(watched) AS any_watched
+  FROM sessions
+  WHERE media_id IS NOT NULL
+    AND started_at >= ${from}::timestamptz AND started_at < ${to}::timestamptz
+  GROUP BY 1, 2, 3, 4, 5`;
+
+/**
+ * user_media_plays_daily over a window, as a subquery to select from. Local days start and end
+ * inside UTC days, which the daily table cannot split, so those two part days are built from
+ * the plays in the same row shape. A chain that runs over the seam is two rows with one
+ * chain_id, as at any UTC midnight, and readers count it once.
+ */
+export function dailyPlaysSql(window: PlayWindow): SQL {
+  const { startDate, endDate } = window;
+  const wholeDays = (from: Date | null, to: Date) => sql`
+    SELECT * FROM user_media_plays_daily d
+    WHERE true ${rollupDayWindowSql({ startDate: from, endDate: to }, sql`d.day`)}`;
+  if (!window.partialDays) return sql`(${wholeDays(startDate, endDate)})`;
+
+  const firstMidnight = startDate && ceilToUtcDay(startDate);
+  const lastMidnight = floorToUtcDay(endDate);
+  if (startDate && firstMidnight && firstMidnight > lastMidnight) {
+    return sql`(${playsOfPartialDaySql(startDate, endDate)})`;
+  }
+  const parts = [wholeDays(firstMidnight, lastMidnight)];
+  if (startDate && firstMidnight && startDate < firstMidnight) {
+    parts.push(playsOfPartialDaySql(startDate, firstMidnight));
+  }
+  if (lastMidnight < endDate) parts.push(playsOfPartialDaySql(lastMidnight, endDate));
+  return sql`(${sql.join(parts, sql` UNION ALL `)})`;
+}
+
 /** The last `days` UTC days ending today, for rollupDayWindowSql; null is all time. */
 export function lastDaysWindow(
   days: number | null,

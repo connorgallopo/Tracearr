@@ -664,7 +664,6 @@
       "predictedIn_other": ""
     },
     "watch": {
-      "watched": "",
       "totalWatchTime": "",
       "completed": "",
       "peakHour": "",
@@ -695,8 +694,8 @@
           "description": ""
         }
       },
-      "percentWatchedValue": "",
-      "avgPerItemValue": "",
+      "playedOfValue": "",
+      "avgPlaysPerItemValue": "",
       "top": {
         "movies": {
           "empty": {
@@ -798,11 +797,7 @@
         "titles_other": ""
       },
       "monthly": {
-        "watchCount": "",
-        "empty": {
-          "title": "",
-          "description": ""
-        }
+        "watchCount": ""
       },
       "growth": {
         "empty": {
@@ -811,22 +806,14 @@
         }
       },
       "hourly": {
-        "watches": "",
-        "empty": {
-          "title": "",
-          "description": ""
-        }
+        "watches": ""
       },
       "completion": {
         "inProgress": "",
-        "notStarted": "",
+        "notPlayedInRange": "",
         "empty": {
-          "title": "",
-          "description": ""
-        },
-        "tooltip_one": "",
-        "tooltip_few": "",
-        "tooltip_other": ""
+          "title": ""
+        }
       },
       "ownScale": "",
       "watchesValue_one": "",

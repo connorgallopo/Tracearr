@@ -204,6 +204,31 @@ export function useLibraryStale(
   });
 }
 
+/** The Watch tab summary for the picked range across one or more servers. */
+export function libraryWatchQuery(
+  serverIds: string[],
+  libraryId: string | null,
+  range: ApiLibraryParams
+) {
+  const sortedIds = serverScopeKey(serverScopeFromIds(serverIds));
+  const { period, startDate, endDate } = range;
+  return {
+    queryKey: [
+      'library',
+      'watch',
+      sortedIds,
+      libraryId,
+      period,
+      startDate,
+      endDate,
+      browserTimeZone(),
+    ],
+    queryFn: () => api.library.watch(serverIds, libraryId ?? undefined, range),
+    staleTime: LIBRARY_STALE_TIME,
+    enabled: serverIds.length > 0,
+  } satisfies UseQueryOptions<WatchResponse>;
+}
+
 /**
  * Fetch the Watch tab summary for the picked range across one or more servers.
  * Titles are counted once by media identity and watch time is summed.
@@ -213,14 +238,7 @@ export function useLibraryWatch(
   libraryId: string | null,
   range: ApiLibraryParams
 ) {
-  const sortedIds = serverScopeKey(serverScopeFromIds(serverIds));
-  const { period, startDate, endDate } = range;
-  return useQuery<WatchResponse>({
-    queryKey: ['library', 'watch', sortedIds, libraryId, period, startDate, endDate],
-    queryFn: () => api.library.watch(serverIds, libraryId ?? undefined, range),
-    staleTime: LIBRARY_STALE_TIME,
-    enabled: serverIds.length > 0,
-  });
+  return useQuery<WatchResponse>(libraryWatchQuery(serverIds, libraryId, range));
 }
 
 /**
@@ -318,6 +336,7 @@ export function useTopMovies(
       pageSize,
       startDate,
       endDate,
+      browserTimeZone(),
     ],
     queryFn: () =>
       api.library.topMovies(
@@ -361,6 +380,7 @@ export function useTopShows(
       pageSize,
       startDate,
       endDate,
+      browserTimeZone(),
     ],
     queryFn: () =>
       api.library.topShows(

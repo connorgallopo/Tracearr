@@ -6,16 +6,26 @@ import type { PatternsResponse, TrendBucket } from '@tracearr/shared';
 import { ChartSkeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { TrendingUp } from 'lucide-react';
-import { formatTrendDate, parseChartDate, toIsoDate } from '@/lib/dateFormat';
+import {
+  axisDateTimeLabelFormats,
+  formatTrendDate,
+  parseChartDate,
+  toIsoDate,
+} from '@/lib/dateFormat';
 import {
   AXIS_LABEL_STYLE,
   AXIS_LINE_COLOR,
   baseChartOptions,
+  chartLang,
+  markedBucket,
+  markedZones,
   NO_TITLE,
+  numberTick,
   TOOLTIP_SURFACE,
 } from './chartUtils';
 
 const DAY_MS = 86_400_000;
+const COLOR = 'oklch(var(--primary))';
 const MIN_TICK_INTERVAL: Record<TrendBucket, number> = {
   day: DAY_MS,
   week: 7 * DAY_MS,
@@ -32,15 +42,18 @@ interface MonthlyTrendChartProps {
 }
 
 export function MonthlyTrendChart({ trend, isLoading, height = 250 }: MonthlyTrendChartProps) {
-  const { t } = useTranslation('pages');
+  const { t } = useTranslation(['pages', 'common']);
   const options = useMemo<Highcharts.Options>(() => {
     if (!trend || isEmpty(trend)) {
       return {};
     }
-    const { bucket, points } = trend;
+    const { bucket, points, partial } = trend;
+    const xs = points.map((point) => parseChartDate(point.start));
+    const isUnfinished = (index: number) => markedBucket(index, xs.length, partial) === 'last';
 
     return {
       ...baseChartOptions({ type: 'line', height }),
+      lang: chartLang(),
       legend: {
         enabled: false,
       },
@@ -48,10 +61,8 @@ export function MonthlyTrendChart({ trend, isLoading, height = 250 }: MonthlyTre
         type: 'datetime',
         tickPixelInterval: 100,
         minTickInterval: MIN_TICK_INTERVAL[bucket],
+        dateTimeLabelFormats: axisDateTimeLabelFormats(),
         labels: {
-          formatter: function () {
-            return formatTrendDate(toIsoDate(new Date(this.value)), bucket);
-          },
           style: AXIS_LABEL_STYLE,
         },
         lineColor: AXIS_LINE_COLOR,
@@ -68,6 +79,7 @@ export function MonthlyTrendChart({ trend, isLoading, height = 250 }: MonthlyTre
         },
         labels: {
           style: AXIS_LABEL_STYLE,
+          formatter: numberTick,
         },
         gridLineColor: AXIS_LINE_COLOR,
         min: 0,
@@ -78,7 +90,6 @@ export function MonthlyTrendChart({ trend, isLoading, height = 250 }: MonthlyTre
             enabled: true,
             radius: 3,
           },
-          color: 'oklch(var(--primary))',
           states: {
             hover: {
               lineWidth: 3,
@@ -90,14 +101,24 @@ export function MonthlyTrendChart({ trend, isLoading, height = 250 }: MonthlyTre
         ...TOOLTIP_SURFACE,
         formatter: function () {
           const watches = t('library.charts.watchesValue', { count: this.y ?? 0 });
-          return `<b>${formatTrendDate(toIsoDate(new Date(this.x)), bucket)}</b><br/>${watches}`;
+          const day = formatTrendDate(toIsoDate(new Date(this.x)), bucket);
+          const heading = isUnfinished(this.index) ? `${day} ${t('common:labels.soFar')}` : day;
+          return `<b>${heading}</b><br/>${watches}`;
         },
       },
       series: [
         {
           type: 'line',
           name: t('library.charts.monthly.watchCount'),
-          data: points.map((p) => [parseChartDate(p.start), p.watchCount]),
+          color: COLOR,
+          zoneAxis: 'x',
+          zones: markedZones(xs, partial, COLOR),
+          data: points.map((point, index) => ({
+            x: xs[index],
+            y: point.watchCount,
+            // The lighter line starts at this point, which is a whole one itself
+            ...(isUnfinished(index + 1) && { marker: { fillColor: COLOR } }),
+          })),
         },
       ],
       responsive: {
@@ -122,13 +143,7 @@ export function MonthlyTrendChart({ trend, isLoading, height = 250 }: MonthlyTre
   }
 
   if (isEmpty(trend)) {
-    return (
-      <EmptyState
-        icon={TrendingUp}
-        title={t('library.charts.monthly.empty.title')}
-        description={t('library.charts.monthly.empty.description')}
-      />
-    );
+    return <EmptyState icon={TrendingUp} title={t('common:empty.nothingPlayedInRange')} />;
   }
 
   return (

@@ -26,7 +26,7 @@ export function HourlyDistributionChart({
   isLoading,
   height = 250,
 }: HourlyDistributionChartProps) {
-  const { t } = useTranslation('pages');
+  const { t } = useTranslation(['pages', 'common']);
   const options = useMemo<Highcharts.Options>(() => {
     if (!data || data.length === 0) {
       return {};
@@ -114,13 +114,7 @@ export function HourlyDistributionChart({
   }
 
   if (!data || data.length === 0) {
-    return (
-      <EmptyState
-        icon={Clock}
-        title={t('library.charts.hourly.empty.title')}
-        description={t('library.charts.hourly.empty.description')}
-      />
-    );
+    return <EmptyState icon={Clock} title={t('common:empty.nothingPlayedInRange')} />;
   }
 
   return (

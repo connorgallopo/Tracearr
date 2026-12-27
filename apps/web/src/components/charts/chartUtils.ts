@@ -112,6 +112,11 @@ export function rangeTimeAxis(): Pick<Highcharts.Options, 'time' | 'xAxis'> {
   };
 }
 
+/** Labels an axis with separators at any size: 2,000. */
+export const numberTick: Highcharts.AxisLabelsFormatterCallbackFunction = function () {
+  return Number(this.value).toLocaleString();
+};
+
 /** Line and area points show a marker only while hovered. */
 export const HOVER_MARKER: Highcharts.PointMarkerOptionsObject = {
   enabled: false,

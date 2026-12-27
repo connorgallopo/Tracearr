@@ -3594,6 +3594,7 @@ export interface PatternsResponse {
     bucket: TrendBucket;
     points: TrendPoint[];
     /** The end buckets the window covers only part of, such as today. Neither can be the quietest. */
+    partial: SeriesMeta['partial'];
     busiest: string | null;
     quietest: string | null;
   };

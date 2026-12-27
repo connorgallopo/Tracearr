@@ -11,7 +11,6 @@ export { EngagementBreakdownChart, PlaysVsSessionsChart } from './EngagementChar
 export { LibraryGrowthChart, type GrowthSeries } from './LibraryGrowthChart';
 export { QualityLegend, qualityTiers, QualityTimelineChart } from './QualityTimelineChart';
 export { StoragePredictionChart } from './StoragePredictionChart';
-export { CompletionDonutChart } from './CompletionDonutChart';
 export { byteUnit, forecastDays, storageForecast, type StoragePeriod } from './storageForecast';
 export { HourlyDistributionChart } from './HourlyDistributionChart';
 export { MonthlyTrendChart } from './MonthlyTrendChart';
