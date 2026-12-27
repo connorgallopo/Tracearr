@@ -10,6 +10,7 @@ import type {
 import type { FeatureCollection } from 'geojson';
 import { useTranslation } from 'react-i18next';
 import type { LocationStats } from '@tracearr/shared';
+import { serverColorOn } from '@/lib/serverColors';
 import { cn } from '@/lib/utils';
 import { useTheme } from '@/components/theme-provider';
 import { type Area, type AreaPoint, groupIntoAreas, mercatorAt } from './areas';
@@ -157,8 +158,11 @@ export function StreamMap({
     if (!perServer || !serverColorMap) return [];
     const ids = new Set<string>();
     for (const l of locations) for (const s of l.servers ?? []) ids.add(s.serverId);
-    return [...ids].map((id) => ({ id, color: serverColorMap.get(id) ?? DEFAULT_SERVER_COLOR }));
-  }, [perServer, serverColorMap, locations]);
+    return [...ids].map((id) => ({
+      id,
+      color: serverColorOn(serverColorMap.get(id) ?? DEFAULT_SERVER_COLOR, dark),
+    }));
+  }, [perServer, serverColorMap, locations, dark]);
 
   const placedLocations = useMemo(() => locations.filter(hasMapPosition), [locations]);
   const areaPoints = useMemo<AreaPoint[]>(

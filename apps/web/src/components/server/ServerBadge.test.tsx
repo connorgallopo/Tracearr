@@ -8,7 +8,7 @@ const server: Server = {
   name: 'Connors Plex',
   type: 'plex',
   url: '',
-  color: '#E5A00D',
+  color: '#9D60C4',
   createdAt: new Date(),
   updatedAt: new Date(),
 };
@@ -23,7 +23,7 @@ describe('ServerBadge', () => {
     render(<ServerBadge server={server} variant="compact" />);
     expect(screen.queryByText('Connors Plex')).not.toBeInTheDocument();
     const dot = screen.getByLabelText('Connors Plex');
-    expect(dot).toHaveStyle({ backgroundColor: '#E5A00D' });
+    expect(dot).toHaveStyle({ backgroundColor: '#9D60C4' });
   });
 
   it('uses outlined styling in the outlined variant', () => {

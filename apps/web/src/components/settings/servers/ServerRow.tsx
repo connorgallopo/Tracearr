@@ -50,6 +50,7 @@ import { formatDate } from '@/lib/dateFormat';
 import { isJellyfinEmby } from '@/lib/serverType';
 
 const PLUGIN_ISSUES = ['blocked', 'restart_required', 'malfunctioned'];
+import { serverColor } from '@/lib/serverColors';
 
 export function ServerRow({
   server,
@@ -152,7 +153,7 @@ export function ServerRow({
         <Item
           variant="outline"
           className={cn(server.color && 'border-l-4', isDragging && 'ring-primary ring-2')}
-          style={server.color ? { borderLeftColor: server.color } : undefined}
+          style={{ borderLeftColor: serverColor(server.color) }}
         >
           <ItemMedia className="gap-2">
             {isDraggable && (

@@ -8,6 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { MultiSelectList, type MultiSelectOption } from '@/components/ui/multi-select';
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { MediaServerIcon } from '@/components/icons/MediaServerIcon';
+import { serverColor } from '@/lib/serverColors';
 import { liveFirst } from '@/lib/servers';
 
 export function ServerSelector() {
@@ -65,7 +66,7 @@ export function ServerSelector() {
     value: server.id,
     label: server.name,
     group: server.historicalAt ? t('serverSelector.historical') : undefined,
-    accentColor: server.color,
+    accentColor: serverColor(server.color),
     icon: <MediaServerIcon type={server.type} className="size-4 shrink-0" />,
   }));
 
@@ -96,9 +97,7 @@ export function ServerSelector() {
               <SidebarMenuButton
                 variant="outline"
                 className="border-l-2 group-data-[collapsible=icon]:border-l"
-                style={
-                  singleSelected?.color ? { borderLeftColor: singleSelected.color } : undefined
-                }
+                style={{ borderLeftColor: serverColor(singleSelected?.color) }}
                 tooltip={triggerLabel}
               >
                 {/* MediaServerIcon renders an <img>, which SidebarMenuButton's

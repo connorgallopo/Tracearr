@@ -103,6 +103,9 @@
   --accent-cl: 0.085;
   --accent-cd: 0.128;
 
+  /* How much of a color-mix the light theme takes, for colors with a shade per theme */
+  --light-theme: 100%;
+
   /* Logo colors (components/brand/Logo.tsx); the cyan follows the accent hue */
   --cyan-core: var(--accent-hue) 80% 50%; /* mark and arcs */
   --blue-core: 213 62% 11%; /* #0B1A2E, shield fill */
@@ -201,6 +204,7 @@
 }
 
 .dark {
+  --light-theme: 0%;
   --background: 0.142 0.012 var(--accent-h);
   --foreground: 0.985 0.005 var(--accent-h);
   --card: 0.178 0.012 var(--accent-h);

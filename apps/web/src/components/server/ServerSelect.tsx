@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { Server } from '@tracearr/shared';
 import { Badge } from '@/components/ui/badge';
+import { serverColor } from '@/lib/serverColors';
 import { liveFirst } from '@/lib/servers';
 import { cn } from '@/lib/utils';
 import { MediaServerIcon } from '@/components/icons/MediaServerIcon';
@@ -40,7 +41,7 @@ export function ServerSelect({
       <SelectTrigger
         id={id}
         className={cn('border-l-2', className)}
-        style={{ borderLeftColor: selected?.color ?? 'transparent' }}
+        style={{ borderLeftColor: serverColor(selected?.color) ?? 'transparent' }}
       >
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>

@@ -19,6 +19,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { InlineErrorState } from '@/components/library/ErrorState';
 import { formatBytes } from '@/lib/formatters';
 import { formatDate } from '@/lib/dateFormat';
+import { serverColor } from '@/lib/serverColors';
 
 interface CopiesPanelProps {
   availability: MediaAvailabilityEntry[] | undefined;
@@ -132,7 +133,7 @@ export function CopiesPanel({
                         <span
                           aria-hidden="true"
                           className="bg-muted-foreground h-1.5 w-1.5 shrink-0 rounded-full"
-                          style={server?.color ? { backgroundColor: server.color } : undefined}
+                          style={{ backgroundColor: serverColor(server?.color) }}
                         />
                         <span className="truncate">{server?.name ?? entry.serverId}</span>
                       </div>

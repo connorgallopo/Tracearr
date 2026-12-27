@@ -10,6 +10,7 @@ import {
   type LocationStats,
 } from '@tracearr/shared';
 import { formatNumber } from '@/lib/formatters';
+import { serverColorOn } from '@/lib/serverColors';
 import { cn, formatLocationCompact, getMediaLinks } from '@/lib/utils';
 import { ActiveSessionBadge } from '@/components/sessions/ActiveSessionBadge';
 import { AvatarWithProfile } from '@/components/sessions/AvatarWithProfile';
@@ -171,7 +172,10 @@ export function StreamCard({
     sessions?.forEach((session) => {
       if (!session.geoLat || !session.geoLon) return;
       const lngLat: [number, number] = [session.geoLon, session.geoLat];
-      const color = serverColorMap?.get(session.server.id) ?? DEFAULT_SERVER_COLOR;
+      const color = serverColorOn(
+        serverColorMap?.get(session.server.id) ?? DEFAULT_SERVER_COLOR,
+        dark
+      );
       upsert(`s:${session.id}`, lngLat, color, { kind: 'session', lngLat, session });
     });
 
@@ -192,7 +196,7 @@ export function StreamCard({
         dataRef.current.delete(key);
       }
     }
-  }, [map, sessions, locations, serverColorMap]);
+  }, [map, sessions, locations, serverColorMap, dark]);
 
   useEffect(() => {
     const live = markersRef.current;

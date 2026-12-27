@@ -933,18 +933,65 @@ export const SERVER_TYPE_BRAND_COLORS: Record<ServerType, string> = {
   silo: '#0331EA',
 };
 
-/** Pick best color for a server given its type and colors already used by other servers */
+/** Two server colors nearer than this (OKLab distance x 100) look alike; the palette's closest pair is 12.1 apart. */
+const SIMILAR_COLOR_DISTANCE = 12;
+
+function oklab(hex: string): [number, number, number] {
+  const channel = (start: number) => {
+    const value = parseInt(hex.slice(start, start + 2), 16) / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  };
+  const r = channel(1);
+  const g = channel(3);
+  const b = channel(5);
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  ];
+}
+
+function colorDistance(a: string, b: string): number {
+  const [l1, a1, b1] = oklab(a);
+  const [l2, a2, b2] = oklab(b);
+  return Math.hypot(l1 - l2, a1 - a2, b1 - b2) * 100;
+}
+
+/**
+ * Pick a color for a server given its type and the colors other servers have: its brand color
+ * or the first palette color unlike any in use, then the palette color used least.
+ */
 export function pickServerColor(
   type: ServerType,
   usedColors: (string | null | undefined)[]
 ): string {
-  const used = new Set(usedColors.flatMap((c) => (c ? [c.toLowerCase()] : [])));
+  const used = usedColors.filter((color): color is string => !!color);
   const brand = SERVER_TYPE_BRAND_COLORS[type];
-  if (!used.has(brand.toLowerCase())) return brand;
-  for (const preset of SERVER_COLOR_PALETTE) {
-    if (!used.has(preset.hex.toLowerCase())) return preset.hex;
+  const candidates = new Set([brand, ...SERVER_COLOR_PALETTE.map((preset) => preset.hex)]);
+
+  const uses = new Map([...candidates].map((color) => [color, 0]));
+  const alike = new Set<string>();
+  for (const color of used) {
+    let nearest = brand;
+    let nearestDistance = Infinity;
+    for (const candidate of candidates) {
+      const distance = colorDistance(color, candidate);
+      if (distance < SIMILAR_COLOR_DISTANCE) alike.add(candidate);
+      if (distance < nearestDistance) {
+        nearest = candidate;
+        nearestDistance = distance;
+      }
+    }
+    uses.set(nearest, (uses.get(nearest) ?? 0) + 1);
   }
-  return brand; // all taken, duplicate is fine
+
+  const free = [...candidates].find((color) => !alike.has(color));
+  if (free) return free;
+  const fewest = Math.min(...uses.values());
+  return [...candidates].find((color) => uses.get(color) === fewest) ?? brand;
 }
 
 // Time constants in milliseconds (avoid magic numbers)

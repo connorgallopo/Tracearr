@@ -1,4 +1,5 @@
 import type { Server } from '@tracearr/shared';
+import { serverColor } from '@/lib/serverColors';
 import { cn } from '@/lib/utils';
 
 type Variant = 'default' | 'compact' | 'outlined';
@@ -13,7 +14,7 @@ const baseContainer =
   'inline-flex max-w-full items-center gap-1.5 rounded-full px-2 py-0.5 text-xs';
 
 export function ServerBadge({ server, variant = 'default', className }: ServerBadgeProps) {
-  const dotStyle = server.color ? { backgroundColor: server.color } : undefined;
+  const dotStyle = { backgroundColor: serverColor(server.color) };
 
   if (variant === 'compact') {
     return (

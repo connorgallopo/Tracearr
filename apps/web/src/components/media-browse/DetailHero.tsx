@@ -28,6 +28,7 @@ import { heroRequestLine, type Translate } from '@/components/requests/format';
 import { cn } from '@/lib/utils';
 import { formatBytes } from '@/lib/formatters';
 import { formatDate } from '@/lib/dateFormat';
+import { serverColor } from '@/lib/serverColors';
 
 export interface HeroServerLookupEntry {
   name: string;
@@ -445,7 +446,7 @@ export function DetailHero({
                         <span
                           aria-hidden="true"
                           className="bg-muted-foreground h-1.5 w-1.5 shrink-0 rounded-full"
-                          style={server?.color ? { backgroundColor: server.color } : undefined}
+                          style={{ backgroundColor: serverColor(server?.color) }}
                         />
                         <strong className="font-semibold">{server?.name ?? entry.serverId}</strong>
                         <span

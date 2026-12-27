@@ -23,7 +23,7 @@ beforeEach(() => {
 describe('ServerColorAccent', () => {
   it('applies inset boxShadow with the server color when multi-server', () => {
     mockUseServer.mockReturnValue({ isMultiServer: true } as ReturnType<typeof useServer>);
-    mockColorMap.mockReturnValue(new Map([['srv-a', '#E5A00D']]));
+    mockColorMap.mockReturnValue(new Map([['srv-a', '#9D60C4']]));
 
     render(
       <ServerColorAccent serverId="srv-a">
@@ -33,12 +33,12 @@ describe('ServerColorAccent', () => {
 
     const wrapper = screen.getByTestId('child').parentElement!;
     expect(wrapper.style.boxShadow).toContain('inset');
-    expect(wrapper.style.boxShadow).toContain('rgb(229, 160, 13)');
+    expect(wrapper.style.boxShadow).toContain('rgb(157, 96, 196)');
   });
 
   it('renders no boxShadow when not multi-server', () => {
     mockUseServer.mockReturnValue({ isMultiServer: false } as ReturnType<typeof useServer>);
-    mockColorMap.mockReturnValue(new Map([['srv-a', '#E5A00D']]));
+    mockColorMap.mockReturnValue(new Map([['srv-a', '#9D60C4']]));
 
     render(
       <ServerColorAccent serverId="srv-a">

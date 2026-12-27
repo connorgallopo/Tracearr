@@ -16,17 +16,17 @@ beforeEach(() => {
 
 describe('ServerColumnCell', () => {
   it('renders the server name', () => {
-    mockColorMap.mockReturnValue(new Map([['srv-a', '#E5A00D']]));
+    mockColorMap.mockReturnValue(new Map([['srv-a', '#9D60C4']]));
     render(<ServerColumnCell server={{ id: 'srv-a', name: 'My Plex' }} />);
     expect(screen.getByText('My Plex')).toBeInTheDocument();
   });
 
   it('applies the color from the color map to the dot', () => {
-    mockColorMap.mockReturnValue(new Map([['srv-a', '#E5A00D']]));
+    mockColorMap.mockReturnValue(new Map([['srv-a', '#9D60C4']]));
     const { container } = render(<ServerColumnCell server={{ id: 'srv-a', name: 'My Plex' }} />);
     const dot = container.querySelector('span[aria-hidden="true"]') as HTMLElement;
     expect(dot).not.toBeNull();
-    expect(dot.style.backgroundColor).toBe('rgb(229, 160, 13)');
+    expect(dot.style.backgroundColor).toBe('rgb(157, 96, 196)');
   });
 
   it('renders without a color when server is not in the map', () => {
