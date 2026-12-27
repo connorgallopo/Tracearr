@@ -21,7 +21,7 @@ import { db } from '../../db/client.js';
 import { libraryFragment, scopeFragment, seesServerActivity, type Scope } from '../../lib/scope.js';
 import { buildMultiServerFragment } from '../../utils/serverFiltering.js';
 import { personNameSql } from '../../utils/representativeAccount.js';
-import { ARTIST_OF_TRACK, mediaSizeSubquery, neverPlayedSql } from '../../routes/library/utils.js';
+import { mediaSizeSubquery, neverPlayedSql } from '../../routes/library/utils.js';
 import { queryPlaysByHourOfDay, queryPlaysOverTime } from '../../routes/stats/queries.js';
 import {
   previousRange,
@@ -80,11 +80,23 @@ function canonicalTitleJoin(type: LibraryMediaType, genre?: string): SQL {
     AND canon.media_type = ${type} ${genreFilter(genre, sql`canon.genres`)}`;
 }
 
-/** Track `t` to its artist copy `ar` to the canonical artist `canon`. */
-function canonicalArtistOfTrack(genre?: string): SQL {
-  return sql`${ARTIST_OF_TRACK}
-    JOIN media pmr ON pmr.id = ar.media_id
-    ${canonicalTitleJoin('artist', genre)}`;
+/**
+ * Tracks `t` left joined to `artist`, the active artist row each rolls up to, whose `title_id` is
+ * its canonical artist (of the genre when given) or null.
+ *
+ * PostgreSQL expects next to no rows from an inner join of tracks to artists, and then picks plans
+ * that take minutes for the rows there are. The left join keeps its estimate near the truth. Put it
+ * behind OFFSET 0 before filtering on `title_id`, which would turn it into an inner join again.
+ */
+function tracksWithArtist(tracks: SQL, genre?: string): SQL {
+  return sql`${tracks} t
+    LEFT JOIN (
+      SELECT ar.server_id, ar.rating_key, canon.id AS title_id
+      FROM library_items ar
+      JOIN media pmr ON pmr.id = ar.media_id
+      ${canonicalTitleJoin('artist', genre)}
+      WHERE ar.media_type = 'artist' AND ar.removed_at IS NULL
+    ) artist ON artist.server_id = t.server_id AND artist.rating_key = t.grandparent_rating_key`;
 }
 
 /**
@@ -96,39 +108,74 @@ function chainsCte(s: GenreScope, w: GenreWindow, genre?: string): SQL {
     ${buildMultiServerFragment(s.resolvedServerIds, 'p.server_id')}
     ${scopeFragment(s.scope, sql`p.server_user_id`)}`;
 
-  const source =
+  // The artist is looked up once per played track, not once per play.
+  const playedTracks = sql`(
+        SELECT media_id, server_id, grandparent_rating_key
+        FROM library_items
+        WHERE media_type = 'track' AND (media_id, server_id) IN (
+          SELECT p.media_id, p.server_id FROM user_media_plays_daily p
+          WHERE p.media_type = 'track' ${playsWhere}
+        )
+        OFFSET 0
+      )`;
+  const trackArtists = sql`
+    track_artists AS MATERIALIZED (
+      SELECT t.media_id, t.server_id, MIN(artist.title_id::text)::uuid AS title_id
+      FROM ${tracksWithArtist(playedTracks, genre)}
+      GROUP BY t.media_id, t.server_id
+    ),`;
+
+  const titledPlays =
     s.type === 'artist'
-      ? sql`MAX(title.id::text)::uuid AS title_id
-        FROM user_media_plays_daily p
-        JOIN LATERAL (
-          SELECT canon.id ${canonicalArtistOfTrack(genre)}
-          WHERE t.media_id = p.media_id AND t.server_id = p.server_id AND t.media_type = 'track'
-          ORDER BY canon.id
-          LIMIT 1
-        ) title ON true
-        WHERE p.media_type = 'track'`
-      : sql`MAX(canon.id::text)::uuid AS title_id
-        FROM user_media_plays_daily p
-        JOIN media pmr ON pmr.id = p.${sql.raw(s.type === 'movie' ? 'media_id' : 'show_media_id')}
-        ${canonicalTitleJoin(s.type, genre)}
-        WHERE true ${s.type === 'show' ? sql`AND p.show_media_id IS NOT NULL` : sql``}`;
+      ? sql`FROM (
+          SELECT p.*, title.title_id
+          FROM user_media_plays_daily p
+          LEFT JOIN track_artists title
+            ON title.media_id = p.media_id AND title.server_id = p.server_id
+          WHERE p.media_type = 'track' ${playsWhere}
+          OFFSET 0
+        ) p
+        WHERE p.title_id IS NOT NULL`
+      : sql`FROM (
+          SELECT p.*, canon.id AS title_id
+          FROM user_media_plays_daily p
+          JOIN media pmr ON pmr.id = p.${sql.raw(s.type === 'movie' ? 'media_id' : 'show_media_id')}
+          ${canonicalTitleJoin(s.type, genre)}
+          WHERE true ${s.type === 'show' ? sql`AND p.show_media_id IS NOT NULL` : sql``} ${playsWhere}
+        ) p`;
 
   const inRange = w.range.start ? sql`first_day >= ${w.range.start}::timestamptz` : sql`true`;
 
-  return sql`
-    chains AS (
-      SELECT
-        p.chain_id,
-        MAX(p.server_user_id::text)::uuid AS server_user_id,
-        MIN(p.day) AS first_day,
-        BOOL_OR(p.counted) AS counted,
-        SUM(p.watched_ms) AS watched_ms,
-        MAX(p.max_progress_ms) AS max_progress_ms,
-        MAX(p.content_duration_ms) AS content_duration_ms,
-        ${source} ${playsWhere}
-      GROUP BY p.chain_id
+  // Most chains are a single row, which is its own total. Only the others need grouping, the most
+  // expensive step over a long range.
+  return sql`${s.type === 'artist' ? trackArtists : sql``}
+    chain_rows AS MATERIALIZED (
+      SELECT p.chain_id, p.title_id, p.server_user_id, p.day, p.counted, p.watched_ms,
+        p.max_progress_ms, p.content_duration_ms
+      ${titledPlays}
     ),
-    bucketed AS (
+    split_chains AS MATERIALIZED (
+      SELECT chain_id FROM chain_rows GROUP BY chain_id HAVING COUNT(*) > 1
+    ),
+    chains AS (
+      SELECT title_id, server_user_id, day AS first_day, counted, watched_ms, max_progress_ms,
+        content_duration_ms
+      FROM chain_rows
+      WHERE chain_id NOT IN (SELECT chain_id FROM split_chains)
+      UNION ALL
+      SELECT
+        MAX(title_id::text)::uuid,
+        MAX(server_user_id::text)::uuid,
+        MIN(day),
+        BOOL_OR(counted),
+        SUM(watched_ms),
+        MAX(max_progress_ms),
+        MAX(content_duration_ms)
+      FROM chain_rows
+      WHERE chain_id IN (SELECT chain_id FROM split_chains)
+      GROUP BY chain_id
+    ),
+    bucketed AS NOT MATERIALIZED (
       SELECT *, ${inRange} AS in_range, ${trendBucketSql(w.range)} AS bucket FROM chains
     )`;
 }
@@ -152,10 +199,9 @@ export function buildGenreRowsSql(s: GenreScope, w: GenreWindow, genre?: string)
 
   return sql`
     WITH ${chainsCte(s, w)},
-    per_media AS (
+    per_title AS (
       SELECT
         title_id,
-        server_user_id,
         COUNT(*) FILTER (WHERE counted AND in_range)::int AS plays,
         COUNT(*) FILTER (WHERE counted AND NOT in_range)::int AS prior_plays,
         COALESCE(SUM(watched_ms) FILTER (WHERE in_range), 0)::bigint AS watched_ms,
@@ -163,11 +209,12 @@ export function buildGenreRowsSql(s: GenreScope, w: GenreWindow, genre?: string)
         COUNT(*) FILTER (WHERE in_range AND counted AND content_duration_ms > 0)::int AS judged,
         ${sql.join(trendColumns, sql`, `)}
       FROM bucketed
-      GROUP BY title_id, server_user_id
+      GROUP BY title_id
     ),
-    genre_media AS (
-      SELECT genre, pm.* FROM per_media pm
-      JOIN media canon ON canon.id = pm.title_id, unnest(canon.genres) AS genre
+    title_genres AS (
+      SELECT pt.title_id, genre
+      FROM per_title pt
+      JOIN media canon ON canon.id = pt.title_id, unnest(canon.genres) AS genre
       ${onlyGenre}
     ),
     per_genre AS (
@@ -179,14 +226,19 @@ export function buildGenreRowsSql(s: GenreScope, w: GenreWindow, genre?: string)
         SUM(finished)::int AS finished,
         SUM(judged)::int AS judged,
         ARRAY[${sql.join(trendSums, sql`, `)}]::int[] AS trend
-      FROM genre_media
+      FROM title_genres JOIN per_title USING (title_id)
       GROUP BY genre
     ),
     account_plays AS (
       SELECT genre, server_user_id, SUM(plays)::int AS plays
-      FROM genre_media
+      FROM (
+        SELECT title_id, server_user_id, COUNT(*) AS plays
+        FROM bucketed
+        WHERE counted AND in_range
+        GROUP BY title_id, server_user_id
+      ) per_account
+      JOIN title_genres USING (title_id)
       GROUP BY genre, server_user_id
-      HAVING SUM(plays) > 0
     ),
     viewers AS (
       SELECT
@@ -217,10 +269,8 @@ export function buildGenreRowsSql(s: GenreScope, w: GenreWindow, genre?: string)
       GROUP BY v.genre
     ),
     totals AS (
-      SELECT
-        COUNT(*) FILTER (WHERE counted AND in_range)::int AS plays,
-        COUNT(*) FILTER (WHERE counted AND NOT in_range)::int AS prior_plays
-      FROM bucketed
+      SELECT COALESCE(SUM(plays), 0)::int AS plays, COALESCE(SUM(prior_plays), 0)::int AS prior_plays
+      FROM per_title
     )
     SELECT t.plays AS total_plays, t.prior_plays AS total_prior_plays, pg.*, tv.viewers
     FROM totals t
@@ -235,25 +285,7 @@ export function buildGenreRowsSql(s: GenreScope, w: GenreWindow, genre?: string)
  */
 function itemCtes(s: GenreScope, genre?: string): SQL {
   const { resolvedServerIds: ids, scope } = s;
-  const artistCopy = sql`ar.media_id = i.id AND t.media_type = 'track'
-    ${libraryFragment(ids, scope, 'ar')}`;
-  const sizeAndNeverPlayed =
-    s.type === 'artist'
-      ? sql`(SELECT COALESCE(SUM(sz), 0) FROM (
-            SELECT DISTINCT COALESCE(t.media_id::text, t.id::text) AS track, v.file_size AS sz
-            ${ARTIST_OF_TRACK}
-            JOIN library_item_versions v
-              ON v.library_item_id = t.id AND v.removed_at IS NULL AND v.file_size IS NOT NULL
-            WHERE ${artistCopy} AND t.removed_at IS NULL
-          ) d) AS size_bytes,
-          NOT EXISTS (
-            SELECT 1 ${ARTIST_OF_TRACK}
-            JOIN user_media_plays_daily p ON p.media_id = t.media_id AND p.server_id = t.server_id
-            WHERE ${artistCopy} AND p.counted ${scopeFragment(scope, sql`p.server_user_id`)}
-          ) AS never_played`
-      : sql`${mediaSizeSubquery(sql`i.id`, libraryFragment(ids, scope, 'li2'))} AS size_bytes,
-          ${neverPlayedSql(s.type, sql`i.id`, ids, scope)} AS never_played`;
-  return sql`
+  const items = sql`
     items AS (
       SELECT m.id, m.title, m.year, m.genres
       FROM media m
@@ -262,10 +294,60 @@ function itemCtes(s: GenreScope, genre?: string): SQL {
           SELECT 1 FROM library_items li
           WHERE li.media_id = m.id AND li.removed_at IS NULL ${libraryFragment(ids, scope, 'li')}
         )
+    )`;
+  if (s.type !== 'artist') {
+    return sql`${items},
+    sized AS (
+      SELECT i.*,
+        ${mediaSizeSubquery(sql`i.id`, libraryFragment(ids, scope, 'li2'))} AS size_bytes,
+        ${neverPlayedSql(s.type, sql`i.id`, ids, scope)} AS never_played
+      FROM items i
+      WHERE true ${genreFilter(genre, sql`i.genres`)}
+    )`;
+  }
+  // An artist's size and plays come from all of its tracks, so they are added up in one pass over
+  // the tracks. Asking per artist reads the plays again for each. The tracks of one genre's artists
+  // are found by index. All artists together need nearly every track and version, so those are read
+  // in one go, with a left join for the reason given at tracksWithArtist.
+  const everyArtist = genre === undefined;
+  return sql`${items},
+    artist_tracks AS MATERIALIZED (
+      SELECT artist.id AS artist_id, t.id, t.media_id, t.server_id, t.removed_at
+      FROM library_items t
+      ${sql.raw(everyArtist ? 'LEFT JOIN' : 'JOIN')} (
+        SELECT i.id, ar.server_id, ar.rating_key
+        FROM library_items ar
+        JOIN items i ON i.id = ar.media_id
+        WHERE ar.media_type = 'artist' AND ar.removed_at IS NULL
+          ${genreFilter(genre, sql`i.genres`)} ${libraryFragment(ids, scope, 'ar')}
+      ) artist ON artist.server_id = t.server_id AND artist.rating_key = t.grandparent_rating_key
+      WHERE t.media_type = 'track'
+    ),
+    versions AS ${sql.raw(everyArtist ? 'MATERIALIZED' : 'NOT MATERIALIZED')} (
+      SELECT library_item_id, file_size
+      FROM library_item_versions
+      WHERE removed_at IS NULL AND file_size IS NOT NULL
+    ),
+    artist_sizes AS (
+      SELECT artist_id, SUM(sz) AS size_bytes FROM (
+        SELECT DISTINCT t.artist_id, COALESCE(t.media_id, t.id) AS track, v.file_size AS sz
+        FROM artist_tracks t
+        JOIN versions v ON v.library_item_id = t.id
+        WHERE t.artist_id IS NOT NULL AND t.removed_at IS NULL
+      ) d
+      GROUP BY artist_id
+    ),
+    played_artists AS (
+      SELECT DISTINCT t.artist_id
+      FROM artist_tracks t
+      JOIN user_media_plays_daily p ON p.media_id = t.media_id AND p.server_id = t.server_id
+      WHERE t.artist_id IS NOT NULL AND p.counted ${scopeFragment(scope, sql`p.server_user_id`)}
     ),
     sized AS (
-      SELECT i.*, ${sizeAndNeverPlayed}
+      SELECT i.*, COALESCE(sizes.size_bytes, 0) AS size_bytes, played.artist_id IS NULL AS never_played
       FROM items i
+      LEFT JOIN artist_sizes sizes ON sizes.artist_id = i.id
+      LEFT JOIN played_artists played ON played.artist_id = i.id
       WHERE true ${genreFilter(genre, sql`i.genres`)}
     )`;
 }
@@ -333,11 +415,16 @@ function sessionTitlesFilter(s: GenreScope, genre?: string): SQL {
   const servers = sql`${buildMultiServerFragment(s.resolvedServerIds, 'sessions.server_id')}
     ${scopeFragment(s.scope, sql`sessions.server_user_id`)}`;
   if (s.type === 'artist') {
-    return sql`${servers} AND sessions.media_type = 'track' AND EXISTS (
-      SELECT 1 ${canonicalArtistOfTrack(genre)}
-      WHERE t.media_id = sessions.media_id AND t.server_id = sessions.server_id
-        AND t.media_type = 'track'
-    )`;
+    return sql`${servers} AND sessions.media_type = 'track'
+      AND (sessions.media_id, sessions.server_id) IN (
+        SELECT media_id, server_id FROM (
+          SELECT t.media_id, t.server_id, artist.title_id
+          FROM ${tracksWithArtist(sql`library_items`, genre)}
+          WHERE t.media_type = 'track'
+          OFFSET 0
+        ) tracks
+        WHERE title_id IS NOT NULL
+      )`;
   }
   return sql`${servers} AND COALESCE(sessions.show_media_id, sessions.media_id) IN (
     SELECT pmr.id FROM media pmr ${canonicalTitleJoin(s.type, genre)}

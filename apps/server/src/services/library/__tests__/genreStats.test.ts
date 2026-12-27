@@ -106,7 +106,7 @@ describe('buildGenreRowsSql', () => {
   it('groups chains before folding to genres so a show chain spanning two UTC days counts once', () => {
     const text = render(buildGenreRowsSql(scopeFor('show'), MONTH));
     const chains = text.indexOf('chains AS (');
-    const grouped = text.indexOf('GROUP BY p.chain_id');
+    const grouped = text.indexOf('GROUP BY chain_id )', chains);
     const unnest = text.indexOf('unnest(canon.genres)');
     expect(chains).toBeGreaterThan(-1);
     expect(grouped).toBeGreaterThan(chains);
@@ -125,7 +125,7 @@ describe('buildGenreRowsSql', () => {
   it('keys artists on the canonical media row and rolls track plays up through grandparent_rating_key', () => {
     const { sql: text, params } = renderSql(buildGenreRowsSql(scopeFor('artist'), MONTH));
     const rows = normalize(text);
-    expect(rows).toContain('ar.rating_key = t.grandparent_rating_key');
+    expect(rows).toContain('artist.rating_key = t.grandparent_rating_key');
     expect(rows).toContain('JOIN media pmr ON pmr.id = ar.media_id');
     expect(rows).toContain('COALESCE(pmr.merged_into_id, pmr.id)');
     expect(rows).toContain('unnest(canon.genres)');
@@ -134,8 +134,17 @@ describe('buildGenreRowsSql', () => {
 
     const items = render(buildGenreItemsSql(scopeFor('artist')));
     expect(items).toContain('FROM media m WHERE m.merged_into_id IS NULL');
-    expect(items).toContain("ar.media_id = i.id AND t.media_type = 'track'");
+    expect(items).toContain("i.id = ar.media_id WHERE ar.media_type = 'artist'");
+    expect(items).toContain('artist.rating_key = t.grandparent_rating_key');
     expect(items).toContain('unnest(sized.genres)');
+  });
+
+  it('looks artists, sizes and plays up for all tracks at once, not per play or per artist', () => {
+    expect(render(buildGenreRowsSql(scopeFor('artist'), ALL))).not.toContain('LATERAL');
+    const items = render(buildGenreItemsSql(scopeFor('artist'), 'Rock'));
+    expect(items).not.toContain('NOT EXISTS');
+    expect(items).toContain('SUM(sz) AS size_bytes');
+    expect(items).toContain('GROUP BY artist_id');
   });
 
   it('returns priorPlays null and no prior series for period=all', async () => {

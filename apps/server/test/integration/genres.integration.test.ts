@@ -729,6 +729,60 @@ describe('genres aggregate endpoint against a real database', () => {
     ]);
   });
 
+  it('counts a play once when it was resumed on a track of another artist', async () => {
+    const server = await createTestServer({ type: 'plex' });
+    const user = await createTestUser();
+    const account = await createTestServerUser({ serverId: server.id, userId: user.id });
+    const { app } = await buildApp(ownerFor([server.id]));
+    const day = 24 * 60 * 60 * 1000;
+    const noon = new Date(Math.floor(Date.now() / day) * day - 3 * day + day / 2);
+
+    const tracks: { mediaId: string; ratingKey: string }[] = [];
+    for (const genre of ['Rock', 'Jazz']) {
+      const artist = `artist-${genre}`;
+      await seedArtist({
+        serverId: server.id,
+        ratingKey: artist,
+        title: `${genre} Artist`,
+        genres: [genre],
+      });
+      const ratingKey = `${artist}-t1`;
+      const mediaId = await seedTrack({
+        serverId: server.id,
+        ratingKey,
+        title: `${genre} Track`,
+        artistRatingKey: artist,
+        fileSize: 5_000_000,
+      });
+      tracks.push({ mediaId, ratingKey });
+    }
+    const [first, second] = tracks;
+    if (!first || !second) throw new Error('expected two tracks');
+    const play = { serverId: server.id, serverUserId: account.id, mediaType: 'track' as const };
+    const head = await seedSession({ ...play, ...first, durationMs: 200_000, startedAt: noon });
+    await seedSession({
+      ...play,
+      ...second,
+      durationMs: 150_000,
+      startedAt: new Date(noon.getTime() + day),
+      referenceId: head,
+    });
+    await seedSession({
+      ...play,
+      ...first,
+      durationMs: 130_000,
+      startedAt: new Date(noon.getTime() + 60 * 60 * 1000),
+    });
+    await refreshPlaysAggregate();
+
+    const { body } = await fetchGenres(app, 'artist');
+
+    expect(body.totals.plays).toBe(2);
+    expect(body.data.reduce((sum, row) => sum + row.plays, 0)).toBe(2);
+    expect(body.data.reduce((sum, row) => sum + row.watchTimeMs, 0)).toBe(480_000);
+    expect(body.data.reduce((sum, row) => sum + row.trend.reduce((a, b) => a + b, 0), 0)).toBe(2);
+  });
+
   it('counts an artist held on two servers once, with its mirrored tracks sized once', async () => {
     const music = await seedArtistOnTwoServers();
     await db
