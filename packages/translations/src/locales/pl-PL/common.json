@@ -17,7 +17,7 @@
     "signOut": "Wyloguj się",
     "continue": "Kontynuuj",
     "back": "Powrót",
-    "skip": "",
+    "skip": "Pomiń",
     "next": "Dalej",
     "acknowledge": "Potwierdź",
     "dismiss": "Odrzuć",
@@ -94,7 +94,7 @@
   "time": {
     "today": "Dzisiaj",
     "allTime": "Od początku",
-    "ago": ""
+    "ago": "{{age}} temu"
   },
   "periods": {
     "last7Days": "Ostatnie 7 dni",
@@ -115,7 +115,7 @@
     "platform": "Platforma",
     "location": "Lokalizacja",
     "local": "Lokalna",
-    "moreInfo": "",
+    "moreInfo": "Więcej informacji",
     "ipAddress": "Adres IP",
     "quality": "Jakość",
     "status": "Stan",
@@ -162,14 +162,14 @@
     "playback": "Odtwarzanie",
     "plays": "Odtworzenia",
     "weekOf": "Tydzień {{date}}",
-    "soFar": "",
+    "soFar": "jak dotąd",
     "viewers": "Widzowie",
     "watchHours": "Godziny oglądania",
     "completion": "Ukończenie",
     "serverLegend": "Legenda serwerów",
-    "profile": "",
-    "profiles": "",
-    "profileRemoved": ""
+    "profile": "Profil",
+    "profiles": "Profile",
+    "profileRemoved": "{{name}} (usunięty)"
   },
   "search": {
     "searchUsers": "Szukaj użytkowników...",
@@ -178,7 +178,7 @@
   "table": {
     "selectAllOnPage": "Zaznacz wszystko na stronie",
     "selectRow": "Zaznacz wiersz",
-    "pageOf": "Strona {{page}} z {{total}}",
+    "pageOf": "",
     "pagination": "Paginacja",
     "goToPage": "Przejdź do strony {{page}}",
     "sortedAscending": "",
