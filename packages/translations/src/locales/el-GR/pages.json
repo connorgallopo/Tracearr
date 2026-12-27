@@ -2508,12 +2508,14 @@
   },
   "devices": {
     "analyzedSessions": "",
+    "analyzedSessionsScope": "",
     "directPlayRate": "Ποσοστό Άμεσης Αναπαραγωγής",
     "videoAndAudio": "Βίντεο + ήχος",
     "uniqueDevices": "Μοναδικές Συσκευές",
     "uniqueCodecs": "Μοναδικοί Κωδικοποιητές",
     "deviceHealth": "Υγεία Συσκευής",
     "deviceHealthDesc": "Άμεσος ρυθμός αναπαραγωγής ανά τύπο συσκευής",
+    "deviceHealthOrder": "",
     "transcodeHotspots": "Σημεία συχνής διακωδικοποίησης",
     "transcodeHotspotsDesc": "Συνδυασμοί που προκαλούν τα περισσότερα transcodes",
     "deviceAndCodec": "Συσκευή + Κωδικοποιητής",
@@ -2522,13 +2524,14 @@
     "noTranscodeHotspots": "Δεν υπάρχουν σημεία συχνής διακωδικοποίησης",
     "compatibilityMatrix": "Πίνακας Συμβατότητας",
     "compatibilityMatrixDesc": "Ποσοστά άμεσης αναπαραγωγής ανά συσκευή και κωδικοποιητή βίντεο. Ταξινόμηση κατά πλήθος συνεδριών.",
+    "compatibilityMatrixServers": "",
     "noDeviceDataPeriod": "Δεν υπάρχουν δεδομένα συσκευής σε αυτήν την περίοδο",
     "legend": "Υπόμνημα:",
     "directPlayHigh": "≥80% Άμεση",
     "directPlayMid": "",
     "directPlayLow": "",
-    "analyzedSessionsTooltip_one": "",
-    "analyzedSessionsTooltip_other": ""
+    "transcodedOf_other": "",
+    "compatibilityMatrixMinimum_other": ""
   },
   "downloads": {
     "dataDownloaded": "",

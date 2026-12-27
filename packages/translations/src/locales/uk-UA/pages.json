@@ -2636,12 +2636,14 @@
   },
   "devices": {
     "analyzedSessions": "",
+    "analyzedSessionsScope": "",
     "directPlayRate": "Частка прямого відтворення",
     "videoAndAudio": "Відео + аудіо",
     "uniqueDevices": "Унікальні пристрої",
     "uniqueCodecs": "Унікальні кодеки",
     "deviceHealth": "Здоров'я пристрою",
     "deviceHealthDesc": "Частота безпосереднє відтворення за типом пристрою",
+    "deviceHealthOrder": "",
     "transcodeHotspots": "Осередки перекодування",
     "transcodeHotspotsDesc": "Комбінації викликають більшість перекодувань",
     "deviceAndCodec": "Пристрій + кодек",
@@ -2650,15 +2652,14 @@
     "noTranscodeHotspots": "Немає осередків перекодування",
     "compatibilityMatrix": "Матриця сумісності",
     "compatibilityMatrixDesc": "Частка прямого відтворення за пристроєм і відеокодеком. Відсортовано за кількістю сеансів.",
+    "compatibilityMatrixServers": "",
     "noDeviceDataPeriod": "Немає даних пристрою в цей період",
     "legend": "Умовні позначення:",
     "directPlayHigh": "від 80% до прямого",
     "directPlayMid": "",
     "directPlayLow": "",
-    "analyzedSessionsTooltip_one": "",
-    "analyzedSessionsTooltip_few": "",
-    "analyzedSessionsTooltip_many": "",
-    "analyzedSessionsTooltip_other": ""
+    "transcodedOf_other": "",
+    "compatibilityMatrixMinimum_other": ""
   },
   "downloads": {
     "dataDownloaded": "",

@@ -2508,12 +2508,14 @@
   },
   "devices": {
     "analyzedSessions": "Analysoidut istunnot",
+    "analyzedSessionsScope": "",
     "directPlayRate": "Suoran toiston osuus",
     "videoAndAudio": "Video + ääni",
     "uniqueDevices": "Yksilölliset Laitteet",
     "uniqueCodecs": "Yksilölliset Koodekit",
     "deviceHealth": "Laitteen Terveys",
     "deviceHealthDesc": "Suoran toiston osuus laitetyypin mukaan.",
+    "deviceHealthOrder": "",
     "transcodeHotspots": "Transkoodauksen hotspotit",
     "transcodeHotspotsDesc": "Yhdistelmät, jotka aiheuttavat eniten transkoodeja",
     "deviceAndCodec": "Laite + Koodi",
@@ -2522,13 +2524,14 @@
     "noTranscodeHotspots": "Ei transkoodauksen hotspotteja",
     "compatibilityMatrix": "Yhteensopivuus Matriisi",
     "compatibilityMatrixDesc": "Suoran toiston osuus laitteittain ja videokoodekeittain. Lajiteltu istuntomäärän mukaan.",
+    "compatibilityMatrixServers": "",
     "noDeviceDataPeriod": "Laitteen tietoja ei ole tänä aikana",
     "legend": "Selite:",
     "directPlayHigh": "≥80 % Suora",
     "directPlayMid": "50-79%",
     "directPlayLow": "<50%",
-    "analyzedSessionsTooltip_one": "",
-    "analyzedSessionsTooltip_other": ""
+    "transcodedOf_other": "",
+    "compatibilityMatrixMinimum_other": ""
   },
   "downloads": {
     "dataDownloaded": "",

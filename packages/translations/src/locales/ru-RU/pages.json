@@ -2636,12 +2636,14 @@
   },
   "devices": {
     "analyzedSessions": "Проанализированные сессии",
+    "analyzedSessionsScope": "",
     "directPlayRate": "Доля прямого воспроизведения",
     "videoAndAudio": "Видео + аудио",
     "uniqueDevices": "Уникальные устройства",
     "uniqueCodecs": "Уникальные кодеки",
     "deviceHealth": "Здоровье устройства",
     "deviceHealthDesc": "Доля прямого воспроизведения по типам устройств.",
+    "deviceHealthOrder": "",
     "transcodeHotspots": "Очаги транскодирования",
     "transcodeHotspotsDesc": "Сочетания, чаще всего вызывающие транскодирование.",
     "deviceAndCodec": "Устройство + кодек",
@@ -2650,15 +2652,14 @@
     "noTranscodeHotspots": "Нет активных точек для транскодирования",
     "compatibilityMatrix": "Матрица совместимости",
     "compatibilityMatrixDesc": "Доля прямого воспроизведения по устройствам и видеокодекам. Сортировка по количеству сессий.",
+    "compatibilityMatrixServers": "",
     "noDeviceDataPeriod": "Нет данных об устройстве за этот период",
     "legend": "Легенда:",
     "directPlayHigh": "<unk> 80% Прямо",
     "directPlayMid": "50-79%",
     "directPlayLow": "<50%",
-    "analyzedSessionsTooltip_one": "Сессии в сочетаниях устройства и кодека, где не меньше {{count}} сессии и кодек известен. Редкие сочетания и сессии без данных о кодеке не учитываются.",
-    "analyzedSessionsTooltip_few": "Сессии в сочетаниях устройства и кодека, где не меньше {{count}} сессий и кодек известен. Редкие сочетания и сессии без данных о кодеке не учитываются.",
-    "analyzedSessionsTooltip_many": "Сессии в сочетаниях устройства и кодека, где не меньше {{count}} сессий и кодек известен. Редкие сочетания и сессии без данных о кодеке не учитываются.",
-    "analyzedSessionsTooltip_other": "Сессии в сочетаниях устройства и кодека, где не меньше {{count}} сессий и кодек известен. Редкие сочетания и сессии без данных о кодеке не учитываются."
+    "transcodedOf_other": "",
+    "compatibilityMatrixMinimum_other": ""
   },
   "downloads": {
     "dataDownloaded": "Скачано данных",

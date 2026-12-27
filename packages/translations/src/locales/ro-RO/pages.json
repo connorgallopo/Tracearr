@@ -2572,12 +2572,14 @@
   },
   "devices": {
     "analyzedSessions": "",
+    "analyzedSessionsScope": "",
     "directPlayRate": "Rată de redare directă",
     "videoAndAudio": "",
     "uniqueDevices": "Dispozitive unice",
     "uniqueCodecs": "Codec-uri unice",
     "deviceHealth": "Sănătatea dispozitivului",
     "deviceHealthDesc": "Rata de redare directă după tipul dispozitivului",
+    "deviceHealthOrder": "",
     "transcodeHotspots": "Hotspot-uri de transcodare",
     "transcodeHotspotsDesc": "Combinații care provoacă cele mai multe tranzacții",
     "deviceAndCodec": "Dispozitiv + Codec",
@@ -2586,14 +2588,14 @@
     "noTranscodeHotspots": "Fără hotspoturi transcodare",
     "compatibilityMatrix": "Compatibilitate Matricea",
     "compatibilityMatrixDesc": "Ratele de redare directă pe dispozitiv și codecul video. Sortat după volumul sesiunii.",
+    "compatibilityMatrixServers": "",
     "noDeviceDataPeriod": "Nu există date despre dispozitiv în această perioadă",
     "legend": "Legendă:",
     "directPlayHigh": "≥80% direct",
     "directPlayMid": "",
     "directPlayLow": "",
-    "analyzedSessionsTooltip_one": "",
-    "analyzedSessionsTooltip_few": "",
-    "analyzedSessionsTooltip_other": ""
+    "transcodedOf_other": "",
+    "compatibilityMatrixMinimum_other": ""
   },
   "downloads": {
     "dataDownloaded": "",

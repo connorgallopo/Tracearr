@@ -2508,12 +2508,14 @@
   },
   "devices": {
     "analyzedSessions": "",
+    "analyzedSessionsScope": "",
     "directPlayRate": "",
     "videoAndAudio": "",
     "uniqueDevices": "",
     "uniqueCodecs": "",
     "deviceHealth": "",
     "deviceHealthDesc": "",
+    "deviceHealthOrder": "",
     "transcodeHotspots": "",
     "transcodeHotspotsDesc": "",
     "deviceAndCodec": "",
@@ -2522,13 +2524,14 @@
     "noTranscodeHotspots": "",
     "compatibilityMatrix": "",
     "compatibilityMatrixDesc": "",
+    "compatibilityMatrixServers": "",
     "noDeviceDataPeriod": "",
     "legend": "",
     "directPlayHigh": "",
     "directPlayMid": "",
     "directPlayLow": "",
-    "analyzedSessionsTooltip_one": "",
-    "analyzedSessionsTooltip_other": ""
+    "transcodedOf_other": "",
+    "compatibilityMatrixMinimum_other": ""
   },
   "downloads": {
     "dataDownloaded": "",

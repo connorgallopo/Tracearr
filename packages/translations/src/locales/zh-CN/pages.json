@@ -2444,12 +2444,14 @@
   },
   "devices": {
     "analyzedSessions": "已分析的会话",
+    "analyzedSessionsScope": "",
     "directPlayRate": "直接播放率",
     "videoAndAudio": "视频 + 音频",
     "uniqueDevices": "唯一设备",
     "uniqueCodecs": "唯一编解码器",
     "deviceHealth": "设备健康",
     "deviceHealthDesc": "按设备类型统计的直接播放率。",
+    "deviceHealthOrder": "",
     "transcodeHotspots": "转码热点",
     "transcodeHotspotsDesc": "导致转码最多的组合。",
     "deviceAndCodec": "设备 + 解码器",
@@ -2458,12 +2460,14 @@
     "noTranscodeHotspots": "无转码热点",
     "compatibilityMatrix": "兼容矩阵表",
     "compatibilityMatrixDesc": "按设备和视频编解码器统计的直接播放率，按会话数排序。",
+    "compatibilityMatrixServers": "",
     "noDeviceDataPeriod": "在此期间没有设备数据",
     "legend": "说明:",
     "directPlayHigh": "*80% direct",
     "directPlayMid": "50-79%",
     "directPlayLow": "<50%",
-    "analyzedSessionsTooltip_other": "设备 + 编解码器组合中的会话，至少 {{count}} 个会话且编解码器已知。罕见组合和没有编解码器信息的会话不计入。"
+    "transcodedOf_other": "",
+    "compatibilityMatrixMinimum_other": ""
   },
   "downloads": {
     "dataDownloaded": "已下载数据",

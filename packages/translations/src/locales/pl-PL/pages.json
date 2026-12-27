@@ -2636,12 +2636,14 @@
   },
   "devices": {
     "analyzedSessions": "Analizowane sesje",
+    "analyzedSessionsScope": "",
     "directPlayRate": "Wskaźnik bezpośredniego odtwarzania",
     "videoAndAudio": "Obraz i dźwięk",
     "uniqueDevices": "Unikalne urządzenia",
     "uniqueCodecs": "Unikalne kodeki",
     "deviceHealth": "Kondycja urządzeń",
     "deviceHealthDesc": "Wskaźnik bezpośredniego odtwarzania według typu urządzenia.",
+    "deviceHealthOrder": "",
     "transcodeHotspots": "Hotspoty transkodowania",
     "transcodeHotspotsDesc": "Najczęstsze kombinacje powodujące transkodowanie.",
     "deviceAndCodec": "Urządzenie + kodek",
@@ -2650,15 +2652,14 @@
     "noTranscodeHotspots": "Brak hotspotów transkodowania",
     "compatibilityMatrix": "Macierz kompatybilności",
     "compatibilityMatrixDesc": "Wskaźnik bezpośredniego odtwarzania według urządzenia i kodeka wideo. Sortowane według liczby sesji.",
+    "compatibilityMatrixServers": "",
     "noDeviceDataPeriod": "Brak danych o urządzeniach w tym okresie",
     "legend": "Legenda:",
     "directPlayHigh": "≥80% bezpośrednio",
     "directPlayMid": "50-79%",
     "directPlayLow": "<50%",
-    "analyzedSessionsTooltip_one": "Sesje w kombinacjach urządzenie + kodek z co najmniej {{count}} sesją i znanym kodekiem. Rzadkie kombinacje i sesje bez informacji o kodeku nie są brane pod uwagę.",
-    "analyzedSessionsTooltip_few": "Sesje w kombinacjach urządzenie + kodek z co najmniej {{count}} sesjami i znanym kodekiem. Rzadkie kombinacje i sesje bez informacji o kodeku nie są brane pod uwagę.",
-    "analyzedSessionsTooltip_many": "Sesje w kombinacjach urządzenie + kodek z co najmniej {{count}} sesjami i znanym kodekiem. Rzadkie kombinacje i sesje bez informacji o kodeku nie są brane pod uwagę.",
-    "analyzedSessionsTooltip_other": "Sesje w kombinacjach urządzenie + kodek z co najmniej {{count}} sesjami i znanym kodekiem. Rzadkie kombinacje i sesje bez informacji o kodeku nie są brane pod uwagę."
+    "transcodedOf_other": "",
+    "compatibilityMatrixMinimum_other": ""
   },
   "downloads": {
     "dataDownloaded": "Pobrane dane",

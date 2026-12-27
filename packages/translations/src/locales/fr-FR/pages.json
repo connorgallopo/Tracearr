@@ -2508,12 +2508,14 @@
   },
   "devices": {
     "analyzedSessions": "Sessions analysées",
+    "analyzedSessionsScope": "",
     "directPlayRate": "Taux de lecture directe",
     "videoAndAudio": "Vidéo + audio",
     "uniqueDevices": "Appareils uniques",
     "uniqueCodecs": "Codecs uniques",
     "deviceHealth": "Santé de l'appareil",
     "deviceHealthDesc": "Taux de lecture directe par type d'appareil",
+    "deviceHealthOrder": "",
     "transcodeHotspots": "Points chauds de transcodage",
     "transcodeHotspotsDesc": "Combinaisons causant le plus de transcodes",
     "deviceAndCodec": "Appareil + Codec",
@@ -2522,13 +2524,14 @@
     "noTranscodeHotspots": "Aucun hotspot de transcodage",
     "compatibilityMatrix": "Matrice de compatibilité",
     "compatibilityMatrixDesc": "Taux de lecture directe par appareil et codec vidéo. Trié par volume de session.",
+    "compatibilityMatrixServers": "",
     "noDeviceDataPeriod": "Aucune donnée de l'appareil pendant cette période",
     "legend": "Légende :",
     "directPlayHigh": "<unk> 80% Direct",
     "directPlayMid": "",
     "directPlayLow": "",
-    "analyzedSessionsTooltip_one": "",
-    "analyzedSessionsTooltip_other": "Sessions correspondant à des combinaisons « appareil + codec » comportant au moins {{count}} sessions et dont le codec est connu. Les combinaisons rares et les sessions pour lesquelles aucune information sur le codec n'est disponible ne sont pas prises en compte."
+    "transcodedOf_other": "",
+    "compatibilityMatrixMinimum_other": ""
   },
   "downloads": {
     "dataDownloaded": "",

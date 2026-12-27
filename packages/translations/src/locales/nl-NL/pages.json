@@ -2508,12 +2508,14 @@
   },
   "devices": {
     "analyzedSessions": "Geanalyseerde sessies",
+    "analyzedSessionsScope": "",
     "directPlayRate": "Percentage direct afspelen",
     "videoAndAudio": "",
     "uniqueDevices": "Unieke apparaten",
     "uniqueCodecs": "Unieke Codecs",
     "deviceHealth": "Gezondheid apparaat",
     "deviceHealthDesc": "Directe afspeelsnelheid per apparaattype",
+    "deviceHealthOrder": "",
     "transcodeHotspots": "Transcodeer Hotspots",
     "transcodeHotspotsDesc": "Combinaties veroorzaken de meeste transcodes",
     "deviceAndCodec": "Apparaat + Codec",
@@ -2522,13 +2524,14 @@
     "noTranscodeHotspots": "Geen transcodeer hotspots",
     "compatibilityMatrix": "Compatibiliteit matrix",
     "compatibilityMatrixDesc": "Percentage direct afspelen per apparaat en videocodec. Gesorteerd op aantal sessies.",
+    "compatibilityMatrixServers": "",
     "noDeviceDataPeriod": "Geen apparaatgegevens in deze periode",
     "legend": "Legenda:",
     "directPlayHigh": "Code.org 80% Direct",
     "directPlayMid": "",
     "directPlayLow": "",
-    "analyzedSessionsTooltip_one": "",
-    "analyzedSessionsTooltip_other": "Sessies in apparaat- + codeccombinaties met ten minste {{count}} sessies en een bekende codec. Zeldzame combinaties en sessies zonder codec-informatie worden niet meegeteld."
+    "transcodedOf_other": "",
+    "compatibilityMatrixMinimum_other": ""
   },
   "downloads": {
     "dataDownloaded": "",

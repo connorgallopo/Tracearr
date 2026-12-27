@@ -2444,12 +2444,14 @@
   },
   "devices": {
     "analyzedSessions": "",
+    "analyzedSessionsScope": "",
     "directPlayRate": "ダイレクト再生率",
     "videoAndAudio": "ビデオ + オーディオ",
     "uniqueDevices": "ユニークなデバイス",
     "uniqueCodecs": "ユニークなコーデック：",
     "deviceHealth": "デバイスの健康",
     "deviceHealthDesc": "端末の種類ごとの直接再生率",
+    "deviceHealthOrder": "",
     "transcodeHotspots": "トランスコードのホットスポット",
     "transcodeHotspotsDesc": "最も多くのトランスコードを引き起こす組み合わせの原因",
     "deviceAndCodec": "デバイス + コーデック",
@@ -2458,12 +2460,14 @@
     "noTranscodeHotspots": "トランスコードのホットスポットがありません",
     "compatibilityMatrix": "互換マトリクス",
     "compatibilityMatrixDesc": "デバイスとビデオコーデック別のダイレクト再生率。セッション数順に並べています。",
+    "compatibilityMatrixServers": "",
     "noDeviceDataPeriod": "この期間にデバイスデータがありません",
     "legend": "凡例:",
     "directPlayHigh": "80%以上の直接アクセス",
     "directPlayMid": "",
     "directPlayLow": "",
-    "analyzedSessionsTooltip_other": ""
+    "transcodedOf_other": "",
+    "compatibilityMatrixMinimum_other": ""
   },
   "downloads": {
     "dataDownloaded": "",

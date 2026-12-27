@@ -2444,12 +2444,14 @@
   },
   "devices": {
     "analyzedSessions": "분석된 세션",
+    "analyzedSessionsScope": "",
     "directPlayRate": "다이렉트 재생 비율",
     "videoAndAudio": "비디오 + 오디오",
     "uniqueDevices": "고유 기기",
     "uniqueCodecs": "고유 코덱",
     "deviceHealth": "기기 상태",
     "deviceHealthDesc": "기기 유형별 직접 재생 비율",
+    "deviceHealthOrder": "",
     "transcodeHotspots": "트랜스코딩 집중 구간",
     "transcodeHotspotsDesc": "트랜스코딩을 가장 많이 유발하는 조합",
     "deviceAndCodec": "기기 + 코덱",
@@ -2458,12 +2460,14 @@
     "noTranscodeHotspots": "트랜스코딩 집중 구간이 없습니다",
     "compatibilityMatrix": "호환성 매트릭스",
     "compatibilityMatrixDesc": "기기와 비디오 코덱별 다이렉트 재생 비율입니다. 세션 수 기준으로 정렬됩니다.",
+    "compatibilityMatrixServers": "",
     "noDeviceDataPeriod": "이 기간에는 기기 데이터가 없습니다",
     "legend": "범례:",
     "directPlayHigh": "80% 이상 직접 재생",
     "directPlayMid": "50-79%",
     "directPlayLow": "50% 미만",
-    "analyzedSessionsTooltip_other": "최소 {{count}}개의 세션과 알려진 코덱이 포함된 장치 + 코덱 조합의 세션입니다. 코덱 정보가 없는 드문 조합과 세션은 계산되지 않습니다."
+    "transcodedOf_other": "",
+    "compatibilityMatrixMinimum_other": ""
   },
   "downloads": {
     "dataDownloaded": "다운로드한 데이터",

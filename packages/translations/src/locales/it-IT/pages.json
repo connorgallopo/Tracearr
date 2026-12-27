@@ -2508,12 +2508,14 @@
   },
   "devices": {
     "analyzedSessions": "",
+    "analyzedSessionsScope": "",
     "directPlayRate": "Tasso Di Riproduzione Diretta",
     "videoAndAudio": "",
     "uniqueDevices": "Dispositivi Unici",
     "uniqueCodecs": "Codec Unici",
     "deviceHealth": "Salute Del Dispositivo",
     "deviceHealthDesc": "Velocità di riproduzione diretta per tipo di dispositivo",
+    "deviceHealthOrder": "",
     "transcodeHotspots": "Hotspot Di Transcodifica",
     "transcodeHotspotsDesc": "Combinazioni che causano la maggior parte delle transcodifiche",
     "deviceAndCodec": "Dispositivo + Codec",
@@ -2522,13 +2524,14 @@
     "noTranscodeHotspots": "Nessun hotspot transcodifica",
     "compatibilityMatrix": "Matrice Di Compatibilità",
     "compatibilityMatrixDesc": "Percentuale di riproduzione diretta per dispositivo e codec video. Ordinato per volume di sessioni.",
+    "compatibilityMatrixServers": "",
     "noDeviceDataPeriod": "Nessun dato del dispositivo in questo periodo",
     "legend": "Legenda:",
     "directPlayHigh": "≥80% Diretto",
     "directPlayMid": "",
     "directPlayLow": "",
-    "analyzedSessionsTooltip_one": "",
-    "analyzedSessionsTooltip_other": ""
+    "transcodedOf_other": "",
+    "compatibilityMatrixMinimum_other": ""
   },
   "downloads": {
     "dataDownloaded": "",

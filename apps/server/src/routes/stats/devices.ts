@@ -14,6 +14,7 @@ import { resolveDateRange } from './utils.js';
 import { resolveServerIds } from '../../utils/serverFiltering.js';
 import { scopedServerFragment } from '../../lib/scope.js';
 import { compareNames } from '../../utils/collation.js';
+import { percent } from '../../services/stats/windows.js';
 
 // Extended schema with minSessions filter
 const deviceCompatibilitySchema = statsQuerySchema.safeExtend({
@@ -58,7 +59,8 @@ export const devicesRoutes: FastifyPluginAsync = async (app) => {
    *
    * Returns a matrix showing which device/platform types can direct play
    * each codec combination. Useful for identifying problematic device+codec
-   * combinations that always transcode.
+   * combinations that always transcode. Rows need minSessions; the summary
+   * counts every session in the range.
    *
    * Aggregates across all selected servers - no per-row serverId.
    */
@@ -80,42 +82,25 @@ export const devicesRoutes: FastifyPluginAsync = async (app) => {
       ? sql`WHERE started_at >= ${dateRange.start}`
       : sql`WHERE true`;
 
-    // Get the device-codec compatibility matrix
     const result = await db.execute(sql`
-      WITH compatibility_data AS (
-        SELECT
-          COALESCE(platform, 'Unknown') AS device_type,
-          COALESCE(source_video_codec, 'Unknown') AS video_codec,
-          COALESCE(source_audio_codec, 'Unknown') AS audio_codec,
-          video_decision,
-          audio_decision,
-          COUNT(*)::int AS session_count,
-          COUNT(*) FILTER (WHERE video_decision != 'transcode')::int AS video_direct_count,
-          COUNT(*) FILTER (WHERE audio_decision != 'transcode')::int AS audio_direct_count,
-          COUNT(*) FILTER (WHERE video_decision != 'transcode' AND audio_decision != 'transcode')::int AS full_direct_count,
-          COUNT(*) FILTER (WHERE video_decision = 'transcode' OR audio_decision = 'transcode')::int AS any_transcode_count
-        FROM sessions
-        ${baseWhere}
-        AND source_video_codec IS NOT NULL
-        ${period === 'custom' ? sql`AND started_at < ${dateRange.end}` : sql``}
-        ${serverFilter}
-        GROUP BY platform, source_video_codec, source_audio_codec, video_decision, audio_decision
-        HAVING COUNT(*) >= ${minSessions}
-      )
       SELECT
-        device_type,
-        video_codec,
-        audio_codec,
-        SUM(session_count)::int AS session_count,
-        SUM(video_direct_count)::int AS video_direct_count,
-        SUM(audio_direct_count)::int AS audio_direct_count,
-        SUM(full_direct_count)::int AS full_direct_count,
-        SUM(any_transcode_count)::int AS any_transcode_count,
-        ROUND(100.0 * SUM(video_direct_count) / NULLIF(SUM(session_count), 0), 1) AS video_direct_pct,
-        ROUND(100.0 * SUM(audio_direct_count) / NULLIF(SUM(session_count), 0), 1) AS audio_direct_pct,
-        ROUND(100.0 * SUM(full_direct_count) / NULLIF(SUM(session_count), 0), 1) AS full_direct_pct
-      FROM compatibility_data
-      GROUP BY device_type, video_codec, audio_codec
+        COALESCE(platform, 'Unknown') AS device_type,
+        source_video_codec AS video_codec,
+        COALESCE(source_audio_codec, 'Unknown') AS audio_codec,
+        COUNT(*)::int AS session_count,
+        COUNT(*) FILTER (WHERE video_decision != 'transcode')::int AS video_direct_count,
+        COUNT(*) FILTER (WHERE audio_decision != 'transcode')::int AS audio_direct_count,
+        COUNT(*) FILTER (WHERE video_decision != 'transcode' AND audio_decision != 'transcode')::int AS full_direct_count,
+        COUNT(*) FILTER (WHERE video_decision = 'transcode' OR audio_decision = 'transcode')::int AS any_transcode_count,
+        ROUND(100.0 * COUNT(*) FILTER (WHERE video_decision != 'transcode') / COUNT(*), 1) AS video_direct_pct,
+        ROUND(100.0 * COUNT(*) FILTER (WHERE audio_decision != 'transcode') / COUNT(*), 1) AS audio_direct_pct,
+        ROUND(100.0 * COUNT(*) FILTER (WHERE video_decision != 'transcode' AND audio_decision != 'transcode') / COUNT(*), 1) AS full_direct_pct
+      FROM sessions
+      ${baseWhere}
+      AND source_video_codec IS NOT NULL
+      ${period === 'custom' ? sql`AND started_at < ${dateRange.end}` : sql``}
+      ${serverFilter}
+      GROUP BY 1, 2, 3
       ORDER BY session_count DESC
     `);
 
@@ -133,26 +118,27 @@ export const devicesRoutes: FastifyPluginAsync = async (app) => {
       full_direct_pct: number;
     }[];
 
-    // Calculate summary stats
     const totalSessions = rows.reduce((sum, r) => sum + r.session_count, 0);
     const totalDirectPlay = rows.reduce((sum, r) => sum + r.full_direct_count, 0);
     const uniqueDevices = new Set(rows.map((r) => r.device_type)).size;
     const uniqueCodecs = new Set(rows.map((r) => r.video_codec)).size;
 
     return {
-      data: rows.map((r) => ({
-        deviceType: r.device_type,
-        videoCodec: r.video_codec,
-        audioCodec: r.audio_codec,
-        sessionCount: r.session_count,
-        videoDirectCount: r.video_direct_count,
-        audioDirectCount: r.audio_direct_count,
-        fullDirectCount: r.full_direct_count,
-        anyTranscodeCount: r.any_transcode_count,
-        videoDirectPct: r.video_direct_pct,
-        audioDirectPct: r.audio_direct_pct,
-        fullDirectPct: r.full_direct_pct,
-      })),
+      data: rows
+        .filter((r) => r.session_count >= minSessions)
+        .map((r) => ({
+          deviceType: r.device_type,
+          videoCodec: r.video_codec,
+          audioCodec: r.audio_codec,
+          sessionCount: r.session_count,
+          videoDirectCount: r.video_direct_count,
+          audioDirectCount: r.audio_direct_count,
+          fullDirectCount: r.full_direct_count,
+          anyTranscodeCount: r.any_transcode_count,
+          videoDirectPct: r.video_direct_pct,
+          audioDirectPct: r.audio_direct_pct,
+          fullDirectPct: r.full_direct_pct,
+        })),
       summary: {
         totalSessions,
         directPlayPct: totalSessions > 0 ? Math.round((totalDirectPlay / totalSessions) * 100) : 0,
@@ -223,7 +209,7 @@ export const devicesRoutes: FastifyPluginAsync = async (app) => {
           AND source_video_codec IS NOT NULL
           ${dateFilter}
           ${serverFilter}
-          GROUP BY server_id, platform, source_video_codec
+          GROUP BY 1, 2, 3
           HAVING COUNT(*) >= ${minSessions}
           ORDER BY server_id, device_type, video_codec
         `);
@@ -272,7 +258,7 @@ export const devicesRoutes: FastifyPluginAsync = async (app) => {
         AND source_video_codec IS NOT NULL
         ${dateFilter}
         ${serverFilter}
-        GROUP BY platform, source_video_codec
+        GROUP BY 1, 2
         HAVING COUNT(*) >= ${minSessions}
         ORDER BY device_type, video_codec
       `);
@@ -285,8 +271,8 @@ export const devicesRoutes: FastifyPluginAsync = async (app) => {
   /**
    * GET /device-compatibility/health - Device health rankings
    *
-   * Returns devices sorted by direct play rate, showing how "healthy" each device is.
-   * Includes session counts for context.
+   * Returns every device with its direct play rate and session counts, the most
+   * transcoded sessions first.
    *
    * Combined across selected servers - each row includes serverId so the
    * frontend can render a Server column.
@@ -322,8 +308,8 @@ export const devicesRoutes: FastifyPluginAsync = async (app) => {
         AND source_video_codec IS NOT NULL
         ${period === 'custom' ? sql`AND started_at < ${dateRange.end}` : sql``}
         ${serverFilter}
-        GROUP BY server_id, platform
-        ORDER BY direct_play_pct DESC
+        GROUP BY 1, 2
+        ORDER BY transcode_count DESC, sessions DESC, device, server_id
       `);
 
     const rows = result.rows as {
@@ -383,13 +369,15 @@ export const devicesRoutes: FastifyPluginAsync = async (app) => {
           COUNT(*)::int AS sessions,
           COUNT(*) FILTER (WHERE video_decision != 'transcode' AND audio_decision != 'transcode')::int AS direct_count,
           COUNT(*) FILTER (WHERE video_decision = 'transcode' OR audio_decision = 'transcode')::int AS transcode_count,
-          ROUND(100.0 * COUNT(*) FILTER (WHERE video_decision != 'transcode' AND audio_decision != 'transcode') / NULLIF(COUNT(*), 0), 1) AS direct_play_pct
+          ROUND(100.0 * COUNT(*) FILTER (WHERE video_decision != 'transcode' AND audio_decision != 'transcode') / NULLIF(COUNT(*), 0), 1) AS direct_play_pct,
+          -- Summed over every group, before the limit
+          SUM(COUNT(*) FILTER (WHERE video_decision = 'transcode' OR audio_decision = 'transcode')) OVER ()::int AS total_transcodes
         FROM sessions
         ${baseWhere}
         AND source_video_codec IS NOT NULL
         ${period === 'custom' ? sql`AND started_at < ${dateRange.end}` : sql``}
         ${serverFilter}
-        GROUP BY server_id, platform, source_video_codec, source_audio_codec
+        GROUP BY 1, 2, 3, 4
         HAVING COUNT(*) FILTER (WHERE video_decision = 'transcode' OR audio_decision = 'transcode') > 0
         ORDER BY transcode_count DESC
         LIMIT 10
@@ -404,10 +392,10 @@ export const devicesRoutes: FastifyPluginAsync = async (app) => {
       direct_count: number;
       transcode_count: number;
       direct_play_pct: number;
+      total_transcodes: number;
     }[];
 
-    // Calculate total transcodes for percentage
-    const totalTranscodes = rows.reduce((sum, r) => sum + r.transcode_count, 0);
+    const totalTranscodes = rows[0]?.total_transcodes ?? 0;
 
     return {
       data: rows.map((r) => ({
@@ -419,8 +407,7 @@ export const devicesRoutes: FastifyPluginAsync = async (app) => {
         directCount: r.direct_count,
         transcodeCount: r.transcode_count,
         directPlayPct: r.direct_play_pct,
-        pctOfTotalTranscodes:
-          totalTranscodes > 0 ? Math.round((r.transcode_count / totalTranscodes) * 100) : 0,
+        pctOfTotalTranscodes: percent(r.transcode_count, totalTranscodes) ?? 0,
       })),
       totalTranscodes,
     };
@@ -466,7 +453,9 @@ export const devicesRoutes: FastifyPluginAsync = async (app) => {
           COUNT(*)::int AS total_sessions,
           COUNT(*) FILTER (WHERE s.video_decision != 'transcode' AND s.audio_decision != 'transcode')::int AS direct_play_count,
           COUNT(*) FILTER (WHERE s.video_decision = 'transcode' OR s.audio_decision = 'transcode')::int AS transcode_count,
-          ROUND(100.0 * COUNT(*) FILTER (WHERE s.video_decision != 'transcode' AND s.audio_decision != 'transcode') / NULLIF(COUNT(*), 0), 1) AS direct_play_pct
+          ROUND(100.0 * COUNT(*) FILTER (WHERE s.video_decision != 'transcode' AND s.audio_decision != 'transcode') / NULLIF(COUNT(*), 0), 1) AS direct_play_pct,
+          -- Summed over every person, before the limit
+          SUM(COUNT(*) FILTER (WHERE s.video_decision = 'transcode' OR s.audio_decision = 'transcode')) OVER ()::int AS total_transcodes
         FROM sessions s
         JOIN server_users su ON s.server_user_id = su.id
         LEFT JOIN users u ON su.user_id = u.id
@@ -490,10 +479,10 @@ export const devicesRoutes: FastifyPluginAsync = async (app) => {
       direct_play_count: number;
       transcode_count: number;
       direct_play_pct: number;
+      total_transcodes: number;
     }[];
 
-    // Calculate total transcodes for percentage
-    const totalTranscodes = rows.reduce((sum, r) => sum + r.transcode_count, 0);
+    const totalTranscodes = rows[0]?.total_transcodes ?? 0;
 
     return {
       data: rows.map((r) => ({
@@ -506,8 +495,7 @@ export const devicesRoutes: FastifyPluginAsync = async (app) => {
         directPlayCount: r.direct_play_count,
         transcodeCount: r.transcode_count,
         directPlayPct: r.direct_play_pct,
-        pctOfTotalTranscodes:
-          totalTranscodes > 0 ? Math.round((r.transcode_count / totalTranscodes) * 100) : 0,
+        pctOfTotalTranscodes: percent(r.transcode_count, totalTranscodes) ?? 0,
       })),
       totalTranscodes,
     };

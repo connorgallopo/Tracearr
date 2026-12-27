@@ -2508,12 +2508,14 @@
   },
   "devices": {
     "analyzedSessions": "",
+    "analyzedSessionsScope": "",
     "directPlayRate": "Direkte Afspilningsrate",
     "videoAndAudio": "Video + lyd",
     "uniqueDevices": "Unikke Enheder",
     "uniqueCodecs": "Unikke Codecs",
     "deviceHealth": "Enheds Sundhed",
     "deviceHealthDesc": "Direkte afspilningsrate efter enhedstype",
+    "deviceHealthOrder": "",
     "transcodeHotspots": "",
     "transcodeHotspotsDesc": "Kombinationer, der forårsager flest transcodes",
     "deviceAndCodec": "Enhed + Codec",
@@ -2522,13 +2524,14 @@
     "noTranscodeHotspots": "Ingen transkodnings-hotspots",
     "compatibilityMatrix": "Kompatibilitetsmatrix",
     "compatibilityMatrixDesc": "Andel direkte afspilning efter enhed og videocodec. Sorteret efter antal sessioner.",
+    "compatibilityMatrixServers": "",
     "noDeviceDataPeriod": "Ingen enhedsdata i denne periode",
     "legend": "Forklaring:",
     "directPlayHigh": "≥80% Direkte",
     "directPlayMid": "",
     "directPlayLow": "",
-    "analyzedSessionsTooltip_one": "",
-    "analyzedSessionsTooltip_other": ""
+    "transcodedOf_other": "",
+    "compatibilityMatrixMinimum_other": ""
   },
   "downloads": {
     "dataDownloaded": "",

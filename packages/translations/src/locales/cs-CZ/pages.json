@@ -2636,12 +2636,14 @@
   },
   "devices": {
     "analyzedSessions": "",
+    "analyzedSessionsScope": "",
     "directPlayRate": "Míra přímého přehrávání",
     "videoAndAudio": "Video + zvuk",
     "uniqueDevices": "Unikátní zařízení",
     "uniqueCodecs": "Unikátní kodeky",
     "deviceHealth": "Zdraví zařízení",
     "deviceHealthDesc": "Rychlost přímého přehrávání podle typu zařízení",
+    "deviceHealthOrder": "",
     "transcodeHotspots": "Hotspoty překódování",
     "transcodeHotspotsDesc": "Kombinace, které způsobují nejvíce transkódů",
     "deviceAndCodec": "Zařízení + kodek",
@@ -2650,15 +2652,14 @@
     "noTranscodeHotspots": "Žádné hotspoty překódování",
     "compatibilityMatrix": "Matice kompatibility",
     "compatibilityMatrixDesc": "Míra přímého přehrávání podle zařízení a video kodeku. Seřazeno podle počtu relací.",
+    "compatibilityMatrixServers": "",
     "noDeviceDataPeriod": "Žádná data zařízení v tomto období",
     "legend": "Legenda:",
     "directPlayHigh": "≥80% Přímé",
     "directPlayMid": "",
     "directPlayLow": "",
-    "analyzedSessionsTooltip_one": "",
-    "analyzedSessionsTooltip_few": "",
-    "analyzedSessionsTooltip_many": "",
-    "analyzedSessionsTooltip_other": ""
+    "transcodedOf_other": "",
+    "compatibilityMatrixMinimum_other": ""
   },
   "downloads": {
     "dataDownloaded": "",
