@@ -19,7 +19,7 @@
     "back": "Vissza",
     "skip": "Kihagyás",
     "next": "Következő",
-    "acknowledge": "Visszaigazolás",
+    "acknowledge": "Nyugtázás",
     "dismiss": "Elvetés",
     "terminate": "Megszakítás",
     "search": "Keresés",
@@ -33,8 +33,8 @@
     "import": "Importálás",
     "view": "Megtekintés",
     "showLess": "Mutass kevesebbet",
-    "goHome": "Hazatérés",
-    "tryAgain": "Próbálja újra",
+    "goHome": "Kezdőlap",
+    "tryAgain": "Próbáld újra",
     "viewProfile": "Profil megtekintése",
     "viewOnGithub": "Megtekintés a GitHubon",
     "later": "Később",
@@ -47,7 +47,7 @@
     "success": "Siker",
     "failed": "Sikertelen",
     "pending": "Függő",
-    "acknowledged": "Visszaigazolva",
+    "acknowledged": "Nyugtázva",
     "active": "Aktív",
     "inactive": "Inaktív",
     "enabled": "Engedélyezve",
@@ -55,13 +55,13 @@
     "connecting": "Kapcsolódás...",
     "connected": "Csatlakozva",
     "saving": "Mentés...",
-    "dismissing": "Elutasítás...",
-    "acknowledging": "Visszaigazolva...",
-    "unreachable": ""
+    "dismissing": "Elvetés...",
+    "acknowledging": "Nyugtázás...",
+    "unreachable": "Nem elérhető"
   },
   "playback": {
     "playing": "Lejátszás",
-    "paused": "Szünetelteve",
+    "paused": "Szüneteltetve",
     "buffering": "Pufferelés",
     "endsAt": "Vége: {{time}}",
     "stopped": "Megállítva",
@@ -99,7 +99,7 @@
   "periods": {
     "last7Days": "Az elmúlt 7 nap",
     "last30Days": "Az elmúlt 30 nap",
-    "lastYear": "Múlt év",
+    "lastYear": "Az elmúlt év",
     "byDay": "Naponta",
     "byHour": "Óránként",
     "short7Days": "7 nap",
@@ -178,11 +178,11 @@
   "table": {
     "selectAllOnPage": "Az oldal összes elemének kijelölése",
     "selectRow": "Sor kijelölése",
-    "pageOf": "",
+    "pageOf": "{{page, number}}. oldal / {{total, number}}",
     "pagination": "Lapozás",
     "goToPage": "Ugrás a(z) {{page}}. oldalra",
-    "sortedAscending": "",
-    "sortedDescending": ""
+    "sortedAscending": "Rendezve eszerint: {{column}}, növekvő",
+    "sortedDescending": "Rendezve eszerint: {{column}}, csökkenő"
   },
   "filters": {
     "clearAll": "Összes törlése",
@@ -207,7 +207,7 @@
     "artist_plural": "Előadók",
     "liveTV": "Élő TV",
     "photo": "Fénykép",
-    "tv": "",
+    "tv": "TV",
     "tvShows": "Sorozatok",
     "music": "Zene"
   },
@@ -227,8 +227,8 @@
   "count": {
     "user_one": "{{count}} felhasználó",
     "user_other": "{{count}} felhasználó",
-    "session_one": "",
-    "session_other": "",
+    "session_one": "{{count, number}} munkamenet",
+    "session_other": "{{count, number}} munkamenet",
     "download_one": "{{count}} letöltés",
     "download_other": "{{count}} letöltés",
     "stream_one": "{{count}} lejátszás",
@@ -279,7 +279,7 @@
     "noSessionsFound": "Nem található munkamenet",
     "noUserData": "Nincs elérhető felhasználói adat",
     "noPlayData": "Nincs elérhető lejátszási adat",
-    "nothingPlayedInRange": "",
+    "nothingPlayedInRange": "Nincs lejátszás ebben az időszakban",
     "noLocationData": "Nincs elérhető helyadat"
   },
   "confirmations": {
