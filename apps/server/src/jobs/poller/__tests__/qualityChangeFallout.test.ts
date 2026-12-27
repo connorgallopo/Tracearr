@@ -275,6 +275,7 @@ function createCacheService() {
     addActiveSession: vi.fn().mockResolvedValue(undefined),
     removeActiveSession: vi.fn().mockResolvedValue(undefined),
     removeUserSession: vi.fn().mockResolvedValue(undefined),
+    getServerDownReason: vi.fn().mockResolvedValue(null),
     hasTerminationCooldown: vi.fn().mockResolvedValue(false),
     getTerminationCooldownsComposite: vi.fn().mockResolvedValue(new Map()),
     clearTerminationCooldownsComposite: vi.fn(),

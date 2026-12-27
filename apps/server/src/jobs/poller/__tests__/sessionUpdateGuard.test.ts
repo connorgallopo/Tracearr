@@ -231,6 +231,7 @@ describe('poller session update guard against stop races', () => {
     getAllActiveSessions: ReturnType<typeof vi.fn>;
     getPendingSession: ReturnType<typeof vi.fn>;
     withSessionCreateLock: ReturnType<typeof vi.fn>;
+    getServerDownReason: ReturnType<typeof vi.fn>;
     hasTerminationCooldown: ReturnType<typeof vi.fn>;
     getTerminationCooldownsComposite: ReturnType<typeof vi.fn>;
     clearTerminationCooldownsComposite: ReturnType<typeof vi.fn>;
@@ -255,6 +256,7 @@ describe('poller session update guard against stop races', () => {
       getAllActiveSessions: vi.fn().mockResolvedValue([cachedActiveSession]),
       getPendingSession: vi.fn().mockResolvedValue(null),
       withSessionCreateLock: vi.fn().mockImplementation(async (_s, _k, op) => op()),
+      getServerDownReason: vi.fn().mockResolvedValue(null),
       hasTerminationCooldown: vi.fn().mockResolvedValue(false),
       getTerminationCooldownsComposite: vi.fn().mockResolvedValue(new Map()),
       clearTerminationCooldownsComposite: vi.fn(),
@@ -324,6 +326,7 @@ describe('poller rediscovered-session guard against stop races', () => {
     getAllActiveSessions: ReturnType<typeof vi.fn>;
     getPendingSession: ReturnType<typeof vi.fn>;
     withSessionCreateLock: ReturnType<typeof vi.fn>;
+    getServerDownReason: ReturnType<typeof vi.fn>;
     hasTerminationCooldown: ReturnType<typeof vi.fn>;
     getTerminationCooldownsComposite: ReturnType<typeof vi.fn>;
     clearTerminationCooldownsComposite: ReturnType<typeof vi.fn>;
@@ -348,6 +351,7 @@ describe('poller rediscovered-session guard against stop races', () => {
       getAllActiveSessions: vi.fn().mockResolvedValue([]),
       getPendingSession: vi.fn().mockResolvedValue(null),
       withSessionCreateLock: vi.fn().mockImplementation(async (_s, _k, op) => op()),
+      getServerDownReason: vi.fn().mockResolvedValue(null),
       hasTerminationCooldown: vi.fn().mockResolvedValue(false),
       getTerminationCooldownsComposite: vi.fn().mockResolvedValue(new Map()),
       clearTerminationCooldownsComposite: vi.fn(),

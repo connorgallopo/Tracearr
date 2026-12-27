@@ -1061,6 +1061,9 @@ async function fetchFullSession(
   sessionKey: string
 ): Promise<FetchSessionResult | null> {
   try {
+    // Reconciliation keeps trying a refused token; asking again on every event only repeats the 401.
+    if ((await cacheService?.getServerDownReason(serverId)) === 'unauthorized') return null;
+
     const serverRows = await db.select().from(servers).where(eq(servers.id, serverId)).limit(1);
 
     const server = serverRows[0];

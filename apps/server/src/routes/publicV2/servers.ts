@@ -54,15 +54,15 @@ export function registerServersRoutes(app: FastifyInstance, routeConfig: RouteCo
       const data = await Promise.all(
         rows.map(async (server) => {
           const historical = server.historicalAt !== null;
+          // A live connection outlasts a token the server has stopped accepting.
+          const reason = cache && !historical ? await cache.getServerDownReason(server.id) : null;
           const live =
-            cache && !historical
+            cache && !historical && reason === null
               ? hasLiveConnection(await cache.getServerConnectionStatus(server.id))
               : false;
           const polled =
             cache && !historical && !live ? await cache.getServerHealth(server.id) : null;
           const status = live || polled ? 'up' : polled === null ? 'unknown' : 'down';
-          const reason =
-            cache && status === 'down' ? await cache.getServerDownReason(server.id) : null;
           return {
             server_id: server.id,
             server_name: server.name,

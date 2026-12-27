@@ -233,6 +233,7 @@ describe('poller isNew branch defers to a pending session', () => {
     deletePendingSession: ReturnType<typeof vi.fn>;
     setPendingSession: ReturnType<typeof vi.fn>;
     withSessionCreateLock: ReturnType<typeof vi.fn>;
+    getServerDownReason: ReturnType<typeof vi.fn>;
     hasTerminationCooldown: ReturnType<typeof vi.fn>;
     getTerminationCooldownsComposite: ReturnType<typeof vi.fn>;
     clearTerminationCooldownsComposite: ReturnType<typeof vi.fn>;
@@ -269,6 +270,7 @@ describe('poller isNew branch defers to a pending session', () => {
       deletePendingSession: vi.fn(),
       setPendingSession: vi.fn(),
       withSessionCreateLock: vi.fn().mockImplementation(async (_s, _k, op) => op()),
+      getServerDownReason: vi.fn().mockResolvedValue(null),
       hasTerminationCooldown: vi.fn().mockResolvedValue(false),
       getTerminationCooldownsComposite: vi.fn().mockResolvedValue(new Map()),
       clearTerminationCooldownsComposite: vi.fn(),

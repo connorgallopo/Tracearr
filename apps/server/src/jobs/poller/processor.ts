@@ -2231,6 +2231,48 @@ async function processServerSessions(
   }
 }
 
+/**
+ * Marks a server up after a check that worked and down after DOWN_THRESHOLD failed ones in a row,
+ * and announces each change once. `connectionOpen` is whether the check ran beside an open live
+ * connection: that one stays open on a token the server has stopped accepting.
+ */
+async function trackServerHealth(
+  server: Pick<ServerWithToken, 'id' | 'name' | 'type'>,
+  { success, unauthorized }: ServerProcessingResult,
+  connectionOpen: boolean
+): Promise<void> {
+  if (!cacheService) return;
+  const healthServer = { id: server.id, name: server.name, type: server.type };
+
+  if (success) {
+    const wasHealthy = await cacheService.setServerHealth(server.id, true);
+    await cacheService.resetServerFailCount(server.id);
+
+    if (wasHealthy === false) {
+      console.log(`[Poller] Server ${server.name} is back UP`);
+      await dispatchServerHealth('server.up', healthServer, new Date());
+    }
+    return;
+  }
+
+  // An open connection proves the server is reachable, so only a refused token counts against it.
+  if (connectionOpen && !unauthorized) return;
+
+  const failCount = await cacheService.incrServerFailCount(server.id);
+  if (failCount < POLLER_CONFIG.DOWN_THRESHOLD) return;
+  // A connection that opened or dropped during the check makes its answer out of date, and the
+  // next check goes by the new state.
+  if (sseManager.isInFallback(server.id) === connectionOpen) return;
+
+  const reason = unauthorized ? 'unauthorized' : undefined;
+  const wasHealthy = await cacheService.setServerHealth(server.id, false, reason);
+
+  if (wasHealthy !== false) {
+    console.log(`[Poller] Server ${server.name} is DOWN (${failCount} consecutive failures)`);
+    await dispatchServerHealth('server.down', healthServer, new Date(), reason);
+  }
+}
+
 // ============================================================================
 // Main Polling Orchestration
 // ============================================================================
@@ -2341,37 +2383,7 @@ async function pollServers(): Promise<void> {
           signal
         );
         if (signal.aborted) return;
-        const { success, unauthorized } = result;
-
-        // Track health state and notify on transitions (with consecutive-failure threshold)
-        if (cacheService) {
-          const healthServer = { id: server.id, name: server.name, type: server.type };
-          if (success) {
-            const wasHealthy = await cacheService.setServerHealth(server.id, true);
-            await cacheService.resetServerFailCount(server.id);
-
-            if (wasHealthy === false) {
-              console.log(`[Poller] Server ${server.name} is back UP`);
-              await dispatchServerHealth('server.up', healthServer, new Date());
-            }
-          } else {
-            const failCount = await cacheService.incrServerFailCount(server.id);
-
-            // A live connection that opened during this tick proves the server is
-            // reachable, and once it is out of fallback no poll would ever undo a down.
-            if (failCount >= POLLER_CONFIG.DOWN_THRESHOLD && sseManager.isInFallback(server.id)) {
-              const reason = unauthorized ? 'unauthorized' : undefined;
-              const wasHealthy = await cacheService.setServerHealth(server.id, false, reason);
-
-              if (wasHealthy !== false) {
-                console.log(
-                  `[Poller] Server ${server.name} is DOWN (${failCount} consecutive failures)`
-                );
-                await dispatchServerHealth('server.down', healthServer, new Date(), reason);
-              }
-            }
-          }
-        }
+        await trackServerHealth(server, result, false);
 
         if (signal.aborted) return;
         await handleResult(result);
@@ -2719,6 +2731,9 @@ export async function triggerServerPoll(serverId: string): Promise<void> {
   }
 
   try {
+    // Reconciliation keeps trying a refused token; asking again on every event only repeats the 401.
+    if ((await cacheService?.getServerDownReason(serverId)) === 'unauthorized') return;
+
     const [server] = await db.select().from(servers).where(eq(servers.id, serverId));
     if (!server || !isLiveRow(server)) return;
 
@@ -2768,7 +2783,8 @@ export async function triggerServerPoll(serverId: string): Promise<void> {
  * that have active SSE connections (not in fallback mode).
  *
  * Unlike the main poller, this processes results and updates the cache
- * to sync any sessions that SSE may have missed.
+ * to sync any sessions that SSE may have missed. It is also the only check that notices
+ * a token the server stopped accepting while its live connection stays open.
  */
 export async function triggerReconciliationPoll(): Promise<void> {
   if (!acquireRunGuard(reconcileGuard, 'reconciliation poll')) return;
@@ -2812,23 +2828,18 @@ export async function triggerReconciliationPoll(): Promise<void> {
       }
 
       try {
-        const {
-          newSessions,
-          stoppedSessionKeys,
-          updatedSessions,
-          watchedTransitionOccurred,
-          confirmedFromPendingIds,
-        } = await processServerSessions(
+        const result = await processServerSessions(
           serverWithToken,
           activeAutomations,
           cachedSessionKeys,
           cachedSessions
         );
-        allNewSessions.push(...newSessions);
-        allStoppedKeys.push(...stoppedSessionKeys);
-        allUpdatedSessions.push(...updatedSessions);
-        for (const id of confirmedFromPendingIds) allConfirmedFromPendingIds.add(id);
-        if (watchedTransitionOccurred) anyWatchedTransition = true;
+        allNewSessions.push(...result.newSessions);
+        allStoppedKeys.push(...result.stoppedSessionKeys);
+        allUpdatedSessions.push(...result.updatedSessions);
+        for (const id of result.confirmedFromPendingIds) allConfirmedFromPendingIds.add(id);
+        if (result.watchedTransitionOccurred) anyWatchedTransition = true;
+        await trackServerHealth(server, result, true);
       } finally {
         releaseServerLock(server.id);
       }

@@ -214,6 +214,7 @@ function startPoller(): Record<string, ReturnType<typeof vi.fn>> {
     setPendingSession: vi.fn(),
     addActiveSession: vi.fn(),
     withSessionCreateLock: vi.fn().mockImplementation(async (_s, _k, op) => op()),
+    getServerDownReason: vi.fn().mockResolvedValue(null),
     hasTerminationCooldown: vi.fn().mockResolvedValue(false),
     getTerminationCooldownsComposite: vi.fn().mockResolvedValue(new Map()),
     clearTerminationCooldownsComposite: vi.fn(),

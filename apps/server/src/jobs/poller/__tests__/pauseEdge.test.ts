@@ -244,6 +244,7 @@ describe('poller pause edge', () => {
       getAllActiveSessions: vi.fn().mockResolvedValue([cachedActiveSession]),
       getPendingSession: vi.fn().mockResolvedValue(null),
       withSessionCreateLock: vi.fn().mockImplementation(async (_s, _k, op) => op()),
+      getServerDownReason: vi.fn().mockResolvedValue(null),
       hasTerminationCooldown: vi.fn().mockResolvedValue(false),
       getTerminationCooldownsComposite: vi.fn().mockResolvedValue(new Map()),
       clearTerminationCooldownsComposite: vi.fn(),
@@ -337,6 +338,7 @@ describe('poller pause edge', () => {
       {
         getAllActiveSessions: vi.fn().mockResolvedValue([]),
         getPendingSession: vi.fn().mockResolvedValue(pending),
+        getServerDownReason: vi.fn().mockResolvedValue(null),
         setPendingSession: vi.fn(),
         getTerminationCooldownsComposite: vi.fn().mockResolvedValue(new Map()),
       } as unknown as Parameters<typeof initializePoller>[0],

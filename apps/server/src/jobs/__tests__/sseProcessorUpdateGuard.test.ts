@@ -166,6 +166,7 @@ const mockCacheService = {
   getSessionById: vi.fn(),
   getAllActiveSessions: vi.fn().mockResolvedValue([]),
   updateActiveSession: vi.fn(),
+  getServerDownReason: vi.fn().mockResolvedValue(null),
   hasTerminationCooldown: vi.fn().mockResolvedValue(false),
   getPendingSession: vi.fn().mockResolvedValue(null),
 };

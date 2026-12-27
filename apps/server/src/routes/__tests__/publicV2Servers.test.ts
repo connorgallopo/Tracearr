@@ -154,7 +154,7 @@ describe('GET /api/v2/public/servers', () => {
       tracearr_version: '2.7.0',
     });
     expect(mockCache.getServerHealth).not.toHaveBeenCalledWith(up);
-    expect(mockCache.getServerDownReason).toHaveBeenCalledTimes(1);
+    expect(mockCache.getServerDownReason).not.toHaveBeenCalledWith(old);
   });
 
   it('is up on a live connection with no health key, since a connected server is never polled', async () => {
@@ -165,6 +165,12 @@ describe('GET /api/v2/public/servers', () => {
     healthKeys.set(up, 'false');
 
     expect(await rowFor(up)).toMatchObject({ status: 'up', reason: null });
+  });
+
+  it('is down on a live connection once the server refuses the token', async () => {
+    healthKeys.set(up, 'unauthorized');
+
+    expect(await rowFor(up)).toMatchObject({ status: 'down', reason: 'unauthorized' });
   });
 
   it('is down once the connection has fallen back and the poller has confirmed the server unreachable', async () => {

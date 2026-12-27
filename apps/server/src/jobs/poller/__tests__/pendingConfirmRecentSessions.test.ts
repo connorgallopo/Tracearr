@@ -245,6 +245,7 @@ describe('poller confirms a pending session with the confirming user recent-sess
     deletePendingSession: ReturnType<typeof vi.fn>;
     setPendingSession: ReturnType<typeof vi.fn>;
     withSessionCreateLock: ReturnType<typeof vi.fn>;
+    getServerDownReason: ReturnType<typeof vi.fn>;
     hasTerminationCooldown: ReturnType<typeof vi.fn>;
     getTerminationCooldownsComposite: ReturnType<typeof vi.fn>;
     clearTerminationCooldownsComposite: ReturnType<typeof vi.fn>;
@@ -303,6 +304,7 @@ describe('poller confirms a pending session with the confirming user recent-sess
       deletePendingSession: vi.fn(),
       setPendingSession: vi.fn(),
       withSessionCreateLock: vi.fn().mockImplementation(async (_s, _k, op) => op()),
+      getServerDownReason: vi.fn().mockResolvedValue(null),
       hasTerminationCooldown: vi.fn().mockResolvedValue(false),
       getTerminationCooldownsComposite: vi.fn().mockResolvedValue(new Map()),
       clearTerminationCooldownsComposite: vi.fn(),
