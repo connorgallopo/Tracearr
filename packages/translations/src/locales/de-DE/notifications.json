@@ -160,8 +160,8 @@
       "brandingSaved": "",
       "suppressionAdded": "",
       "suppressionRemoved": "",
-      "ownerAccountLinked": "",
-      "ownerAccountUnlinked": "",
+      "ownerAccountLinked": "Konto verbunden",
+      "ownerAccountUnlinked": "Konto getrennt",
       "newsletterRetryQueued_one": "",
       "newsletterRetryQueued_other": ""
     },
@@ -223,7 +223,7 @@
       "brandingSaveFailed": "",
       "suppressionAddFailed": "",
       "suppressionRemoveFailed": "",
-      "ownerAccountLinkFailed": "",
+      "ownerAccountLinkFailed": "Konto Verbindung fehlgeschlagen",
       "ownerAccountUnlinkFailed": ""
     },
     "warning": {
