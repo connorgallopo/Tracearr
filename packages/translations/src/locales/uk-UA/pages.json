@@ -2693,7 +2693,7 @@
     "peakBitrate": "Пік: {{value}} Мбіт/с",
     "totalWatchTime": "Загальний час перегляду",
     "uniqueUsers": "Унікальні користувачі",
-    "dailyUsage": "Щоденне використання пропускної здатності",
+    "dailyUsage": "Використання пропускної здатності",
     "usageView": "",
     "usageData": "",
     "usageAverage": "",
