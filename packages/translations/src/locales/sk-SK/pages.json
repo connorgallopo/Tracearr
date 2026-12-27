@@ -639,8 +639,8 @@
       },
       "stale": {
         "tabs": {
-          "neverWatched": "Nikdy nepozreté ({{count}})",
-          "stale": "Zastaraný obsah ({{count}})"
+          "neverWatched": "",
+          "stale": ""
         },
         "empty": {
           "title": "Žiadny zastaraný obsah",
@@ -703,6 +703,9 @@
       "itemCount_few": "{{count}} položky",
       "itemCount_many": "{{count}} položky",
       "itemCount_other": "{{count}} položiek",
+      "predictedIn_one": "",
+      "predictedIn_few": "",
+      "predictedIn_many": "",
       "predictedIn_other": ""
     },
     "watch": {
@@ -858,9 +861,7 @@
         "notPlayedInRange": "",
         "empty": {
           "title": "Žiadne údaje o dokončení"
-        },
-        "tooltip_few": "<b>{{count}}</b> položky ({{percent}} %)",
-        "tooltip_many": "<b>{{count}}</b> položky ({{percent}} %)"
+        }
       },
       "ownScale": "",
       "watchesValue_one": "Prehratie: {{count}}",
@@ -2661,10 +2662,14 @@
     "directPlayHigh": "≥80% priame",
     "directPlayMid": "50-79%",
     "directPlayLow": "<50%",
+    "transcodedOf_one": "",
+    "transcodedOf_few": "",
+    "transcodedOf_many": "",
     "transcodedOf_other": "",
-    "compatibilityMatrixMinimum_other": "",
-    "analyzedSessionsTooltip_few": "Relácie v kombináciách zariadenie + kodek, ktoré majú aspoň {{count}} relácie a známy kodek. Zriedkavé kombinácie a relácie bez informácií o kodeku sa nezapočítavajú.",
-    "analyzedSessionsTooltip_many": "Relácie v kombináciách zariadenie + kodek, ktoré majú aspoň {{count}} relácie a známy kodek. Zriedkavé kombinácie a relácie bez informácií o kodeku sa nezapočítavajú."
+    "compatibilityMatrixMinimum_one": "",
+    "compatibilityMatrixMinimum_few": "",
+    "compatibilityMatrixMinimum_many": "",
+    "compatibilityMatrixMinimum_other": ""
   },
   "downloads": {
     "dataDownloaded": "Stiahnuté dáta",
@@ -2730,10 +2735,10 @@
     },
     "summary": {
       "active": "Aktívni ľudia",
-      "activeOf": "z {{total}}",
+      "activeOf": "",
       "topThreeShare": "Podiel prvých troch",
       "transcoderShare": "Podiel najväčšieho transkodéra",
-      "transcodesOf": "{{top}} z {{total}} prekódovaní",
+      "transcodesOf": "",
       "quiet": "Tichí ľudia",
       "quietDays": "{{days}} dní alebo viac"
     },
@@ -3007,7 +3012,7 @@
           "caption": "reťazce pokračovaní, krátke relácie vylúčené"
         },
         "watchTime": {
-          "detail": "+{{hours}} h za posledných 30 dní"
+          "detail": ""
         },
         "viewers": {
           "label": "Diváci",
@@ -3190,7 +3195,7 @@
           "watch_time": "Čas sledovania",
           "viewers": "Diváci"
         },
-        "count": "{{loaded}} z {{total}} titulov · {{size}}",
+        "count": "",
         "countTotal_one": "{{count}} titul · {{size}}",
         "countTotal_few": "{{count}} tituly · {{size}}",
         "countTotal_many": "{{count}} titula · {{size}}",
@@ -3287,7 +3292,7 @@
       "requested": "Vyžiadané",
       "landed": "Stiahnuté",
       "watched": "Pozreté",
-      "share": "{{count}} z {{total}} požiadaviek",
+      "share": "",
       "empty": "Zatiaľ žiadne požiadavky"
     },
     "unplayed": {
