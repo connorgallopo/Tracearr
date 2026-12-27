@@ -178,7 +178,7 @@
   "table": {
     "selectAllOnPage": "Valitse kaikki sivulla",
     "selectRow": "Valitse rivi",
-    "pageOf": "Sivu {{page}} / {{total}}",
+    "pageOf": "",
     "pagination": "Sivutus",
     "goToPage": "Siirry sivulle {{page}}",
     "sortedAscending": "",
