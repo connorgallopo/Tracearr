@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Server } from '@tracearr/shared';
 import { cn } from '@/lib/utils';
-import { ServerBadge } from './ServerBadge';
+import { ServerName } from './ServerName';
 
 interface PerServerCardGridProps {
   servers: Server[];
@@ -25,7 +25,7 @@ export function PerServerCardGrid({ servers, renderServer, className }: PerServe
       {servers.map((server) => (
         <div key={server.id} className="bg-card rounded-xl border p-4">
           <div className="mb-3">
-            <ServerBadge server={server} />
+            <ServerName label server={server} />
           </div>
           {renderServer(server)}
         </div>

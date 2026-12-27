@@ -3,7 +3,7 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { initI18n } from '@tracearr/translations';
-import { PosterCard, buildPosterSrc } from './PosterCard';
+import { PosterCard, buildPosterSrc, toPosterCardServers } from './PosterCard';
 
 beforeAll(async () => {
   await initI18n({ lng: 'en' });
@@ -428,5 +428,22 @@ describe('buildPosterSrc', () => {
       base.remove();
       vi.resetModules();
     }
+  });
+});
+
+describe('toPosterCardServers', () => {
+  it('asks for names only when there are several servers to tell apart', () => {
+    const entry = {
+      serverId: 'a',
+      addedAt: '2026-01-01',
+      videoResolution: null,
+      versionCount: 1,
+      fileSize: null,
+    };
+    const known = (ids: string[]) =>
+      new Map(ids.map((id) => [id, { name: id, type: 'plex' as const }]));
+
+    expect(toPosterCardServers([entry], known(['a']))[0]?.named).toBe(false);
+    expect(toPosterCardServers([entry], known(['a', 'b']))[0]?.named).toBe(true);
   });
 });

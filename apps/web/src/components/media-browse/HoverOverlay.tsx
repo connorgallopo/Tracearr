@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
+import { ShortName } from '@/components/server';
 import { cn } from '@/lib/utils';
+import { serverColor } from '@/lib/serverColors';
 import { safeFormatDate } from '@/lib/dateFormat';
 import type { ServerDotEntry } from './ServerDots';
 import { dedupeServersById } from './dedupeServersById';
@@ -65,27 +67,40 @@ export function HoverOverlay({
     <div
       aria-hidden="true"
       className={cn(
-        'bg-overlay/55 text-overlay-foreground pointer-events-none absolute inset-0 flex flex-col overflow-hidden rounded-xl p-2.5 opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-focus-within:backdrop-blur-md group-hover:opacity-100 group-hover:backdrop-blur-md',
+        'bg-overlay/55 text-overlay-foreground @container pointer-events-none absolute inset-0 flex flex-col overflow-hidden rounded-xl p-2.5 opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-focus-within:backdrop-blur-md group-hover:opacity-100 group-hover:backdrop-blur-md',
         className
       )}
     >
       <h3 className="text-dense line-clamp-3 leading-snug font-semibold">{title}</h3>
       {metaLine && <p className="text-overlay-foreground/70 mt-1 truncate text-xs">{metaLine}</p>}
       <div className="mt-auto flex flex-col gap-1">
-        {dedupedServers.slice(0, MAX_SERVER_ROWS).map((server) => (
-          <span key={server.serverId} className="flex items-center gap-1.5 truncate text-xs">
-            <span
-              aria-hidden="true"
-              className="bg-muted-foreground h-1.5 w-1.5 shrink-0 rounded-full"
-              style={server.color ? { backgroundColor: server.color } : undefined}
-            />
-            <span className="text-overlay-foreground/80 truncate">
-              {t('media.posterCard.addedLabel', {
-                date: safeFormatDate(server.addedAt, { month: 'short', year: 'numeric' }),
-              })}
+        {dedupedServers.slice(0, MAX_SERVER_ROWS).map((server) => {
+          const added = t('media.posterCard.addedLabel', {
+            date: safeFormatDate(server.addedAt, { month: 'short', year: 'numeric' }),
+          });
+          return (
+            <span key={server.serverId} className="min-w-0 text-xs">
+              <span className="flex items-center gap-1.5">
+                <span
+                  aria-hidden="true"
+                  className="bg-muted-foreground h-1.5 w-1.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: serverColor(server.color) }}
+                />
+                {server.named ? (
+                  <ShortName name={server.name} />
+                ) : (
+                  <span className="text-overlay-foreground/80 truncate">{added}</span>
+                )}
+              </span>
+              {server.named && (
+                // A narrow poster has no room for a second line per server
+                <span className="text-overlay-foreground/80 block truncate pl-3 @max-[7rem]:hidden">
+                  {added}
+                </span>
+              )}
             </span>
-          </span>
-        ))}
+          );
+        })}
         {dedupedServers.length > MAX_SERVER_ROWS && (
           <span className="text-overlay-foreground/60 truncate text-xs">
             {t('media.posterCard.moreServers', { count: dedupedServers.length - MAX_SERVER_ROWS })}

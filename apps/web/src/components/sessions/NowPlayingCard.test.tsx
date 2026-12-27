@@ -10,10 +10,11 @@ vi.mock('react-i18next', () => ({
 }));
 
 const auth = vi.hoisted(() => ({ role: 'member' }));
+const selection = vi.hoisted(() => ({ isMultiServer: false }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: auth }) }));
 vi.mock('@/hooks/useServer', () => ({
   useServer: () => ({
-    isMultiServer: false,
+    isMultiServer: selection.isMultiServer,
     servers: [{ id: 'server-2', canStopStreams: false }],
   }),
 }));
@@ -160,6 +161,35 @@ describe('NowPlayingCard profile', () => {
 
     expect(screen.queryByRole('img', { name: 'Morgan' })).not.toBeInTheDocument();
     expect(screen.queryByText(/Morgan/)).not.toBeInTheDocument();
+  });
+});
+
+describe('NowPlayingCard server name', () => {
+  beforeEach(() => {
+    selection.isMultiServer = true;
+  });
+  afterEach(() => {
+    selection.isMultiServer = false;
+  });
+
+  it('prints a short name whole', () => {
+    renderCard({});
+    expect(screen.getByText('Basement')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Basement' })).not.toBeInTheDocument();
+  });
+
+  it('shortens a long one in the middle and opens it in full, not the slide-out', async () => {
+    const name = 'Familie Oberhuber Heimserver Keller Synology DS1821+ Nr. 5';
+    const onClick = vi.fn();
+    renderCard({ server: { id: 'server-1', name, type: 'plex' } }, onClick);
+    expect(screen.queryByText(name)).not.toBeInTheDocument();
+    const label = screen.getByRole('button', { name });
+    expect(label).toHaveTextContent(/ Nr\. 5$/);
+
+    await userEvent.click(label);
+
+    expect(screen.getByText(name)).toBeInTheDocument();
+    expect(onClick).not.toHaveBeenCalled();
   });
 });
 

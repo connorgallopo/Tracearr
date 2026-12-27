@@ -180,6 +180,7 @@ export function toPosterCardServers(
       addedAt: entry.addedAt,
       videoResolution: entry.videoResolution,
       versionCount: entry.versionCount,
+      named: serverById.size > 1,
     };
   });
 }
@@ -374,7 +375,7 @@ export function PosterCard({
               <WatchedBadge watchedState={watchedState} watchedStateSelf={watchedStateSelf} />
             </div>
           )}
-          <div className="absolute right-1.5 bottom-1.5">
+          <div className="absolute right-1.5 bottom-1.5 flex max-w-[calc(100%-0.75rem)]">
             <ServerDots servers={servers} className={cn(ART_CHIP_CLASS, 'px-1.5 py-1')} />
           </div>
           <HoverOverlay

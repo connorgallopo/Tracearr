@@ -57,4 +57,33 @@ describe('ServerDots', () => {
     expect(container.querySelectorAll('[aria-hidden="true"]')).toHaveLength(1);
     expect(container.querySelector('[aria-label]')).toHaveAttribute('aria-label', 'On Plex');
   });
+
+  describe('with several servers to tell apart', () => {
+    const entry = (n: number, name = `Server ${n}`) => ({
+      serverId: `srv-${n}`,
+      name,
+      type: 'plex' as const,
+      named: true,
+    });
+
+    it('names the only server of a title, a long name by its start and end', () => {
+      const { container } = render(
+        <ServerDots servers={[entry(1, 'Familie Oberhuber Heimserver Nr. 12')]} />
+      );
+      expect(container).toHaveTextContent('Familie Oberhuber Heimserver Nr. 12');
+      expect(container.querySelector('[role=img]')).toHaveAttribute(
+        'title',
+        'On Familie Oberhuber Heimserver Nr. 12'
+      );
+    });
+
+    it('counts them when there are more', () => {
+      const { container } = render(<ServerDots servers={[entry(1), entry(2), entry(3)]} />);
+      expect(container).toHaveTextContent(/^3 servers$/);
+      expect(container.querySelector('[aria-label]')).toHaveAttribute(
+        'aria-label',
+        'On Server 1, Server 2, and Server 3'
+      );
+    });
+  });
 });

@@ -71,6 +71,26 @@ describe('HoverOverlay content', () => {
     expect(screen.queryByText(/Plex/)).not.toBeInTheDocument();
   });
 
+  it('names the servers when there are several to tell apart, at most two of twelve', () => {
+    const entry = (n: number): HoverOverlayServer => ({
+      serverId: `srv-${n}`,
+      name: n === 1 ? 'Familie Oberhuber Heimserver Nr. 1' : `Server ${n}`,
+      type: 'plex',
+      addedAt: '2025-03-12T00:00:00Z',
+      named: true,
+    });
+    const count = (n: number) => Array.from({ length: n }, (_, index) => entry(index + 1));
+    const { container, rerender } = render(<HoverOverlay {...baseProps} servers={count(1)} />);
+    expect(container).toHaveTextContent('Familie Oberhuber Heimserver Nr. 1Added Mar 2025');
+
+    rerender(<HoverOverlay {...baseProps} servers={count(3)} />);
+    expect(container).toHaveTextContent('Server 2Added Mar 2025+1 more');
+
+    rerender(<HoverOverlay {...baseProps} servers={count(12)} />);
+    expect(container).toHaveTextContent('Server 2Added Mar 2025+10 more');
+    expect(container).not.toHaveTextContent('Server 3');
+  });
+
   it('renders one row per distinct server, never one combined row', () => {
     const multiServer: HoverOverlayServer[] = [
       { serverId: 'srv-1', name: 'Plex', type: 'plex', addedAt: '2025-03-12T00:00:00Z' },
