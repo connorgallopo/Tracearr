@@ -669,6 +669,8 @@
       "itemCount_one": "",
       "itemCount_few": "",
       "itemCount_other": "",
+      "predictedIn_one": "",
+      "predictedIn_few": "",
       "predictedIn_other": ""
     },
     "watch": {
@@ -2595,7 +2597,11 @@
     "directPlayHigh": "",
     "directPlayMid": "",
     "directPlayLow": "",
+    "transcodedOf_one": "",
+    "transcodedOf_few": "",
     "transcodedOf_other": "",
+    "compatibilityMatrixMinimum_one": "",
+    "compatibilityMatrixMinimum_few": "",
     "compatibilityMatrixMinimum_other": ""
   },
   "downloads": {
@@ -2644,6 +2650,8 @@
     "allStreams": "",
     "shareOfStreaming": "",
     "bandRange": "",
+    "streamsAtPeak_one": "",
+    "streamsAtPeak_few": "",
     "streamsAtPeak_other": ""
   },
   "statsUsers": {
