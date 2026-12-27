@@ -2489,7 +2489,7 @@
     "peakBitrate": "ピーク: {{value}} Mbps",
     "totalWatchTime": "合計視聴時間",
     "uniqueUsers": "一意のユーザー",
-    "dailyUsage": "毎日の帯域幅の使用",
+    "dailyUsage": "帯域幅の使用量",
     "usageView": "",
     "usageData": "",
     "usageAverage": "",
