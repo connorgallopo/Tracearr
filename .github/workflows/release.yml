@@ -106,15 +106,17 @@ jobs:
     # The restore part installs a PostgreSQL client built for this release
     runs-on: ${{ matrix.part.name == 'restore' && 'ubuntu-26.04' || 'ubuntu-latest' }}
     timeout-minutes: 15
-    # Same split as ci.yml: the catalog EXPLAIN gate and the restore tests on their own, the rest in two halves
+    # Same split as ci.yml: the catalog EXPLAIN gate, the restore and the history tests on their own, the rest in two halves
     strategy:
       fail-fast: false
       matrix:
         part:
           - name: suite 1/2
-            args: --exclude '**/catalogExplain.integration.test.ts' --exclude '**/restore*.integration.test.ts' --shard=1/2
+            args: --exclude '**/{catalogExplain,restore*,libraryHistory*,libraryCleanup*,libraryAggregate*,snapshotNormalization,playHistory*}.integration.test.ts' --shard=1/2
           - name: suite 2/2
-            args: --exclude '**/catalogExplain.integration.test.ts' --exclude '**/restore*.integration.test.ts' --shard=2/2
+            args: --exclude '**/{catalogExplain,restore*,libraryHistory*,libraryCleanup*,libraryAggregate*,snapshotNormalization,playHistory*}.integration.test.ts' --shard=2/2
+          - name: history
+            args: test/integration/libraryHistory test/integration/libraryCleanup test/integration/libraryAggregate test/integration/snapshotNormalization test/integration/playHistory
           - name: explain gate
             args: catalogExplain
           - name: restore
