@@ -127,6 +127,10 @@ export interface ReverifyKillConditionParams {
   waited?: boolean;
   /** Whether the job of this same match that stops the triggering session has yet to finish. */
   triggerStopPending?: () => Promise<boolean>;
+  /** Whether another job of this same match is past its own check and stopping its stream now. */
+  siblingStopUnderWay?: () => Promise<boolean>;
+  /** Called once this job is past its check, before the server is asked to stop the stream. */
+  onStopping?: () => Promise<void>;
 }
 
 export interface ReverifyKillConditionResult {
@@ -357,6 +361,8 @@ export async function reverifyKillCondition(
     seenSince,
     waited = false,
     triggerStopPending,
+    siblingStopUnderWay,
+    onStopping,
   } = params;
 
   // The TARGET decides the already-stopped short-circuit and is the session we
@@ -398,13 +404,12 @@ export async function reverifyKillCondition(
   const triggerStopWasPending =
     triggeringSessionId !== targetSessionId && ((await triggerStopPending?.()) ?? false);
 
-  // Sessions this same violation already terminated (see module header). Used
-  // both to tell a self-inflicted trigger stop apart from a genuine one and to
-  // keep the killed siblings counting when rebuilding the count context.
-  const violationTerminatedSessions = violationId
+  // Sessions this same violation already terminated (see module header), to tell a
+  // self-inflicted trigger stop apart from a genuine one.
+  const terminatedBeforeTrigger = violationId
     ? await getSessionsTerminatedByViolation(violationId)
     : [];
-  const violationTerminatedIds = new Set(violationTerminatedSessions.map((s) => s.id));
+  const violationTerminatedIds = new Set(terminatedBeforeTrigger.map((s) => s.id));
 
   // Evaluate against the TRIGGER's context, not the target's. The rule matched
   // because of the triggering session (its user, server, media, geo, ...); a
@@ -503,6 +508,14 @@ export async function reverifyKillCondition(
     cachedSessions,
     gracePeriodSessionIds()
   );
+  // A stream a sibling job stops leaves the cache before the log names it. So once the cache is
+  // read, ask for stops still under way and only then read the log: a stop that finished in
+  // between is in the log, and one that did not is waited for below.
+  const siblingStopWasUnderWay = (await siblingStopUnderWay?.()) ?? false;
+  const violationTerminatedSessions = violationId
+    ? await getSessionsTerminatedByViolation(violationId)
+    : [];
+
   // contextSession is missing from countableCachedSessions exactly when this
   // kill was enqueued for the triggering session (see module header) - append
   // it back so conditions like concurrent_streams count it instead of
@@ -604,18 +617,20 @@ export async function reverifyKillCondition(
 
   const results = await evaluateRulesAsync(baseContext, [rule]);
   const matched = results.some((r) => r.ruleId === rule.id && r.matched);
-  if (!matched) {
-    return { outcome: 'skipped_condition_cleared' };
-  }
 
-  const verdict = contextSession.stoppedAt
-    ? 'taken'
-    : await stopStillTaken(
-        { ...baseContext, rule },
-        run,
-        targetSessionId === triggeringSessionId,
-        waited
-      );
+  let verdict: StopVerdict = 'cleared';
+  if (matched) {
+    verdict = contextSession.stoppedAt
+      ? 'taken'
+      : await stopStillTaken(
+          { ...baseContext, rule },
+          run,
+          targetSessionId === triggeringSessionId,
+          waited
+        );
+  }
+  // The count can be one short only because a sibling's stream is gone and not yet logged.
+  if (verdict !== 'taken' && siblingStopWasUnderWay) verdict = 'pending';
   switch (verdict) {
     case 'taken':
       break;
@@ -653,6 +668,7 @@ export async function reverifyKillCondition(
     return { outcome: 'refused', error: refusal };
   }
 
+  await onStopping?.();
   try {
     const result = await terminateSession({
       sessionId: targetSessionId,

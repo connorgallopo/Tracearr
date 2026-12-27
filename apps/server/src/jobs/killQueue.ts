@@ -35,6 +35,8 @@ const QUEUE_NAME = 'kill-stream';
 const FIRST_LOOK_MS = 2 * TIME_MS.MINUTE;
 /** Job states in which a stop has yet to finish. */
 const UNFINISHED_STATES: readonly string[] = ['active', 'waiting', 'delayed', 'prioritized'];
+/** The progress of a job that is past its check, from before it asks the server until it is done. */
+const STOPPING = 'stopping';
 
 export interface KillJobData {
   /** Session actually terminated by this job. Each resolved target of a
@@ -178,6 +180,17 @@ async function triggerStopPending(data: KillJobData): Promise<boolean> {
   return UNFINISHED_STATES.includes(state);
 }
 
+/** Whether another job of the same match is stopping its stream right now. */
+async function siblingStopUnderWay(data: KillJobData): Promise<boolean> {
+  if (!killQueue || !data.violationId) return false;
+  return (await killQueue.getActive()).some(
+    (job) =>
+      job.progress === STOPPING &&
+      job.data.violationId === data.violationId &&
+      job.data.targetSessionId !== data.targetSessionId
+  );
+}
+
 /** Map a reverify outcome to the ActionResult shape storeActionResults persists. */
 function outcomeToActionResult(result: ReverifyKillConditionResult): ActionResult {
   const action: Action = { type: 'kill_stream' };
@@ -213,6 +226,8 @@ export async function processKillJob(job: Job<KillJobData>, token?: string): Pro
   // > 0 means a prior run of this exact job already got past reverify - only
   // relevant for the idempotency check inside reverifyKillCondition.
   const isRetry = job.attemptsMade > 0;
+  // Left by an attempt whose stop failed. Two jobs that wait for each other would never finish.
+  if (job.progress === STOPPING) await job.updateProgress(0);
 
   const result = await reverifyKillCondition({
     triggeringSessionId,
@@ -227,6 +242,8 @@ export async function processKillJob(job: Job<KillJobData>, token?: string): Pro
     seenSince: waitForStreamsSeenSince(),
     waited: isRetry || (job.opts.delay ?? 0) > 0 || job.attemptsStarted > 1,
     triggerStopPending: () => triggerStopPending(job.data),
+    siblingStopUnderWay: () => siblingStopUnderWay(job.data),
+    onStopping: () => job.updateProgress(STOPPING),
   });
 
   if (result.outcome === 'not_yet') await yieldJob(job, token, result.retryInMs);

@@ -54,6 +54,10 @@
     },
     {
       "type": "fix",
+      "text": "an automation that stops all of someone's streams no longer leaves one running now and then"
+    },
+    {
+      "type": "fix",
       "text": "daily bandwidth, Library Watch and People count days in your time zone, not UTC"
     },
     {

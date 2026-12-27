@@ -1237,6 +1237,95 @@ describe('reverifyKillCondition', () => {
     });
   });
 
+  describe('two streams stopped by one match, with the first gone from the cache', () => {
+    async function twoStreams() {
+      const actualEngine = await vi.importActual<typeof EngineModule>('../engine.js');
+      mockEvaluateRulesAsync.mockImplementation(actualEngine.evaluateRulesAsync);
+
+      const row = makeSessionRow({ deviceId: 'device-1' });
+      mockSessionFindFirst.mockResolvedValue(row);
+      const ruleRow = makeRuleRow({
+        conditions: {
+          groups: [{ conditions: [{ field: 'concurrent_streams', operator: 'gte', value: 2 }] }],
+        },
+      });
+      mockRuleSelect(ruleRow);
+      mockTerminateSession.mockResolvedValue({
+        success: true,
+        terminationLogId: randomUUID(),
+        outcome: 'terminated',
+      });
+
+      const { serverUserId } = row;
+      const first = {
+        id: randomUUID(),
+        serverUserId,
+        deviceId: 'device-2',
+        ipAddress: '10.0.0.2',
+      } as unknown as Session;
+      const stoppedByMatch: Session[] = [];
+      mockGetSessionsTerminatedByViolation.mockImplementation(async () => [...stoppedByMatch]);
+      const cached = [{ id: row.id, serverUserId, deviceId: 'device-1', ipAddress: '10.0.0.1' }];
+      const getAllActiveSessions = vi.fn(async () => cached);
+      mockGetCacheService.mockReturnValue({ getAllActiveSessions } as never);
+
+      const params = {
+        triggeringSessionId: row.id,
+        targetSessionId: row.id,
+        serverId: row.serverId,
+        ruleId: ruleRow.id,
+        violationId: randomUUID(),
+      };
+      return { params, first, stoppedByMatch, cached, getAllActiveSessions };
+    }
+
+    it('stops the second when the stop of the first finishes just before the cache is read', async () => {
+      const { params, first, stoppedByMatch, cached, getAllActiveSessions } = await twoStreams();
+      getAllActiveSessions.mockImplementation(async () => {
+        stoppedByMatch.push(first);
+        return cached;
+      });
+
+      expect((await reverifyKillCondition(params)).outcome).toBe('killed');
+    });
+
+    it('waits while the first is being stopped and nothing says so yet, then stops the second', async () => {
+      const { params, first, stoppedByMatch } = await twoStreams();
+
+      expect(
+        await reverifyKillCondition({ ...params, siblingStopUnderWay: async () => true })
+      ).toEqual({ outcome: 'not_yet', retryInMs: 1000 });
+      expect(mockTerminateSession).not.toHaveBeenCalled();
+
+      stoppedByMatch.push(first);
+      expect(
+        (await reverifyKillCondition({ ...params, siblingStopUnderWay: async () => false })).outcome
+      ).toBe('killed');
+    });
+
+    it('leaves the second alone when the viewer stopped the first', async () => {
+      const { params } = await twoStreams();
+
+      expect(
+        await reverifyKillCondition({ ...params, siblingStopUnderWay: async () => false })
+      ).toEqual({ outcome: 'skipped_condition_cleared' });
+      expect(mockTerminateSession).not.toHaveBeenCalled();
+    });
+
+    it('says it is stopping the stream before it asks the server', async () => {
+      const { params, first, stoppedByMatch } = await twoStreams();
+      stoppedByMatch.push(first);
+      const onStopping = vi.fn(async () => {
+        expect(mockTerminateSession).not.toHaveBeenCalled();
+      });
+
+      await reverifyKillCondition({ ...params, onStopping });
+
+      expect(onStopping).toHaveBeenCalledTimes(1);
+      expect(mockTerminateSession).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it('reports a retry as killed when only the log says this match stopped the stream', async () => {
     const row = makeSessionRow({ stoppedAt: new Date(), forceStopped: false });
     mockSessionFindFirst.mockResolvedValue(row);

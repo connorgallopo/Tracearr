@@ -27,6 +27,7 @@ vi.mock('../../serverState.js', () => ({
 }));
 
 const mockQueueAdd = vi.fn();
+const mockGetActive = vi.fn();
 const mockQueueClose = vi.fn();
 const mockWorkerClose = vi.fn();
 
@@ -34,6 +35,7 @@ vi.mock('bullmq', () => ({
   Queue: vi.fn().mockImplementation(function MockQueue() {
     return {
       add: mockQueueAdd,
+      getActive: mockGetActive,
       close: mockQueueClose,
       on: vi.fn(),
     };
@@ -63,7 +65,16 @@ import {
 import type { Job } from 'bullmq';
 
 function makeJob(data: KillJobData, attemptsMade = 0, attempts = 3): Job<KillJobData> {
-  return { data, attemptsMade, opts: { attempts } } as unknown as Job<KillJobData>;
+  const job = {
+    data,
+    attemptsMade,
+    opts: { attempts },
+    progress: 0,
+  } as unknown as Job<KillJobData>;
+  job.updateProgress = vi.fn(async (progress) => {
+    job.progress = progress;
+  });
+  return job;
 }
 
 /** A single-target (target: 'triggering') kill payload: trigger and target
@@ -269,10 +280,51 @@ describe('killQueue', () => {
         isRetry: false,
         waited: false,
         triggerStopPending: expect.any(Function),
+        siblingStopUnderWay: expect.any(Function),
+        onStopping: expect.any(Function),
       });
       expect(mockStoreActionResults).toHaveBeenCalledWith(data.violationId, data.ruleId, [
         expect.objectContaining({ success: true, skipped: false }),
       ]);
+    });
+
+    it('sees another stop of the same match only once that one is past its own check', async () => {
+      initKillQueue('redis://localhost:6379');
+      const data = makeData();
+      const sibling = (progress: unknown, overrides: Partial<KillJobData> = {}) => ({
+        data: makeData({ violationId: data.violationId, ...overrides }),
+        progress,
+      });
+      const underWay = async (active: unknown[]) => {
+        mockGetActive.mockResolvedValue(active);
+        mockReverifyKillCondition.mockClear();
+        mockReverifyKillCondition.mockResolvedValue({ outcome: 'killed' });
+        await processKillJob(makeJob(data));
+        const [params] = mockReverifyKillCondition.mock.calls[0] as [
+          { siblingStopUnderWay: () => Promise<boolean> },
+        ];
+        return params.siblingStopUnderWay();
+      };
+
+      expect(await underWay([sibling('stopping')])).toBe(true);
+      expect(await underWay([sibling(0)])).toBe(false);
+      expect(await underWay([sibling('stopping', { violationId: randomUUID() })])).toBe(false);
+      expect(await underWay([sibling('stopping', { targetSessionId: data.targetSessionId })])).toBe(
+        false
+      );
+    });
+
+    it('is no longer stopping when it runs again after a stop that failed', async () => {
+      const job = makeJob(makeData(), 1);
+      job.progress = 'stopping';
+      mockReverifyKillCondition.mockImplementation(async () => {
+        expect(job.progress).toBe(0);
+        return { outcome: 'killed' };
+      });
+
+      await processKillJob(job);
+
+      expect(mockReverifyKillCondition).toHaveBeenCalledTimes(1);
     });
 
     describe('waiting for a stream to be seen again after a start', () => {

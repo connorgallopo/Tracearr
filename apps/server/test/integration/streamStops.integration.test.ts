@@ -432,6 +432,7 @@ const runJob = (data: KillJobData, attemptsMade = 0, extra: object = {}) =>
     data,
     attemptsMade,
     opts: { attempts: 3 },
+    updateProgress: () => Promise.resolve(),
     ...extra,
   } as unknown as Job<KillJobData>);
 
