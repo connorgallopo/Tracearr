@@ -57,7 +57,7 @@
     "saving": "Zapisywanie...",
     "dismissing": "Odrzucanie...",
     "acknowledging": "Potwierdzanie...",
-    "unreachable": ""
+    "unreachable": "Nieosiągalny"
   },
   "playback": {
     "playing": "Odtwarzanie",
@@ -178,11 +178,11 @@
   "table": {
     "selectAllOnPage": "Zaznacz wszystko na stronie",
     "selectRow": "Zaznacz wiersz",
-    "pageOf": "",
+    "pageOf": "Strona {{page, number}} z {{total, number}}",
     "pagination": "Paginacja",
     "goToPage": "Przejdź do strony {{page}}",
-    "sortedAscending": "",
-    "sortedDescending": ""
+    "sortedAscending": "Posortowano według kolumny {{column}}, rosnąco",
+    "sortedDescending": "Posortowano według kolumny {{column}}, malejąco"
   },
   "filters": {
     "clearAll": "Wyczyść wszystko",
@@ -229,10 +229,10 @@
     "user_few": "{{count}} użytkowników",
     "user_many": "{{count}} użytkowników",
     "user_other": "{{count}} użytkownika",
-    "session_one": "{{count}} sesja",
-    "session_few": "{{count}} sesje",
-    "session_many": "{{count}} sesji",
-    "session_other": "{{count}} sesji",
+    "session_one": "{{count, number}} sesja",
+    "session_few": "{{count, number}} sesje",
+    "session_many": "{{count, number}} sesji",
+    "session_other": "{{count, number}} sesji",
     "download_one": "{{count}} pobranie",
     "download_few": "{{count}} pobrania",
     "download_many": "{{count}} pobrań",
@@ -319,7 +319,7 @@
     "noSessionsFound": "Nie znaleziono sesji",
     "noUserData": "Brak dostępnych danych użytkownika",
     "noPlayData": "Brak dostępnych danych odtwarzania",
-    "nothingPlayedInRange": "",
+    "nothingPlayedInRange": "Nic nie odtwarzano w tym okresie",
     "noLocationData": "Brak dostępnych danych o lokalizacji"
   },
   "confirmations": {
