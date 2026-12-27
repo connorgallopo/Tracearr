@@ -2557,7 +2557,7 @@
     "peakBitrate": "Pico: {{value}} Mbps",
     "totalWatchTime": "Tiempo total de visualización",
     "uniqueUsers": "Usuarios únicos",
-    "dailyUsage": "Uso de ancho de banda diario",
+    "dailyUsage": "Uso de ancho de banda",
     "usageView": "",
     "usageData": "",
     "usageAverage": "",
