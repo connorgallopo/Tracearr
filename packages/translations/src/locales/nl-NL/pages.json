@@ -635,6 +635,7 @@
       "groupCount_other": "",
       "itemCount_one": "",
       "itemCount_other": "",
+      "predictedIn_one": "",
       "predictedIn_other": ""
     },
     "watch": {
@@ -2531,7 +2532,9 @@
     "directPlayHigh": "Code.org 80% Direct",
     "directPlayMid": "",
     "directPlayLow": "",
+    "transcodedOf_one": "",
     "transcodedOf_other": "",
+    "compatibilityMatrixMinimum_one": "",
     "compatibilityMatrixMinimum_other": ""
   },
   "downloads": {
@@ -2579,6 +2582,7 @@
     "allStreams": "",
     "shareOfStreaming": "",
     "bandRange": "",
+    "streamsAtPeak_one": "",
     "streamsAtPeak_other": ""
   },
   "statsUsers": {
@@ -2854,7 +2858,7 @@
           "caption": "hervatting van de sessieketens, korte sessies uitgezonderd"
         },
         "watchTime": {
-          "detail": "+{{hours}} uren in de afgelopen 30 dagen"
+          "detail": ""
         },
         "viewers": {
           "label": "Kijkers",
@@ -3023,7 +3027,7 @@
           "watch_time": "Kijktijd",
           "viewers": "Kijkers"
         },
-        "count": "{{loaded}} van {{total}} titels · {{size}}",
+        "count": "",
         "countTotal_one": "{{count}} titel · {{size}}",
         "countTotal_other": "{{count}} titels · {{size}}"
       },
