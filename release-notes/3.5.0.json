@@ -58,6 +58,10 @@
     },
     {
       "type": "fix",
+      "text": "plays that start after an import on the same day show in statistics right away, not the next day"
+    },
+    {
+      "type": "fix",
       "text": "daily bandwidth, Library Watch and People count days in your time zone, not UTC"
     },
     {

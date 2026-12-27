@@ -1284,12 +1284,9 @@ export interface RefreshAggregatesOptions {
    */
   startTime?: Date;
   /**
-   * End of time range to refresh. Floored to the containing UTC day; a window
-   * that collapses to zero width is skipped. The DEFAULT (now + 1 day) floors
-   * to tomorrow midnight, deliberately spanning today's in-flight bucket -
-   * import flows accept that watermark advance. Callers that must not
-   * materialize today's bucket pass an explicit end (see initTimescaleDB's
-   * startOfTodayUtc cap).
+   * End of time range to refresh. Floored to the containing UTC day, and to the
+   * start of today for a view that still reads today live; a window that
+   * collapses to zero width is skipped.
    * Default: now + 1 day
    */
   endTime?: Date;
@@ -1363,9 +1360,27 @@ async function refreshDays(
   }
 }
 
+/** The views on sessions that read today, or a part of it, from their stored days alone. */
+async function viewsStoringToday(today: Date): Promise<Set<string>> {
+  const result = await db.execute(sql`
+    SELECT c.user_view_name AS view_name
+    FROM _timescaledb_catalog.continuous_agg c
+    JOIN _timescaledb_catalog.hypertable h ON h.id = c.raw_hypertable_id
+    WHERE h.table_name = 'sessions'
+      AND _timescaledb_functions.to_timestamp(
+        _timescaledb_functions.cagg_watermark(c.mat_hypertable_id)) > ${today.toISOString()}::timestamptz
+  `);
+  return new Set((result.rows as { view_name: string }[]).map((row) => row.view_name));
+}
+
 /**
  * Refreshes all continuous aggregates on the sessions hypertable over a time range, by default the
  * last 7 days. refreshLibraryAggregates does those of library_snapshots.
+ *
+ * A view reads days it has not stored live from sessions. Storing today ends that for the whole
+ * day, and hides every play that starts later until the policy refreshes the day once it is over.
+ * So a refresh stops at the start of today, unless the view has stored today already: then only a
+ * refresh shows what was just written to it.
  *
  * Does not throw when one fails: enqueuePlayHistoryRefillIfNeeded finds the days after the next start.
  */
@@ -1385,9 +1400,13 @@ export async function refreshAggregates(options: RefreshAggregatesOptions = {}):
     return;
   }
 
+  const today = floorToUtcDay(new Date());
+  const storingToday = window.end > today ? await viewsStoringToday(today) : new Set<string>();
   for (const aggregate of await getContinuousAggregates()) {
+    const end = window.end > today && !storingToday.has(aggregate) ? today : window.end;
+    if (end <= window.start) continue;
     try {
-      await refreshDays(aggregate, window.start, window.end);
+      await refreshDays(aggregate, window.start, end);
     } catch (error) {
       console.warn(`Failed to refresh aggregate ${aggregate}:`, error);
     }
