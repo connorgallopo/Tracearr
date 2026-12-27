@@ -231,6 +231,14 @@ describe('days of plays that a view lacks', { timeout: 120_000 }, () => {
     });
   };
 
+  // A finished job sets off others, and the answer is 'later' while one of them runs
+  const answer = () =>
+    vi.waitFor(async () => {
+      const outcome = await enqueuePlayHistoryRefillIfNeeded();
+      expect(outcome).not.toBe('later');
+      return outcome;
+    }, 30_000);
+
   it('are filled a minute after a start when a refused refresh had cut it to the last week', async () => {
     await plays(AGES);
     await cutToLastWeek();
@@ -246,10 +254,7 @@ describe('days of plays that a view lacks', { timeout: 120_000 }, () => {
       timeout: 60_000,
       interval: 100,
     });
-    await vi.waitFor(
-      async () => expect(await enqueuePlayHistoryRefillIfNeeded()).toBe('nothing'),
-      30_000
-    );
+    expect(await answer()).toBe('nothing');
   });
 
   it('are filled when they came late, as with an import whose refresh failed', async () => {
@@ -296,13 +301,13 @@ describe('days of plays that a view lacks', { timeout: 120_000 }, () => {
     helpless.mockRestore();
     expect(await daysInView()).toBe(1);
 
-    expect(await enqueuePlayHistoryRefillIfNeeded()).toBe('nothing');
+    expect(await answer()).toBe('nothing');
 
     // Another gap is a reason to try again
     await refreshAll();
     await play(new Date(utcDay(205).getTime() + 3_600_000));
     await policyRun();
-    expect(await enqueuePlayHistoryRefillIfNeeded()).toBe('queued');
+    expect(await answer()).toBe('queued');
   });
 
   it('wait for a restore, a rebuild or an import that is not done', async () => {
