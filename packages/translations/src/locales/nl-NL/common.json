@@ -178,7 +178,7 @@
   "table": {
     "selectAllOnPage": "Alles selecteren op pagina",
     "selectRow": "Rij selecteren",
-    "pageOf": "Pagina {{page}} van {{total}}",
+    "pageOf": "",
     "pagination": "Paginering",
     "goToPage": "",
     "sortedAscending": "",
