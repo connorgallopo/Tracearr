@@ -1551,20 +1551,26 @@ describe('resizedOnly (background warms)', () => {
     expect(result.failure).toEqual({ reason: 'HTTP 500 (no content-type)', itemFault: true });
   });
 
-  it('blames the server, not the image, when it answers 429', async () => {
-    fetchSpy.mockResolvedValue(new Response(null, { status: 429 }));
+  it.each([401, 403, 429, 502, 503, 504])(
+    'blames the server, not the image, when it answers %i',
+    async (status) => {
+      fetchSpy.mockResolvedValue(new Response(null, { status }));
 
-    const result = await proxyImage({
-      serverId: randomUUID(),
-      imagePath: '/library/metadata/6/thumb/1',
-      width: 360,
-      height: 540,
-      fallback: 'poster',
-      resizedOnly: true,
-    });
+      const result = await proxyImage({
+        serverId: randomUUID(),
+        imagePath: '/library/metadata/6/thumb/1',
+        width: 360,
+        height: 540,
+        fallback: 'poster',
+        resizedOnly: true,
+      });
 
-    expect(result.failure).toEqual({ reason: 'HTTP 429 (no content-type)', itemFault: false });
-  });
+      expect(result.failure).toEqual({
+        reason: `HTTP ${status} (no content-type)`,
+        itemFault: false,
+      });
+    }
+  );
 
   it('blames the server, not the image, when it never answers', async () => {
     fetchSpy.mockRejectedValue(new TypeError('fetch failed'));
