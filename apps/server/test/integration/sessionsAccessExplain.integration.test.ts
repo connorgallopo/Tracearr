@@ -28,6 +28,7 @@ import {
   firstSegmentJoin,
   groupedPlaysCte,
   playCountQuery,
+  playOfSessionQuery,
   readSessionRowOrActive,
   readSessionRows,
   sessionRowById,
@@ -177,6 +178,11 @@ describe('db/sessions read paths', () => {
       );
 
       await check('playCountQuery', playCountQuery(window), { from, to });
+
+      await check('playOfSessionQuery', playOfSessionQuery({ ...old, referenceId: null }), {
+        from: new Date(old.startedAt.getTime() - 30 * DAY_MS),
+        to: new Date(old.startedAt.getTime() + 30 * DAY_MS),
+      });
 
       let floorWhere: SQL | undefined;
       await readSessionRows([old.id], async (where) => {

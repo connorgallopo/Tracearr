@@ -462,7 +462,7 @@ async function fetchStartedAtHistoryPage(params: HistoryPageParams): Promise<His
       JOIN history_page_ids hp ON hp.play_id = gs.play_id
       ${firstSegmentJoin({ alias: 'gs', bounds: { min: lo, max: hi } }, startedAtRange(startDate, endDate))}
       ${HISTORY_ROW_JOINS}
-      ${playSegmentsLateral('gs', startDate, lo)}
+      ${playSegmentsLateral('gs', startDate, { floor: lo })}
       ORDER BY hp.rn
     `);
   return result.rows as unknown as HistoryRow[];

@@ -73,17 +73,23 @@ export function firstSegmentJoin(
 
 /**
  * History's per-play segments breakdown as lat.segments, up to 20 segments of a chain.
- * `floor`, a constant at or below every play's start, only gives the planner a bound to
- * drop chunks with; the per-play bound already implies it. The breakdown ends at the play's
- * last matching segment. s2.id in the ORDER BY keeps the planner on the play id index
- * rather than an ordered scan of a time index that filters by play afterward.
+ * `floor`, a constant at or below every play's start, and `ceiling`, one at or above every
+ * play's last segment, only give the planner bounds to drop chunks with; the per-play bounds
+ * already imply them. The breakdown ends at the play's last matching segment. s2.id in the
+ * ORDER BY keeps the planner on the play id index rather than an ordered scan of a time index
+ * that filters by play afterward.
  */
-export function playSegmentsLateral(alias: string, startDate: Date | undefined, floor?: SQL): SQL {
+export function playSegmentsLateral(
+  alias: string,
+  startDate: Date | undefined,
+  { floor, ceiling }: { floor?: SQL; ceiling?: SQL } = {}
+): SQL {
   const c = sql.raw(alias);
   const segmentWindow = startDate
     ? sql`AND s2.started_at >= ${startDate}::timestamptz - ${CHAIN_WINDOW_INTERVAL}`
     : sql``;
   const floorWindow = floor ? sql`AND s2.started_at >= ${floor} - ${CHAIN_WINDOW_INTERVAL}` : sql``;
+  const ceilingWindow = ceiling ? sql`AND s2.started_at <= ${ceiling}` : sql``;
   return sql`
     LEFT JOIN LATERAL (
       SELECT json_agg(sub ORDER BY sub.started_at) AS segments
@@ -96,10 +102,37 @@ export function playSegmentsLateral(alias: string, startDate: Date | undefined, 
           AND s2.started_at <= ${c}.last_started_at
           ${segmentWindow}
           ${floorWindow}
+          ${ceilingWindow}
         ORDER BY s2.started_at, s2.id
         LIMIT 20
       ) sub
     ) lat ON true
+  `;
+}
+
+/**
+ * The one play a session belongs to, whichever of its segments that is, with the columns of
+ * groupedPlaysCte and its segments breakdown. Looked for within the chain window either side of
+ * the session, so only the chunks around it are opened.
+ */
+export function playOfSessionQuery(session: {
+  id: string;
+  referenceId: string | null;
+  startedAt: Date;
+}): SQL {
+  const startedAt = sql`${session.startedAt}::timestamptz`;
+  const ceiling = sql`${startedAt} + ${CHAIN_WINDOW_INTERVAL}`;
+  return sql`
+    WITH play AS (${groupedPlaysCte({
+      where: [
+        sql`COALESCE(s.reference_id, s.id) = ${session.referenceId ?? session.id}::uuid`,
+        sql`s.started_at >= ${startedAt} - ${CHAIN_WINDOW_INTERVAL}`,
+        sql`s.started_at <= ${ceiling}`,
+      ],
+    })})
+    SELECT play.*, lat.segments
+    FROM play
+    ${playSegmentsLateral('play', session.startedAt, { ceiling })}
   `;
 }
 

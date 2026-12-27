@@ -43,7 +43,7 @@ import {
   viewScope,
 } from '../../lib/scope.js';
 import { fetchHistoryAggregates } from './aggregates.js';
-import { fetchSessionDetailRow, mapSessionDetail } from './detail.js';
+import { fetchPlayOfSession, fetchSessionDetailRow, mapSessionDetail } from './detail.js';
 import { emptyFilterOptions, queryFilterOptions } from './filterOptions.js';
 import {
   buildCacheFingerprint,
@@ -355,7 +355,8 @@ export const sessionRoutes: FastifyPluginAsync = async (app) => {
   });
 
   /**
-   * GET /sessions/:id - Get detailed info for a specific session
+   * GET /sessions/:id - Get detailed info for a specific session, with the totals and segments of
+   * the play it belongs to
    */
   app.get('/:id', readSessions, async (request, reply) => {
     const params = sessionIdParamSchema.safeParse(request.params);
@@ -399,7 +400,14 @@ export const sessionRoutes: FastifyPluginAsync = async (app) => {
       return reply.forbidden('You do not have access to this session');
     }
 
-    return mapSessionDetail(row, await readCurrentProfiles(db, [row.profileId]));
+    const [play, profiles] = await Promise.all([
+      fetchPlayOfSession(row),
+      readCurrentProfiles(db, [row.profileId]),
+    ]);
+    if (!play) {
+      return reply.notFound('Session not found');
+    }
+    return mapSessionDetail(row, play, profiles);
   });
 
   /**

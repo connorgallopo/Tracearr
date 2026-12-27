@@ -78,6 +78,10 @@
     },
     {
       "type": "fix",
+      "text": "session details opened from a user, a title or a link cover the whole play and list its segments"
+    },
+    {
+      "type": "fix",
       "text": "tofa's CPU line counts its database and background work, as tofa's own Health page does"
     },
     {

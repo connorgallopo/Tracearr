@@ -3,7 +3,8 @@ import { db } from '../../db/client.js';
 import { sessions, serverUsers, servers, users } from '../../db/schema.js';
 import { shownProfile, type CurrentProfiles } from '../../services/profiles.js';
 import { personNameColumn } from '../../utils/representativeAccount.js';
-import { isLocalSession, readSessionRow } from '../../db/sessions/index.js';
+import { isLocalSession, playOfSessionQuery, readSessionRow } from '../../db/sessions/index.js';
+import { mapPlay, type PlayRow } from './historyRow.js';
 
 /** One session joined to its account, identity and server, or undefined when there is none. */
 export async function fetchSessionDetailRow(
@@ -22,7 +23,6 @@ export async function fetchSessionDetailRow(
         userThumb: serverUsers.thumbUrl,
         identityName: personNameColumn(),
         sessionKey: sessions.sessionKey,
-        state: sessions.state,
         mediaType: sessions.mediaType,
         mediaTitle: sessions.mediaTitle,
         grandparentTitle: sessions.grandparentTitle,
@@ -35,18 +35,14 @@ export async function fetchSessionDetailRow(
         mediaId: sessions.mediaId,
         showMediaId: sessions.showMediaId,
         startedAt: sessions.startedAt,
-        stoppedAt: sessions.stoppedAt,
-        durationMs: sessions.durationMs,
-        progressMs: sessions.progressMs,
-        totalDurationMs: sessions.totalDurationMs,
         lastPausedAt: sessions.lastPausedAt,
-        pausedDurationMs: sessions.pausedDurationMs,
         referenceId: sessions.referenceId,
-        watched: sessions.watched,
         ipAddress: sessions.ipAddress,
         geoCity: sessions.geoCity,
         geoRegion: sessions.geoRegion,
         geoCountry: sessions.geoCountry,
+        geoContinent: sessions.geoContinent,
+        geoPostal: sessions.geoPostal,
         geoLat: sessions.geoLat,
         geoLon: sessions.geoLon,
         geoAsnNumber: sessions.geoAsnNumber,
@@ -91,9 +87,19 @@ export async function fetchSessionDetailRow(
 
 type SessionDetailRow = NonNullable<Awaited<ReturnType<typeof fetchSessionDetailRow>>>;
 
-/** The detail row in the nested user and server shape the history rows use. */
-export function mapSessionDetail(row: SessionDetailRow, profiles: CurrentProfiles) {
+/** The play the session is a segment of, or undefined when it was deleted since the row was read. */
+export async function fetchPlayOfSession(row: SessionDetailRow): Promise<PlayRow | undefined> {
+  const { rows } = await db.execute(playOfSessionQuery(row));
+  return rows[0] as unknown as PlayRow | undefined;
+}
+
+/**
+ * The detail row in the nested user and server shape the history rows use. Times, watch time and
+ * progress are the whole play's; the address, player and streams are the session's own.
+ */
+export function mapSessionDetail(row: SessionDetailRow, play: PlayRow, profiles: CurrentProfiles) {
   return {
+    ...mapPlay(play),
     id: row.id,
     serverId: row.serverId,
     serverUserId: row.serverUserId,
@@ -109,7 +115,6 @@ export function mapSessionDetail(row: SessionDetailRow, profiles: CurrentProfile
       type: row.serverType,
     },
     sessionKey: row.sessionKey,
-    state: row.state,
     mediaType: row.mediaType,
     mediaTitle: row.mediaTitle,
     grandparentTitle: row.grandparentTitle,
@@ -121,19 +126,14 @@ export function mapSessionDetail(row: SessionDetailRow, profiles: CurrentProfile
     thumbPath: row.thumbPath,
     mediaId: row.mediaId,
     showMediaId: row.showMediaId,
-    startedAt: row.startedAt,
-    stoppedAt: row.stoppedAt,
-    durationMs: row.durationMs,
-    progressMs: row.progressMs,
-    totalDurationMs: row.totalDurationMs,
     lastPausedAt: row.lastPausedAt,
-    pausedDurationMs: row.pausedDurationMs,
     referenceId: row.referenceId,
-    watched: row.watched,
     ipAddress: row.ipAddress,
     geoCity: row.geoCity,
     geoRegion: row.geoRegion,
     geoCountry: row.geoCountry,
+    geoContinent: row.geoContinent,
+    geoPostal: row.geoPostal,
     geoLat: row.geoLat,
     geoLon: row.geoLon,
     geoAsnNumber: row.geoAsnNumber,

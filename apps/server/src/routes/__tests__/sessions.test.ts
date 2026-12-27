@@ -437,6 +437,12 @@ describe('Session Routes', () => {
   });
 
   describe('GET /sessions/:id', () => {
+    beforeEach(() => {
+      mockDb.execute.mockResolvedValue({
+        rows: [{ last_started_at: new Date(), segment_count: '1', state: 'stopped' }],
+      });
+    });
+
     it('should return session from cache if active', async () => {
       const serverId = randomUUID();
       const sessionId = randomUUID();
@@ -550,6 +556,18 @@ describe('Session Routes', () => {
       const body = JSON.parse(response.body);
       expect(body.mediaId).toBe(mediaId);
       expect(body.showMediaId).toBe(showMediaId);
+    });
+
+    it('answers 404 when the session is deleted while its play is read', async () => {
+      const serverId = randomUUID();
+      const sessionId = randomUUID();
+      app = await buildTestApp(createOwnerUser([serverId]));
+      mockDb.select.mockReturnValue(queryChain(vi.fn, [{ id: sessionId, serverId }]));
+      mockDb.execute.mockResolvedValue({ rows: [] });
+
+      const response = await app.inject({ method: 'GET', url: `/sessions/${sessionId}` });
+
+      expect(response.statusCode).toBe(404);
     });
 
     it('should return 404 for non-existent session', async () => {

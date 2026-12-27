@@ -95,6 +95,29 @@ describe('SessionDetailSheet', () => {
     expect(screen.getByRole('progressbar')).toBeInTheDocument();
   });
 
+  it('lists the segments of a play behind their count', () => {
+    const segment = (startedAt: string, minutes: number) => ({
+      startedAt,
+      stoppedAt: null,
+      durationMs: minutes * 60_000,
+      pausedDurationMs: 0,
+    });
+    renderSheet({
+      segmentCount: 2,
+      segments: [segment('2024-01-01T20:00:00Z', 1), segment('2024-01-02T20:00:00Z', 40)],
+    });
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'count.segment' }));
+
+    expect(
+      screen
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) => row.textContent)
+    ).toEqual([expect.stringContaining('1m'), expect.stringContaining('40m')]);
+  });
+
   it('labels the time spent as listen time for a track and watch time for a movie', () => {
     const { unmount } = renderSheet({ mediaType: 'track', mediaTitle: 'Teardrop' });
     expect(screen.getByText('common:labels.listenTime')).toBeInTheDocument();

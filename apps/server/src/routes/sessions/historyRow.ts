@@ -6,15 +6,15 @@ import {
   type CurrentProfiles,
 } from '../../services/profiles.js';
 
-export interface HistoryRow {
-  id: string;
+/** The columns of groupedPlaysCte with the segments breakdown, as the driver returns them */
+export interface PlayRow {
   started_at: Date;
   last_started_at: Date;
   stopped_at: Date | null;
   duration_ms: string | null;
   paused_duration_ms: string | null;
-  progress_ms: number | null;
-  total_duration_ms: number | null;
+  progress_ms: string | null;
+  total_duration_ms: string | null;
   segment_count: string;
   segments?:
     | {
@@ -26,6 +26,10 @@ export interface HistoryRow {
     | null;
   watched: boolean;
   state: string;
+}
+
+export interface HistoryRow extends PlayRow {
+  id: string;
   server_id: string;
   server_name: string;
   server_type: string;
@@ -86,8 +90,31 @@ export interface HistoryRow {
   page_candidate_count?: number;
 }
 
+/** What a play adds up to over its segments, for a history row and a session's detail alike */
+export function mapPlay(row: PlayRow) {
+  return {
+    state: row.state,
+    startedAt: row.started_at ? new Date(row.started_at).toISOString() : null,
+    lastStartedAt: new Date(row.last_started_at).toISOString(),
+    stoppedAt: row.stopped_at ? new Date(row.stopped_at).toISOString() : null,
+    durationMs: row.duration_ms ? Number(row.duration_ms) : null,
+    pausedDurationMs: row.paused_duration_ms ? Number(row.paused_duration_ms) : null,
+    progressMs: row.progress_ms != null ? Number(row.progress_ms) : null,
+    totalDurationMs: row.total_duration_ms != null ? Number(row.total_duration_ms) : null,
+    watched: row.watched,
+    segmentCount: Number(row.segment_count),
+    segments: row.segments?.map((seg) => ({
+      startedAt: new Date(seg.started_at).toISOString(),
+      stoppedAt: seg.stopped_at ? new Date(seg.stopped_at).toISOString() : null,
+      durationMs: seg.duration_ms != null ? Number(seg.duration_ms) : null,
+      pausedDurationMs: seg.paused_duration_ms != null ? Number(seg.paused_duration_ms) : 0,
+    })),
+  };
+}
+
 function mapHistoryRow(row: HistoryRow, profiles: CurrentProfiles) {
   return {
+    ...mapPlay(row),
     id: row.id,
     serverId: row.server_id,
     serverUserId: row.server_user_id,
@@ -103,7 +130,6 @@ function mapHistoryRow(row: HistoryRow, profiles: CurrentProfiles) {
       type: row.server_type as ServerType,
     },
     sessionKey: row.session_key,
-    state: row.state,
     mediaType: row.media_type,
     mediaTitle: row.media_title,
     grandparentTitle: row.grandparent_title,
@@ -115,22 +141,7 @@ function mapHistoryRow(row: HistoryRow, profiles: CurrentProfiles) {
     thumbPath: row.thumb_path,
     mediaId: row.media_id,
     showMediaId: row.show_media_id,
-    startedAt: row.started_at ? new Date(row.started_at).toISOString() : null,
-    lastStartedAt: new Date(row.last_started_at).toISOString(),
-    stoppedAt: row.stopped_at ? new Date(row.stopped_at).toISOString() : null,
-    durationMs: row.duration_ms ? Number(row.duration_ms) : null,
-    pausedDurationMs: row.paused_duration_ms ? Number(row.paused_duration_ms) : null,
-    progressMs: row.progress_ms,
-    totalDurationMs: row.total_duration_ms,
     referenceId: row.reference_id,
-    watched: row.watched,
-    segmentCount: Number(row.segment_count),
-    segments: row.segments?.map((seg) => ({
-      startedAt: new Date(seg.started_at).toISOString(),
-      stoppedAt: seg.stopped_at ? new Date(seg.stopped_at).toISOString() : null,
-      durationMs: seg.duration_ms != null ? Number(seg.duration_ms) : null,
-      pausedDurationMs: seg.paused_duration_ms != null ? Number(seg.paused_duration_ms) : 0,
-    })),
     ipAddress: row.ip_address,
     geoCity: row.geo_city,
     geoRegion: row.geo_region,

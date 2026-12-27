@@ -632,10 +632,8 @@ export interface SessionSegment {
   pausedDurationMs: number;
 }
 
-// Session with user/server details (from paginated API)
-// When returned from history queries, sessions are grouped by reference_id
-// Note: The single session endpoint (GET /sessions/:id) returns totalDurationMs,
-// while paginated list queries aggregate duration and don't include it.
+// Session with user/server details. History queries and GET /sessions/:id both group sessions by
+// reference_id, so times, watch time and progress are the whole play's.
 export interface SessionWithDetails extends Omit<Session, 'ratingKey' | 'externalSessionId'> {
   user: Pick<ServerUser, 'id' | 'username' | 'thumbUrl'> & { identityName: string | null };
   server: Pick<Server, 'id' | 'name' | 'type'>;
