@@ -291,9 +291,9 @@
     "userNotFound": "找不到使用者",
     "sessions": "會話",
     "violations": "違規",
-    "terminationHistory": "終止歷史紀錄",
+    "terminationHistory": "",
     "noViolationsFound": "該使用者無違規記錄。",
-    "noTerminationsFound": "該使用者沒有串流終止記錄。",
+    "noTerminationsFound": "",
     "byRule": "根據規則",
     "manual": "手動",
     "unknownRule": "未知的規則",
@@ -2211,13 +2211,13 @@
     "deleteAutomation_other": ""
   },
   "terminateStream": {
-    "title": "終止串流",
+    "title": "",
     "stopMedia": "對 @{{username}} 停止 \"{{mediaTitle}}\" 嗎？",
     "stopMediaFor": "",
     "messageLabel": "給使用者發送訊息（可選）",
     "messagePlaceholder": "例如：請勿共享您的帳號",
     "messageHint": "播放過程中會向他們顯示此訊息",
-    "terminating": "正在終止……"
+    "terminating": ""
   },
   "settings": {
     "plex": {
