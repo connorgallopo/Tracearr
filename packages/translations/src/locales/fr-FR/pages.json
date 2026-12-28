@@ -309,9 +309,9 @@
     "userNotFound": "Utilisateur introuvable",
     "sessions": "Sessions",
     "violations": "Violations",
-    "terminationHistory": "Historique des interruptions",
+    "terminationHistory": "",
     "noViolationsFound": "Aucune violation pour cet utilisateur.",
-    "noTerminationsFound": "Aucune interruption de lecture pour cet utilisateur.",
+    "noTerminationsFound": "",
     "byRule": "Par / Règle",
     "manual": "Manuel",
     "unknownRule": "Règle inconnue",
@@ -1026,18 +1026,18 @@
         "ran": "Score de confiance modifié"
       },
       "kill_stream": {
-        "label": "Interrompre la lecture",
-        "description": "Terminer le flux actif",
+        "label": "",
+        "description": "",
         "fields": {
           "cooldown_minutes": {
-            "description": "Temps minimum entre les interruptions pour le même utilisateur"
+            "description": ""
           },
           "delay_seconds": {
             "label": "Fenêtre de support",
-            "description": "Attend ce nombre de secondes, puis interrompt le flux uniquement si l'automatisation est toujours valide. 0 interruption immédiatement après une dernière vérification."
+            "description": ""
           },
           "target": {
-            "description": "Quelles sessions arrêter"
+            "description": ""
           },
           "message": {
             "placeholder": "Message facultatif"
@@ -1048,7 +1048,7 @@
       "message_client": {
         "label": "Message Client",
         "description": "Envoyer un message au lecteur multimédia",
-        "hint": "Jellyfin, Emby et Silo uniquement. Un lecteur Silo sans connexion en direct à Silo ne le reçoit pas. Plex et tofa n'affichent un message que lorsque vous interrompez un flux.",
+        "hint": "",
         "fields": {
           "target": {
             "description": "À quelles sessions envoyer le message"
@@ -2265,13 +2265,13 @@
     "deleteAutomation_other": "Supprimer {{count}} automatisations "
   },
   "terminateStream": {
-    "title": "Interrompre la lecture",
+    "title": "",
     "stopMedia": "Interrompre « {{mediaTitle}} » pour @{{username}} ?",
     "stopMediaFor": "",
     "messageLabel": "Message à l'utilisateur (facultatif)",
     "messagePlaceholder": "ex. : Merci de ne pas partager ton compte",
     "messageHint": "Ce message sera affiché lors de la lecture",
-    "terminating": "Arrêt en cours..."
+    "terminating": ""
   },
   "settings": {
     "plex": {
@@ -2640,7 +2640,7 @@
     "tasks": "Tâches",
     "logs": "Journaux",
     "plexAccounts": "Comptes Plex",
-    "terminations": "Interruptions",
+    "terminations": "",
     "libraryItems": "Éléments de la bibliothèque",
     "environment": "Environnement",
     "systemInformation": "Informations du système",
@@ -2657,7 +2657,7 @@
     "clearViolations": "Effacer les violations",
     "clearAutomations": "",
     "clearAutomationsConfirm": "",
-    "clearTerminationLogs": "Effacer les journaux d'interruption",
+    "clearTerminationLogs": "",
     "clearLibraryCache": "Vider le cache de la bibliothèque",
     "clearSessions": "Effacer les sessions",
     "clearUsers": "Effacer les utilisateurs",
