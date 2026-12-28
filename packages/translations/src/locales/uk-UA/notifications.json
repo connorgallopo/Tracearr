@@ -81,7 +81,7 @@
         "message": ""
       },
       "streamTerminated": {
-        "title": "Потік завершено",
+        "title": "",
         "message": "Сеанс відтворення зупинено"
       },
       "serverUrlUpdated": {
@@ -191,7 +191,7 @@
       "automationCreateFailed": "",
       "automationUpdateFailed": "",
       "automationDeleteFailed": "",
-      "streamTerminateFailed": "Не вдалося завершити потік",
+      "streamTerminateFailed": "",
       "serverUrlUpdateFailed": "Не вдалося оновити URL-адресу сервера",
       "serverUpdateFailed": "Не вдалося оновити сервер",
       "serverLocationSaveFailed": "",
