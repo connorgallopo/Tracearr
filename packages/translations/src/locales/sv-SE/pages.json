@@ -309,9 +309,9 @@
     "userNotFound": "Användaren hittades inte",
     "sessions": "Sessioner",
     "violations": "Överträdelser",
-    "terminationHistory": "Historik över avslutade strömmar",
+    "terminationHistory": "",
     "noViolationsFound": "Inga överträdelser för den här användaren.",
-    "noTerminationsFound": "Inga avslutade strömmar för den här användaren.",
+    "noTerminationsFound": "",
     "byRule": "Av / Regel",
     "manual": "Manuell",
     "unknownRule": "Okänd regel",
@@ -2265,13 +2265,13 @@
     "deleteAutomation_other": ""
   },
   "terminateStream": {
-    "title": "Avsluta ström",
+    "title": "",
     "stopMedia": "Stoppa \"{{mediaTitle}}\" för @{{username}}?",
     "stopMediaFor": "",
     "messageLabel": "Meddelande till användare (valfritt)",
     "messagePlaceholder": "T.ex. dela inte ditt konto",
     "messageHint": "Detta meddelande kommer att visas för dem under uppspelning",
-    "terminating": "Avslutar..."
+    "terminating": ""
   },
   "settings": {
     "plex": {
@@ -2640,7 +2640,7 @@
     "tasks": "Uppgifter",
     "logs": "Loggar",
     "plexAccounts": "Plex konton",
-    "terminations": "Avslutade strömmar",
+    "terminations": "",
     "libraryItems": "Bibliotek objekt",
     "environment": "Miljö",
     "systemInformation": "Systeminformation",
@@ -2657,7 +2657,7 @@
     "clearViolations": "Rensa överträdelser",
     "clearAutomations": "",
     "clearAutomationsConfirm": "",
-    "clearTerminationLogs": "Rensa loggar över avslutade strömmar",
+    "clearTerminationLogs": "",
     "clearLibraryCache": "Rensa bibliotekscache",
     "clearSessions": "Rensa sessioner",
     "clearUsers": "Rensa användare",
