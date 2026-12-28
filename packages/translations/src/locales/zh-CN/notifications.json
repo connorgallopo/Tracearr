@@ -78,7 +78,7 @@
         "message": "已成功删除自动化"
       },
       "streamTerminated": {
-        "title": "流已终止",
+        "title": "",
         "message": "播放会话已停止"
       },
       "serverUrlUpdated": {
@@ -173,7 +173,7 @@
       "automationCreateFailed": "无法创建自动化",
       "automationUpdateFailed": "无法更新自动化",
       "automationDeleteFailed": "无法删除自动化",
-      "streamTerminateFailed": "终止流失败",
+      "streamTerminateFailed": "",
       "serverUrlUpdateFailed": "无法更新服务器 URL",
       "serverUpdateFailed": "更新服务器失败",
       "serverLocationSaveFailed": "无法保存服务器位置",
