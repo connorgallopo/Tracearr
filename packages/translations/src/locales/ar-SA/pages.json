@@ -381,9 +381,9 @@
     "userNotFound": "المستخدم غير موجود",
     "sessions": "الجلسات",
     "violations": "الانتهاكات",
-    "terminationHistory": "سجل الإنهاء",
+    "terminationHistory": "",
     "noViolationsFound": "لا توجد انتهاكات لهذا المستخدم.",
-    "noTerminationsFound": "لا توجد إنهاءات بث لهذا المستخدم.",
+    "noTerminationsFound": "",
     "byRule": "بواسطة / قاعدة",
     "manual": "دليل",
     "unknownRule": "قاعدة غير معروفة",
@@ -2481,13 +2481,13 @@
     "deleteAutomation_other": ""
   },
   "terminateStream": {
-    "title": "إنهاء البث",
+    "title": "",
     "stopMedia": "إيقاف \"{{mediaTitle}}\" لـ @{{username}}؟",
     "stopMediaFor": "",
     "messageLabel": "رسالة إلى المستخدم (اختياري)",
     "messagePlaceholder": "على سبيل المثال، الرجاء عدم مشاركة حسابك",
     "messageHint": "سيتم عرض هذه الرسالة لهم أثناء التشغيل",
-    "terminating": "الإنهاء..."
+    "terminating": ""
   },
   "settings": {
     "plex": {
@@ -2916,7 +2916,7 @@
     "tasks": "مهام",
     "logs": "السجلات",
     "plexAccounts": "حسابات Plex",
-    "terminations": "الإنهاء",
+    "terminations": "",
     "libraryItems": "عناصر المكتبة",
     "environment": "البيئة",
     "systemInformation": "معلومات النظام",
@@ -2933,7 +2933,7 @@
     "clearViolations": "مسح الانتهاكات",
     "clearAutomations": "",
     "clearAutomationsConfirm": "",
-    "clearTerminationLogs": "مسح سجلات الإنهاء",
+    "clearTerminationLogs": "",
     "clearLibraryCache": "مسح ذاكرة التخزين المؤقت للمكتبة",
     "clearSessions": "مسح الجلسات",
     "clearUsers": "مسح المستخدمين",
