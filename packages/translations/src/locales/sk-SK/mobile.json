@@ -127,16 +127,16 @@
     "scopedSenders_other": "{{count}} z nich je obmedzených na jeden server"
   },
   "session": {
-    "streamTerminated": "Stream ukončený",
+    "streamTerminated": "",
     "sessionStopped": "Relácia prehrávania bola zastavená.",
-    "failedToTerminate": "Ukončenie zlyhalo"
+    "failedToTerminate": ""
   },
   "userDetail": {
     "userMayBeRemoved": "Tento používateľ mohol byť odstránený.",
     "noLocationsRecorded": "Žiadne zaznamenané lokality",
     "noDevicesRecorded": "Žiadne zaznamenané zariadenia",
     "noViolations": "Žiadne porušenia",
-    "noTerminations": "Žiadne ukončenia streamov",
+    "noTerminations": "",
     "lastSeen": "Naposledy videný {{relative}}",
     "terminatedBy": "Ukončil @{{username}}",
     "terminatedByName": "Ukončil {{name}}",
