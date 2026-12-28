@@ -309,9 +309,9 @@
     "userNotFound": "Käyttäjää ei löydy",
     "sessions": "Istunnot",
     "violations": "Rikkomukset",
-    "terminationHistory": "Lopetushistoria",
+    "terminationHistory": "",
     "noViolationsFound": "Ei rikkomuksia tälle käyttäjälle.",
-    "noTerminationsFound": "Tälle käyttäjälle ei ole lopetettuja striimejä.",
+    "noTerminationsFound": "",
     "byRule": "Sääntöjen Mukaan",
     "manual": "Manuaalinen",
     "unknownRule": "Tuntematon sääntö",
@@ -1026,18 +1026,18 @@
         "ran": "Muutettiin luottamuspisteitä"
       },
       "kill_stream": {
-        "label": "Lopeta striimi",
-        "description": "Lopeta aktiivinen striimi",
+        "label": "",
+        "description": "",
         "fields": {
           "cooldown_minutes": {
-            "description": "Vähimmäisaika lopetusten välillä samalle käyttäjälle"
+            "description": ""
           },
           "delay_seconds": {
             "label": "Odotusaika",
             "description": ""
           },
           "target": {
-            "description": "Mitkä istunnot lopetetaan"
+            "description": ""
           },
           "message": {
             "placeholder": "Valinnainen viesti"
@@ -1048,7 +1048,7 @@
       "message_client": {
         "label": "Lähetä viesti asiakasohjelmaan",
         "description": "Lähetä viesti mediasoittimelle",
-        "hint": "Vain Jellyfin, Emby ja Silo. Silo-soitin, jolla ei ole reaaliaikaista yhteyttä Siloon, ei saa viestiä. Plex ja tofa näyttävät viestin vain, kun striimi lopetetaan.",
+        "hint": "",
         "fields": {
           "target": {
             "description": "Mihin istuntoihin viesti lähetetään"
@@ -2265,13 +2265,13 @@
     "deleteAutomation_other": "Poista {{count}} automaatiota"
   },
   "terminateStream": {
-    "title": "Lopeta striimi",
+    "title": "",
     "stopMedia": "Pysäytä \"{{mediaTitle}}\" @{{username}}?",
     "stopMediaFor": "",
     "messageLabel": "Viesti käyttäjälle (valinnainen)",
     "messagePlaceholder": "esim., Älä jaa tiliäsi",
     "messageHint": "Tämä viesti näytetään heille soiton aikana",
-    "terminating": "Lopetetaan..."
+    "terminating": ""
   },
   "settings": {
     "plex": {
@@ -2640,7 +2640,7 @@
     "tasks": "Tehtävät",
     "logs": "Lokit",
     "plexAccounts": "Plex Tilit",
-    "terminations": "Lopetukset",
+    "terminations": "",
     "libraryItems": "Kirjaston Nimikkeet",
     "environment": "Ympäristö",
     "systemInformation": "Järjestelmän Tiedot",
@@ -2657,7 +2657,7 @@
     "clearViolations": "Tyhjennä Rikkomukset",
     "clearAutomations": "Poista kaikki automaatiot ja ajot",
     "clearAutomationsConfirm": "",
-    "clearTerminationLogs": "Tyhjennä Lopetuslokit",
+    "clearTerminationLogs": "",
     "clearLibraryCache": "Tyhjennä Kirjaston Välimuisti",
     "clearSessions": "Tyhjennä Istunnot",
     "clearUsers": "Tyhjennä Käyttäjät",
