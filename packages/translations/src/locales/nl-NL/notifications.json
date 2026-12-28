@@ -79,7 +79,7 @@
         "message": "De automatisering is succesvol verwijdert"
       },
       "streamTerminated": {
-        "title": "Stream afgebroken",
+        "title": "",
         "message": "De afspeelsessie is gestopt"
       },
       "serverUrlUpdated": {
@@ -179,7 +179,7 @@
       "automationCreateFailed": "Automatisering aanmaken is mislukt",
       "automationUpdateFailed": "Automatisering bijwerken is mislukt",
       "automationDeleteFailed": "Automatisering verwijderen is mislukt",
-      "streamTerminateFailed": "Stream afbreken mislukt",
+      "streamTerminateFailed": "",
       "serverUrlUpdateFailed": "Server-URL bijwerken mislukt",
       "serverUpdateFailed": "Server bijwerken mislukt",
       "serverLocationSaveFailed": "",
