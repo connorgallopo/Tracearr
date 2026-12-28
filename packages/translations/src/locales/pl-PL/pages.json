@@ -345,9 +345,9 @@
     "userNotFound": "Nie znaleziono użytkownika",
     "sessions": "Sesje",
     "violations": "Naruszenia",
-    "terminationHistory": "Historia przerwań",
+    "terminationHistory": "",
     "noViolationsFound": "Brak naruszeń dla tego użytkownika.",
-    "noTerminationsFound": "Brak przerwanych strumieni tego użytkownika.",
+    "noTerminationsFound": "",
     "byRule": "Kto / Reguła",
     "manual": "Ręcznie",
     "unknownRule": "Nieznana reguła",
@@ -1116,18 +1116,18 @@
         "ran": "Zmieniono wynik zaufania"
       },
       "kill_stream": {
-        "label": "Przerwij strumień",
-        "description": "Przerwij aktywny strumień",
+        "label": "",
+        "description": "",
         "fields": {
           "cooldown_minutes": {
-            "description": "Minimalny czas między przerwaniami dla tego samego użytkownika"
+            "description": ""
           },
           "delay_seconds": {
             "label": "Czas potwierdzenia",
-            "description": "Czeka przez podaną liczbę sekund i przerywa strumień tylko wtedy, gdy warunki automatyzacji są nadal spełnione. 0 przerywa natychmiast po ostatnim sprawdzeniu."
+            "description": ""
           },
           "target": {
-            "description": "Które sesje przerwać"
+            "description": ""
           },
           "message": {
             "placeholder": "Wiadomość (opcjonalnie)"
@@ -1138,7 +1138,7 @@
       "message_client": {
         "label": "Wyślij wiadomość do klienta",
         "description": "Wyślij wiadomość do odtwarzacza multimediów",
-        "hint": "Tylko Jellyfin, Emby i Silo. Odtwarzacz Silo bez aktywnego połączenia z Silo nie obsługuje wiadomości. Plex i tofa obsługują wiadomości wyłącznie przy przerywaniu strumienia.",
+        "hint": "",
         "fields": {
           "target": {
             "description": "Do których sesji wysłać wiadomość"
@@ -2373,13 +2373,13 @@
     "deleteAutomation_other": "Usuń {{count}} automatyzacji"
   },
   "terminateStream": {
-    "title": "Przerwij strumień",
+    "title": "",
     "stopMedia": "Zatrzymać „{{mediaTitle}}” dla @{{username}}?",
     "stopMediaFor": "Zatrzymać „{{mediaTitle}}” dla {{name}}?",
     "messageLabel": "Wiadomość do użytkownika (opcjonalnie)",
     "messagePlaceholder": "np. Nie udostępniaj swojego konta",
     "messageHint": "Ta wiadomość zostanie wyświetlona użytkownikowi podczas odtwarzania",
-    "terminating": "Przerywanie..."
+    "terminating": ""
   },
   "settings": {
     "plex": {
@@ -2778,7 +2778,7 @@
     "tasks": "Zadania",
     "logs": "Logi",
     "plexAccounts": "Konta Plex",
-    "terminations": "Przerwania",
+    "terminations": "",
     "libraryItems": "Elementy biblioteki",
     "environment": "Środowisko",
     "systemInformation": "Informacje o systemie",
@@ -2795,7 +2795,7 @@
     "clearViolations": "Wyczyść naruszenia",
     "clearAutomations": "Usuń wszystkie automatyzacje i ich uruchomienia",
     "clearAutomationsConfirm": "Usunąć wszystkie automatyzacje wraz z ich uruchomieniami?",
-    "clearTerminationLogs": "Wyczyść dzienniki przerwań",
+    "clearTerminationLogs": "",
     "clearLibraryCache": "Wyczyść pamięć podręczną biblioteki",
     "clearSessions": "Wyczyść sesje",
     "clearUsers": "Wyczyść użytkowników",
