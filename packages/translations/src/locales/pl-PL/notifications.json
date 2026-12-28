@@ -81,7 +81,7 @@
         "message": "Automatyzacja została pomyślnie usunięta"
       },
       "streamTerminated": {
-        "title": "Strumień przerwany",
+        "title": "",
         "message": "Sesja odtwarzania została zatrzymana"
       },
       "serverUrlUpdated": {
@@ -191,7 +191,7 @@
       "automationCreateFailed": "Nie udało się utworzyć automatyzacji",
       "automationUpdateFailed": "Nie udało się zaktualizować automatyzacji",
       "automationDeleteFailed": "Nie udało się usunąć automatyzacji",
-      "streamTerminateFailed": "Nie udało się przerwać strumienia",
+      "streamTerminateFailed": "",
       "serverUrlUpdateFailed": "Nie udało się zaktualizować adresu URL serwera",
       "serverUpdateFailed": "Nie udało się zaktualizować serwera",
       "serverLocationSaveFailed": "Nie udało się zapisać lokalizacji serwera",
