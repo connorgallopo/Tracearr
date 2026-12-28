@@ -309,9 +309,9 @@
     "userNotFound": "Ο χρήστης δεν βρέθηκε",
     "sessions": "Συνεδρίες",
     "violations": "Παραβιάσεις",
-    "terminationHistory": "Ιστορικό Τερματισμού",
+    "terminationHistory": "",
     "noViolationsFound": "Δεν υπάρχουν παραβιάσεις για αυτόν τον χρήστη.",
-    "noTerminationsFound": "Δεν υπάρχουν τερματισμοί ροής για αυτόν το χρήστη.",
+    "noTerminationsFound": "",
     "byRule": "Από / Κανόνα",
     "manual": "Χειροκίνητα",
     "unknownRule": "Άγνωστος κανόνας",
@@ -2265,13 +2265,13 @@
     "deleteAutomation_other": ""
   },
   "terminateStream": {
-    "title": "Τερματισμός Ροής",
+    "title": "",
     "stopMedia": "",
     "stopMediaFor": "",
     "messageLabel": "Μήνυμα προς το χρήστη (προαιρετικό)",
     "messagePlaceholder": "π.χ., Παρακαλώ μην κοινοποιήσετε το λογαριασμό σας",
     "messageHint": "Αυτό το μήνυμα θα εμφανιστεί σε αυτούς κατά την αναπαραγωγή",
-    "terminating": "Τερματισμός..."
+    "terminating": ""
   },
   "settings": {
     "plex": {
@@ -2640,7 +2640,7 @@
     "tasks": "Εργασίες",
     "logs": "Καταγραφή",
     "plexAccounts": "Λογαριασμοί Plex",
-    "terminations": "Τερματισμοί",
+    "terminations": "",
     "libraryItems": "Στοιχεία Βιβλιοθήκης",
     "environment": "Περιβάλλον",
     "systemInformation": "Πληροφορίες Συστήματος",
@@ -2657,7 +2657,7 @@
     "clearViolations": "Εκκαθάριση Παραβιάσεων",
     "clearAutomations": "",
     "clearAutomationsConfirm": "",
-    "clearTerminationLogs": "Εκκαθάριση Καταγραφών Τερματισμού",
+    "clearTerminationLogs": "",
     "clearLibraryCache": "Εκκαθάριση Προσωρινής Αποθήκευσης Βιβλιοθήκης",
     "clearSessions": "Εκκαθάριση Συνεδριών",
     "clearUsers": "Εκκαθάριση Χρηστών",
