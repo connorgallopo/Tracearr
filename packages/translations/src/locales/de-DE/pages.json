@@ -309,9 +309,9 @@
     "userNotFound": "Benutzer nicht gefunden",
     "sessions": "Sitzungen",
     "violations": "Verstöße",
-    "terminationHistory": "Verlauf beendeter Streams",
+    "terminationHistory": "",
     "noViolationsFound": "Für diesen Benutzer wurden keine Verstöße festgestellt.",
-    "noTerminationsFound": "Für diesen Benutzer wurden keine Streams beendet.",
+    "noTerminationsFound": "",
     "byRule": "Bei / Regel",
     "manual": "",
     "unknownRule": "Unbekannte Regel",
@@ -1026,7 +1026,7 @@
         "ran": "Vertrauenswert geändert"
       },
       "kill_stream": {
-        "label": "Beende Stream",
+        "label": "",
         "description": "",
         "fields": {
           "cooldown_minutes": {
@@ -2265,13 +2265,13 @@
     "deleteAutomation_other": ""
   },
   "terminateStream": {
-    "title": "Stream beenden",
+    "title": "",
     "stopMedia": "\"{{mediaTitle}}\" für @{{username}} stoppen?",
     "stopMediaFor": "",
     "messageLabel": "Nachricht an Benutzer (optional)",
     "messagePlaceholder": "z.B. Bitte teilen Sie Ihr Konto nicht",
     "messageHint": "Diese Nachricht wird während der Wiedergabe angezeigt",
-    "terminating": "Wird beendet..."
+    "terminating": ""
   },
   "settings": {
     "plex": {
@@ -2640,7 +2640,7 @@
     "tasks": "Aufgaben",
     "logs": "",
     "plexAccounts": "Plex Konten",
-    "terminations": "Beendete Streams",
+    "terminations": "",
     "libraryItems": "Bibliothekselemente",
     "environment": "Umgebung",
     "systemInformation": "Systeminformationen",
@@ -2657,7 +2657,7 @@
     "clearViolations": "Verstöße löschen",
     "clearAutomations": "",
     "clearAutomationsConfirm": "",
-    "clearTerminationLogs": "Protokolle beendeter Streams löschen",
+    "clearTerminationLogs": "",
     "clearLibraryCache": "Bibliotheks-Cache leeren",
     "clearSessions": "Sitzungen löschen",
     "clearUsers": "Benutzer löschen",
