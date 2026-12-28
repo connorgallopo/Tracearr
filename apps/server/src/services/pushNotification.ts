@@ -55,7 +55,8 @@ const tokensToRemove = new Set<string>();
 // The mobile app registers its notification actions against these ids, so they cannot change.
 const PUSH_CATEGORY = {
   VIOLATION: 'violation',
-  STREAM: 'stream',
+  STREAM_STARTED: 'stream_started',
+  STREAM_STOPPED: 'stream',
   SERVER: 'server',
   NEW_DEVICE: 'new_device',
   TRUST_SCORE_CHANGED: 'trust_score_changed',
@@ -725,7 +726,7 @@ export class PushNotificationService {
           profile: session.nonMainProfile ?? null,
         },
         channelId: 'sessions',
-        categoryId: PUSH_CATEGORY.STREAM,
+        categoryId: PUSH_CATEGORY.STREAM_STARTED,
         threadId: serverThreadId(session.server.id),
         collapseKey: collapseKey('stream', session.id),
         expendable: true,
@@ -797,7 +798,7 @@ export class PushNotificationService {
           profile: session.nonMainProfile ?? null,
         },
         channelId: 'sessions',
-        categoryId: PUSH_CATEGORY.STREAM,
+        categoryId: PUSH_CATEGORY.STREAM_STOPPED,
         threadId: serverThreadId(session.server.id),
         collapseKey: collapseKey('stream', session.id),
         expendable: true,

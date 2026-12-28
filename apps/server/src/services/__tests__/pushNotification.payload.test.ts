@@ -147,16 +147,13 @@ describe('push category and thread', () => {
     expect(outsideData(sent[0])).not.toContain(SERVER_ID);
   });
 
-  it('marks stream starts and stops alike and groups them with their server', async () => {
+  it('marks a stream start apart from a stop, so only a start offers to end it', async () => {
     await pushNotificationService.notifySessionStarted(session);
     await pushNotificationService.notifySessionStopped(session);
 
-    expect(sent).toHaveLength(2);
+    expect(sent.map((message) => message.categoryId)).toEqual(['stream_started', 'stream']);
     for (const message of sent) {
-      expect(message).toMatchObject({
-        categoryId: 'stream',
-        threadId: threadOf('server', SERVER_ID),
-      });
+      expect(message).toMatchObject({ threadId: threadOf('server', SERVER_ID) });
       expect(outsideData(message)).not.toContain(SERVER_ID);
     }
   });
