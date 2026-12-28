@@ -79,7 +79,7 @@
         "message": "The automation has been deleted successfully"
       },
       "streamTerminated": {
-        "title": "Stream Terminated",
+        "title": "Stream Stopped",
         "message": "The playback session has been stopped"
       },
       "serverUrlUpdated": {
@@ -179,7 +179,7 @@
       "automationCreateFailed": "Failed to create automation",
       "automationUpdateFailed": "Failed to update automation",
       "automationDeleteFailed": "Failed to delete automation",
-      "streamTerminateFailed": "Failed to terminate stream",
+      "streamTerminateFailed": "Failed to stop stream",
       "serverUrlUpdateFailed": "Failed to update server URL",
       "serverUpdateFailed": "Failed to update server",
       "serverLocationSaveFailed": "Could not save the server location",

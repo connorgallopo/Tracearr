@@ -60,7 +60,7 @@ describe('applyActionFieldChange', () => {
 
 describe('storedActionLabel', () => {
   it('reads a stored action type as its translated label', () => {
-    expect(storedActionLabel(t, 'kill_stream')).toBe('Kill Stream');
+    expect(storedActionLabel(t, 'kill_stream')).toBe('Stop Stream');
     expect(storedActionLabel(t, 'message_client')).toBe('Message Client');
   });
 

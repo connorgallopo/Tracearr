@@ -309,9 +309,9 @@
     "userNotFound": "User not found",
     "sessions": "Sessions",
     "violations": "Violations",
-    "terminationHistory": "Termination History",
+    "terminationHistory": "Stopped Streams",
     "noViolationsFound": "No violations for this user.",
-    "noTerminationsFound": "No stream terminations for this user.",
+    "noTerminationsFound": "No stopped streams for this user.",
     "byRule": "By / Rule",
     "manual": "Manual",
     "unknownRule": "Unknown rule",
@@ -1026,18 +1026,18 @@
         "ran": "Changed the trust score"
       },
       "kill_stream": {
-        "label": "Kill Stream",
-        "description": "Terminate the active stream",
+        "label": "Stop Stream",
+        "description": "Stop the active stream",
         "fields": {
           "cooldown_minutes": {
-            "description": "Minimum time between terminations for the same user"
+            "description": "Minimum time between stops for the same user"
           },
           "delay_seconds": {
             "label": "Sustain window",
-            "description": "Waits this many seconds, then kills the stream only if the automation still matches. 0 kills right after a final re-check."
+            "description": "Waits this many seconds, then stops the stream only if the automation still matches. 0 stops it right after a final re-check."
           },
           "target": {
-            "description": "Which sessions to terminate"
+            "description": "Which sessions to stop"
           },
           "message": {
             "placeholder": "Optional message"
@@ -1048,7 +1048,7 @@
       "message_client": {
         "label": "Message Client",
         "description": "Send a message to the media player",
-        "hint": "Jellyfin, Emby and Silo only. A Silo player without a live connection to Silo misses it. Plex and tofa only show a message when killing a stream.",
+        "hint": "Jellyfin, Emby and Silo only. A Silo player without a live connection to Silo misses it. Plex and tofa only show a message when stopping a stream.",
         "fields": {
           "target": {
             "description": "Which sessions to message"
@@ -2265,13 +2265,13 @@
     "openGallery": "Open the gallery"
   },
   "terminateStream": {
-    "title": "Terminate Stream",
+    "title": "Stop Stream",
     "stopMedia": "Stop \"{{mediaTitle}}\" for @{{username}}?",
     "stopMediaFor": "Stop \"{{mediaTitle}}\" for {{name}}?",
     "messageLabel": "Message to user (optional)",
     "messagePlaceholder": "e.g., Please don't share your account",
     "messageHint": "This message will be shown to them during playback",
-    "terminating": "Terminating..."
+    "terminating": "Stopping..."
   },
   "settings": {
     "plex": {

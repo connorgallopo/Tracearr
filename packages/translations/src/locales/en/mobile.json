@@ -121,9 +121,9 @@
     "sharedEventsFooter": "These switches change what your server sends to Mobile push, so they apply to every paired device. Push notifications and quiet hours apply to this device only."
   },
   "session": {
-    "streamTerminated": "Stream Terminated",
+    "streamTerminated": "Stream Stopped",
     "sessionStopped": "The playback session has been stopped.",
-    "failedToTerminate": "Failed to Terminate"
+    "failedToTerminate": "Failed to Stop Stream"
   },
   "userDetail": {
     "userMayBeRemoved": "This user may have been removed.",
@@ -134,7 +134,7 @@
     "moreDevices_one": "+{{count}} more device",
     "moreDevices_other": "+{{count}} more devices",
     "noViolations": "No violations",
-    "noTerminations": "No stream terminations",
+    "noTerminations": "No stopped streams",
     "lastSeen": "Last seen {{relative}}",
     "terminatedBy": "By @{{username}}",
     "terminatedByName": "By {{name}}",

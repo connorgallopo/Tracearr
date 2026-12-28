@@ -151,7 +151,7 @@ describe('ActionsSection', () => {
 
     expect(screen.getByText('Do this')).toBeInTheDocument();
     expect(screen.getByText('Otherwise')).toBeInTheDocument();
-    expect(screen.getByText('Kill Stream')).toBeInTheDocument();
+    expect(screen.getByText('Stop Stream')).toBeInTheDocument();
     expect(screen.getByText('Trust Score')).toBeInTheDocument();
   });
 
@@ -200,12 +200,12 @@ describe('ActionsSection', () => {
     const user = userEvent.setup();
     renderSection(branching);
 
-    expect(screen.getByText('Kill Stream')).toBeInTheDocument();
+    expect(screen.getByText('Stop Stream')).toBeInTheDocument();
 
     rows()[0]?.focus();
     await user.keyboard('e');
 
-    expect(screen.queryByText('Kill Stream')).not.toBeInTheDocument();
+    expect(screen.queryByText('Stop Stream')).not.toBeInTheDocument();
   });
 
   it('reorders the other way too', async () => {
