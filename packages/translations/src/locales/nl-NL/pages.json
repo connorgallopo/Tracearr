@@ -309,9 +309,9 @@
     "userNotFound": "Gebruiker niet gevonden",
     "sessions": "Sessies",
     "violations": "Overtredingen",
-    "terminationHistory": "Afbreekgeschiedenis",
+    "terminationHistory": "",
     "noViolationsFound": "Geen overtredingen voor deze gebruiker.",
-    "noTerminationsFound": "Geen afgebroken streams voor deze gebruiker.",
+    "noTerminationsFound": "",
     "byRule": "Door / Regel",
     "manual": "Handmatig",
     "unknownRule": "Onbekende regel",
@@ -1026,18 +1026,18 @@
         "ran": "De vertrouwensscore is gewijzigd"
       },
       "kill_stream": {
-        "label": "Stream afbreken",
-        "description": "Breek de actieve stream af",
+        "label": "",
+        "description": "",
         "fields": {
           "cooldown_minutes": {
-            "description": "Minimale tijd tussen afgebroken streams voor dezelfde gebruiker"
+            "description": ""
           },
           "delay_seconds": {
             "label": "Window vasthouden",
-            "description": "Wacht dit aantal seconden, dan stopt de stream alleen als de automatisering nog steeds overeenkomt. 0 stops meteen na een laatste hercontrole."
+            "description": ""
           },
           "target": {
-            "description": "Welke sessies te beëindigen"
+            "description": ""
           },
           "message": {
             "placeholder": "Optioneel bericht"
@@ -1048,7 +1048,7 @@
       "message_client": {
         "label": "Bericht client",
         "description": "Stuur een bericht naar de mediaspeler",
-        "hint": "Alleen Jellyfin, Emby en Silo. Een Silo-speler zonder liveverbinding met Silo ontvangt het bericht niet. Plex en tofa tonen alleen een bericht bij het stoppen van een stream.",
+        "hint": "",
         "fields": {
           "target": {
             "description": "Welke sessies berichten te sturen"
@@ -2265,13 +2265,13 @@
     "deleteAutomation_other": ""
   },
   "terminateStream": {
-    "title": "Stream afbreken",
+    "title": "",
     "stopMedia": "\"{{mediaTitle}}\" stoppen voor @{{username}}?",
     "stopMediaFor": "",
     "messageLabel": "Bericht aan gebruiker (optioneel)",
     "messagePlaceholder": "bijv.: account niet delen a.u.b.",
     "messageHint": "Dit bericht wordt getoond tijdens het afspelen",
-    "terminating": "Afbreken..."
+    "terminating": ""
   },
   "settings": {
     "plex": {
@@ -2640,7 +2640,7 @@
     "tasks": "Taken",
     "logs": "Logboeken",
     "plexAccounts": "",
-    "terminations": "Beëindiging",
+    "terminations": "",
     "libraryItems": "Bibliotheek Items",
     "environment": "Milieu",
     "systemInformation": "Systeem informatie",
@@ -2657,7 +2657,7 @@
     "clearViolations": "Overtredingen wissen",
     "clearAutomations": "",
     "clearAutomationsConfirm": "",
-    "clearTerminationLogs": "Beëindigingslogboeken wissen",
+    "clearTerminationLogs": "",
     "clearLibraryCache": "Bibliotheekcache legen",
     "clearSessions": "Sessies wissen",
     "clearUsers": "Gebruikers wissen",
