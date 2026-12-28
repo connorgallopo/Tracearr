@@ -309,9 +309,9 @@
     "userNotFound": "Bruger ikke fundet",
     "sessions": "Sessioner",
     "violations": "Overtrædelser",
-    "terminationHistory": "Historik over afsluttede streams",
+    "terminationHistory": "",
     "noViolationsFound": "Ingen overtrædelser for denne bruger.",
-    "noTerminationsFound": "Ingen afsluttede streams for denne bruger.",
+    "noTerminationsFound": "",
     "byRule": "Af / Regel",
     "manual": "Manuelt",
     "unknownRule": "Ukendt regel",
@@ -2265,13 +2265,13 @@
     "deleteAutomation_other": ""
   },
   "terminateStream": {
-    "title": "Afslut Stream",
+    "title": "",
     "stopMedia": "",
     "stopMediaFor": "",
     "messageLabel": "Besked til bruger (valgfrit)",
     "messagePlaceholder": "f.eks. Del ikke din konto",
     "messageHint": "Denne besked vil blive vist til dem under afspilning",
-    "terminating": "Afslutter..."
+    "terminating": ""
   },
   "settings": {
     "plex": {
@@ -2640,7 +2640,7 @@
     "tasks": "Opgaver",
     "logs": "Logfiler",
     "plexAccounts": "Plex Konti",
-    "terminations": "Afsluttede streams",
+    "terminations": "",
     "libraryItems": "Biblioteksemner",
     "environment": "Miljø",
     "systemInformation": "",
@@ -2657,7 +2657,7 @@
     "clearViolations": "Ryd Overtrædelser",
     "clearAutomations": "",
     "clearAutomationsConfirm": "",
-    "clearTerminationLogs": "Ryd log over afsluttede streams",
+    "clearTerminationLogs": "",
     "clearLibraryCache": "Ryd Biblioteks Cache",
     "clearSessions": "Ryd Sessioner",
     "clearUsers": "Ryd Brugere",
