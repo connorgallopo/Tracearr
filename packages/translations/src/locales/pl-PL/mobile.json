@@ -127,16 +127,16 @@
     "scopedSenders_other": "{{count}} z nich jest ograniczonych do jednego serwera"
   },
   "session": {
-    "streamTerminated": "Strumień przerwany",
+    "streamTerminated": "",
     "sessionStopped": "Sesja odtwarzania została zatrzymana.",
-    "failedToTerminate": "Nie udało się przerwać"
+    "failedToTerminate": ""
   },
   "userDetail": {
     "userMayBeRemoved": "Ten użytkownik mógł zostać usunięty.",
     "noLocationsRecorded": "Brak zarejestrowanych lokalizacji",
     "noDevicesRecorded": "Brak zarejestrowanych urządzeń",
     "noViolations": "Brak naruszeń",
-    "noTerminations": "Brak przerwanych strumieni",
+    "noTerminations": "",
     "lastSeen": "Ostatnio aktywny {{relative}}",
     "terminatedBy": "Przez @{{username}}",
     "terminatedByName": "Przez {{name}}",
