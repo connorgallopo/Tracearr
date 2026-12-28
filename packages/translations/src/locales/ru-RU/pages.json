@@ -345,9 +345,9 @@
     "userNotFound": "Пользователь не найден",
     "sessions": "Сессии",
     "violations": "Нарушения",
-    "terminationHistory": "История завершений",
+    "terminationHistory": "",
     "noViolationsFound": "Нет нарушений для этого пользователя.",
-    "noTerminationsFound": "Для этого пользователя нет завершённых потоков.",
+    "noTerminationsFound": "",
     "byRule": "По / Правило",
     "manual": "Ручной",
     "unknownRule": "Неизвестное правило",
@@ -1116,18 +1116,18 @@
         "ran": "Балл доверия изменён"
       },
       "kill_stream": {
-        "label": "Завершить поток",
-        "description": "Завершить активный поток",
+        "label": "",
+        "description": "",
         "fields": {
           "cooldown_minutes": {
-            "description": "Минимальное время между завершениями для одного пользователя"
+            "description": ""
           },
           "delay_seconds": {
             "label": "Период ожидания",
-            "description": "Ждёт указанное число секунд и завершает поток, только если автоматизация всё ещё срабатывает. При 0 завершает сразу после последней перепроверки."
+            "description": ""
           },
           "target": {
-            "description": "Какие сессии завершать"
+            "description": ""
           },
           "message": {
             "placeholder": "Необязательное сообщение"
@@ -1138,7 +1138,7 @@
       "message_client": {
         "label": "Сообщение клиенту",
         "description": "Отправить сообщение в медиаплеер",
-        "hint": "Только Jellyfin, Emby и Silo. Плеер Silo без активного соединения с Silo сообщение не получит. Plex и tofa показывают сообщение только при завершении потока.",
+        "hint": "",
         "fields": {
           "target": {
             "description": "Каким сессиям отправлять сообщение"
@@ -2373,13 +2373,13 @@
     "deleteAutomation_other": "Удалить {{count}} автоматизаций"
   },
   "terminateStream": {
-    "title": "Завершить Поток",
+    "title": "",
     "stopMedia": "Остановить \"{{mediaTitle}}\" для @{{username}}?",
     "stopMediaFor": "Остановить \"{{mediaTitle}}\" для {{name}}?",
     "messageLabel": "Сообщение пользователю (необязательно)",
     "messagePlaceholder": "например, пожалуйста, не делитесь своей учетной записью",
     "messageHint": "Это сообщение будет показано им во время воспроизведения",
-    "terminating": "Завершение..."
+    "terminating": ""
   },
   "settings": {
     "plex": {
@@ -2778,7 +2778,7 @@
     "tasks": "Задачи",
     "logs": "Логи",
     "plexAccounts": "Plex аккаунты",
-    "terminations": "Завершения",
+    "terminations": "",
     "libraryItems": "Элементы библиотеки",
     "environment": "Среда",
     "systemInformation": "Информация о системе",
@@ -2795,7 +2795,7 @@
     "clearViolations": "Очистить нарушения",
     "clearAutomations": "Удалить все автоматизации и запуски",
     "clearAutomationsConfirm": "Удалить все автоматизации и все их запуски?",
-    "clearTerminationLogs": "Очистить журналы завершений",
+    "clearTerminationLogs": "",
     "clearLibraryCache": "Очистить кэш библиотеки",
     "clearSessions": "Очистить сессии",
     "clearUsers": "Очистить пользователей",
