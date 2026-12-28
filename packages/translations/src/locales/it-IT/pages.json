@@ -309,9 +309,9 @@
     "userNotFound": "Utente non trovato",
     "sessions": "Sessioni",
     "violations": "Violazioni",
-    "terminationHistory": "Cronologia Terminazioni",
+    "terminationHistory": "",
     "noViolationsFound": "Nessuna violazione per questo utente.",
-    "noTerminationsFound": "Nessuna terminazione di stream per questo utente.",
+    "noTerminationsFound": "",
     "byRule": "Da / Regola",
     "manual": "Manuale",
     "unknownRule": "Regola sconosciuta",
@@ -2265,13 +2265,13 @@
     "deleteAutomation_other": ""
   },
   "terminateStream": {
-    "title": "Termina Stream",
+    "title": "",
     "stopMedia": "Stop \"{{mediaTitle}}\" per @{{username}}?",
     "stopMediaFor": "",
     "messageLabel": "Messaggio all'utente (opzionale)",
     "messagePlaceholder": "Ad esempio, per favore non condividere il tuo account",
     "messageHint": "Questo messaggio verrà mostrato loro durante la riproduzione",
-    "terminating": "Terminando..."
+    "terminating": ""
   },
   "settings": {
     "plex": {
@@ -2640,7 +2640,7 @@
     "tasks": "Compiti",
     "logs": "Registri",
     "plexAccounts": "Account Plex",
-    "terminations": "Terminazioni",
+    "terminations": "",
     "libraryItems": "Oggetti Libreria",
     "environment": "Ambiente",
     "systemInformation": "Informazioni Di Sistema",
@@ -2657,7 +2657,7 @@
     "clearViolations": "Cancella Violazioni",
     "clearAutomations": "",
     "clearAutomationsConfirm": "",
-    "clearTerminationLogs": "Cancella Log Di Terminazione",
+    "clearTerminationLogs": "",
     "clearLibraryCache": "Cancella Cache Libreria",
     "clearSessions": "Cancella Sessioni",
     "clearUsers": "Cancella Utenti",
