@@ -81,7 +81,7 @@
         "message": "Автоматизация успешно удалена"
       },
       "streamTerminated": {
-        "title": "Поток завершен",
+        "title": "",
         "message": "Сеанс воспроизведения остановлен"
       },
       "serverUrlUpdated": {
@@ -191,7 +191,7 @@
       "automationCreateFailed": "Не удалось создать автоматизацию",
       "automationUpdateFailed": "Не удалось обновить автоматизацию",
       "automationDeleteFailed": "Не удалось удалить автоматизацию",
-      "streamTerminateFailed": "Не удалось завершить поток",
+      "streamTerminateFailed": "",
       "serverUrlUpdateFailed": "Не удалось обновить URL сервера",
       "serverUpdateFailed": "Не удалось обновить сервер",
       "serverLocationSaveFailed": "Не удалось сохранить местоположение сервера",
