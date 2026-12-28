@@ -78,7 +78,7 @@
         "message": ""
       },
       "streamTerminated": {
-        "title": "已終止串流",
+        "title": "",
         "message": "已停止播放會話"
       },
       "serverUrlUpdated": {
@@ -173,7 +173,7 @@
       "automationCreateFailed": "",
       "automationUpdateFailed": "",
       "automationDeleteFailed": "",
-      "streamTerminateFailed": "無法終止串流",
+      "streamTerminateFailed": "",
       "serverUrlUpdateFailed": "無法更新伺服器網址",
       "serverUpdateFailed": "無法更新伺服器",
       "serverLocationSaveFailed": "",
