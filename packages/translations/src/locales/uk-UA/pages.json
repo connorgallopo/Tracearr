@@ -345,9 +345,9 @@
     "userNotFound": "Користувача не знайдено",
     "sessions": "Сеанси",
     "violations": "Порушення",
-    "terminationHistory": "Історія завершень",
+    "terminationHistory": "",
     "noViolationsFound": "Немає порушення для цього користувача.",
-    "noTerminationsFound": "Для цього користувача немає завершених потоків.",
+    "noTerminationsFound": "",
     "byRule": "За правилом",
     "manual": "Вручну",
     "unknownRule": "Невідоме правило",
@@ -2373,13 +2373,13 @@
     "deleteAutomation_other": ""
   },
   "terminateStream": {
-    "title": "Завершити потік",
+    "title": "",
     "stopMedia": "Зупинити \"{{mediaTitle}}\" для @{{username}}?",
     "stopMediaFor": "",
     "messageLabel": "Повідомлення користувачу (необов'язково)",
     "messagePlaceholder": "наприклад, Будь ласка, не діліться своїм обліковим записом",
     "messageHint": "Це повідомлення буде показано їм під час відтворення",
-    "terminating": "Завершення..."
+    "terminating": ""
   },
   "settings": {
     "plex": {
@@ -2778,7 +2778,7 @@
     "tasks": "Завдання",
     "logs": "Логи",
     "plexAccounts": "Облікові записи Plex",
-    "terminations": "Завершення",
+    "terminations": "",
     "libraryItems": "Елементи бібліотеки",
     "environment": "Навколишнє середовище",
     "systemInformation": "Інформація про систему",
@@ -2795,7 +2795,7 @@
     "clearViolations": "Очистити порушення",
     "clearAutomations": "",
     "clearAutomationsConfirm": "",
-    "clearTerminationLogs": "Очистити журнали завершень",
+    "clearTerminationLogs": "",
     "clearLibraryCache": "Очистити кеш бібліотеки",
     "clearSessions": "Очистити сеанси",
     "clearUsers": "Очистити користувачів",
