@@ -291,9 +291,9 @@
     "userNotFound": "ユーザーが見つかりません",
     "sessions": "セッション",
     "violations": "違反",
-    "terminationHistory": "終了履歴",
+    "terminationHistory": "",
     "noViolationsFound": "このユーザーに対する違反はありません。",
-    "noTerminationsFound": "このユーザーのストリーム終了記録はありません。",
+    "noTerminationsFound": "",
     "byRule": "",
     "manual": "マニュアル",
     "unknownRule": "不明なルール",
@@ -2211,13 +2211,13 @@
     "deleteAutomation_other": ""
   },
   "terminateStream": {
-    "title": "ストリームを終了",
+    "title": "",
     "stopMedia": "@{{mediaTitle}}の \"{{username}}\" を停止しますか？",
     "stopMediaFor": "",
     "messageLabel": "ユーザーへのメッセージ (オプション)",
     "messagePlaceholder": "例えば、アカウントを共有しないでください",
     "messageHint": "このメッセージは再生中に表示されます",
-    "terminating": "終了中..."
+    "terminating": ""
   },
   "settings": {
     "plex": {
@@ -2571,7 +2571,7 @@
     "tasks": "タスク",
     "logs": "ログ",
     "plexAccounts": "Plexアカウント",
-    "terminations": "終了",
+    "terminations": "",
     "libraryItems": "ライブラリ項目",
     "environment": "環境",
     "systemInformation": "システム情報",
@@ -2588,7 +2588,7 @@
     "clearViolations": "違反をクリア",
     "clearAutomations": "",
     "clearAutomationsConfirm": "",
-    "clearTerminationLogs": "終了ログをクリア",
+    "clearTerminationLogs": "",
     "clearLibraryCache": "ライブラリキャッシュをクリア",
     "clearSessions": "セッションをクリア",
     "clearUsers": "ユーザーをクリア",
