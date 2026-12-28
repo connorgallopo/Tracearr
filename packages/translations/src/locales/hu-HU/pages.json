@@ -309,9 +309,9 @@
     "userNotFound": "A felhasználó nem található",
     "sessions": "Munkamenetek",
     "violations": "Szabálysértések",
-    "terminationHistory": "Leállítási előzmények",
+    "terminationHistory": "",
     "noViolationsFound": "Ennek a felhasználónak nincs szabálysértése.",
-    "noTerminationsFound": "Ennek a felhasználónak nem volt leállított lejátszása.",
+    "noTerminationsFound": "",
     "byRule": "Ki / szabály",
     "manual": "Kézi",
     "unknownRule": "Ismeretlen szabály",
@@ -1026,18 +1026,18 @@
         "ran": "Módosította a megbízhatósági pontszámot"
       },
       "kill_stream": {
-        "label": "Lejátszás leállítása",
-        "description": "Az aktív lejátszás megszakítása",
+        "label": "",
+        "description": "",
         "fields": {
           "cooldown_minutes": {
-            "description": "Legkisebb időköz ugyanannak a felhasználónak a leállításai között"
+            "description": ""
           },
           "delay_seconds": {
             "label": "Kivárási idő",
-            "description": "Ennyi másodpercet vár, majd csak akkor állítja le a lejátszást, ha az automatizálás még mindig teljesül. 0 esetén egy utolsó ellenőrzés után azonnal leállítja."
+            "description": ""
           },
           "target": {
-            "description": "Mely munkamenetek álljanak le"
+            "description": ""
           },
           "message": {
             "placeholder": "Üzenet (nem kötelező)"
@@ -1048,7 +1048,7 @@
       "message_client": {
         "label": "Üzenet a lejátszónak",
         "description": "Üzenet küldése a médialejátszónak",
-        "hint": "Csak Jellyfin, Emby és Silo. A Silóval élő kapcsolatban nem álló Silo-lejátszó nem kapja meg. A Plex és a tofa csak leállításkor jelenít meg üzenetet.",
+        "hint": "",
         "fields": {
           "target": {
             "description": "Mely munkamenetek kapjanak üzenetet"
@@ -2265,13 +2265,13 @@
     "deleteAutomation_other": "{{count}} automatizálás törlése"
   },
   "terminateStream": {
-    "title": "Lejátszás leállítása",
+    "title": "",
     "stopMedia": "Leállítod a(z) \"{{mediaTitle}}\" lejátszását @{{username}} felhasználónál?",
     "stopMediaFor": "Leállítod a(z) \"{{mediaTitle}}\" lejátszását {{name}} felhasználónál?",
     "messageLabel": "Üzenet a felhasználónak (nem kötelező)",
     "messagePlaceholder": "pl. Kérlek, ne oszd meg a fiókodat",
     "messageHint": "Ez az üzenet lejátszás közben jelenik meg neki",
-    "terminating": "Leállítás..."
+    "terminating": ""
   },
   "settings": {
     "plex": {
@@ -2640,7 +2640,7 @@
     "tasks": "Feladatok",
     "logs": "Naplók",
     "plexAccounts": "Plex-fiókok",
-    "terminations": "Leállítások",
+    "terminations": "",
     "libraryItems": "Könyvtárelemek",
     "environment": "Környezet",
     "systemInformation": "Rendszerinformáció",
@@ -2657,7 +2657,7 @@
     "clearViolations": "Szabálysértések törlése",
     "clearAutomations": "Minden automatizálás és futás törlése",
     "clearAutomationsConfirm": "Törlöd az összes automatizálást és minden futásukat?",
-    "clearTerminationLogs": "Leállítási naplók törlése",
+    "clearTerminationLogs": "",
     "clearLibraryCache": "Könyvtár-gyorsítótár törlése",
     "clearSessions": "Munkamenetek törlése",
     "clearUsers": "Felhasználók törlése",
