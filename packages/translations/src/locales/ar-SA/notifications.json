@@ -83,7 +83,7 @@
         "message": ""
       },
       "streamTerminated": {
-        "title": "تم إنهاء البث",
+        "title": "",
         "message": "تم إيقاف جلسة التشغيل"
       },
       "serverUrlUpdated": {
@@ -203,7 +203,7 @@
       "automationCreateFailed": "",
       "automationUpdateFailed": "",
       "automationDeleteFailed": "",
-      "streamTerminateFailed": "فشل في إنهاء البث",
+      "streamTerminateFailed": "",
       "serverUrlUpdateFailed": "فشل تحديث رابط الخادم",
       "serverUpdateFailed": "فشل تحديث الخادم",
       "serverLocationSaveFailed": "",
