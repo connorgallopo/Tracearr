@@ -105,9 +105,7 @@ describe('Violation Helpers', () => {
 
       const description = formatEvidenceDescription(evidence, 'metric');
 
-      expect(typeof description).toBe('string');
-      expect(description).toContain('Concurrent Streams');
-      expect(description).toContain('5');
+      expect(description).toBe('5 streams at once (limit 2)');
     });
   });
 });

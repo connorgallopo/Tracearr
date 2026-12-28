@@ -327,6 +327,59 @@ function formatConditionActual(condition: ConditionEvidence, unitSystem: UnitSys
   }
 }
 
+const counted = (n: string, one: string, many: string) => `${n} ${n === '1' ? one : many}`;
+
+/** What a measured condition found, as a phrase. `value` already carries its unit. */
+const MEASURED: Partial<Record<ConditionField, (value: string) => string>> = {
+  concurrent_streams: (n) => counted(n, 'stream at once', 'streams at once'),
+  active_session_distance_km: (distance) => `Streams ${distance} apart`,
+  travel_speed_kmh: (speed) => `Traveled at ${speed}`,
+  unique_ips_in_window: (n) => counted(n, 'IP address', 'IP addresses'),
+  unique_devices_in_window: (n) => counted(n, 'device', 'devices'),
+  downloads_in_window: (n) => counted(n, 'download', 'downloads'),
+  inactive_days: (days) => `Inactive for ${days}`,
+  current_pause_minutes: (minutes) => `Paused for ${minutes}`,
+  total_pause_minutes: (minutes) => `Paused for ${minutes} in total`,
+  account_age_days: (days) => `Account is ${days} old`,
+};
+
+const YES_NO: Partial<Record<ConditionField, { yes: string; no: string }>> = {
+  is_transcoding: { yes: 'Transcoding', no: 'Not transcoding' },
+  is_transcode_downgrade: { yes: 'Transcoded to a lower quality', no: 'Quality not lowered' },
+  is_subtitle_burn_in: { yes: 'Burning in subtitles', no: 'Not burning in subtitles' },
+  is_local_network: { yes: 'On the local network', no: 'Not on the local network' },
+};
+
+const LIMIT: Partial<Record<string, (threshold: string) => string>> = {
+  gt: (threshold) => ` (limit ${threshold})`,
+  gte: (threshold) => ` (${threshold} or more)`,
+  lt: (threshold) => ` (under ${threshold})`,
+  lte: (threshold) => ` (${threshold} or less)`,
+  neq: (threshold) => ` (not ${threshold})`,
+};
+
+function describeCondition(condition: ConditionEvidence, unitSystem: UnitSystem): string {
+  const { field, operator, threshold, actual } = condition;
+  const label = CONDITION_FIELD_LABELS[field] ?? field;
+  const found = formatConditionActual(condition, unitSystem);
+
+  if (field === 'user_id' && (operator === 'in' || operator === 'not_in')) {
+    const count = Array.isArray(threshold) ? threshold.length : 0;
+    return `${label}: ${found} (${counted(String(count), 'excluded user', 'excluded users')})`;
+  }
+
+  const yesNo = YES_NO[field];
+  if (yesNo && typeof actual === 'boolean') return actual ? yesNo.yes : yesNo.no;
+
+  const phrase =
+    typeof actual === 'number' ? (MEASURED[field]?.(found) ?? `${label} ${found}`) : null;
+  const limit = Array.isArray(threshold)
+    ? ''
+    : (LIMIT[operator]?.(formatConditionActual({ ...condition, actual: threshold }, unitSystem)) ??
+      '');
+  return `${phrase ?? `${label}: ${found}`}${limit}`;
+}
+
 /**
  * Build a human-readable description from evidence groups.
  * Shows only matched conditions for a concise summary.
@@ -335,27 +388,11 @@ export function formatEvidenceDescription(
   evidence: GroupEvidence[],
   unitSystem: UnitSystem = 'metric'
 ): string {
-  const parts: string[] = [];
-
-  for (const group of evidence) {
-    const matched = group.conditions.filter((c) => c.matched);
-    for (const cond of matched) {
-      const label = CONDITION_FIELD_LABELS[cond.field] ?? cond.field;
-      const actual = formatConditionActual(cond, unitSystem);
-      const op = OPERATOR_LABELS[cond.operator] ?? cond.operator;
-
-      if (cond.field === 'user_id' && (cond.operator === 'in' || cond.operator === 'not_in')) {
-        const userIds = Array.isArray(cond.threshold) ? cond.threshold : [];
-        const count = userIds.length;
-        const excludedText = count === 1 ? '1 excluded user' : `${count} excluded users`;
-        parts.push(`${label}: ${actual} (${op} ${excludedText})`);
-      } else {
-        const threshold = String(cond.threshold);
-        parts.push(`${label}: ${actual} (${op} ${threshold})`);
-      }
-    }
-  }
-
+  const parts = evidence.flatMap((group) =>
+    group.conditions
+      .filter((condition) => condition.matched)
+      .map((condition) => describeCondition(condition, unitSystem))
+  );
   return parts.length > 0 ? parts.join(', ') : 'Rule conditions matched';
 }
 

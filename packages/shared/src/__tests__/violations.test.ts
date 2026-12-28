@@ -80,3 +80,46 @@ describe('formatEvidenceDescription (count behavior preserved)', () => {
     expect(result).toContain('1 excluded user');
   });
 });
+
+describe('formatEvidenceDescription', () => {
+  const describeAll = (
+    conditions: Pick<
+      GroupEvidence['conditions'][number],
+      'field' | 'operator' | 'threshold' | 'actual'
+    >[],
+    unitSystem?: 'metric' | 'imperial'
+  ) =>
+    formatEvidenceDescription(
+      [
+        {
+          groupIndex: 0,
+          matched: true,
+          conditions: conditions.map((condition) => ({ ...condition, matched: true })),
+        },
+      ],
+      unitSystem
+    );
+
+  it('says what happened and what the limit was', () => {
+    expect(
+      describeAll([
+        { field: 'concurrent_streams', operator: 'gt', threshold: 2, actual: 4 },
+        { field: 'is_local_network', operator: 'eq', threshold: false, actual: false },
+      ])
+    ).toBe('4 streams at once (limit 2), Not on the local network');
+  });
+
+  it('gives the limit in the same unit as the value', () => {
+    const travel = [
+      { field: 'travel_speed_kmh', operator: 'gt', threshold: 900, actual: 2140 },
+    ] as const;
+    expect(describeAll([...travel])).toBe('Traveled at 2140 km/h (limit 900 km/h)');
+    expect(describeAll([...travel], 'imperial')).toBe('Traveled at 1330 mph (limit 559 mph)');
+  });
+
+  it('names a value without repeating a list of allowed ones', () => {
+    expect(
+      describeAll([{ field: 'country', operator: 'not_in', threshold: ['US', 'CA'], actual: 'MY' }])
+    ).toBe('Country: MY');
+  });
+});
