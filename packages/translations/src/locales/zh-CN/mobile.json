@@ -118,16 +118,16 @@
     "scopedSenders_other": "其中 {{count}} 个仅限于一台服务器"
   },
   "session": {
-    "streamTerminated": "流已终止",
+    "streamTerminated": "",
     "sessionStopped": "播放会话已停止。",
-    "failedToTerminate": "未能终止"
+    "failedToTerminate": ""
   },
   "userDetail": {
     "userMayBeRemoved": "该用户可能已被删除。",
     "noLocationsRecorded": "没有记录的位置",
     "noDevicesRecorded": "没有任何设备记录",
     "noViolations": "没有违规",
-    "noTerminations": "没有流终止",
+    "noTerminations": "",
     "lastSeen": "最后活跃 {{relative}}",
     "terminatedBy": "由 @{{username}} 终止",
     "terminatedByName": "由 {{name}} 终止",
