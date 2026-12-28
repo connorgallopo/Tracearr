@@ -79,7 +79,7 @@
         "message": ""
       },
       "streamTerminated": {
-        "title": "Strömmen avslutad",
+        "title": "",
         "message": "Uppspelningssessionen har stoppats"
       },
       "serverUrlUpdated": {
@@ -179,7 +179,7 @@
       "automationCreateFailed": "",
       "automationUpdateFailed": "",
       "automationDeleteFailed": "",
-      "streamTerminateFailed": "Det gick inte att avsluta strömmen",
+      "streamTerminateFailed": "",
       "serverUrlUpdateFailed": "Det gick inte att uppdatera server-URL",
       "serverUpdateFailed": "Det gick inte att uppdatera servern",
       "serverLocationSaveFailed": "",
