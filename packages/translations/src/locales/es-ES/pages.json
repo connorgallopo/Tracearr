@@ -309,9 +309,9 @@
     "userNotFound": "Usuario no encontrado",
     "sessions": "Sesiones",
     "violations": "Infracciones",
-    "terminationHistory": "Historial de terminaciones",
+    "terminationHistory": "",
     "noViolationsFound": "Para este usuario, no hay infracciones.",
-    "noTerminationsFound": "No hay reproducciones terminadas para este usuario.",
+    "noTerminationsFound": "",
     "byRule": "Por / Regla",
     "manual": "",
     "unknownRule": "Regla desconocida",
@@ -2265,13 +2265,13 @@
     "deleteAutomation_other": ""
   },
   "terminateStream": {
-    "title": "Terminar Reproducción",
+    "title": "",
     "stopMedia": "Detener \"{{mediaTitle}}\" para @{{username}}?",
     "stopMediaFor": "",
     "messageLabel": "Mensaje para el usuario (opcional)",
     "messagePlaceholder": "ej. Por favor, no compartas tu cuenta",
     "messageHint": "Este mensaje será mostrado durante la reproducción",
-    "terminating": "Terminando..."
+    "terminating": ""
   },
   "settings": {
     "plex": {
@@ -2640,7 +2640,7 @@
     "tasks": "Tareas",
     "logs": "Registros",
     "plexAccounts": "Cuentas Plex",
-    "terminations": "Terminaciones",
+    "terminations": "",
     "libraryItems": "Elemento de biblioteca",
     "environment": "Entorno",
     "systemInformation": "Información del sistema",
@@ -2657,7 +2657,7 @@
     "clearViolations": "Limpiar infracciones",
     "clearAutomations": "",
     "clearAutomationsConfirm": "",
-    "clearTerminationLogs": "Borrar registros de terminación",
+    "clearTerminationLogs": "",
     "clearLibraryCache": "Limpiar caché de biblioteca",
     "clearSessions": "Limpiar sesiones",
     "clearUsers": "Limpiar usuarios",
