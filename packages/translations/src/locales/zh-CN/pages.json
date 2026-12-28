@@ -291,9 +291,9 @@
     "userNotFound": "用户未找到",
     "sessions": "会话",
     "violations": "违规",
-    "terminationHistory": "终止历史记录",
+    "terminationHistory": "",
     "noViolationsFound": "没有此用户的违规行为。",
-    "noTerminationsFound": "此用户没有流终止。",
+    "noTerminationsFound": "",
     "byRule": "按 / 规则",
     "manual": "手动",
     "unknownRule": "未知规则",
@@ -981,18 +981,18 @@
         "ran": "更改信任分数"
       },
       "kill_stream": {
-        "label": "终止流",
-        "description": "终止活动流",
+        "label": "",
+        "description": "",
         "fields": {
           "cooldown_minutes": {
-            "description": "同一用户终止之间的最小时间"
+            "description": ""
           },
           "delay_seconds": {
             "label": "保持窗口",
-            "description": "等待这么多秒钟，然后只在自动化仍然匹配时杀死流。0在最后重新检查后立即杀死。"
+            "description": ""
           },
           "target": {
-            "description": "哪个会话要终止"
+            "description": ""
           },
           "message": {
             "placeholder": "可选填信息"
@@ -1003,7 +1003,7 @@
       "message_client": {
         "label": "消息客户端",
         "description": "向媒体播放器发送消息",
-        "hint": "仅限 Jellyfin、Emby 和 Silo。未与 Silo 保持实时连接的 Silo 播放器收不到消息。Plex 和 tofa 仅在终止流时显示消息。",
+        "hint": "",
         "fields": {
           "target": {
             "description": "哪个会话要消息"
@@ -2211,13 +2211,13 @@
     "deleteAutomation_other": "删除 {{count}} 个自动化"
   },
   "terminateStream": {
-    "title": "终止流",
+    "title": "",
     "stopMedia": "停止 \"{{mediaTitle}}\" 对 @{{username}} 吗？",
     "stopMediaFor": "要为 {{name}} 停止播放“{{mediaTitle}}”吗？",
     "messageLabel": "给用户的消息(可选)",
     "messagePlaceholder": "例如，请不要分享您的帐户",
     "messageHint": "此消息将在播放时显示给他们",
-    "terminating": "正在终止……"
+    "terminating": ""
   },
   "settings": {
     "plex": {
@@ -2571,7 +2571,7 @@
     "tasks": "任务",
     "logs": "日志",
     "plexAccounts": "Plex账户",
-    "terminations": "终止",
+    "terminations": "",
     "libraryItems": "媒体库数量",
     "environment": "环境",
     "systemInformation": "系统信息",
@@ -2588,7 +2588,7 @@
     "clearViolations": "清除违规行为",
     "clearAutomations": "删除所有自动化与运行记录",
     "clearAutomationsConfirm": "删除所有自动化及其全部运行记录？",
-    "clearTerminationLogs": "清除终止日志",
+    "clearTerminationLogs": "",
     "clearLibraryCache": "清除库缓存",
     "clearSessions": "清除会话",
     "clearUsers": "清除用户",
