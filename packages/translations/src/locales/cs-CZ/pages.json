@@ -345,9 +345,9 @@
     "userNotFound": "Uživatel nenalezen",
     "sessions": "Relace",
     "violations": "Porušení",
-    "terminationHistory": "Historie ukončení",
+    "terminationHistory": "",
     "noViolationsFound": "Pro tohoto uživatele žádné porušení.",
-    "noTerminationsFound": "Pro tohoto uživatele nejsou ukončeny žádné streamy.",
+    "noTerminationsFound": "",
     "byRule": "Podle / pravidla",
     "manual": "Ruční",
     "unknownRule": "Neznámé pravidlo",
@@ -2373,13 +2373,13 @@
     "deleteAutomation_other": ""
   },
   "terminateStream": {
-    "title": "Ukončit stream",
+    "title": "",
     "stopMedia": "Zastavit \"{{mediaTitle}}\" za @{{username}}?",
     "stopMediaFor": "",
     "messageLabel": "Zpráva uživateli (volitelné)",
     "messagePlaceholder": "Např. nesdílejte svůj účet",
     "messageHint": "Tato zpráva se jim zobrazí během přehrávání",
-    "terminating": "Ukončování..."
+    "terminating": ""
   },
   "settings": {
     "plex": {
@@ -2778,7 +2778,7 @@
     "tasks": "Úkoly",
     "logs": "Logy",
     "plexAccounts": "Plex účty",
-    "terminations": "Ukončení streamů",
+    "terminations": "",
     "libraryItems": "Položky knihovny",
     "environment": "Životní prostředí",
     "systemInformation": "Systémové informace",
@@ -2795,7 +2795,7 @@
     "clearViolations": "Vymazat porušení",
     "clearAutomations": "",
     "clearAutomationsConfirm": "",
-    "clearTerminationLogs": "Vymazat protokoly ukončení",
+    "clearTerminationLogs": "",
     "clearLibraryCache": "Vymazat mezipaměť knihovny",
     "clearSessions": "Vymazat relace",
     "clearUsers": "Vymazat uživatele",
