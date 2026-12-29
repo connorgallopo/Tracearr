@@ -309,9 +309,9 @@
     "userNotFound": "No s'ha trobat l'usuari",
     "sessions": "Sessions",
     "violations": "Incompliments",
-    "terminationHistory": "",
+    "terminationHistory": "Transmissions aturades",
     "noViolationsFound": "No hi ha incompliment per a aquest usuari.",
-    "noTerminationsFound": "",
+    "noTerminationsFound": "No hi ha transmissions aturades per a aquest usuari.",
     "byRule": "Per / Regla",
     "manual": "Manual",
     "unknownRule": "Regla desconeguda",
@@ -1026,18 +1026,18 @@
         "ran": "S'ha canviat la puntuació de confiança"
       },
       "kill_stream": {
-        "label": "",
-        "description": "",
+        "label": "Atura la transmissió",
+        "description": "Atura la transmissió activa",
         "fields": {
           "cooldown_minutes": {
-            "description": ""
+            "description": "Temps mínim entre dues aturades de transmissions del mateix usuari"
           },
           "delay_seconds": {
             "label": "Període de manteniment",
-            "description": ""
+            "description": "Espera aquest nombre de segons i només atura la transmissió si encara es compleixen les condicions de l'automatització. Amb el valor 0, l'atura just després d'una última comprovació."
           },
           "target": {
-            "description": ""
+            "description": "Quines sessions cal aturar"
           },
           "message": {
             "placeholder": "Missatge opcional"
@@ -1048,7 +1048,7 @@
       "message_client": {
         "label": "Envia un missatge al client",
         "description": "Envia un missatge al reproductor multimèdia",
-        "hint": "",
+        "hint": "Només per a Jellyfin, Emby i Silo. Si el reproductor de Silo no està connectat a Silo en aquell moment, no rep el missatge. Plex i tofa només mostren un missatge quan s'atura una transmissió.",
         "fields": {
           "target": {
             "description": "A quines sessions cal enviar el missatge"
@@ -2265,13 +2265,13 @@
     "deleteAutomation_other": "Elimina {{count}} automatitzacions"
   },
   "terminateStream": {
-    "title": "",
+    "title": "Atura la transmissió",
     "stopMedia": "Voleu aturar \"{{mediaTitle}}\" de @{{username}}?",
     "stopMediaFor": "Voleu aturar \"{{mediaTitle}}\" de {{name}}?",
     "messageLabel": "Missatge per a l'usuari (opcional)",
     "messagePlaceholder": "p. ex., Si us plau, no comparteixis el teu compte",
     "messageHint": "Aquest missatge se li mostrarà durant la reproducció",
-    "terminating": ""
+    "terminating": "S'està aturant..."
   },
   "settings": {
     "plex": {
@@ -2640,7 +2640,7 @@
     "tasks": "Tasques",
     "logs": "Registres",
     "plexAccounts": "Comptes de Plex",
-    "terminations": "",
+    "terminations": "Transmissions aturades",
     "libraryItems": "Elements de la biblioteca",
     "environment": "Entorn",
     "systemInformation": "Informació del sistema",
@@ -2657,7 +2657,7 @@
     "clearViolations": "Neteja els incompliments",
     "clearAutomations": "Elimina totes les automatitzacions i les execucions",
     "clearAutomationsConfirm": "Voleu eliminar totes les automatitzacions i totes les seves execucions?",
-    "clearTerminationLogs": "",
+    "clearTerminationLogs": "Neteja els registres de transmissions aturades",
     "clearLibraryCache": "Neteja la memòria cau de la biblioteca",
     "clearSessions": "Neteja les sessions",
     "clearUsers": "Neteja els usuaris",
