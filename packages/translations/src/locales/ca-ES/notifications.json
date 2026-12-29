@@ -79,7 +79,7 @@
         "message": "L'automatització s'ha suprimit correctament"
       },
       "streamTerminated": {
-        "title": "",
+        "title": "Transmissió aturada",
         "message": "S'ha aturat la sessió de reproducció"
       },
       "serverUrlUpdated": {
@@ -179,7 +179,7 @@
       "automationCreateFailed": "No s'ha pogut crear l'automatització",
       "automationUpdateFailed": "No s'ha pogut actualitzar l'automatització",
       "automationDeleteFailed": "No s'ha pogut suprimir l'automatització",
-      "streamTerminateFailed": "",
+      "streamTerminateFailed": "No s'ha pogut aturar la transmissió",
       "serverUrlUpdateFailed": "No s'ha pogut actualitzar l'URL del servidor",
       "serverUpdateFailed": "No s'ha pogut actualitzar el servidor",
       "serverLocationSaveFailed": "No s'ha pogut desar la ubicació del servidor",
