@@ -2,8 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { isSubtitleBurnIn, playbackDecision } from '../playbackDecision.js';
 
 describe('playbackDecision', () => {
-  it('is a transcode whenever the session transcodes, whatever the stream decisions say', () => {
-    expect(playbackDecision({ isTranscode: true, videoDecision: 'copy' })).toBe('transcode');
+  it('is a direct stream when a session marked as a transcode copied its video and its audio', () => {
+    expect(
+      playbackDecision({ isTranscode: true, videoDecision: 'copy', audioDecision: 'copy' })
+    ).toBe('copy');
+    expect(playbackDecision({ isTranscode: true, videoDecision: 'copy' })).toBe('copy');
+  });
+
+  it('is a transcode when the session transcodes and no stream decision says otherwise', () => {
+    expect(playbackDecision({ isTranscode: true })).toBe('transcode');
+    expect(playbackDecision({ isTranscode: true, videoDecision: 'directplay' })).toBe('transcode');
   });
 
   it('is an audio transcode when only the audio transcodes', () => {

@@ -30,9 +30,11 @@ export interface PlaybackDecisionInput {
  */
 export function playbackDecision(session: PlaybackDecisionInput): PlaybackDecision {
   if (session.isTranscode) {
-    return session.audioDecision === 'transcode' && session.videoDecision !== 'transcode'
-      ? 'audio_transcode'
-      : 'transcode';
+    if (session.audioDecision === 'transcode' && session.videoDecision !== 'transcode') {
+      return 'audio_transcode';
+    }
+    // An import can mark a play that copied both streams as a transcode
+    if (session.videoDecision !== 'copy') return 'transcode';
   }
   return session.videoDecision === 'copy' || session.audioDecision === 'copy'
     ? 'copy'
