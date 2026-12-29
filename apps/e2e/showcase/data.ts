@@ -67,13 +67,25 @@ export const LIBRARIES: ShowcaseLibrary[] = [
   { serverKey: 'emby', libraryId: 'tv', name: 'TV Shows', mediaType: 'show' },
 ];
 
+/** What the server did to a transcoded play; 'audio' leaves the video alone. */
+export type StreamChange = 'resolution' | 'bitrate' | 'subtitles' | 'audio';
+
+type ChangeShares = Partial<Record<StreamChange, number>>;
+
 export interface ShowcaseDevice {
   key: string;
   product: string;
   device: string;
   platform: string;
   playerName: string;
+  /** Shares of its plays that are transcoded: 4K HEVC files, then the H.264 rest. */
+  transcodes: { uhd: ChangeShares; hd: ChangeShares };
 }
+
+const ROKU_TRANSCODES: ShowcaseDevice['transcodes'] = {
+  uhd: { resolution: 0.75, audio: 0.08 },
+  hd: { bitrate: 0.25 },
+};
 
 export const DEVICES: Record<string, ShowcaseDevice> = {
   appletv: {
@@ -82,6 +94,7 @@ export const DEVICES: Record<string, ShowcaseDevice> = {
     device: 'Apple TV',
     platform: 'tvOS',
     playerName: 'Living Room',
+    transcodes: { uhd: { bitrate: 0.06 }, hd: {} },
   },
   roku: {
     key: 'roku',
@@ -89,6 +102,15 @@ export const DEVICES: Record<string, ShowcaseDevice> = {
     device: 'Roku Ultra',
     platform: 'Roku',
     playerName: 'Bedroom',
+    transcodes: ROKU_TRANSCODES,
+  },
+  rokuOffice: {
+    key: 'rokuOffice',
+    product: 'Plex for Roku',
+    device: 'Roku Express 4K',
+    platform: 'Roku',
+    playerName: 'Office',
+    transcodes: ROKU_TRANSCODES,
   },
   chrome: {
     key: 'chrome',
@@ -96,6 +118,7 @@ export const DEVICES: Record<string, ShowcaseDevice> = {
     device: 'Chrome',
     platform: 'Chrome',
     playerName: 'Chrome',
+    transcodes: { uhd: { subtitles: 0.45, audio: 0.2 }, hd: { subtitles: 0.12 } },
   },
   iphone: {
     key: 'iphone',
@@ -103,6 +126,7 @@ export const DEVICES: Record<string, ShowcaseDevice> = {
     device: 'iPhone 15',
     platform: 'iOS',
     playerName: 'iPhone',
+    transcodes: { uhd: { bitrate: 0.4 }, hd: { resolution: 0.12 } },
   },
   jmp: {
     key: 'jmp',
@@ -110,6 +134,7 @@ export const DEVICES: Record<string, ShowcaseDevice> = {
     device: 'Windows',
     platform: 'Windows',
     playerName: 'Desk PC',
+    transcodes: { uhd: { bitrate: 0.1 }, hd: {} },
   },
   shield: {
     key: 'shield',
@@ -117,6 +142,7 @@ export const DEVICES: Record<string, ShowcaseDevice> = {
     device: 'SHIELD',
     platform: 'Android',
     playerName: 'Den',
+    transcodes: { uhd: { audio: 0.6 }, hd: { audio: 0.2 } },
   },
   infuse: {
     key: 'infuse',
@@ -124,6 +150,7 @@ export const DEVICES: Record<string, ShowcaseDevice> = {
     device: 'Apple TV',
     platform: 'tvOS',
     playerName: 'Loft',
+    transcodes: { uhd: {}, hd: {} },
   },
   firetv: {
     key: 'firetv',
@@ -131,6 +158,7 @@ export const DEVICES: Record<string, ShowcaseDevice> = {
     device: 'Fire TV Stick 4K',
     platform: 'Fire OS',
     playerName: 'Kitchen',
+    transcodes: { uhd: { resolution: 0.35 }, hd: { audio: 0.1, bitrate: 0.15 } },
   },
   swiftfin: {
     key: 'swiftfin',
@@ -138,6 +166,7 @@ export const DEVICES: Record<string, ShowcaseDevice> = {
     device: 'iPad',
     platform: 'iPadOS',
     playerName: 'iPad',
+    transcodes: { uhd: { bitrate: 0.3 }, hd: { bitrate: 0.05 } },
   },
 };
 
@@ -298,7 +327,8 @@ export const PEOPLE: ShowcasePerson[] = [
       { server: 'plex', username: 'priyan', trust: 96 },
       { server: 'jellyfin', username: 'priya', trust: 96 },
     ],
-    devices: ['roku', 'swiftfin'],
+    // Half of the plays on the iPad, the other half on two Rokus
+    devices: ['roku', 'rokuOffice', 'swiftfin', 'swiftfin'],
     contactEmail: 'priya@example.com',
     weight: 13,
   },

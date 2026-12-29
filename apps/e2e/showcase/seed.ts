@@ -6,7 +6,7 @@
 
 import type { Client } from 'pg';
 import Redis from 'ioredis';
-import { variantKey, type ActiveSession } from '@tracearr/shared';
+import { variantKey, type ActiveSession, type SubtitleInfo } from '@tracearr/shared';
 import { fixtureId, matchKeyLocal, normalizeTitleLocal, sortTitleLocal } from '../seed/fixtures';
 import {
   ACTIVE_STREAMS,
@@ -34,6 +34,7 @@ import {
   type ShowcasePerson,
   type ShowcasePlace,
   type ShowcaseTitle,
+  type StreamChange,
 } from './data';
 
 export interface ShowcaseIds {
@@ -159,6 +160,7 @@ const FRAME_SIZE: Record<string, [number, number]> = {
   '1080p': [1920, 1080],
   '720p': [1280, 720],
 };
+const NEXT_SMALLER: Record<string, string> = { '4k': '1080p', '1080p': '720p' };
 
 function movieResolution(server: ServerKey, index: number, base: string): string {
   if (server === 'plex') return base;
@@ -382,7 +384,8 @@ interface SessionRow {
   device: ShowcaseDevice;
   deviceId: string;
   quality: string;
-  isTranscode: boolean;
+  /** Null for a direct play. */
+  change: StreamChange | null;
   bitrate: number;
   sourceResolution: string;
   music?: {
@@ -446,6 +449,7 @@ const SESSION_COLUMNS = [
   'source_video_details',
   'stream_video_details',
   'transcode_info',
+  'subtitle_info',
   'artist_name',
   'album_name',
   'track_number',
@@ -453,28 +457,37 @@ const SESSION_COLUMNS = [
   'grandparent_rating_key',
 ];
 
+const sendsNewVideo = ({ change }: Pick<SessionRow, 'change'>): boolean =>
+  change !== null && change !== 'audio';
+
+const videoDecisionOf = (row: SessionRow): string =>
+  sendsNewVideo(row) ? 'transcode' : row.change ? 'copy' : 'directplay';
+
 const transcodeInfoOf = (row: SessionRow): Record<string, unknown> | null =>
-  row.isTranscode
+  row.change
     ? {
         containerDecision: 'transcode',
         sourceContainer: 'mkv',
         streamContainer: 'mp4',
-        hwDecoding: 'nvdec',
-        hwEncoding: 'nvenc',
+        ...(sendsNewVideo(row) && { hwDecoding: 'nvdec', hwEncoding: 'nvenc' }),
         speed: 1.8,
         throttled: false,
       }
     : null;
 
+const subtitleInfoOf = (row: SessionRow): SubtitleInfo | null =>
+  row.change === 'subtitles' ? { decision: 'burn', codec: 'pgs', language: 'English' } : null;
+
 const sourceVideoDetailsOf = (row: SessionRow): Record<string, unknown> => ({
-  bitrate: row.isTranscode ? Math.round(row.bitrate * 1.6) : row.bitrate,
+  bitrate: sendsNewVideo(row) ? Math.round(row.bitrate * 1.6) : row.bitrate,
   framerate: '24p',
   dynamicRange: row.sourceResolution === '4k' ? 'HDR10' : 'SDR',
 });
 
 const streamVideoDetailsOf = (row: SessionRow): Record<string, unknown> | null => {
-  if (!row.isTranscode) return null;
-  const [width, height] = FRAME_SIZE['1080p'] ?? [1920, 1080];
+  if (!sendsNewVideo(row)) return null;
+  const sent = row.change === 'resolution' ? NEXT_SMALLER[row.sourceResolution] : undefined;
+  const [width, height] = FRAME_SIZE[sent ?? row.sourceResolution] ?? [1920, 1080];
   return { bitrate: row.bitrate, width, height, framerate: '24p', dynamicRange: 'SDR' };
 };
 
@@ -521,12 +534,12 @@ function sessionValues(row: SessionRow): unknown[] {
     row.device.device,
     row.device.platform,
     row.quality,
-    row.isTranscode,
-    music ? null : row.isTranscode ? 'transcode' : 'directplay',
-    row.isTranscode ? 'transcode' : 'directplay',
+    row.change !== null,
+    music ? null : videoDecisionOf(row),
+    row.change ? 'transcode' : 'directplay',
     row.bitrate,
     music ? null : row.sourceResolution === '4k' ? 'hevc' : 'h264',
-    row.isTranscode && !music ? 'h264' : null,
+    sendsNewVideo(row) ? 'h264' : null,
     music ? null : width,
     music ? null : height,
     music ? 'flac' : row.sourceResolution === '4k' ? 'eac3' : 'aac',
@@ -534,6 +547,7 @@ function sessionValues(row: SessionRow): unknown[] {
     music ? null : json(sourceVideoDetailsOf(row)),
     json(streamVideoDetailsOf(row)),
     json(transcodeInfoOf(row)),
+    json(subtitleInfoOf(row)),
     music?.artist ?? null,
     music?.album ?? null,
     music?.trackNumber ?? null,
@@ -547,6 +561,21 @@ function bitrateFor(random: () => number, resolution: string, transcoding: boole
     return transcoding ? intBetween(random, 8000, 12000) : intBetween(random, 25000, 45000);
   if (resolution === '1080p') return intBetween(random, 6000, 12000);
   return intBetween(random, 2500, 4000);
+}
+
+/** One draw against the device's shares, so the draws after it stay the same. */
+function changeFor(
+  random: () => number,
+  { transcodes }: ShowcaseDevice,
+  resolution: string
+): StreamChange | null {
+  const shares = resolution === '4k' ? transcodes.uhd : transcodes.hd;
+  let roll = random();
+  for (const [change, share] of Object.entries(shares) as [StreamChange, number][]) {
+    if (roll < share) return change;
+    roll -= share;
+  }
+  return null;
 }
 
 interface PlaybackChoice {
@@ -646,7 +675,7 @@ function buildHistory(now: Date, catalog: CatalogTitle[]): SessionRow[] {
     const progressMs = Math.round(playback.totalDurationMs * fraction);
     const pauseMs = random() < 0.2 ? intBetween(random, 60_000, 900_000) : 0;
     const device = deviceById(pick(random, person.devices));
-    const isTranscode = random() < 0.2;
+    const change = changeFor(random, device, playback.copy.resolution);
 
     rows.push({
       id: sessionIdOf(`history:${i}`),
@@ -675,8 +704,8 @@ function buildHistory(now: Date, catalog: CatalogTitle[]): SessionRow[] {
       device,
       deviceId: `${person.slug}-${device.key}`,
       quality: QUALITY_LABEL[playback.copy.resolution] ?? '1080p',
-      isTranscode,
-      bitrate: bitrateFor(random, playback.copy.resolution, isTranscode),
+      change,
+      bitrate: bitrateFor(random, playback.copy.resolution, sendsNewVideo({ change })),
       sourceResolution: playback.copy.resolution,
     });
   }
@@ -736,7 +765,7 @@ function buildMusicHistory(now: Date, music: MusicArtist[]): SessionRow[] {
       device,
       deviceId: `${person.slug}-${device.key}`,
       quality: `${(bitrate / 1000).toFixed(1)} Mbps`,
-      isTranscode: false,
+      change: null,
       bitrate,
       sourceResolution: 'audio',
       music: {
@@ -925,7 +954,7 @@ function buildScripted(now: Date, catalog: CatalogTitle[]): SessionRow[] {
       device,
       deviceId: `${person.slug}-${device.key}`,
       quality: QUALITY_LABEL[playback.copy.resolution] ?? '1080p',
-      isTranscode: false,
+      change: null,
       bitrate: bitrateFor(random, playback.copy.resolution, false),
       sourceResolution: playback.copy.resolution,
     };
@@ -1011,7 +1040,7 @@ function buildActive(now: Date, catalog: CatalogTitle[]): ActiveRow[] {
         device,
         deviceId: `${person.slug}-${device.key}`,
         quality: QUALITY_LABEL[copy.resolution] ?? '1080p',
-        isTranscode: spec.transcode,
+        change: spec.transcode ? 'resolution' : null,
         bitrate: bitrateFor(random, copy.resolution, spec.transcode),
         sourceResolution: copy.resolution,
       },
@@ -1075,9 +1104,9 @@ function toActiveSession(entry: ActiveRow): ActiveSession {
     device: row.device.device,
     platform: row.device.platform,
     quality: row.quality,
-    isTranscode: row.isTranscode,
-    videoDecision: row.isTranscode ? 'transcode' : 'directplay',
-    audioDecision: row.isTranscode ? 'transcode' : 'directplay',
+    isTranscode: row.change !== null,
+    videoDecision: videoDecisionOf(row),
+    audioDecision: row.change ? 'transcode' : 'directplay',
     bitrate: row.bitrate,
     channelTitle: null,
     channelIdentifier: null,
@@ -1098,12 +1127,12 @@ function toActiveSession(entry: ActiveRow): ActiveSession {
       language: 'English',
       sampleRate: 48000,
     },
-    streamVideoCodec: row.isTranscode ? 'h264' : null,
-    streamAudioCodec: row.isTranscode ? 'aac' : null,
+    streamVideoCodec: sendsNewVideo(row) ? 'h264' : null,
+    streamAudioCodec: row.change ? 'aac' : null,
     streamVideoDetails: streamVideoDetailsOf(row),
-    streamAudioDetails: row.isTranscode ? { bitrate: 192, channels: 2, language: 'English' } : null,
+    streamAudioDetails: row.change ? { bitrate: 192, channels: 2, language: 'English' } : null,
     transcodeInfo: transcodeInfoOf(row),
-    subtitleInfo: null,
+    subtitleInfo: subtitleInfoOf(row),
     user: {
       id: row.serverUserId,
       username: account.username,
