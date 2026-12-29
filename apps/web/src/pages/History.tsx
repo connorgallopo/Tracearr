@@ -29,7 +29,12 @@ import {
 import { useAuth } from '@/hooks/useAuth';
 import { useServer } from '@/hooks/useServer';
 import { type DateWindow, resolveWindow, useTimeRange } from '@/hooks/useTimeRange';
-import { PLAYBACK_DECISIONS, type SessionWithDetails } from '@tracearr/shared';
+import {
+  joinListParam,
+  PLAYBACK_DECISIONS,
+  splitListParam,
+  type SessionWithDetails,
+} from '@tracearr/shared';
 
 // Local storage key for column visibility
 const COLUMN_VISIBILITY_KEY = 'tracearr-history-columns';
@@ -100,6 +105,11 @@ function parseCommaSeparated<T extends string>(
   return values.length > 0 ? values : undefined;
 }
 
+function parseTextList(value: string | null): string[] | undefined {
+  const values = splitListParam(value ?? '');
+  return values.length > 0 ? values : undefined;
+}
+
 // Parse URL search params into filter object
 function parseFiltersFromUrl(
   searchParams: URLSearchParams,
@@ -146,8 +156,13 @@ function parseFiltersFromUrl(
   const network = searchParams.get('network');
   if (network === 'local' || network === 'remote') filters.network = network;
 
-  const platforms = parseCommaSeparated<string>(searchParams.get('platforms'));
+  const platforms = parseTextList(searchParams.get('platforms'));
   if (platforms) filters.platforms = platforms;
+
+  const deviceKeys = parseTextList(searchParams.get('devices'));
+  if (deviceKeys) filters.deviceKeys = deviceKeys;
+  const videoCodecs = parseTextList(searchParams.get('formats'));
+  if (videoCodecs) filters.videoCodecs = videoCodecs;
 
   const countries = parseCommaSeparated<string>(searchParams.get('countries'));
   if (countries) filters.geoCountries = countries;
@@ -171,6 +186,7 @@ function parseFiltersFromUrl(
   if (watched === 'true') filters.watched = true;
   if (watched === 'false') filters.watched = false;
   if (searchParams.get('subtitleBurnIn') === 'true') filters.subtitleBurnIn = true;
+  if (searchParams.get('minLength') === '2m') filters.excludeShortSessions = true;
 
   const orderBy = searchParams.get('orderBy');
   if (orderBy === 'startedAt' || orderBy === 'durationMs' || orderBy === 'mediaTitle') {
@@ -198,7 +214,9 @@ function filtersToUrlParams(filters: HistoryFilters, current: URLSearchParams): 
   if (filters.transcodeDecisions?.length)
     params.set('transcodeDecisions', filters.transcodeDecisions.join(','));
   if (filters.network) params.set('network', filters.network);
-  if (filters.platforms?.length) params.set('platforms', filters.platforms.join(','));
+  if (filters.platforms?.length) params.set('platforms', joinListParam(filters.platforms));
+  if (filters.deviceKeys?.length) params.set('devices', joinListParam(filters.deviceKeys));
+  if (filters.videoCodecs?.length) params.set('formats', joinListParam(filters.videoCodecs));
   if (filters.geoCountries?.length) params.set('countries', filters.geoCountries.join(','));
   if (filters.geoCity) params.set('city', filters.geoCity);
   if (filters.geoCityMissing) params.set('noCity', 'true');
@@ -215,6 +233,7 @@ function filtersToUrlParams(filters: HistoryFilters, current: URLSearchParams): 
   }
   if (filters.watched !== undefined) params.set('watched', String(filters.watched));
   if (filters.subtitleBurnIn) params.set('subtitleBurnIn', 'true');
+  if (filters.excludeShortSessions) params.set('minLength', '2m');
   if (filters.orderBy && filters.orderBy !== 'startedAt') params.set('orderBy', filters.orderBy);
   if (filters.orderDir && filters.orderDir !== 'desc') params.set('orderDir', filters.orderDir);
 
@@ -403,6 +422,7 @@ export function History() {
             onColumnToggle={handleColumnToggle}
             isMultiServer={isMultiServer}
             isMember={isMember}
+            firstPlay={sessions[0]}
           />
         </CardContent>
       </Card>

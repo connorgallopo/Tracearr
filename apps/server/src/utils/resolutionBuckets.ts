@@ -7,6 +7,7 @@
 
 import { sql, type SQL } from 'drizzle-orm';
 import {
+  DIMENSION_LADDER,
   RESOLUTION_BUCKETS,
   resolutionBucketSpellings,
   resolutionAboveSdSpellings,
@@ -109,4 +110,17 @@ const RANK_CASE_ARMS = resolutionSpellingRanks()
  */
 export function resolutionRankSql(column: string): SQL {
   return sql.raw(`CASE ${column} ${RANK_CASE_ARMS} ELSE 0 END`);
+}
+
+/** SQL twin of `classifyByDimensions()` in @tracearr/shared, from the same ladder. */
+export function dimensionTierSql(width: SQL, height: SQL): SQL {
+  const steps = DIMENSION_LADDER.map(
+    ({ label, minWidth, minHeight }) =>
+      sql`WHEN ${width} >= ${sql.raw(String(minWidth))} OR ${height} >= ${sql.raw(String(minHeight))} THEN ${sql.raw(`'${label}'`)}`
+  );
+  return sql`CASE
+    WHEN COALESCE(${width}, 0) = 0 AND COALESCE(${height}, 0) = 0 THEN NULL
+    ${sql.join(steps, sql` `)}
+    ELSE 'SD'
+  END`;
 }

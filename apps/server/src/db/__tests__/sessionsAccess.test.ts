@@ -85,6 +85,8 @@ const ALLOWLIST: Record<string, string> = {
   'services/mergeService.ts': ADMIN,
   'services/playbackReporting.ts': IMPORTS,
   'services/restoreDatabase.ts': ADMIN,
+  'services/stats/deviceStats.ts':
+    'area query module: plays by device and format, and hours by playback decision',
   'services/stats/peopleStats.ts': STATS,
   'services/stats/topContent.ts': STATS,
   'services/tautulli.ts': IMPORTS,

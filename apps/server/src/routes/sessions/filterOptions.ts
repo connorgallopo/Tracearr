@@ -10,6 +10,7 @@ import {
 import { db } from '../../db/client.js';
 import { serverProfiles, servers } from '../../db/schema.js';
 import { startedAtRange } from '../../db/sessions/conditions.js';
+import { whereClause } from '../../db/sessions/groupedPlays.js';
 import { profileOptions } from '../../services/profiles.js';
 import { buildMultiServerFragment, serverIdCondition } from '../../utils/serverFiltering.js';
 import { representativeAccountOrderSql } from '../../utils/representativeAccount.js';
@@ -77,12 +78,12 @@ export async function queryFilterOptions(params: {
     serversResult,
     profiles,
   ] = await Promise.all([
-    // Platforms
+    // Platforms, a missing one under the name the filter finds it by
     db.execute(sql`
-          SELECT platform as value, COUNT(DISTINCT COALESCE(reference_id, id))::int as count
+          SELECT COALESCE(platform, 'Unknown') as value, COUNT(DISTINCT COALESCE(reference_id, id))::int as count
           FROM sessions s
-          ${buildWhereWithCondition(sql`platform IS NOT NULL`)}
-          GROUP BY platform
+          ${whereClause(serverConditions)}
+          GROUP BY 1
           ORDER BY count DESC
           LIMIT 50
         `),

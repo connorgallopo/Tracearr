@@ -36,6 +36,13 @@ export interface ServerProfile {
   reportsBandwidth: boolean;
   /** A transcode reports separate video and audio bitrates; without them only the total stream bitrate is known. */
   reportsTranscodeTrackBitrates: boolean;
+  /**
+   * What proves that a video transcode lowered the bitrate, held against the source video's:
+   * videoTrack: the output video's own bitrate, which also proves that it was kept.
+   * totalSent: everything sent, sound included, so it proves a lower bitrate and never a kept one.
+   * none: tofa reports no output bitrate, and Silo a limit on the video beside the bitrate of the whole source file.
+   */
+  lowerBitrateProof: 'videoTrack' | 'totalSent' | 'none';
   /** Tautulli tracks this server, so its play history can be imported from Tautulli. */
   importsTautulliHistory: boolean;
   /** The importer for the watch history the server keeps itself; null when it keeps none. */
@@ -71,6 +78,7 @@ export const SERVER_PROFILES: Record<ServerType, ServerProfile> = {
     memberSignIn: 'plexTv',
     reportsBandwidth: true,
     reportsTranscodeTrackBitrates: true,
+    lowerBitrateProof: 'videoTrack',
     importsTautulliHistory: true,
     serverHistoryImport: null,
     watchedThreshold: 'tracearrSetting',
@@ -96,6 +104,7 @@ export const SERVER_PROFILES: Record<ServerType, ServerProfile> = {
     memberSignIn: 'serverPassword',
     reportsBandwidth: false,
     reportsTranscodeTrackBitrates: false,
+    lowerBitrateProof: 'totalSent',
     importsTautulliHistory: false,
     serverHistoryImport: null,
     watchedThreshold: 'tracearrSetting',
@@ -121,6 +130,7 @@ export const SERVER_PROFILES: Record<ServerType, ServerProfile> = {
     memberSignIn: 'serverPassword',
     reportsBandwidth: false,
     reportsTranscodeTrackBitrates: false,
+    lowerBitrateProof: 'totalSent',
     importsTautulliHistory: false,
     serverHistoryImport: null,
     watchedThreshold: 'tracearrSetting',
@@ -146,6 +156,7 @@ export const SERVER_PROFILES: Record<ServerType, ServerProfile> = {
     memberSignIn: 'tofaCloud',
     reportsBandwidth: false,
     reportsTranscodeTrackBitrates: false,
+    lowerBitrateProof: 'none',
     importsTautulliHistory: false,
     serverHistoryImport: 'tofa',
     watchedThreshold: 'serverRule',
@@ -171,6 +182,7 @@ export const SERVER_PROFILES: Record<ServerType, ServerProfile> = {
     memberSignIn: 'siloPairing',
     reportsBandwidth: true,
     reportsTranscodeTrackBitrates: false,
+    lowerBitrateProof: 'none',
     importsTautulliHistory: false,
     serverHistoryImport: 'silo',
     watchedThreshold: 'tracearrSetting',

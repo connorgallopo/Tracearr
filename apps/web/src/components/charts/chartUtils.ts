@@ -140,6 +140,8 @@ export const PLAYBACK_COLORS = {
   directStream: 'oklch(var(--playback-copy))',
   audioTranscode: 'oklch(var(--playback-audio))',
   transcode: 'oklch(var(--playback-transcode))',
+  /** A transcode that does not say which: the one token that stays apart from both and from gray */
+  eitherTranscode: 'oklch(var(--chart-4))',
 } as const;
 
 /** Fill under a line that fades toward the axis. `token` is the color's variable, such as --primary. */

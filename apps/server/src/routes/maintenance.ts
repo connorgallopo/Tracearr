@@ -54,7 +54,7 @@ export const maintenanceRoutes: FastifyPluginAsync = async (app) => {
           name: 'Normalize Codec Names',
           description:
             'Converts all codec names to uppercase for consistency. ' +
-            'Run this if you see duplicate codecs in the Compatibility Matrix (e.g., "h264" and "H264").',
+            'Run this if Stats > Devices shows the same format twice (e.g., "h264" and "H264").',
         },
         {
           type: 'normalize_resolutions',

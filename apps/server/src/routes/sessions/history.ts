@@ -9,6 +9,8 @@ import {
 import { db } from '../../db/client.js';
 import {
   baseSessionConditions,
+  countedSessionSql,
+  deviceKeySql,
   firstSegmentJoin,
   groupedPlaysCte,
   historyMediaTypeDefault,
@@ -32,6 +34,15 @@ type HistoryFilterResult = {
   conditions: SQL[];
   whereClause: SQL;
 } | null;
+
+/** `column` is one of `values`, of which there is at least one. */
+function isAnyOf(column: SQL, values: string[]): SQL {
+  if (values.length === 1) return sql`${column} = ${values[0]}`;
+  return sql`${column} IN (${sql.join(
+    values.map((value) => sql`${value}`),
+    sql`, `
+  )})`;
+}
 
 /**
  * Build WHERE clause conditions for history queries.
@@ -58,6 +69,8 @@ export function buildHistoryFilterConditions(
     product,
     device,
     playerName,
+    deviceKeys,
+    videoCodecs,
     ipAddress,
     geoCountries,
     geoCity,
@@ -81,27 +94,13 @@ export function buildHistoryFilterConditions(
   });
   if (!conditions) return null;
 
-  if (serverUserIds && serverUserIds.length > 0) {
-    if (serverUserIds.length === 1) {
-      conditions.push(sql`s.server_user_id = ${serverUserIds[0]}`);
-    } else {
-      const userIdList = serverUserIds.map((id) => sql`${id}`);
-      conditions.push(sql`s.server_user_id IN (${sql.join(userIdList, sql`, `)})`);
-    }
-  }
+  if (serverUserIds?.length) conditions.push(isAnyOf(sql`s.server_user_id`, serverUserIds));
   const byProfile = profileFilterSql(profileIds);
   if (byProfile) conditions.push(byProfile);
   if (state) conditions.push(sql`s.state = ${state}`);
-  if (mediaTypes && mediaTypes.length > 0) {
-    if (mediaTypes.length === 1) {
-      conditions.push(sql`s.media_type = ${mediaTypes[0]}`);
-    } else {
-      const mediaTypeList = mediaTypes.map((t) => sql`${t}`);
-      conditions.push(sql`s.media_type IN (${sql.join(mediaTypeList, sql`, `)})`);
-    }
-  } else {
-    conditions.push(historyMediaTypeDefault());
-  }
+  conditions.push(
+    mediaTypes?.length ? isAnyOf(sql`s.media_type`, mediaTypes) : historyMediaTypeDefault()
+  );
 
   // Full-text search across multiple fields
   if (search) {
@@ -125,27 +124,21 @@ export function buildHistoryFilterConditions(
     );
   }
 
-  if (platforms && platforms.length > 0) {
-    if (platforms.length === 1) {
-      conditions.push(sql`s.platform = ${platforms[0]}`);
-    } else {
-      const platformList = platforms.map((p) => sql`${p}`);
-      conditions.push(sql`s.platform IN (${sql.join(platformList, sql`, `)})`);
-    }
+  if (platforms?.length) {
+    // The stats call a missing platform Unknown
+    const platform = platforms.includes('Unknown')
+      ? sql`COALESCE(s.platform, 'Unknown')`
+      : sql`s.platform`;
+    conditions.push(isAnyOf(platform, platforms));
   }
   if (product) conditions.push(sql`s.product = ${product}`);
   if (device) conditions.push(sql`s.device = ${device}`);
   if (playerName) conditions.push(sql`s.player_name ILIKE ${`%${playerName}%`}`);
+  if (deviceKeys?.length) conditions.push(isAnyOf(deviceKeySql('s'), deviceKeys));
+  if (videoCodecs?.length) conditions.push(isAnyOf(sql`s.source_video_codec`, videoCodecs));
 
   if (ipAddress) conditions.push(sql`s.ip_address = ${ipAddress}`);
-  if (geoCountries && geoCountries.length > 0) {
-    if (geoCountries.length === 1) {
-      conditions.push(sql`s.geo_country = ${geoCountries[0]}`);
-    } else {
-      const countryList = geoCountries.map((c) => sql`${c}`);
-      conditions.push(sql`s.geo_country IN (${sql.join(countryList, sql`, `)})`);
-    }
-  }
+  if (geoCountries?.length) conditions.push(isAnyOf(sql`s.geo_country`, geoCountries));
   if (geoCity) conditions.push(sql`s.geo_city = ${geoCity}`);
   if (geoRegion) conditions.push(sql`s.geo_region = ${geoRegion}`);
   if (geoCityMissing) conditions.push(sql`s.geo_city IS NULL`);
@@ -166,7 +159,7 @@ export function buildHistoryFilterConditions(
   if (watched !== undefined) conditions.push(sql`s.watched = ${watched}`);
   if (subtitleBurnIn !== undefined)
     conditions.push(subtitleBurnIn ? subtitleBurnInSql('s') : sql`NOT ${subtitleBurnInSql('s')}`);
-  if (excludeShortSessions) conditions.push(sql`s.short_session = false`);
+  if (excludeShortSessions) conditions.push(countedSessionSql('s'));
 
   return { conditions, whereClause: whereClause(conditions) };
 }

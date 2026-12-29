@@ -14,11 +14,12 @@ export {
   useTopContent,
   useConcurrentStats,
   useEngagementStats,
-  // Device compatibility
-  useDeviceCompatibility,
-  useDeviceCompatibilityMatrix,
-  useDeviceHealth,
-  useTranscodeHotspots,
+  // Devices
+  useDeviceFormats,
+  useTranscodingDevices,
+  useFormatDevices,
+  usePlaybackHours,
+  // Downloads
   useDownloadsStats,
   // Bandwidth stats
   useBandwidthDaily,

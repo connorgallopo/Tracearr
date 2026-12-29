@@ -31,7 +31,7 @@ Screenshots and the feature tour are at [tracearr.com](https://tracearr.com), th
 
 **Session Tracking** - Complete session history: who watched what, when, where, and on what device. Every stream includes geolocation data with ASN, continent, and postal code.
 
-**Stream Analytics** - See what's transcoding vs direct playing, track bandwidth usage, and see what people watch. Codec breakdowns, resolution stats, device compatibility scores.
+**Stream Analytics** - See what's transcoding vs direct playing, track bandwidth usage, and see what people watch. Codec breakdowns, resolution stats, direct play rates by device and format.
 
 **One Person, Many Accounts** - Someone with a Plex login and a Jellyfin login is one identity here. Merge duplicates by hand or take the suggestions, and split them again if you get it wrong. An identity's trust score is the worst of its active accounts, so merging never hides a problem.
 

@@ -7,6 +7,8 @@ import { useState, useMemo, useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Film,
+  FileVideo,
+  Timer,
   Tv,
   Music,
   Radio,
@@ -23,6 +25,7 @@ import {
   MapPin,
   Wifi,
   Monitor,
+  MonitorSmartphone,
   ChevronDown,
   Columns3,
 } from 'lucide-react';
@@ -51,8 +54,10 @@ import { PLAYBACK_DECISION_ICONS } from '@/lib/playbackBadge';
 import {
   PLAYBACK_DECISIONS,
   PLAYBACK_DECISION_LABEL_KEYS,
+  formatMediaTech,
   type HistoryFilterOptions,
   type ProfileFilterOption,
+  type SessionWithDetails,
 } from '@tracearr/shared';
 import { HISTORY_COLUMNS, type ColumnVisibility, type HistoryColumnId } from './historyColumns';
 
@@ -68,6 +73,8 @@ interface Props {
   isMultiServer?: boolean;
   /** Every row is the member's own, so there is no one to filter by. */
   isMember?: boolean;
+  /** Names the device when the plays are filtered by one. */
+  firstPlay?: Pick<SessionWithDetails, 'playerName' | 'product'>;
 }
 
 function toggleList<T>(current: T[] | undefined, values: T[], checked: boolean): T[] | undefined {
@@ -118,9 +125,11 @@ export function HistoryFiltersBar({
   onColumnToggle,
   isMultiServer = false,
   isMember = false,
+  firstPlay,
 }: Props) {
   const { t } = useTranslation(['common', 'pages', 'nav']);
   const profileOptionLabel = useProfileOptionLabel();
+  const firstPlayDevice = firstPlay?.playerName || firstPlay?.product;
   const [searchInput, setSearchInput] = useState(filters.search ?? '');
 
   // Sync search input with filters
@@ -192,6 +201,26 @@ export function HistoryFiltersBar({
         icon: Monitor,
       });
     }
+    if (filters.deviceKeys?.length) {
+      const count = filters.deviceKeys.length;
+      active.push({
+        key: 'deviceKeys',
+        label: t('common:labels.device'),
+        value:
+          count === 1 && firstPlayDevice
+            ? firstPlayDevice
+            : t('pages:history.filters.selected', { count }),
+        icon: MonitorSmartphone,
+      });
+    }
+    if (filters.videoCodecs?.length) {
+      active.push({
+        key: 'videoCodecs',
+        label: t('pages:history.stream.format'),
+        value: listSummary(filters.videoCodecs.map(formatMediaTech)),
+        icon: FileVideo,
+      });
+    }
     if (filters.geoCountries?.length) {
       active.push({
         key: 'geoCountries',
@@ -245,6 +274,14 @@ export function HistoryFiltersBar({
         icon: Subtitles,
       });
     }
+    if (filters.excludeShortSessions) {
+      active.push({
+        key: 'excludeShortSessions',
+        label: t('pages:history.filters.shortPlays'),
+        value: t('pages:history.filters.hidden'),
+        icon: Timer,
+      });
+    }
     if (filters.network) {
       active.push({
         key: 'network',
@@ -263,6 +300,7 @@ export function HistoryFiltersBar({
     filterOptions?.users,
     filterOptions?.profiles,
     profileOptionLabel,
+    firstPlayDevice,
     mediaTypeLabels,
     t,
   ]);

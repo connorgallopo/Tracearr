@@ -1,8 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Monitor } from 'lucide-react';
-import { formatMediaTech, type DeviceCompatibilityMatrix, type Server } from '@tracearr/shared';
+import { formatMediaTech } from '@tracearr/shared';
 import { InlineErrorState } from '@/components/library/ErrorState';
-import { ServerTable, type ServerColumn, type ServerQuery } from '@/components/server';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -14,35 +13,29 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import type { useDeviceCompatibilityMatrix } from '@/hooks/queries';
+import type { DeviceCell, DeviceMatrixData } from '@/lib/deviceStats';
 import { formatNumber } from '@/lib/formatters';
 import { cn } from '@/lib/utils';
 
 const DIRECT_PLAY_TONES = {
-  high: { text: 'text-success', tint: 'bg-success/10', fill: 'bg-success' },
-  mid: { text: 'text-warning', tint: 'bg-warning/10', fill: 'bg-warning' },
-  low: { text: 'text-destructive', tint: 'bg-destructive/10', fill: 'bg-destructive' },
+  high: { text: 'text-success', tint: 'bg-success/10' },
+  mid: { text: 'text-warning', tint: 'bg-warning/10' },
+  low: { text: 'text-destructive', tint: 'bg-destructive/10' },
 } as const;
 
-export function directPlayTone(pct: number) {
+function directPlayTone(pct: number) {
   return DIRECT_PLAY_TONES[pct >= 80 ? 'high' : pct >= 50 ? 'mid' : 'low'];
 }
 
-type Device = DeviceCompatibilityMatrix['devices'][number];
-type CodecCell = Device['codecs'][string];
+type DeviceEntry = DeviceMatrixData['devices'][number];
 
-const sessionsOf = (device: Device) =>
-  Object.values(device.codecs).reduce((sum, cell) => sum + cell.sessions, 0);
+const playsOf = ({ codecs }: DeviceEntry) =>
+  Object.values(codecs).reduce((sum, cell) => sum + cell.plays, 0);
 
-function DirectPlayLegend({ className }: { className?: string }) {
+function DirectPlayLegend() {
   const { t } = useTranslation('pages');
   return (
-    <div
-      className={cn(
-        'flex flex-wrap items-center gap-x-4 gap-y-2 text-sm max-md:gap-x-2',
-        className
-      )}
-    >
+    <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm max-md:gap-x-2">
       <span className="text-muted-foreground">{t('devices.legend')}</span>
       <Badge variant="success">{t('devices.directPlayHigh')}</Badge>
       <Badge variant="warning">{t('devices.directPlayMid')}</Badge>
@@ -51,99 +44,90 @@ function DirectPlayLegend({ className }: { className?: string }) {
   );
 }
 
-function DeviceRows({
-  data,
-  surface,
-  codecs = data.codecs.filter((codec) => data.devices.some((device) => device.codecs[codec])),
-}: {
-  data: DeviceCompatibilityMatrix;
-  surface: string;
-  /** The columns, for rows that open under a table with columns of its own. */
-  codecs?: string[];
-}) {
-  const { t } = useTranslation('common');
-  const devices = [...data.devices].sort((a, b) => sessionsOf(b) - sessionsOf(a));
-  const nameColumn = cn(surface, 'sticky left-0 z-10');
+/** Brings a cell out from under the device column. The table scrolls, the page stays. */
+function scrollTableToCell(button: HTMLElement) {
+  const table = button.closest('[data-slot="table-container"]');
+  const deviceColumn = button.closest('tr')?.cells[0];
+  if (!table || !deviceColumn) return;
+  const cell = button.getBoundingClientRect();
+  const hiddenLeft = deviceColumn.getBoundingClientRect().right - cell.left;
+  const hiddenRight = cell.right - table.getBoundingClientRect().right;
+  if (hiddenLeft > 0) table.scrollLeft -= hiddenLeft;
+  else if (hiddenRight > 0) table.scrollLeft += hiddenRight;
+}
 
-  if (devices.length === 0) return <NoDevices />;
+interface CellButtonProps {
+  cell: DeviceCell;
+  plays: number;
+  directPct: number;
+  isPicked: boolean;
+  onPick: (cell: DeviceCell | null) => void;
+}
+
+function CellButton({ cell, plays, directPct, isPicked, onPick }: CellButtonProps) {
+  const { t } = useTranslation('pages');
   return (
-    <Table>
-      <TableHeader>
-        <TableRow className="hover:bg-transparent">
-          <TableHead className={nameColumn}>{t('labels.device')}</TableHead>
-          {codecs.map((codec) => (
-            <TableHead key={codec} className="min-w-[80px] text-center">
-              {formatMediaTech(codec)}
-            </TableHead>
-          ))}
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {devices.map((device) => (
-          <TableRow key={device.device} className="hover:bg-transparent">
-            <TableCell className={cn(nameColumn, 'font-medium')}>
-              <div>{device.device}</div>
-              <div className="text-muted-foreground text-xs">
-                {t('count.session', { count: sessionsOf(device) })}
-              </div>
-            </TableCell>
-            {codecs.map((codec) => {
-              const cell = device.codecs[codec];
-              if (!cell) {
-                return (
-                  <TableCell key={codec} className="text-center">
-                    <span className="text-muted-foreground">-</span>
-                  </TableCell>
-                );
-              }
-              return (
-                <TableCell
-                  key={codec}
-                  className={cn('text-center', directPlayTone(cell.directPct).tint)}
-                >
-                  <div className={cn('font-medium', directPlayTone(cell.directPct).text)}>
-                    {cell.directPct}%
-                  </div>
-                  <div className="text-muted-foreground text-xs">{formatNumber(cell.sessions)}</div>
-                </TableCell>
-              );
-            })}
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+    <button
+      type="button"
+      aria-pressed={isPicked}
+      onClick={() => onPick(isPicked ? null : cell)}
+      // The browser takes a cell under the device column for visible, so it would not scroll to it.
+      // Only for the keyboard: a cell that moves under the pointer loses its click.
+      onFocus={({ currentTarget }) => {
+        if (currentTarget.matches(':focus-visible')) scrollTableToCell(currentTarget);
+      }}
+      className={cn(
+        'hover:bg-foreground/5 focus-visible:ring-ring/(--ring-alpha) block w-full cursor-pointer rounded-md p-2 outline-none focus-visible:ring-[3px] focus-visible:ring-inset',
+        isPicked && 'ring-foreground ring-2 ring-inset'
+      )}
+    >
+      <span className="sr-only">
+        {t('devices.cellDirectPlay', {
+          device: cell.device,
+          format: formatMediaTech(cell.codec),
+          percent: directPct,
+          count: plays,
+        })}
+      </span>
+      <span aria-hidden className={cn('block font-medium', directPlayTone(directPct).text)}>
+        {directPct}%
+      </span>
+      <span aria-hidden className="text-muted-foreground block text-xs">
+        {formatNumber(plays)}
+      </span>
+    </button>
   );
 }
 
-function NoDevices() {
-  const { t } = useTranslation('pages');
-  return <EmptyState icon={Monitor} title={t('devices.noDeviceDataPeriod')} className="py-8" />;
-}
-
 interface DeviceMatrixProps {
-  data: DeviceCompatibilityMatrix | undefined;
+  data: DeviceMatrixData | undefined;
   isLoading: boolean;
-  error?: Error | null;
-  onRetry?: () => void;
+  error: Error | null;
+  onRetry: () => void;
   /** The background it stands on, which its first column needs to cover the columns under it. */
-  surface?: string;
+  surface: string;
+  picked: DeviceCell | null;
+  /** Null when the picked cell is pressed again. */
+  onPick: (cell: DeviceCell | null) => void;
 }
 
-/** Direct play rates of one server by device and video codec. */
+/** Shares of plays whose video was not transcoded, by device type and video format. */
 export function DeviceMatrix({
   data,
   isLoading,
   error,
   onRetry,
-  surface = 'bg-background',
+  surface,
+  picked,
+  onPick,
 }: DeviceMatrixProps) {
-  const { t } = useTranslation('common');
+  const { t } = useTranslation(['pages', 'common']);
 
   if (error) {
     return (
       <InlineErrorState
-        message={error.message ?? t('errors.unexpectedError')}
-        onRetry={() => onRetry?.()}
+        message={error.message || t('common:errors.unexpectedError')}
+        onRetry={onRetry}
       />
     );
   }
@@ -158,120 +142,67 @@ export function DeviceMatrix({
     );
   }
 
-  if (!data || data.devices.length === 0) return <NoDevices />;
-
-  return (
-    <>
-      <DeviceRows data={data} surface={surface} />
-      <DirectPlayLegend className="mt-4" />
-    </>
-  );
-}
-
-/** A server's rate for one codec, its devices weighted by their sessions. */
-function codecTotal(data: DeviceCompatibilityMatrix, codec: string): CodecCell | null {
-  let sessions = 0;
-  let direct = 0;
-  for (const device of data.devices) {
-    const cell = device.codecs[codec];
-    if (!cell) continue;
-    sessions += cell.sessions;
-    direct += cell.sessions * cell.directPct;
-  }
-  return sessions > 0 ? { sessions, directPct: Math.round(direct / sessions) } : null;
-}
-
-const NO_DEVICES: DeviceCompatibilityMatrix = { codecs: [], devices: [] };
-
-/** Direct play rates as one row per server. A row opens to the server's devices. */
-export function DeviceMatrixTable({
-  servers,
-  matrix,
-}: {
-  servers: Server[];
-  matrix: Pick<ReturnType<typeof useDeviceCompatibilityMatrix>, 'byServer'>;
-}) {
-  const { t } = useTranslation(['pages', 'common']);
-  const results = servers.map((server) => ({ server, result: matrix.byServer.get(server.id) }));
-
-  // One request answers for all of them, so when it fails there is one thing to try again
-  const [first] = results;
-  if (first?.result?.error && results.every(({ result }) => result?.error && !result.data)) {
-    const { error, refetch } = first.result;
+  if (!data?.devices.length) {
     return (
-      <InlineErrorState
-        message={error.message ?? t('common:errors.unexpectedError')}
-        onRetry={() => void refetch()}
-      />
+      <EmptyState icon={Monitor} title={t('pages:devices.noDeviceDataPeriod')} className="py-8" />
     );
   }
 
-  const queries = new Map(
-    results.map(({ server, result }): [string, ServerQuery<DeviceCompatibilityMatrix>] => [
-      server.id,
-      {
-        data:
-          result?.data ?? (result && !result.isLoading && !result.error ? NO_DEVICES : undefined),
-        isError: Boolean(result?.error),
-        refetch: () => void result?.refetch(),
-      },
-    ])
-  );
-
-  const sessionsPerCodec = new Map<string, number>();
-  for (const { result } of results) {
-    for (const codec of result?.data?.codecs ?? []) {
-      const total = (result?.data && codecTotal(result.data, codec)?.sessions) ?? 0;
-      if (total > 0) sessionsPerCodec.set(codec, (sessionsPerCodec.get(codec) ?? 0) + total);
-    }
-  }
-  const codecs = [...sessionsPerCodec].sort((a, b) => b[1] - a[1]).map(([codec]) => codec);
-
-  const columns: ServerColumn<DeviceCompatibilityMatrix>[] = [
-    {
-      id: 'sessions',
-      header: t('common:labels.sessions'),
-      width: 6,
-      phoneWidth: 4.5,
-      numeric: true,
-      sortValue: (data) => data.devices.reduce((sum, device) => sum + sessionsOf(device), 0),
-      cell: (data) =>
-        formatNumber(data.devices.reduce((sum, device) => sum + sessionsOf(device), 0)),
-    },
-    ...codecs.map((codec): ServerColumn<DeviceCompatibilityMatrix> => ({
-      id: codec,
-      header: formatMediaTech(codec),
-      width: 5.5,
-      phoneWidth: 4.5,
-      sortValue: (data) => codecTotal(data, codec)?.directPct,
-      cell: (data) => {
-        const cell = codecTotal(data, codec);
-        if (!cell) return <span className="text-muted-foreground">-</span>;
-        const tone = directPlayTone(cell.directPct);
-        return (
-          <div className={cn('rounded-sm px-2 py-0.5 text-center tabular-nums', tone.tint)}>
-            <div className={cn('text-sm font-medium', tone.text)}>{cell.directPct}%</div>
-            <div className="text-muted-foreground text-xs">
-              {formatNumber(cell.sessions)}
-              <span className="sr-only"> {t('common:labels.sessions')}</span>
-            </div>
-          </div>
-        );
-      },
-    })),
-  ];
+  const nameColumn = cn(surface, 'sticky left-0 z-10');
 
   return (
-    <div className="space-y-2">
+    <>
+      <Table>
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            <TableHead className={nameColumn}>{t('common:labels.device')}</TableHead>
+            {data.codecs.map((codec) => (
+              <TableHead key={codec} className="min-w-[80px] text-center">
+                {formatMediaTech(codec)}
+              </TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {data.devices.map((entry) => (
+            <TableRow key={entry.device} className="hover:bg-transparent">
+              <TableCell className={cn(nameColumn, 'font-medium')}>
+                <div className="w-max max-w-36 wrap-break-word whitespace-normal">
+                  {entry.device}
+                </div>
+                <div className="text-muted-foreground text-xs">
+                  {t('common:count.play', { count: playsOf(entry) })}
+                </div>
+              </TableCell>
+              {data.codecs.map((codec) => {
+                const cell = entry.codecs[codec];
+                if (!cell) {
+                  return (
+                    <TableCell key={codec} className="text-center">
+                      <span className="text-muted-foreground">-</span>
+                    </TableCell>
+                  );
+                }
+                return (
+                  <TableCell
+                    key={codec}
+                    className={cn('p-0 text-center', directPlayTone(cell.directPct).tint)}
+                  >
+                    <CellButton
+                      cell={{ device: entry.device, codec }}
+                      plays={cell.plays}
+                      directPct={cell.directPct}
+                      isPicked={picked?.device === entry.device && picked.codec === codec}
+                      onPick={onPick}
+                    />
+                  </TableCell>
+                );
+              })}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
       <DirectPlayLegend />
-      <ServerTable
-        label={t('devices.compatibilityMatrix')}
-        servers={servers}
-        queries={queries}
-        columns={columns}
-        errorMessage={t('common:errors.unexpectedError')}
-        renderDetail={(data) => <DeviceRows data={data} surface="bg-card-raised" codecs={codecs} />}
-      />
-    </div>
+    </>
   );
 }

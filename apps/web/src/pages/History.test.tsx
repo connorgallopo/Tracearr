@@ -179,13 +179,58 @@ describe('History URL params', () => {
   });
 });
 
-describe('History location params', () => {
-  function queriedFilters(url: string): HistoryFilters {
-    queries.useHistorySessions.mockClear();
-    renderAt(url);
-    return queries.useHistorySessions.mock.calls[0]?.[0] as HistoryFilters;
-  }
+function queriedFilters(url: string): HistoryFilters {
+  queries.useHistorySessions.mockClear();
+  renderAt(url);
+  return queries.useHistorySessions.mock.calls[0]?.[0] as HistoryFilters;
+}
 
+describe('History device params', () => {
+  const URL_PARAMS = {
+    devices: '["Den%2C 2"%2C null],den-id',
+    platforms: 'TV%2C 2019,Roku',
+    formats: 'HEVC,H264',
+    minLength: '2m',
+  };
+  const url = `/history?${new URLSearchParams(URL_PARAMS)}`;
+
+  it('queries the devices, formats and shortest play from the URL', () => {
+    expect(queriedFilters(url)).toMatchObject({
+      deviceKeys: ['["Den, 2", null]', 'den-id'],
+      platforms: ['TV, 2019', 'Roku'],
+      videoCodecs: ['HEVC', 'H264'],
+      excludeShortSessions: true,
+    });
+  });
+
+  it('keeps them when another filter changes', () => {
+    const view = renderAt(url);
+
+    act(() => bar.props?.onFiltersChange({ ...bar.props.filters, search: 'alice' }));
+
+    expect(Object.fromEntries(writtenParams(view))).toMatchObject(URL_PARAMS);
+  });
+
+  it.each([
+    ['deviceKeys', 'devices'],
+    ['videoCodecs', 'formats'],
+    ['excludeShortSessions', 'minLength'],
+  ] as const)('drops only the param of a removed %s', (filter, param) => {
+    const view = renderAt(url);
+
+    act(() => {
+      const { [filter]: _, ...rest } = bar.props?.filters ?? {};
+      bar.props?.onFiltersChange(rest);
+    });
+
+    const { [param]: _, ...others } = URL_PARAMS;
+    const params = Object.fromEntries(writtenParams(view));
+    expect(params).toMatchObject(others);
+    expect(params).not.toHaveProperty(param);
+  });
+});
+
+describe('History location params', () => {
   it('queries the exact city and region from the URL', () => {
     const filters = queriedFilters(
       '/history?city=Z%C3%BCrich&region=Rh%C3%B4ne-Alpes%20%26%20Co&countries=CH'

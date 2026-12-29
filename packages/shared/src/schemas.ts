@@ -461,13 +461,31 @@ export const sessionQuerySchema = paginationSchema.extend({
  * Supports cursor-based pagination for efficient infinite scroll and
  * all available session fields for filtering.
  */
-const commaSeparatedArray = <T extends z.ZodType>(schema: T) =>
+const commaSeparatedArray = <T extends z.ZodType>(
+  schema: T,
+  split = (value: string) => value.split(',')
+) =>
   z
     .preprocess(
-      (value) => (typeof value === 'string' ? (value ? value.split(',') : []) : value),
+      (value) => (typeof value === 'string' ? (value ? split(value) : []) : value),
       schema.array().optional()
     )
     .transform((arr) => (arr && arr.length > 0 ? arr : undefined));
+
+/** Free text values as one comma separated param, their own commas escaped. */
+export function joinListParam(values: string[]): string {
+  return values
+    .map((value) => value.replace(/[%,]/g, (char) => encodeURIComponent(char)))
+    .join(',');
+}
+
+/** The values joinListParam joined. Text nobody escaped stays as it is. */
+export function splitListParam(param: string): string[] {
+  return param
+    .split(',')
+    .filter(Boolean)
+    .map((value) => value.replace(/%2C|%25/g, (escaped) => decodeURIComponent(escaped)));
+}
 
 export const historyQuerySchema = z.object({
   // Pagination - cursor-based for infinite scroll (more efficient than offset for large datasets)
@@ -493,10 +511,13 @@ export const historyQuerySchema = z.object({
   search: z.string().max(200).optional(),
 
   // Platform filter - supports multi-select (comma-separated in query string)
-  platforms: commaSeparatedArray(z.string().max(100)),
+  platforms: commaSeparatedArray(z.string().max(100), splitListParam),
   product: z.string().max(255).optional(), // Plex for Windows, Jellyfin Web
   device: z.string().max(255).optional(), // iPhone, Android TV
   playerName: z.string().max(255).optional(), // Device friendly name
+  // A device's id, or its name and app as JSON, which quotes can make longer than both columns
+  deviceKeys: commaSeparatedArray(z.string().max(1100), splitListParam),
+  videoCodecs: commaSeparatedArray(z.string().max(50), splitListParam),
 
   // Network/location filters
   ipAddress: z.string().max(45).optional(), // Exact IP match
@@ -513,7 +534,7 @@ export const historyQuerySchema = z.object({
 
   // Status filters
   watched: booleanStringSchema.optional(), // 85%+ completion
-  excludeShortSessions: booleanStringSchema.optional(), // Exclude <120s sessions
+  excludeShortSessions: booleanStringSchema.optional(), // Exclude sessions the stats don't count
 
   // Sorting
   orderBy: z.enum(['startedAt', 'durationMs', 'mediaTitle']).default('startedAt'),

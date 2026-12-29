@@ -50,6 +50,15 @@ export function profileColumnsSql(hasProfiles: boolean): SQL {
     : sql`NULL::uuid AS profile_id, NULL::text AS profile_name`;
 }
 
+/**
+ * What makes two plays the same device's: its id or, when the server sent none, its name and app
+ * together.
+ */
+export function deviceKeySql(alias: string): SQL {
+  const a = sql.raw(alias);
+  return sql`COALESCE(NULLIF(${a}.device_id, ''), jsonb_build_array(NULLIF(${a}.player_name, ''), NULLIF(${a}.product, ''))::text)`;
+}
+
 // Count unique plays: COALESCE(reference_id, id) collapses pause/resume chains into one play
 export function playCountSql(alias = ''): SQL {
   const col = alias ? `${alias}.` : '';

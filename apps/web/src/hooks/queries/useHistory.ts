@@ -20,6 +20,9 @@ export interface HistoryFilters {
   product?: string;
   device?: string;
   playerName?: string;
+  /** `PlaybackDevice.deviceKey` */
+  deviceKeys?: string[];
+  videoCodecs?: string[];
   ipAddress?: string;
   geoCountries?: string[];
   geoCity?: string;

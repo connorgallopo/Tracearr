@@ -1,6 +1,6 @@
 import { keepPreviousData, skipToken, useQuery } from '@tanstack/react-query';
 import { serverScopeFromIds, serverScopeKey } from '@tracearr/shared';
-import type { BandwidthPeakStreams, DeviceCompatibilityMatrix } from '@tracearr/shared';
+import type { BandwidthPeakStreams } from '@tracearr/shared';
 import {
   api,
   type LocationFilterParams,
@@ -10,6 +10,7 @@ import {
   type StatsTimeRange,
 } from '@/lib/api';
 import { browserTimeZone } from '@/lib/dateFormat';
+import type { DeviceCell } from '@/lib/deviceStats';
 
 // Re-export for backwards compatibility and convenience
 export type { StatsTimeRange };
@@ -201,80 +202,51 @@ export function useEngagementStats(
   });
 }
 
-// Device compatibility stats
-export function useDeviceCompatibility(
-  timeRange?: StatsTimeRange,
-  serverIds?: string[],
-  minSessions = 5
-) {
+/** Plays by device type and video format, over all selected servers together. */
+export function useDeviceFormats(timeRange: StatsTimeRange, serverIds: string[]) {
   const serverIdsKey = serverScopeKey(serverScopeFromIds(serverIds));
   return useQuery({
-    queryKey: ['stats', 'device-compatibility', timeRange, serverIdsKey, minSessions],
-    queryFn: () =>
-      api.stats.deviceCompatibility(timeRange ?? { period: 'month' }, serverIds, minSessions),
+    queryKey: ['stats', 'device-formats', timeRange, serverIdsKey],
+    queryFn: () => api.stats.deviceFormats(timeRange, serverIds),
+    placeholderData: keepPreviousData,
     staleTime: 1000 * 60 * 5, // 5 minutes
   });
 }
 
-export interface DeviceMatrixFanOut {
-  byServer: Map<
-    string,
-    {
-      data?: DeviceCompatibilityMatrix;
-      isLoading: boolean;
-      error: Error | null;
-      refetch: () => Promise<unknown>;
-    }
-  >;
-  isLoading: boolean;
-  isFetching: boolean;
-  error: unknown;
-}
-
-/** Fetch the device compatibility matrix for every selected server in one request. */
-export function useDeviceCompatibilityMatrix(
-  serverIds: string[],
-  timeRange?: StatsTimeRange,
-  minSessions = 5
-): DeviceMatrixFanOut {
-  const serverIdsKey = serverScopeKey(serverScopeFromIds(serverIds));
-  const query = useQuery({
-    queryKey: ['stats', 'device-compatibility-matrix', serverIdsKey, timeRange, minSessions],
-    queryFn: () =>
-      api.stats.deviceCompatibilityMatrixMulti(
-        timeRange ?? { period: 'month' },
-        serverIds,
-        minSessions
-      ),
-    staleTime: 1000 * 60 * 5,
-    enabled: serverIds.length > 0,
-  });
-
-  const byServer = new Map(
-    serverIds.map((id) => [
-      id,
-      {
-        data: query.data?.[id],
-        isLoading: query.isLoading,
-        error: query.error,
-        refetch: query.refetch,
-      },
-    ])
-  );
-
-  return {
-    byServer,
-    isLoading: query.isLoading,
-    isFetching: query.isFetching,
-    error: query.error,
-  };
-}
-
-export function useDeviceHealth(timeRange?: StatsTimeRange, serverIds?: string[]) {
+/** Every device whose video was transcoded, the most time first. */
+export function useTranscodingDevices(timeRange: StatsTimeRange, serverIds: string[]) {
   const serverIdsKey = serverScopeKey(serverScopeFromIds(serverIds));
   return useQuery({
-    queryKey: ['stats', 'device-health', timeRange, serverIdsKey],
-    queryFn: () => api.stats.deviceHealth(timeRange ?? { period: 'month' }, serverIds),
+    queryKey: ['stats', 'transcoding-devices', timeRange, serverIdsKey],
+    queryFn: () => api.stats.transcodingDevices(timeRange, serverIds),
+    placeholderData: keepPreviousData,
+    staleTime: 1000 * 60 * 5, // 5 minutes
+  });
+}
+
+/** The devices behind one device type and format. Another cell's devices never stand in for them. */
+export function useFormatDevices(
+  cell: DeviceCell | null,
+  timeRange: StatsTimeRange,
+  serverIds: string[]
+) {
+  const serverIdsKey = serverScopeKey(serverScopeFromIds(serverIds));
+  return useQuery({
+    queryKey: ['stats', 'format-devices', cell, timeRange, serverIdsKey],
+    queryFn: cell ? () => api.stats.formatDevices(cell, timeRange, serverIds) : skipToken,
+    staleTime: 1000 * 60 * 5, // 5 minutes
+  });
+}
+
+/** Hours played by what was transcoded, in buckets the server sizes to the range. */
+export function usePlaybackHours(timeRange: StatsTimeRange, serverIds: string[]) {
+  // Include timezone in cache key since buckets are cut in local time
+  const timezone = browserTimeZone();
+  const serverIdsKey = serverScopeKey(serverScopeFromIds(serverIds));
+  return useQuery({
+    queryKey: ['stats', 'playback-hours', timeRange, serverIdsKey, timezone],
+    queryFn: () => api.stats.playbackHours(timeRange, serverIds),
+    placeholderData: keepPreviousData,
     staleTime: 1000 * 60 * 5, // 5 minutes
   });
 }
@@ -286,15 +258,6 @@ export function useDownloadsStats(timeRange?: StatsTimeRange, serverIds?: string
     queryFn: () => api.stats.downloads(timeRange ?? { period: 'month' }, serverIds, page),
     staleTime: 1000 * 60,
     placeholderData: keepPreviousData,
-  });
-}
-
-export function useTranscodeHotspots(timeRange?: StatsTimeRange, serverIds?: string[]) {
-  const serverIdsKey = serverScopeKey(serverScopeFromIds(serverIds));
-  return useQuery({
-    queryKey: ['stats', 'transcode-hotspots', timeRange, serverIdsKey],
-    queryFn: () => api.stats.transcodeHotspots(timeRange ?? { period: 'month' }, serverIds),
-    staleTime: 1000 * 60 * 5, // 5 minutes
   });
 }
 

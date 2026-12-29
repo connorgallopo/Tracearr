@@ -13,7 +13,7 @@ import type {
 import type { NotificationToast } from './destinations.js';
 import type { ListMeta } from './listQuery.js';
 import type { UpgradeWarning } from './releaseNotes.js';
-import type { ResolutionBucket } from './resolution.js';
+import type { ResolutionBucket, ResolutionLabel } from './resolution.js';
 import type { ServerType } from './serverTypes.js';
 import type {
   LibraryMediaType,
@@ -2628,96 +2628,75 @@ export interface VersionInfo {
 }
 
 // =============================================================================
-// Device Compatibility Types
+// Devices Page Types
 // =============================================================================
 
-// Device-codec compatibility row
-export interface DeviceCompatibilityRow {
-  deviceType: string;
-  videoCodec: string;
-  audioCodec: string;
-  sessionCount: number;
-  videoDirectCount: number;
-  audioDirectCount: number;
-  fullDirectCount: number;
-  anyTranscodeCount: number;
-  videoDirectPct: number;
-  audioDirectPct: number;
-  fullDirectPct: number;
+/** What a video transcode changed, with the plays it did so on. */
+export type DeviceChange =
+  | { kind: 'resolution'; from: ResolutionLabel; to: ResolutionLabel; plays: number }
+  | { kind: 'subtitles' | 'bitrate' | 'sameQuality' | 'unknown'; plays: number };
+
+/**
+ * Plays of one video format on one type of device: a cell of the matrix. A play that does not say
+ * whether its video was transcoded is left out.
+ */
+export interface DeviceFormatPlays {
+  platform: string;
+  codec: string;
+  plays: number;
+  videoTranscoded: number;
+  /** Plays whose audio was transcoded and whose video never was */
+  audioOnly: number;
 }
 
-// Device compatibility response with summary
-export interface DeviceCompatibilityResponse {
-  data: DeviceCompatibilityRow[];
-  summary: {
-    totalSessions: number;
-    directPlayPct: number;
-    uniqueDevices: number;
-    uniqueCodecs: number;
+/** One device of one person, as its last play whose video was transcoded describes it. */
+export interface PlaybackDevice {
+  person: {
+    userId: string;
+    /** The account of the last transcoded play */
+    serverUserId: string;
+    /** Every account of the person whose plays are counted */
+    serverUserIds: string[];
+    name: string;
+    thumbUrl: string | null;
+    /** The server thumbUrl loads through; null for a full URL */
+    serverId: string | null;
   };
+  /** Tells a person's devices apart: the id, or the name and app where the server sends no id */
+  deviceKey: string;
+  deviceId: string | null;
+  /** From the latest play that has one where the last transcoded play has none, as product is */
+  deviceName: string | null;
+  product: string | null;
+  lastTranscodedAt: string;
 }
 
-// Simplified matrix view for heatmap display
-export interface DeviceCompatibilityMatrix {
-  codecs: string[];
-  devices: {
-    device: string;
-    codecs: Record<string, { sessions: number; directPct: number }>;
-  }[];
+/** Read from the device's plays whose video was transcoded, in every format. */
+export interface TranscodingDevice extends PlaybackDevice {
+  transcodedMs: number;
 }
 
-// Device health ranking row
-export interface DeviceHealthRow {
-  serverId: string;
-  device: string;
-  sessions: number;
-  directPlayCount: number;
-  transcodeCount: number;
-  directPlayPct: number;
+/** Read from the device's plays in one format. */
+export interface FormatDevice extends PlaybackDevice {
+  plays: number;
+  videoTranscoded: number;
+  /** Adds up to videoTranscoded, the most plays first */
+  changes: DeviceChange[];
 }
 
-// Device health response
-export interface DeviceHealthResponse {
-  data: DeviceHealthRow[];
+/** Watch time of the plays that started in one bucket, by what was transcoded. */
+export interface PlaybackHoursPoint {
+  date: string;
+  videoMs: number;
+  audioOnlyMs: number;
+  /** Transcodes that do not say whether it was the video or the audio */
+  eitherMs: number;
+  otherMs: number;
 }
 
-// Transcode hotspot row
-export interface TranscodeHotspotRow {
-  serverId: string;
-  device: string;
-  videoCodec: string;
-  audioCodec: string;
-  sessions: number;
-  directCount: number;
-  transcodeCount: number;
-  directPlayPct: number;
-  pctOfTotalTranscodes: number;
-}
-
-// Transcode hotspots response
-export interface TranscodeHotspotsResponse {
-  data: TranscodeHotspotRow[];
-  totalTranscodes: number;
-}
-
-// Top transcoding user row
-export interface TopTranscodingUserRow {
-  serverId: string;
-  serverUserId: string;
-  username: string;
-  identityName: string | null;
-  avatar: string | null;
-  totalSessions: number;
-  directPlayCount: number;
-  transcodeCount: number;
-  directPlayPct: number;
-  pctOfTotalTranscodes: number;
-}
-
-// Top transcoding users response
-export interface TopTranscodingUsersResponse {
-  data: TopTranscodingUserRow[];
-  totalTranscodes: number;
+export interface PlaybackHoursResponse {
+  data: PlaybackHoursPoint[];
+  meta: SeriesMeta;
 }
 
 // =============================================================================

@@ -51,6 +51,24 @@ describe('server profiles', () => {
     expect(SERVER_TYPES.filter((t) => SERVER_PROFILES[t].reusesItemKeys)).toEqual(['plex']);
   });
 
+  it('proves a lower output bitrate by the video track, by the total sent, or not at all', () => {
+    expect(SERVER_TYPES.map((type) => SERVER_PROFILES[type].lowerBitrateProof)).toEqual([
+      'videoTrack',
+      'totalSent',
+      'totalSent',
+      'none',
+      'none',
+    ]);
+  });
+
+  it('proves by the video track exactly where the server reports its bitrate', () => {
+    for (const { reportsTranscodeTrackBitrates, lowerBitrateProof } of Object.values(
+      SERVER_PROFILES
+    )) {
+      expect(reportsTranscodeTrackBitrates).toBe(lowerBitrateProof === 'videoTrack');
+    }
+  });
+
   it("keeps Silo's own requests and imports Silo's own history", () => {
     expect(SERVER_PROFILES.silo).toMatchObject({
       builtInRequests: true,

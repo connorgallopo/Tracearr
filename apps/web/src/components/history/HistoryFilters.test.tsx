@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { beforeAll, describe, it, expect, vi } from 'vitest';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -70,7 +71,11 @@ const withProfiles: HistoryFilterOptions = {
 function renderBar(
   filters: HistoryFilters,
   overrides: Partial<HistoryFilters> = {},
-  bar: { isFetching?: boolean; options?: HistoryFilterOptions } = {}
+  bar: {
+    isFetching?: boolean;
+    options?: HistoryFilterOptions;
+    firstPlay?: ComponentProps<typeof HistoryFiltersBar>['firstPlay'];
+  } = {}
 ) {
   const onFiltersChange = vi.fn();
   const view = render(
@@ -83,6 +88,7 @@ function renderBar(
       columnVisibility={DEFAULT_COLUMN_VISIBILITY}
       onColumnToggle={vi.fn()}
       isFetching={bar.isFetching}
+      firstPlay={bar.firstPlay}
     />
   );
   return { onFiltersChange, container: view.container };
@@ -297,5 +303,47 @@ describe('HistoryFiltersBar', () => {
     await userEvent.click(within(regionChip).getByRole('button'));
 
     expect(onFiltersChange).toHaveBeenCalledWith({ geoCityMissing: true });
+  });
+
+  const chip = (value: string) => {
+    const badge = screen.getByText(value).closest('[data-slot="badge"]');
+    if (!(badge instanceof HTMLElement)) throw new Error(`no chip with ${value}`);
+    return badge;
+  };
+
+  it('shows a chip for the device, the format and the short plays, and removes the one clicked', async () => {
+    const filters: HistoryFilters = {
+      deviceKeys: ['den'],
+      videoCodecs: ['HEVC'],
+      excludeShortSessions: true,
+    };
+    const { onFiltersChange } = renderBar(
+      filters,
+      {},
+      { firstPlay: { playerName: 'Den', product: 'Plex for Roku' } }
+    );
+
+    expect(chip('Den')).toHaveTextContent('Device:Den');
+    expect(chip('HEVC')).toHaveTextContent('Format:HEVC');
+    expect(chip('Hidden')).toHaveTextContent('Short plays:Hidden');
+    await userEvent.click(within(chip('Den')).getByRole('button'));
+
+    const { deviceKeys: _, ...others } = filters;
+    expect(onFiltersChange).toHaveBeenCalledWith(others);
+  });
+
+  it.each([
+    ['its app when it has no name', { playerName: '', product: 'Infuse' }, ['den'], 'Infuse'],
+    ['a count when no play is listed', undefined, ['den'], '1 selected'],
+    [
+      'a count for several',
+      { playerName: 'Den', product: 'Infuse' },
+      ['den', 'attic'],
+      '2 selected',
+    ],
+  ])('names a device by %s', (_, firstPlay, deviceKeys, name) => {
+    renderBar({ deviceKeys }, {}, { firstPlay });
+
+    expect(chip(name)).toHaveTextContent(`Device:${name}`);
   });
 });

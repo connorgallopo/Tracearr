@@ -181,3 +181,35 @@ describe('api.library watch page', () => {
     expect(zones).toEqual([timeZone, timeZone, timeZone, timeZone]);
   });
 });
+
+describe('api.sessions history filters', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('sends devices, formats and hidden short plays, a comma in a name escaped', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(() => Promise.resolve(Response.json({})));
+    const filters = {
+      deviceKeys: ['["Den, 2", null]', 'den-id'],
+      platforms: ['TV, 2019'],
+      videoCodecs: ['HEVC', 'H264'],
+      excludeShortSessions: true,
+    };
+
+    await api.sessions.history(filters);
+    await api.sessions.historyAggregates(filters);
+
+    for (const [url] of fetchSpy.mock.calls) {
+      const sent = new URL(String(url), 'http://localhost').searchParams;
+      expect(Object.fromEntries(sent)).toMatchObject({
+        deviceKeys: '["Den%2C 2"%2C null],den-id',
+        platforms: 'TV%2C 2019',
+        videoCodecs: 'HEVC,H264',
+        excludeShortSessions: 'true',
+      });
+    }
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+});

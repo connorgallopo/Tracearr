@@ -106,10 +106,10 @@ import type {
   ServerLocationsResponse,
   UpdateServerLocationsResponse,
   // New analytics types
-  DeviceCompatibilityResponse,
-  DeviceCompatibilityMatrix,
-  DeviceHealthResponse,
-  TranscodeHotspotsResponse,
+  DeviceFormatPlays,
+  TranscodingDevice,
+  FormatDevice,
+  PlaybackHoursResponse,
   DailyBandwidthResponse,
   BandwidthSummary,
   BandwidthPeakResponse,
@@ -188,10 +188,11 @@ export type {
   PlexAccount,
   PlexAccountsResponse,
 };
-import { API_BASE_PATH } from '@tracearr/shared';
+import { API_BASE_PATH, joinListParam } from '@tracearr/shared';
 
 import { BASE_PATH } from '@/lib/basePath';
 import { browserTimeZone } from '@/lib/dateFormat';
+import type { DeviceCell } from '@/lib/deviceStats';
 export { BASE_PATH, BASE_URL, imageProxyUrl } from '@/lib/basePath';
 import { MAINTENANCE_EVENT } from '@/hooks/useMaintenanceMode';
 import type { ApiLibraryParams } from '@/hooks/useTimeRange';
@@ -366,10 +367,13 @@ function appendHistoryFilterParams(
   if (params.startDate) searchParams.set('startDate', params.startDate.toISOString());
   if (params.endDate) searchParams.set('endDate', params.endDate.toISOString());
   if (params.search) searchParams.set('search', params.search);
-  if (params.platforms?.length) searchParams.set('platforms', params.platforms.join(','));
+  if (params.platforms?.length) searchParams.set('platforms', joinListParam(params.platforms));
   if (params.product) searchParams.set('product', params.product);
   if (params.device) searchParams.set('device', params.device);
   if (params.playerName) searchParams.set('playerName', params.playerName);
+  if (params.deviceKeys?.length) searchParams.set('deviceKeys', joinListParam(params.deviceKeys));
+  if (params.videoCodecs?.length)
+    searchParams.set('videoCodecs', joinListParam(params.videoCodecs));
   if (params.ipAddress) searchParams.set('ipAddress', params.ipAddress);
   if (params.geoCountries?.length) searchParams.set('geoCountries', params.geoCountries.join(','));
   if (params.geoCity) searchParams.set('geoCity', params.geoCity);
@@ -1339,20 +1343,7 @@ class ApiClient {
       }),
   };
 
-  // Stats - helper to build stats query params
-  private buildStatsParams(timeRange?: StatsTimeRange, serverId?: string): URLSearchParams {
-    const params = new URLSearchParams();
-    if (timeRange?.period) params.set('period', timeRange.period);
-    if (timeRange?.startDate) params.set('startDate', timeRange.startDate);
-    if (timeRange?.endDate) params.set('endDate', timeRange.endDate);
-    if (serverId) params.set('serverId', serverId);
-    // Always include timezone for consistent chart display
-    // Use provided timezone or fall back to browser's timezone
-    params.set('timezone', timeRange?.timezone ?? browserTimeZone());
-    return params;
-  }
-
-  // Variant that serializes repeatable serverIds (precedence over legacy serverId)
+  // Serializes repeatable serverIds (precedence over legacy serverId)
   private buildStatsParamsMulti(
     timeRange?: StatsTimeRange,
     serverIds?: string[],
@@ -1525,52 +1516,27 @@ class ApiClient {
       return this.request<EngagementStats>(`/stats/engagement?${params.toString()}`);
     },
 
-    // Device compatibility stats
-    deviceCompatibility: async (
-      timeRange?: StatsTimeRange,
-      serverIds?: string[],
-      minSessions = 5
-    ) => {
-      const params = this.buildStatsParamsMulti(timeRange ?? { period: 'month' }, serverIds);
-      params.set('minSessions', String(minSessions));
-      return this.request<DeviceCompatibilityResponse>(
-        `/stats/device-compatibility?${params.toString()}`
+    deviceFormats: (timeRange: StatsTimeRange, serverIds: string[]) => {
+      const params = this.buildStatsParamsMulti(timeRange, serverIds);
+      return this.request<{ data: DeviceFormatPlays[] }>(
+        `/stats/devices/formats?${params.toString()}`
       );
     },
-    deviceCompatibilityMatrix: async (
-      timeRange?: StatsTimeRange,
-      serverId?: string,
-      minSessions = 5
-    ) => {
-      const params = this.buildStatsParams(timeRange ?? { period: 'month' }, serverId);
-      params.set('minSessions', String(minSessions));
-      return this.request<DeviceCompatibilityMatrix>(
-        `/stats/device-compatibility/matrix?${params.toString()}`
+    transcodingDevices: (timeRange: StatsTimeRange, serverIds: string[]) => {
+      const params = this.buildStatsParamsMulti(timeRange, serverIds);
+      return this.request<{ data: TranscodingDevice[] }>(
+        `/stats/devices/transcoding?${params.toString()}`
       );
     },
-    // Batches every selected server into one request, keyed by server id.
-    deviceCompatibilityMatrixMulti: async (
-      timeRange?: StatsTimeRange,
-      serverIds?: string[],
-      minSessions = 5
-    ) => {
-      const params = this.buildStatsParamsMulti(timeRange ?? { period: 'month' }, serverIds);
-      params.set('minSessions', String(minSessions));
-      return this.request<Record<string, DeviceCompatibilityMatrix>>(
-        `/stats/device-compatibility/matrix?${params.toString()}`
-      );
+    formatDevices: (cell: DeviceCell, timeRange: StatsTimeRange, serverIds: string[]) => {
+      const params = this.buildStatsParamsMulti(timeRange, serverIds);
+      params.set('platform', cell.device);
+      params.set('codec', cell.codec);
+      return this.request<{ data: FormatDevice[] }>(`/stats/devices/format?${params.toString()}`);
     },
-    deviceHealth: async (timeRange?: StatsTimeRange, serverIds?: string[]) => {
-      const params = this.buildStatsParamsMulti(timeRange ?? { period: 'month' }, serverIds);
-      return this.request<DeviceHealthResponse>(
-        `/stats/device-compatibility/health?${params.toString()}`
-      );
-    },
-    transcodeHotspots: async (timeRange?: StatsTimeRange, serverIds?: string[]) => {
-      const params = this.buildStatsParamsMulti(timeRange ?? { period: 'month' }, serverIds);
-      return this.request<TranscodeHotspotsResponse>(
-        `/stats/device-compatibility/hotspots?${params.toString()}`
-      );
+    playbackHours: (timeRange: StatsTimeRange, serverIds: string[]) => {
+      const params = this.buildStatsParamsMulti(timeRange, serverIds);
+      return this.request<PlaybackHoursResponse>(`/stats/devices/hours?${params.toString()}`);
     },
 
     // Bandwidth stats

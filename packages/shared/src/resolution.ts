@@ -32,13 +32,14 @@ export const RESOLUTION_LABELS: readonly ResolutionLabel[] = [
   'SD',
 ];
 
-interface DimensionTier {
+export interface DimensionTier {
   label: ResolutionLabel;
   minWidth: number;
   minHeight: number;
 }
 
-const DIMENSION_LADDER: DimensionTier[] = [
+/** Best tier first; anything below the last step is SD. */
+export const DIMENSION_LADDER: readonly DimensionTier[] = [
   { label: '8K', minWidth: 6400, minHeight: 4000 },
   { label: '4K', minWidth: 3800, minHeight: 2000 },
   { label: '1440p', minWidth: 2500, minHeight: 1400 },

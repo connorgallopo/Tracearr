@@ -123,10 +123,11 @@ export const sessionRoutes: FastifyPluginAsync = async (app) => {
    *
    * Supports comprehensive filtering for the History page:
    * - Title search (ILIKE on mediaTitle and grandparentTitle)
-   * - Device/client filters (platform, product, device, playerName)
+   * - Device/client filters (platforms, product, device, playerName, deviceKeys)
    * - Network/location filters (ipAddress, geoCountry, geoCity, geoRegion)
-   * - Stream quality (isTranscode)
-   * - Status filters (watched, excludeShortSessions)
+   * - Stream quality (transcodeDecisions, subtitleBurnIn, videoCodecs)
+   * - Status filters (watched; excludeShortSessions leaves out the sessions the stats do not
+   *   count, those under two minutes that were not watched)
    * - Cursor-based pagination for efficient infinite scroll
    */
   app.get('/history', readHistory, async (request, reply) => {
