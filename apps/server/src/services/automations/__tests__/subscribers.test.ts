@@ -41,7 +41,7 @@ vi.mock('../engine.js', async (importOriginal) => ({
   evaluateRulesAsync: (...args: unknown[]) => mockEvaluateRulesAsync(...args),
 }));
 const mockRecordRun = vi.fn();
-const mockAppendRunSteps = vi.fn();
+const mockAddActionSteps = vi.fn();
 const mockNoteRunFailure = vi.fn();
 const mockRecordNearMiss = vi.fn();
 const mockCoolingDown = vi.fn();
@@ -49,7 +49,7 @@ const mockPublishRunFinished = vi.fn();
 vi.mock('../runRecorder.js', async (importOriginal) => ({
   actionStep: (await importOriginal<typeof import('../runRecorder.js')>()).actionStep,
   recordRun: (...args: unknown[]) => mockRecordRun(...args),
-  appendRunSteps: (...args: unknown[]) => mockAppendRunSteps(...args),
+  addActionSteps: (...args: unknown[]) => mockAddActionSteps(...args),
   noteRunFailure: (...args: unknown[]) => mockNoteRunFailure(...args),
   recordNearMiss: (...args: unknown[]) => mockRecordNearMiss(...args),
   automationCoolingDown: (...args: unknown[]) => mockCoolingDown(...args),
@@ -661,7 +661,7 @@ beforeEach(() => {
   mockRecordRun.mockResolvedValue(transcodeViolation);
   mockExecuteActions.mockResolvedValue([]);
   mockStoreActionResults.mockResolvedValue(undefined);
-  mockAppendRunSteps.mockResolvedValue(undefined);
+  mockAddActionSteps.mockResolvedValue(undefined);
   mockNoteRunFailure.mockResolvedValue(undefined);
   mockRecordNearMiss.mockResolvedValue(undefined);
   mockCoolingDown.mockResolvedValue(false);
@@ -1776,7 +1776,7 @@ describe('runRulePipeline', () => {
 
     await runTranscode(createTranscodeInput());
 
-    expect(mockAppendRunSteps).toHaveBeenCalledWith('run-1', [
+    expect(mockAddActionSteps).toHaveBeenCalledWith('run-1', [
       { action: 'kill_stream', success: true, skipped: true, skipReason: 'queued' },
     ]);
   });
@@ -1805,7 +1805,7 @@ describe('runRulePipeline', () => {
 
     await runTranscode(createTranscodeInput());
 
-    expect(mockAppendRunSteps).toHaveBeenCalledWith('run-1', [
+    expect(mockAddActionSteps).toHaveBeenCalledWith('run-1', [
       {
         action: 'if',
         success: true,

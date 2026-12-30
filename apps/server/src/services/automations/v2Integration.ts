@@ -190,7 +190,7 @@ export function createActionExecutorDeps(redis: Redis): ActionExecutorDeps {
      * live control connection. A tofa target, or a Silo player that cannot show it, fails the
      * action with the reason, so the run records it as not done.
      */
-    sendClientMessage: async (sessionId, message, startedAt) => {
+    sendClientMessage: async (sessionId, message, startedAt, streamEnded) => {
       const session = await readSessionRow(sessionId, startedAt, (where) =>
         db.query.sessions.findFirst({ where, with: { server: true } })
       );
@@ -203,6 +203,12 @@ export function createActionExecutorDeps(redis: Redis): ActionExecutorDeps {
       if (session.server.historicalAt) {
         automationsLogger.debug('Skipping message_client for a historical server', { sessionId });
         return { skipReason: 'server_historical' };
+      }
+
+      // A Jellyfin session id belongs to the device, so the text would show on what it plays next.
+      if (session.stoppedAt && !streamEnded) {
+        automationsLogger.debug('Skipping message_client for a stopped stream', { sessionId });
+        return { skipReason: 'skipped_already_stopped' };
       }
 
       switch (session.server.type) {

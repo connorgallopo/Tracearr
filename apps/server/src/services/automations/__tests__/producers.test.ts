@@ -73,7 +73,7 @@ vi.mock('../engine.js', async (importOriginal) => ({
 const mockRecordRun = vi.fn();
 vi.mock('../runRecorder.js', () => ({
   recordRun: (...args: unknown[]) => mockRecordRun(...args),
-  appendRunSteps: vi.fn(),
+  addActionSteps: vi.fn(),
   noteRunFailure: vi.fn(),
   recordNearMiss: vi.fn(),
   automationCoolingDown: vi.fn().mockResolvedValue(false),

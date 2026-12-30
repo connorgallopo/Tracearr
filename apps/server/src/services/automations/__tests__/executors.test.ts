@@ -1293,6 +1293,7 @@ describe('Action Executor Registry', () => {
         expect(mockDeps.enqueueClientMessage).toHaveBeenCalledWith({
           sessionId: context.session.id,
           sessionStartedAt: context.session.startedAt,
+          streamEnded: false,
           message: 'Please stop!',
           ruleId: context.rule.id,
           violationId: context.violationId ?? null,

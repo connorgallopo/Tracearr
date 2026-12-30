@@ -1157,6 +1157,44 @@ describe('stops that run at the same time', () => {
       await shutdownKillQueue();
     }
   }, 25_000);
+
+  it('lists how a message went after the step that queued it, however soon it was shown', async () => {
+    initKillQueue(process.env.REDIS_URL ?? 'redis://localhost:6380');
+    startKillWorker();
+    try {
+      const rule = await automation('session.watched', [
+        { type: 'message_client', message: 'Time is up' },
+        send,
+      ]);
+      const messageSteps = async () =>
+        ((await runsOf(rule.id))[0]?.steps ?? []).filter(
+          (step) => (step as { action?: string }).action === 'message_client'
+        );
+      setActionExecutorDeps({
+        ...createActionExecutorDeps(redis),
+        sendClientMessage: async () => undefined,
+        // The next action of the run is still busy when the message has been shown and recorded.
+        enqueueAutomationNotification: async () => {
+          await vi.waitFor(async () => expect(await messageSteps()).toHaveLength(1), {
+            timeout: 10_000,
+          });
+          return 1;
+        },
+      });
+      const row = await stream(await viewer(), { startedAt: ago(90) });
+
+      await fire(rule, row.id);
+
+      expect(await messageSteps()).toEqual([
+        { action: 'message_client', success: true, skipped: true, skipReason: 'queued' },
+        { action: 'message_client', success: true },
+      ]);
+      const [run] = await runsOf(rule.id);
+      expect(run?.steps?.[0]).toHaveProperty('trigger');
+    } finally {
+      await shutdownKillQueue();
+    }
+  }, 25_000);
 });
 
 describe('a waited stop inside an IF whose run lists no actions', () => {

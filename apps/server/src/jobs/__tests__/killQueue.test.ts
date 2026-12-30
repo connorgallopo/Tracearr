@@ -119,14 +119,22 @@ describe('killQueue', () => {
     const data: MessageJobData = {
       sessionId: 's1',
       sessionStartedAt: '2026-12-29T12:00:00.000Z',
+      streamEnded: false,
       message: 'Please stop!',
       ruleId: 'rule-1',
       violationId: 'run-1',
     };
     const send = vi.fn();
-    const run = () => processMessageJob({ data } as Job<MessageJobData>);
+    const run = (job: Partial<Job<MessageJobData>> = {}) =>
+      processMessageJob({
+        data,
+        timestamp: Date.now(),
+        stalledCounter: 0,
+        ...job,
+      } as Job<MessageJobData>);
 
     beforeEach(() => {
+      send.mockReset();
       setActionExecutorDeps({ sendClientMessage: send } as unknown as ActionExecutorDeps);
     });
 
@@ -138,17 +146,33 @@ describe('killQueue', () => {
       expect(mockQueueAdd).toHaveBeenCalledWith('message', data, { attempts: 1, priority: 1 });
     });
 
-    it('go out before the same rule stops the stream', async () => {
-      const kill = makeData({ ruleId: 'rule-1' });
-      const job = makeJob(kill);
-      job.moveToDelayed = vi.fn();
-      mockGetJobs.mockResolvedValue([
-        { name: 'message', data: { ...data, sessionId: kill.targetSessionId } },
-      ]);
+    it.each([
+      { queued: 'just now', age: 0, recheck: 200 },
+      { queued: 'a while ago', age: 5000, recheck: 1000 },
+    ])(
+      'go out before the same rule stops the stream, which looks again after $recheck ms when queued $queued',
+      async ({ age, recheck }) => {
+        vi.useFakeTimers();
+        try {
+          const kill = makeData({ ruleId: 'rule-1' });
+          const job = makeJob(kill);
+          job.moveToDelayed = vi.fn();
+          mockGetJobs.mockResolvedValue([
+            {
+              name: 'message',
+              data: { ...data, sessionId: kill.targetSessionId },
+              timestamp: Date.now() - age,
+            },
+          ]);
 
-      await expect(processKillJob(job, 'token')).rejects.toThrow(DelayedError);
-      expect(mockReverifyKillCondition).not.toHaveBeenCalled();
-    });
+          await expect(processKillJob(job, 'token')).rejects.toThrow(DelayedError);
+          expect(job.moveToDelayed).toHaveBeenCalledWith(Date.now() + recheck, 'token');
+          expect(mockReverifyKillCondition).not.toHaveBeenCalled();
+        } finally {
+          vi.useRealTimers();
+        }
+      }
+    );
 
     it('for other streams and other rules do not hold a stop', async () => {
       const kill = makeData({ ruleId: 'rule-1' });
@@ -168,7 +192,7 @@ describe('killQueue', () => {
 
       await run();
 
-      expect(send).toHaveBeenCalledWith('s1', 'Please stop!', '2026-12-29T12:00:00.000Z');
+      expect(send).toHaveBeenCalledWith('s1', 'Please stop!', '2026-12-29T12:00:00.000Z', false);
       expect(mockAppendRunSteps).toHaveBeenCalledWith('run-1', [
         { action: 'message_client', success: true },
       ]);
@@ -191,19 +215,41 @@ describe('killQueue', () => {
       ]);
     });
 
+    const skippedStep = (skipReason: string) => [
+      { action: 'message_client', success: true, skipped: true, skipReason },
+    ];
+
     it('record a skip for a historical server', async () => {
       send.mockResolvedValue({ skipReason: 'server_historical' });
 
       await run();
 
+      expect(mockAppendRunSteps).toHaveBeenCalledWith('run-1', skippedStep('server_historical'));
+    });
+
+    it('are skipped once they are older than a minute', async () => {
+      await run({ timestamp: Date.now() - 61_000 });
+
+      expect(send).not.toHaveBeenCalled();
+      expect(mockAppendRunSteps).toHaveBeenCalledWith('run-1', skippedStep('message_too_late'));
+    });
+
+    it('are still sent when queued moments before this worker started', async () => {
+      startKillWorker();
+
+      await run({ timestamp: Date.now() - 5000 });
+
+      expect(send).toHaveBeenCalledTimes(1);
       expect(mockAppendRunSteps).toHaveBeenCalledWith('run-1', [
-        {
-          action: 'message_client',
-          success: true,
-          skipped: true,
-          skipReason: 'server_historical',
-        },
+        { action: 'message_client', success: true },
       ]);
+    });
+
+    it('are not sent again when their first run never finished', async () => {
+      await run({ stalledCounter: 1 });
+
+      expect(send).not.toHaveBeenCalled();
+      expect(mockAppendRunSteps).toHaveBeenCalledWith('run-1', skippedStep('message_interrupted'));
     });
   });
 

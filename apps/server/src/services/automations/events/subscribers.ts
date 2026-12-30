@@ -5,7 +5,7 @@ import { evaluateRulesAsync } from '../engine.js';
 import { executeActions, type ActionResult } from '../executors/index.js';
 import {
   actionStep,
-  appendRunSteps,
+  addActionSteps,
   automationCoolingDown,
   noteRunFailure,
   publishRunFinished,
@@ -53,7 +53,7 @@ async function runActs(pending: PendingAct[]): Promise<ActionResult[]> {
     try {
       const results = await executeActions(context, result.actions);
       await storeActionResults(run.id, rule.id, results);
-      await appendRunSteps(run.id, results.map(actionStep));
+      await addActionSteps(run.id, results.map(actionStep));
       all.push(...results);
     } catch (error) {
       automationsLogger.error('Automation actions failed', {

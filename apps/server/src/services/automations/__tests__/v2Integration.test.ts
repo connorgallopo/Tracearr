@@ -121,6 +121,29 @@ describe('createActionExecutorDeps - trust', () => {
 });
 
 describe('createActionExecutorDeps - sendClientMessage', () => {
+  it.each([
+    { stream: 'stopped since the automation ran', streamEnded: false, shown: 0 },
+    { stream: 'had ended when the automation ran', streamEnded: true, shown: 1 },
+  ])('shows $shown messages when the stream $stream', async ({ streamEnded, shown }) => {
+    mockSiloSendMessage.mockReset();
+    mockFindSession.mockResolvedValue({
+      id: 'sess-1',
+      sessionKey: 'silo-session',
+      stoppedAt: new Date(),
+      server: { type: 'silo', url: 'http://silo.local:8090', token: 'key', historicalAt: null },
+    });
+
+    const outcome = await createActionExecutorDeps({} as Redis).sendClientMessage(
+      'sess-1',
+      'Please stop',
+      new Date(),
+      streamEnded
+    );
+
+    expect(mockSiloSendMessage).toHaveBeenCalledTimes(shown);
+    expect(outcome).toEqual(shown ? undefined : { skipReason: 'skipped_already_stopped' });
+  });
+
   it('fails on a tofa session with the reason, since tofa cannot message without stopping', async () => {
     mockFindSession.mockResolvedValue({
       id: 'sess-1',

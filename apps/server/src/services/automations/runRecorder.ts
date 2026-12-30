@@ -369,7 +369,22 @@ export function actionStep(result: ActionResult): Record<string, unknown> {
   };
 }
 
-/** Post-commit finalization: steps and summary only, never the columns the gate reads. */
+/**
+ * Post-commit finalization: steps and summary only, never the columns the gate reads. The run's own
+ * actions go right after its trigger step, since a queued one can already have added its result.
+ */
+export async function addActionSteps(runId: string, entries: unknown[]): Promise<void> {
+  if (entries.length === 0) return;
+  const steps = sql`coalesce(${automationRuns.steps}, '[]'::jsonb)`;
+  await db
+    .update(automationRuns)
+    .set({
+      steps: sql`jsonb_path_query_array(${steps}, '$[0]') || ${JSON.stringify(entries)}::jsonb || (${steps} - 0)`,
+    })
+    .where(eq(automationRuns.id, runId));
+}
+
+/** Adds what came of a queued action, after everything the run lists. */
 export async function appendRunSteps(runId: string, entries: unknown[]): Promise<void> {
   if (entries.length === 0) return;
   await db

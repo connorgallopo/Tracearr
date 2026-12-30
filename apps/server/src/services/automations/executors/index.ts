@@ -91,15 +91,19 @@ export interface ActionExecutorDeps {
   enqueueClientMessage: (params: {
     sessionId: string;
     sessionStartedAt: Date | string;
+    /** The stream is over already, as when its end is what the automation runs on */
+    streamEnded: boolean;
     message: string;
     ruleId: string;
     violationId: string | null;
   }) => Promise<string | undefined>;
-  /** Asks the media server to show a message, and waits for its answer. */
+  /** Asks the media server to show a message, and waits for its answer. A stopped stream is
+   *  skipped unless `streamEnded` says it was over when the message was queued. */
   sendClientMessage: (
     sessionId: string,
     message: string,
-    startedAt?: Date | string
+    startedAt?: Date | string,
+    streamEnded?: boolean
   ) => Promise<void | { skipReason: string }>;
   checkCooldown: (ruleId: string, targetId: string, cooldownMinutes: number) => Promise<boolean>;
   setCooldown: (ruleId: string, targetId: string, cooldownMinutes: number) => Promise<void>;
@@ -660,6 +664,7 @@ const executeMessageClient: ActionExecutor = async (
     currentDeps.enqueueClientMessage({
       sessionId: targetSession.id,
       sessionStartedAt: targetSession.startedAt,
+      streamEnded: Boolean(targetSession.stoppedAt),
       message,
       ruleId: rule.id,
       violationId: context.violationId ?? null,

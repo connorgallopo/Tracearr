@@ -37,7 +37,12 @@ const QUEUE_NAME = 'kill-stream';
  */
 const FIRST_LOOK_MS = 2 * TIME_MS.MINUTE;
 /** How soon a stop looks again while its rule's message is still on the way. */
-const MESSAGE_RECHECK_MS = TIME_MS.SECOND;
+const MESSAGE_RECHECK_MS = 200;
+/** The same for a message on its way longer than SLOW_MESSAGE_MS, whose server is slow to answer. */
+const SLOW_MESSAGE_RECHECK_MS = TIME_MS.SECOND;
+const SLOW_MESSAGE_MS = 2 * TIME_MS.SECOND;
+/** A message is about what is on the screen now; past this the device can be playing something else. */
+const MESSAGE_MAX_AGE_MS = TIME_MS.MINUTE;
 /** Job states in which a stop has yet to finish. */
 const UNFINISHED_STATES: readonly string[] = ['active', 'waiting', 'delayed', 'prioritized'];
 /** The progress of a job that is past its check, from before it asks the server until it is done. */
@@ -79,6 +84,8 @@ export interface MessageJobData {
   /** The stream to show the message on; a match with several targets has a job for each. */
   sessionId: string;
   sessionStartedAt: string;
+  /** The stream was over when the automation ran, so its being stopped is no reason to skip. */
+  streamEnded: boolean;
   message: string;
   ruleId: string;
   violationId: string | null;
@@ -201,15 +208,22 @@ async function triggerStopPending(data: KillJobData): Promise<boolean> {
   return UNFINISHED_STATES.includes(state);
 }
 
-/** Whether the same rule still has a message to show on the stream this job stops. */
-async function messagePending(data: KillJobData): Promise<boolean> {
-  if (!killQueue) return false;
-  return (await killQueue.getJobs(['active', 'waiting', 'prioritized'])).some(
+/**
+ * How long to leave the same rule's message to be shown on the stream this job stops, or null when
+ * there is none on its way.
+ */
+async function waitForMessageMs(data: KillJobData): Promise<number | null> {
+  if (!killQueue) return null;
+  const message = (await killQueue.getJobs(['active', 'waiting', 'prioritized'])).find(
     (job) =>
       isMessageJob(job) &&
       job.data.ruleId === data.ruleId &&
       job.data.sessionId === data.targetSessionId
   );
+  if (!message) return null;
+  return Date.now() - message.timestamp < SLOW_MESSAGE_MS
+    ? MESSAGE_RECHECK_MS
+    : SLOW_MESSAGE_RECHECK_MS;
 }
 
 /** Whether another job of the same match is stopping its stream right now. */
@@ -262,7 +276,8 @@ export async function processKillJob(job: Job<KillJobData>, token?: string): Pro
   // Left by an attempt whose stop failed. Two jobs that wait for each other would never finish.
   if (job.progress === STOPPING) await job.updateProgress(0);
   // A stopped stream has nowhere to show it. A message is tried once, so this ends.
-  if (await messagePending(job.data)) await yieldJob(job, token, MESSAGE_RECHECK_MS);
+  const messageWaitMs = await waitForMessageMs(job.data);
+  if (messageWaitMs !== null) await yieldJob(job, token, messageWaitMs);
 
   const result = await reverifyKillCondition({
     triggeringSessionId,
@@ -325,18 +340,29 @@ export async function processKillJob(job: Job<KillJobData>, token?: string): Pro
   await storeActionResults(violationId, ruleId, [outcomeToActionResult(result)]);
 }
 
+/** Why a message is not to be sent any more, whatever its stream does now. */
+function messageExpired({ timestamp, stalledCounter }: Job<MessageJobData>): string | null {
+  // The run that never finished may have shown it already.
+  if (stalledCounter > 0) return 'message_interrupted';
+  return Date.now() - timestamp > MESSAGE_MAX_AGE_MS ? 'message_too_late' : null;
+}
+
 /** Shows one message and records what came of it on the run, next to the step that says queued. */
 export async function processMessageJob(job: Job<MessageJobData>): Promise<void> {
-  const { sessionId, sessionStartedAt, message, ruleId, violationId } = job.data;
+  const { sessionId, sessionStartedAt, streamEnded, message, ruleId, violationId } = job.data;
   const action: Action = { type: 'message_client', message };
 
   let result: ActionResult;
   try {
-    const outcome = await getActionExecutorDeps().sendClientMessage(
-      sessionId,
-      message,
-      sessionStartedAt
-    );
+    const expired = messageExpired(job);
+    const outcome = expired
+      ? { skipReason: expired }
+      : await getActionExecutorDeps().sendClientMessage(
+          sessionId,
+          message,
+          sessionStartedAt,
+          streamEnded
+        );
     result = outcome?.skipReason
       ? { action, success: true, skipped: true, skipReason: outcome.skipReason }
       : { action, success: true };

@@ -149,7 +149,7 @@ vi.mock('../../../services/automations/runRecorder.js', async (importOriginal) =
     await importOriginal<typeof import('../../../services/automations/runRecorder.js')>()
   ).actionStep,
   recordRun: (...args: unknown[]) => mockRecordRun(...args),
-  appendRunSteps: vi.fn(),
+  addActionSteps: vi.fn(),
   noteRunFailure: vi.fn(),
   recordNearMiss: vi.fn(),
   automationCoolingDown: vi.fn().mockResolvedValue(false),
