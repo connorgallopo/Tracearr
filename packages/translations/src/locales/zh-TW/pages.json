@@ -408,8 +408,8 @@
       "network": "",
       "remote": "",
       "trailers": "",
-      "shortPlays": "",
-      "hidden": "",
+      "shortPlays": "短時間播放",
+      "hidden": "已隱藏",
       "clearUsers": "",
       "clearPlatforms": "",
       "clearCountries": "",
@@ -758,7 +758,7 @@
   "activity": {
     "playsOverTime": "播放次數趨勢",
     "hoursOverTime": "",
-    "totalHours": "",
+    "totalHours": "總計 {{value}}",
     "perPlay": "",
     "concurrentStreams": "並行串流",
     "engagementBreakdown": "參與度分析",
@@ -984,18 +984,18 @@
         "ran": ""
       },
       "kill_stream": {
-        "label": "",
-        "description": "",
+        "label": "終止串流",
+        "description": "終止目前播放中的串流",
         "fields": {
           "cooldown_minutes": {
-            "description": ""
+            "description": "同一使用者兩次終止之間的最短時間"
           },
           "delay_seconds": {
             "label": "",
-            "description": ""
+            "description": "等待指定的秒數，然後僅在自動化仍符合條件時終止串流。設為 0 時，會在最後一次重新檢查後立即終止。"
           },
           "target": {
-            "description": ""
+            "description": "要終止哪些工作階段"
           },
           "message": {
             "placeholder": ""
@@ -1006,7 +1006,7 @@
       "message_client": {
         "label": "",
         "description": "",
-        "hint": "",
+        "hint": "僅限 Jellyfin、Emby 和 Silo。未與 Silo 保持即時連線的 Silo 播放器不會收到訊息。Plex 和 tofa 只會在終止串流時顯示訊息。",
         "fields": {
           "target": {
             "description": ""
@@ -2447,43 +2447,43 @@
     "inViewCount_other": ""
   },
   "devices": {
-    "noDeviceDataPeriod": "",
-    "legend": "",
-    "directPlayHigh": "",
-    "directPlayMid": "",
-    "directPlayLow": "",
+    "noDeviceDataPeriod": "此期間沒有裝置資料",
+    "legend": "圖例：",
+    "directPlayHigh": "≥80% 直接播放",
+    "directPlayMid": "50-79%",
+    "directPlayLow": "<50%",
     "hours": {
-      "day": "",
-      "week": "",
-      "month": "",
-      "short": "",
-      "video": "",
-      "audioOnly": "",
-      "either": "",
-      "notTranscoded": ""
+      "day": "每日播放時數",
+      "week": "每週播放時數",
+      "month": "每月播放時數",
+      "short": "播放時數",
+      "video": "影片轉碼",
+      "audioOnly": "僅音訊",
+      "either": "影片或音訊",
+      "notTranscoded": "未轉碼"
     },
-    "matrix": "",
-    "mostTranscoded": "",
-    "cell": "",
-    "cellAudioOnly": "",
+    "matrix": "依裝置和格式統計的影片直接播放",
+    "mostTranscoded": "影片轉碼最多",
+    "cell": "{{device}}，{{format}}",
+    "cellAudioOnly": "另有 {{count, number}} 次僅音訊轉碼",
     "mostly": {
-      "resolution": "",
-      "bitrate": "",
-      "subtitles": "",
-      "sameQuality": ""
+      "resolution": "主要為 {{from}} 以 {{to}} 傳送",
+      "bitrate": "主要以較低位元率傳送",
+      "subtitles": "主要為字幕燒錄",
+      "sameQuality": "主要變更為其他格式，品質相同"
     },
     "change": {
-      "resolution": "",
-      "bitrate": "",
-      "subtitles": "",
-      "sameQuality": ""
+      "resolution": "{{from}} 以 {{to}} 傳送",
+      "bitrate": "較低位元率",
+      "subtitles": "字幕燒錄",
+      "sameQuality": "其他格式，品質相同"
     },
-    "share": "",
-    "lastTranscoded": "",
-    "nothingTranscoded": "",
-    "cellNothingTranscoded": "",
-    "cellDirectPlay_other": "",
-    "cellSummary_other": ""
+    "share": "{{count, number}} / {{plays, number}}",
+    "lastTranscoded": "上次轉碼：{{date}}",
+    "nothingTranscoded": "此期間沒有影片被轉碼",
+    "cellNothingTranscoded": "此處沒有影片被轉碼",
+    "cellDirectPlay_other": "{{device}}，{{format}}：{{count, number}} 次播放中有 {{percent}}% 為影片直接播放",
+    "cellSummary_other": "{{count, number}} 次播放中有 {{transcoded, number}} 次影片轉碼"
   },
   "downloads": {
     "dataDownloaded": "",
@@ -2586,7 +2586,7 @@
     "tasks": "",
     "logs": "",
     "plexAccounts": "",
-    "terminations": "",
+    "terminations": "已終止的串流",
     "libraryItems": "",
     "environment": "",
     "systemInformation": "",
@@ -2603,7 +2603,7 @@
     "clearViolations": "",
     "clearAutomations": "",
     "clearAutomationsConfirm": "",
-    "clearTerminationLogs": "",
+    "clearTerminationLogs": "清除已終止串流的記錄",
     "clearLibraryCache": "",
     "clearSessions": "",
     "clearUsers": "",
@@ -2719,7 +2719,7 @@
         "items": "",
         "plays": "",
         "sortGap": "",
-        "showAll": ""
+        "showAll": "顯示全部 {{count}} 個"
       },
       "trends": {
         "title": ""

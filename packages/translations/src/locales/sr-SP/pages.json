@@ -327,9 +327,9 @@
     "userNotFound": "",
     "sessions": "",
     "violations": "",
-    "terminationHistory": "",
+    "terminationHistory": "Заустављени стримови",
     "noViolationsFound": "",
-    "noTerminationsFound": "",
+    "noTerminationsFound": "Нема заустављених стримова за овог корисника.",
     "byRule": "",
     "manual": "",
     "unknownRule": "",
@@ -414,7 +414,7 @@
     },
     "uniqueCount": "",
     "unknownCity": "",
-    "unknownDevice": "",
+    "unknownDevice": "Непознат уређај",
     "viewAllMore": "",
     "adjustTrustScoreDesc": "",
     "ipCount_one": "",
@@ -450,8 +450,8 @@
       "network": "",
       "remote": "",
       "trailers": "",
-      "shortPlays": "",
-      "hidden": "",
+      "shortPlays": "Кратке репродукције",
+      "hidden": "Скривене",
       "clearUsers": "",
       "clearPlatforms": "",
       "clearCountries": "",
@@ -836,7 +836,7 @@
   "activity": {
     "playsOverTime": "",
     "hoursOverTime": "",
-    "totalHours": "",
+    "totalHours": "Укупно {{value}}",
     "perPlay": "",
     "concurrentStreams": "",
     "engagementBreakdown": "",
@@ -1074,18 +1074,18 @@
         "ran": ""
       },
       "kill_stream": {
-        "label": "",
-        "description": "",
+        "label": "Заустави стрим",
+        "description": "Заустави активни стрим",
         "fields": {
           "cooldown_minutes": {
-            "description": ""
+            "description": "Најмање време између заустављања за истог корисника"
           },
           "delay_seconds": {
             "label": "",
-            "description": ""
+            "description": "Чека оволико секунди, а затим зауставља стрим само ако аутоматизација и даље одговара. 0 га зауставља одмах након последње провере."
           },
           "target": {
-            "description": ""
+            "description": "Које сесије зауставити"
           },
           "message": {
             "placeholder": ""
@@ -1096,7 +1096,7 @@
       "message_client": {
         "label": "",
         "description": "",
-        "hint": "",
+        "hint": "Само Jellyfin, Emby и Silo. Silo плејер без живе везе са Silo не добија поруку. Plex и tofa приказују поруку само при заустављању стрима.",
         "fields": {
           "target": {
             "description": ""
@@ -2322,13 +2322,13 @@
     "deleteAutomation_other": ""
   },
   "terminateStream": {
-    "title": "",
+    "title": "Заустави стрим",
     "stopMedia": "",
     "stopMediaFor": "",
     "messageLabel": "",
     "messagePlaceholder": "",
     "messageHint": "",
-    "terminating": ""
+    "terminating": "Заустављање..."
   },
   "settings": {
     "plex": {
@@ -2577,43 +2577,47 @@
     "inViewCount_other": ""
   },
   "devices": {
-    "noDeviceDataPeriod": "",
-    "legend": "",
-    "directPlayHigh": "",
-    "directPlayMid": "",
-    "directPlayLow": "",
+    "noDeviceDataPeriod": "Нема података о уређајима у овом периоду",
+    "legend": "Легенда:",
+    "directPlayHigh": "≥80% директно",
+    "directPlayMid": "50-79%",
+    "directPlayLow": "<50%",
     "hours": {
-      "day": "",
-      "week": "",
-      "month": "",
-      "short": "",
-      "video": "",
-      "audioOnly": "",
-      "either": "",
-      "notTranscoded": ""
+      "day": "Сати репродукције по дану",
+      "week": "Сати репродукције по недељи",
+      "month": "Сати репродукције по месецу",
+      "short": "Сати репродукције",
+      "video": "Видео транскодиран",
+      "audioOnly": "Само звук",
+      "either": "Видео или звук",
+      "notTranscoded": "Без транскодирања"
     },
-    "matrix": "",
-    "mostTranscoded": "",
-    "cell": "",
-    "cellAudioOnly": "",
+    "matrix": "Директна репродукција видеа по уређају и формату",
+    "mostTranscoded": "Највише транскодираног видеа",
+    "cell": "{{device}}, {{format}}",
+    "cellAudioOnly": "Само звук код још {{count, number}}",
     "mostly": {
-      "resolution": "",
-      "bitrate": "",
-      "subtitles": "",
-      "sameQuality": ""
+      "resolution": "Углавном {{from}} послато као {{to}}",
+      "bitrate": "Углавном послато са нижим битрејтом",
+      "subtitles": "Углавном са утиснутим титловима",
+      "sameQuality": "Углавном промењено у други формат, исти квалитет"
     },
     "change": {
-      "resolution": "",
-      "bitrate": "",
-      "subtitles": "",
-      "sameQuality": ""
+      "resolution": "{{from}} послато као {{to}}",
+      "bitrate": "Нижи битрејт",
+      "subtitles": "Утиснути титлови",
+      "sameQuality": "Други формат, исти квалитет"
     },
-    "share": "",
-    "lastTranscoded": "",
-    "nothingTranscoded": "",
-    "cellNothingTranscoded": "",
-    "cellDirectPlay_other": "",
-    "cellSummary_other": ""
+    "share": "{{count, number}} од {{plays, number}}",
+    "lastTranscoded": "Последње транскодирање: {{date}}",
+    "nothingTranscoded": "У овом периоду ниједан видео није транскодиран",
+    "cellNothingTranscoded": "Овде ниједан видео није транскодиран",
+    "cellDirectPlay_one": "{{device}}, {{format}}: директна репродукција видеа код {{percent}}% од {{count, number}} репродукције",
+    "cellDirectPlay_few": "{{device}}, {{format}}: директна репродукција видеа код {{percent}}% од {{count, number}} репродукције",
+    "cellDirectPlay_other": "{{device}}, {{format}}: директна репродукција видеа код {{percent}}% од {{count, number}} репродукција",
+    "cellSummary_one": "Видео транскодиран код {{transcoded, number}} од {{count, number}} репродукције",
+    "cellSummary_few": "Видео транскодиран код {{transcoded, number}} од {{count, number}} репродукције",
+    "cellSummary_other": "Видео транскодиран код {{transcoded, number}} од {{count, number}} репродукција"
   },
   "downloads": {
     "dataDownloaded": "",
@@ -2720,7 +2724,7 @@
     "tasks": "",
     "logs": "",
     "plexAccounts": "",
-    "terminations": "",
+    "terminations": "Заустављени стримови",
     "libraryItems": "",
     "environment": "",
     "systemInformation": "",
@@ -2737,7 +2741,7 @@
     "clearViolations": "",
     "clearAutomations": "",
     "clearAutomationsConfirm": "",
-    "clearTerminationLogs": "",
+    "clearTerminationLogs": "Обриши евиденцију заустављених стримова",
     "clearLibraryCache": "",
     "clearSessions": "",
     "clearUsers": "",
@@ -2861,7 +2865,7 @@
         "items": "",
         "plays": "",
         "sortGap": "",
-        "showAll": ""
+        "showAll": "Прикажи све ({{count}})"
       },
       "trends": {
         "title": ""

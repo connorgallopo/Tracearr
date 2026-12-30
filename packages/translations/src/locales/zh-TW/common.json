@@ -240,7 +240,7 @@
     "alert_other": "",
     "location_other": "",
     "device_other": "",
-    "play_other": "",
+    "play_other": "{{count}} 次播放",
     "segment_other": ""
   },
   "messages": {

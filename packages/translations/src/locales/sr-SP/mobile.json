@@ -124,16 +124,16 @@
     "scopedSenders_other": ""
   },
   "session": {
-    "streamTerminated": "",
+    "streamTerminated": "Стрим је заустављен",
     "sessionStopped": "",
-    "failedToTerminate": ""
+    "failedToTerminate": "Заустављање стрима није успело"
   },
   "userDetail": {
     "userMayBeRemoved": "",
     "noLocationsRecorded": "",
     "noDevicesRecorded": "",
     "noViolations": "",
-    "noTerminations": "",
+    "noTerminations": "Нема заустављених стримова",
     "lastSeen": "",
     "terminatedBy": "",
     "terminatedByName": "",

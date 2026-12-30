@@ -127,16 +127,16 @@
     "scopedSenders_other": ""
   },
   "session": {
-    "streamTerminated": "",
+    "streamTerminated": "Потік завершено",
     "sessionStopped": "",
-    "failedToTerminate": ""
+    "failedToTerminate": "Не вдалося завершити потік"
   },
   "userDetail": {
     "userMayBeRemoved": "",
     "noLocationsRecorded": "",
     "noDevicesRecorded": "",
     "noViolations": "",
-    "noTerminations": "",
+    "noTerminations": "Немає завершених потоків",
     "lastSeen": "",
     "terminatedBy": "",
     "terminatedByName": "",

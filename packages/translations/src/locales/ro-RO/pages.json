@@ -450,8 +450,8 @@
       "network": "",
       "remote": "",
       "trailers": "",
-      "shortPlays": "",
-      "hidden": "",
+      "shortPlays": "Vizionări scurte",
+      "hidden": "Ascunse",
       "clearUsers": "",
       "clearPlatforms": "",
       "clearCountries": "",
@@ -836,7 +836,7 @@
   "activity": {
     "playsOverTime": "Vizionări în timp",
     "hoursOverTime": "",
-    "totalHours": "",
+    "totalHours": "{{value}} în total",
     "perPlay": "",
     "concurrentStreams": "Stream-uri Concurente",
     "engagementBreakdown": "Defalcare angajament",
@@ -1074,18 +1074,18 @@
         "ran": ""
       },
       "kill_stream": {
-        "label": "",
-        "description": "",
+        "label": "Terminare stream",
+        "description": "Termină stream-ul activ",
         "fields": {
           "cooldown_minutes": {
-            "description": ""
+            "description": "Timpul minim între terminări pentru același utilizator"
           },
           "delay_seconds": {
             "label": "",
-            "description": ""
+            "description": "Așteaptă acest număr de secunde, apoi termină stream-ul doar dacă automatizarea încă se potrivește. Cu 0 îl termină imediat după o ultimă verificare."
           },
           "target": {
-            "description": ""
+            "description": "Ce sesiuni să fie terminate"
           },
           "message": {
             "placeholder": ""
@@ -1096,7 +1096,7 @@
       "message_client": {
         "label": "",
         "description": "",
-        "hint": "",
+        "hint": "Doar Jellyfin, Emby și Silo. Un player Silo fără conexiune live la Silo nu îl primește. Plex și tofa afișează un mesaj doar la terminarea unui stream.",
         "fields": {
           "target": {
             "description": ""
@@ -2583,37 +2583,41 @@
     "directPlayMid": "",
     "directPlayLow": "",
     "hours": {
-      "day": "",
-      "week": "",
-      "month": "",
-      "short": "",
-      "video": "",
-      "audioOnly": "",
-      "either": "",
-      "notTranscoded": ""
+      "day": "Ore redate pe zi",
+      "week": "Ore redate pe săptămână",
+      "month": "Ore redate pe lună",
+      "short": "Ore redate",
+      "video": "Video transcodat",
+      "audioOnly": "Doar audio",
+      "either": "Video sau audio",
+      "notTranscoded": "Fără transcodare"
     },
-    "matrix": "",
-    "mostTranscoded": "",
-    "cell": "",
-    "cellAudioOnly": "",
+    "matrix": "Redare directă a video-ului după dispozitiv și format",
+    "mostTranscoded": "Cel mai mult video transcodat",
+    "cell": "{{device}}, {{format}}",
+    "cellAudioOnly": "Doar sunetul la încă {{count, number}}",
     "mostly": {
-      "resolution": "",
-      "bitrate": "",
-      "subtitles": "",
-      "sameQuality": ""
+      "resolution": "Mai ales {{from}} trimis ca {{to}}",
+      "bitrate": "Mai ales trimis cu bitrate mai mic",
+      "subtitles": "Mai ales cu subtitrări incrustate",
+      "sameQuality": "Mai ales schimbat în alt format, aceeași calitate"
     },
     "change": {
-      "resolution": "",
-      "bitrate": "",
-      "subtitles": "",
-      "sameQuality": ""
+      "resolution": "{{from}} trimis ca {{to}}",
+      "bitrate": "Bitrate mai mic",
+      "subtitles": "Subtitrări incrustate",
+      "sameQuality": "Alt format, aceeași calitate"
     },
-    "share": "",
-    "lastTranscoded": "",
-    "nothingTranscoded": "",
-    "cellNothingTranscoded": "",
-    "cellDirectPlay_other": "",
-    "cellSummary_other": ""
+    "share": "{{count, number}} din {{plays, number}}",
+    "lastTranscoded": "Ultima transcodare: {{date}}",
+    "nothingTranscoded": "Niciun video nu a fost transcodat în această perioadă",
+    "cellNothingTranscoded": "Niciun video nu a fost transcodat aici",
+    "cellDirectPlay_one": "{{device}}, {{format}}: redare directă a video-ului la {{percent}}% din {{count, number}} vizionare",
+    "cellDirectPlay_few": "{{device}}, {{format}}: redare directă a video-ului la {{percent}}% din {{count, number}} vizionări",
+    "cellDirectPlay_other": "{{device}}, {{format}}: redare directă a video-ului la {{percent}}% din {{count, number}} de vizionări",
+    "cellSummary_one": "Video transcodat la {{transcoded, number}} din {{count, number}} vizionare",
+    "cellSummary_few": "Video transcodat la {{transcoded, number}} din {{count, number}} vizionări",
+    "cellSummary_other": "Video transcodat la {{transcoded, number}} din {{count, number}} de vizionări"
   },
   "downloads": {
     "dataDownloaded": "",
@@ -2861,7 +2865,7 @@
         "items": "",
         "plays": "",
         "sortGap": "",
-        "showAll": ""
+        "showAll": "Afișează tot ({{count}})"
       },
       "trends": {
         "title": ""

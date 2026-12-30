@@ -429,8 +429,8 @@
       "network": "",
       "remote": "",
       "trailers": "",
-      "shortPlays": "",
-      "hidden": "",
+      "shortPlays": "Korte afspilninger",
+      "hidden": "Skjult",
       "clearUsers": "",
       "clearPlatforms": "",
       "clearCountries": "",
@@ -797,7 +797,7 @@
   "activity": {
     "playsOverTime": "Afspilninger over tid",
     "hoursOverTime": "",
-    "totalHours": "",
+    "totalHours": "{{value}} i alt",
     "perPlay": "",
     "concurrentStreams": "Samtidige Streams",
     "engagementBreakdown": "Fordeling Af Engagement",
@@ -1029,18 +1029,18 @@
         "ran": ""
       },
       "kill_stream": {
-        "label": "",
-        "description": "",
+        "label": "Afslut stream",
+        "description": "Afslut den aktive stream",
         "fields": {
           "cooldown_minutes": {
-            "description": ""
+            "description": "Mindste tid mellem afslutninger for samme bruger"
           },
           "delay_seconds": {
             "label": "",
-            "description": ""
+            "description": "Venter så mange sekunder og afslutter derefter kun streamen, hvis automatiseringen stadig matcher. 0 afslutter den lige efter en sidste kontrol."
           },
           "target": {
-            "description": ""
+            "description": "Hvilke sessioner der skal afsluttes"
           },
           "message": {
             "placeholder": ""
@@ -1051,7 +1051,7 @@
       "message_client": {
         "label": "",
         "description": "",
-        "hint": "",
+        "hint": "Kun Jellyfin, Emby og Silo. En Silo-afspiller uden liveforbindelse til Silo modtager den ikke. Plex og tofa viser kun en besked, når en stream afsluttes.",
         "fields": {
           "target": {
             "description": ""
@@ -2518,37 +2518,39 @@
     "directPlayMid": "",
     "directPlayLow": "",
     "hours": {
-      "day": "",
-      "week": "",
-      "month": "",
-      "short": "",
-      "video": "",
-      "audioOnly": "",
-      "either": "",
-      "notTranscoded": ""
+      "day": "Timer afspillet pr. dag",
+      "week": "Timer afspillet pr. uge",
+      "month": "Timer afspillet pr. måned",
+      "short": "Timer afspillet",
+      "video": "Video transkodet",
+      "audioOnly": "Kun lyd",
+      "either": "Video eller lyd",
+      "notTranscoded": "Ikke transkodet"
     },
-    "matrix": "",
-    "mostTranscoded": "",
-    "cell": "",
-    "cellAudioOnly": "",
+    "matrix": "Direkte afspilning af video efter enhed og format",
+    "mostTranscoded": "Mest video transkodet",
+    "cell": "{{device}}, {{format}}",
+    "cellAudioOnly": "Kun lyden ved yderligere {{count, number}}",
     "mostly": {
-      "resolution": "",
-      "bitrate": "",
-      "subtitles": "",
-      "sameQuality": ""
+      "resolution": "Mest {{from}} sendt som {{to}}",
+      "bitrate": "Mest sendt med lavere bitrate",
+      "subtitles": "Mest med indbrændte undertekster",
+      "sameQuality": "Mest ændret til et andet format, samme kvalitet"
     },
     "change": {
-      "resolution": "",
-      "bitrate": "",
-      "subtitles": "",
-      "sameQuality": ""
+      "resolution": "{{from}} sendt som {{to}}",
+      "bitrate": "Lavere bitrate",
+      "subtitles": "Undertekster indbrændt",
+      "sameQuality": "Andet format, samme kvalitet"
     },
-    "share": "",
-    "lastTranscoded": "",
-    "nothingTranscoded": "",
-    "cellNothingTranscoded": "",
-    "cellDirectPlay_other": "",
-    "cellSummary_other": ""
+    "share": "{{count, number}} af {{plays, number}}",
+    "lastTranscoded": "Sidst transkodet {{date}}",
+    "nothingTranscoded": "Ingen video blev transkodet i denne periode",
+    "cellNothingTranscoded": "Ingen video blev transkodet her",
+    "cellDirectPlay_one": "{{device}}, {{format}}: direkte afspilning af video ved {{percent}}% af {{count, number}} afspilning",
+    "cellDirectPlay_other": "{{device}}, {{format}}: direkte afspilning af video ved {{percent}}% af {{count, number}} afspilninger",
+    "cellSummary_one": "Video transkodet ved {{transcoded, number}} af {{count, number}} afspilning",
+    "cellSummary_other": "Video transkodet ved {{transcoded, number}} af {{count, number}} afspilninger"
   },
   "downloads": {
     "dataDownloaded": "",
@@ -2790,7 +2792,7 @@
         "items": "",
         "plays": "",
         "sortGap": "",
-        "showAll": ""
+        "showAll": "Vis alle {{count}}"
       },
       "trends": {
         "title": ""

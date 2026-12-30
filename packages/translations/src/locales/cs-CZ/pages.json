@@ -471,8 +471,8 @@
       "network": "",
       "remote": "",
       "trailers": "",
-      "shortPlays": "",
-      "hidden": "",
+      "shortPlays": "Krátká přehrání",
+      "hidden": "Skryto",
       "clearUsers": "",
       "clearPlatforms": "",
       "clearCountries": "",
@@ -875,7 +875,7 @@
   "activity": {
     "playsOverTime": "Přehrání v průběhu času",
     "hoursOverTime": "",
-    "totalHours": "",
+    "totalHours": "Celkem {{value}}",
     "perPlay": "",
     "concurrentStreams": "Souběžné streamy",
     "engagementBreakdown": "Rozdělení zapojení",
@@ -1119,18 +1119,18 @@
         "ran": ""
       },
       "kill_stream": {
-        "label": "",
-        "description": "",
+        "label": "Ukončit stream",
+        "description": "Ukončit aktivní stream",
         "fields": {
           "cooldown_minutes": {
-            "description": ""
+            "description": "Minimální doba mezi ukončeními u stejného uživatele"
           },
           "delay_seconds": {
             "label": "",
-            "description": ""
+            "description": "Počká tento počet sekund a poté stream ukončí, jen pokud automatizace stále odpovídá. Při 0 ho ukončí hned po poslední kontrole."
           },
           "target": {
-            "description": ""
+            "description": "Které relace ukončit"
           },
           "message": {
             "placeholder": ""
@@ -1141,7 +1141,7 @@
       "message_client": {
         "label": "",
         "description": "",
-        "hint": "",
+        "hint": "Pouze Jellyfin, Emby a Silo. Přehrávač Silo bez živého spojení se Silo zprávu nedostane. Plex a tofa zobrazí zprávu jen při ukončení streamu.",
         "fields": {
           "target": {
             "description": ""
@@ -2648,37 +2648,43 @@
     "directPlayMid": "",
     "directPlayLow": "",
     "hours": {
-      "day": "",
-      "week": "",
-      "month": "",
-      "short": "",
-      "video": "",
-      "audioOnly": "",
-      "either": "",
-      "notTranscoded": ""
+      "day": "Přehrané hodiny za den",
+      "week": "Přehrané hodiny za týden",
+      "month": "Přehrané hodiny za měsíc",
+      "short": "Přehrané hodiny",
+      "video": "Překódované video",
+      "audioOnly": "Pouze zvuk",
+      "either": "Video nebo zvuk",
+      "notTranscoded": "Bez překódování"
     },
-    "matrix": "",
-    "mostTranscoded": "",
-    "cell": "",
-    "cellAudioOnly": "",
+    "matrix": "Přímé přehrávání videa podle zařízení a formátu",
+    "mostTranscoded": "Nejvíce překódovaného videa",
+    "cell": "{{device}}, {{format}}",
+    "cellAudioOnly": "Pouze zvuk u dalších {{count, number}}",
     "mostly": {
-      "resolution": "",
-      "bitrate": "",
-      "subtitles": "",
-      "sameQuality": ""
+      "resolution": "Většinou {{from}} odesláno jako {{to}}",
+      "bitrate": "Většinou odesláno s nižším bitrate",
+      "subtitles": "Většinou s vypálenými titulky",
+      "sameQuality": "Většinou převedeno do jiného formátu, stejná kvalita"
     },
     "change": {
-      "resolution": "",
-      "bitrate": "",
-      "subtitles": "",
-      "sameQuality": ""
+      "resolution": "{{from}} odesláno jako {{to}}",
+      "bitrate": "Nižší bitrate",
+      "subtitles": "Vypálené titulky",
+      "sameQuality": "Jiný formát, stejná kvalita"
     },
-    "share": "",
-    "lastTranscoded": "",
-    "nothingTranscoded": "",
-    "cellNothingTranscoded": "",
-    "cellDirectPlay_other": "",
-    "cellSummary_other": ""
+    "share": "{{count, number}} z {{plays, number}}",
+    "lastTranscoded": "Naposledy překódováno {{date}}",
+    "nothingTranscoded": "V tomto období nebylo překódováno žádné video",
+    "cellNothingTranscoded": "Zde nebylo překódováno žádné video",
+    "cellDirectPlay_one": "{{device}}, {{format}}: přímé přehrávání videa u {{percent}}% z {{count, number}} přehrání",
+    "cellDirectPlay_few": "{{device}}, {{format}}: přímé přehrávání videa u {{percent}}% ze {{count, number}} přehrání",
+    "cellDirectPlay_many": "{{device}}, {{format}}: přímé přehrávání videa u {{percent}}% z {{count, number}} přehrání",
+    "cellDirectPlay_other": "{{device}}, {{format}}: přímé přehrávání videa u {{percent}}% z {{count, number}} přehrání",
+    "cellSummary_one": "Video překódováno u {{transcoded, number}} z {{count, number}} přehrání",
+    "cellSummary_few": "Video překódováno u {{transcoded, number}} ze {{count, number}} přehrání",
+    "cellSummary_many": "Video překódováno u {{transcoded, number}} z {{count, number}} přehrání",
+    "cellSummary_other": "Video překódováno u {{transcoded, number}} z {{count, number}} přehrání"
   },
   "downloads": {
     "dataDownloaded": "",
@@ -2932,7 +2938,7 @@
         "items": "",
         "plays": "",
         "sortGap": "",
-        "showAll": ""
+        "showAll": "Zobrazit vše ({{count}})"
       },
       "trends": {
         "title": ""

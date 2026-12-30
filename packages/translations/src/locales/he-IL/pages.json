@@ -450,8 +450,8 @@
       "network": "רשת",
       "remote": "מרוחק",
       "trailers": "טריילרים",
-      "shortPlays": "",
-      "hidden": "",
+      "shortPlays": "צפיות קצרות",
+      "hidden": "מוסתרות",
       "clearUsers": "נקה בחירת משתמשים",
       "clearPlatforms": "נקה בחירת פלטפורמות",
       "clearCountries": "נקה בחירת מדינות",
@@ -836,7 +836,7 @@
   "activity": {
     "playsOverTime": "",
     "hoursOverTime": "",
-    "totalHours": "",
+    "totalHours": "סה\"כ ⁦{{value}}⁩",
     "perPlay": "",
     "concurrentStreams": "",
     "engagementBreakdown": "",
@@ -1074,18 +1074,18 @@
         "ran": ""
       },
       "kill_stream": {
-        "label": "",
-        "description": "",
+        "label": "עצירת הזרמה",
+        "description": "עצירת ההזרמה הפעילה",
         "fields": {
           "cooldown_minutes": {
-            "description": ""
+            "description": "הזמן המינימלי בין עצירות עבור אותו משתמש"
           },
           "delay_seconds": {
             "label": "",
-            "description": ""
+            "description": "ממתין מספר שניות זה, ואז עוצר את ההזרמה רק אם האוטומציה עדיין מתאימה. 0 עוצר אותה מיד לאחר בדיקה אחרונה."
           },
           "target": {
-            "description": ""
+            "description": "אילו הפעלות לעצור"
           },
           "message": {
             "placeholder": ""
@@ -1096,7 +1096,7 @@
       "message_client": {
         "label": "",
         "description": "",
-        "hint": "",
+        "hint": "Jellyfin, Emby ו-Silo בלבד. נגן Silo ללא חיבור חי ל-Silo לא יקבל את ההודעה. Plex ו-tofa מציגים הודעה רק בעת עצירת הזרמה.",
         "fields": {
           "target": {
             "description": ""
@@ -2322,13 +2322,13 @@
     "deleteAutomation_other": ""
   },
   "terminateStream": {
-    "title": "",
+    "title": "עצירת הזרמה",
     "stopMedia": "",
     "stopMediaFor": "",
     "messageLabel": "",
     "messagePlaceholder": "",
     "messageHint": "",
-    "terminating": ""
+    "terminating": "עוצר..."
   },
   "settings": {
     "plex": {
@@ -2577,43 +2577,47 @@
     "inViewCount_other": ""
   },
   "devices": {
-    "noDeviceDataPeriod": "",
-    "legend": "",
-    "directPlayHigh": "",
-    "directPlayMid": "",
-    "directPlayLow": "",
+    "noDeviceDataPeriod": "אין נתוני מכשירים בתקופה זו",
+    "legend": "מקרא:",
+    "directPlayHigh": "≥80% ישיר",
+    "directPlayMid": "50-79%",
+    "directPlayLow": "<50%",
     "hours": {
-      "day": "",
-      "week": "",
-      "month": "",
-      "short": "",
-      "video": "",
-      "audioOnly": "",
-      "either": "",
-      "notTranscoded": ""
+      "day": "שעות ניגון ביום",
+      "week": "שעות ניגון בשבוע",
+      "month": "שעות ניגון בחודש",
+      "short": "שעות ניגון",
+      "video": "⁧וידאו קודד מחדש⁩",
+      "audioOnly": "⁧אודיו בלבד⁩",
+      "either": "⁧וידאו או אודיו⁩",
+      "notTranscoded": "⁧ללא קידוד מחדש⁩"
     },
-    "matrix": "",
-    "mostTranscoded": "",
-    "cell": "",
-    "cellAudioOnly": "",
+    "matrix": "ניגון ישיר של וידאו לפי מכשיר ופורמט",
+    "mostTranscoded": "הכי הרבה קידוד וידאו מחדש",
+    "cell": "{{device}}, {{format}}",
+    "cellAudioOnly": "רק האודיו בעוד {{count, number}}",
     "mostly": {
-      "resolution": "",
-      "bitrate": "",
-      "subtitles": "",
-      "sameQuality": ""
+      "resolution": "⁧לרוב ⁦{{from}}⁩ נשלח כ-⁦{{to}}⁩⁩",
+      "bitrate": "לרוב נשלח בקצב סיביות נמוך יותר",
+      "subtitles": "לרוב עם כתוביות צרובות",
+      "sameQuality": "לרוב הומר לפורמט אחר, באותה איכות"
     },
     "change": {
-      "resolution": "",
-      "bitrate": "",
-      "subtitles": "",
-      "sameQuality": ""
+      "resolution": "⁧⁦{{from}}⁩ נשלח כ-⁦{{to}}⁩⁩",
+      "bitrate": "קצב סיביות נמוך יותר",
+      "subtitles": "כתוביות צרובות",
+      "sameQuality": "פורמט אחר, אותה איכות"
     },
-    "share": "",
-    "lastTranscoded": "",
-    "nothingTranscoded": "",
-    "cellNothingTranscoded": "",
-    "cellDirectPlay_other": "",
-    "cellSummary_other": ""
+    "share": "⁧{{count, number}} מתוך {{plays, number}}⁩",
+    "lastTranscoded": "קודד מחדש לאחרונה: {{date}}",
+    "nothingTranscoded": "לא קודד וידאו מחדש בתקופה זו",
+    "cellNothingTranscoded": "לא קודד כאן וידאו מחדש",
+    "cellDirectPlay_one": "{{device}}, {{format}}: ניגון ישיר של וידאו ב-{{percent}}% מתוך צפייה אחת",
+    "cellDirectPlay_two": "{{device}}, {{format}}: ניגון ישיר של וידאו ב-{{percent}}% מתוך {{count, number}} צפיות",
+    "cellDirectPlay_other": "{{device}}, {{format}}: ניגון ישיר של וידאו ב-{{percent}}% מתוך {{count, number}} צפיות",
+    "cellSummary_one": "הווידאו קודד מחדש ב-{{transcoded, number}} מתוך צפייה אחת",
+    "cellSummary_two": "הווידאו קודד מחדש ב-{{transcoded, number}} מתוך {{count, number}} צפיות",
+    "cellSummary_other": "הווידאו קודד מחדש ב-{{transcoded, number}} מתוך {{count, number}} צפיות"
   },
   "downloads": {
     "dataDownloaded": "",
@@ -2720,7 +2724,7 @@
     "tasks": "",
     "logs": "",
     "plexAccounts": "",
-    "terminations": "",
+    "terminations": "הזרמות שנעצרו",
     "libraryItems": "",
     "environment": "",
     "systemInformation": "",
@@ -2737,7 +2741,7 @@
     "clearViolations": "",
     "clearAutomations": "",
     "clearAutomationsConfirm": "",
-    "clearTerminationLogs": "",
+    "clearTerminationLogs": "ניקוי יומני הזרמות שנעצרו",
     "clearLibraryCache": "",
     "clearSessions": "",
     "clearUsers": "",
@@ -2861,7 +2865,7 @@
         "items": "",
         "plays": "",
         "sortGap": "",
-        "showAll": ""
+        "showAll": "הצג הכול ({{count}})"
       },
       "trends": {
         "title": ""

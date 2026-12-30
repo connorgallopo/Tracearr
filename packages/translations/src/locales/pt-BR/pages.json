@@ -309,9 +309,9 @@
     "userNotFound": "",
     "sessions": "",
     "violations": "",
-    "terminationHistory": "",
+    "terminationHistory": "Transmissões terminadas",
     "noViolationsFound": "",
-    "noTerminationsFound": "",
+    "noTerminationsFound": "Nenhuma transmissão terminada para este usuário.",
     "byRule": "",
     "manual": "",
     "unknownRule": "",
@@ -429,8 +429,8 @@
       "network": "",
       "remote": "",
       "trailers": "",
-      "shortPlays": "",
-      "hidden": "",
+      "shortPlays": "Reproduções curtas",
+      "hidden": "Ocultas",
       "clearUsers": "",
       "clearPlatforms": "",
       "clearCountries": "",
@@ -797,7 +797,7 @@
   "activity": {
     "playsOverTime": "",
     "hoursOverTime": "",
-    "totalHours": "",
+    "totalHours": "{{value}} no total",
     "perPlay": "",
     "concurrentStreams": "",
     "engagementBreakdown": "",
@@ -1029,18 +1029,18 @@
         "ran": ""
       },
       "kill_stream": {
-        "label": "",
-        "description": "",
+        "label": "Terminar transmissão",
+        "description": "Terminar a transmissão ativa",
         "fields": {
           "cooldown_minutes": {
-            "description": ""
+            "description": "Tempo mínimo entre términos para o mesmo usuário"
           },
           "delay_seconds": {
             "label": "",
-            "description": ""
+            "description": "Aguarda esse número de segundos e termina a transmissão somente se a automação ainda corresponder. Com 0, ela é terminada logo após uma última verificação."
           },
           "target": {
-            "description": ""
+            "description": "Quais sessões terminar"
           },
           "message": {
             "placeholder": ""
@@ -1051,7 +1051,7 @@
       "message_client": {
         "label": "",
         "description": "",
-        "hint": "",
+        "hint": "Somente Jellyfin, Emby e Silo. Um player do Silo sem conexão ao vivo com o Silo não a recebe. Plex e tofa só mostram uma mensagem ao terminar uma transmissão.",
         "fields": {
           "target": {
             "description": ""
@@ -2518,37 +2518,39 @@
     "directPlayMid": "",
     "directPlayLow": "",
     "hours": {
-      "day": "",
-      "week": "",
-      "month": "",
-      "short": "",
-      "video": "",
-      "audioOnly": "",
-      "either": "",
-      "notTranscoded": ""
+      "day": "Horas reproduzidas por dia",
+      "week": "Horas reproduzidas por semana",
+      "month": "Horas reproduzidas por mês",
+      "short": "Horas reproduzidas",
+      "video": "Vídeo transcodificado",
+      "audioOnly": "Somente áudio",
+      "either": "Vídeo ou áudio",
+      "notTranscoded": "Não transcodificado"
     },
-    "matrix": "",
-    "mostTranscoded": "",
-    "cell": "",
-    "cellAudioOnly": "",
+    "matrix": "Reprodução direta de vídeo por dispositivo e formato",
+    "mostTranscoded": "Mais vídeo transcodificado",
+    "cell": "{{device}}, {{format}}",
+    "cellAudioOnly": "Somente o áudio em mais {{count, number}}",
     "mostly": {
-      "resolution": "",
-      "bitrate": "",
-      "subtitles": "",
-      "sameQuality": ""
+      "resolution": "Principalmente {{from}} enviado como {{to}}",
+      "bitrate": "Principalmente enviado com taxa de bits menor",
+      "subtitles": "Principalmente com legendas embutidas na imagem",
+      "sameQuality": "Principalmente alterado para outro formato, mesma qualidade"
     },
     "change": {
-      "resolution": "",
-      "bitrate": "",
-      "subtitles": "",
-      "sameQuality": ""
+      "resolution": "{{from}} enviado como {{to}}",
+      "bitrate": "Taxa de bits menor",
+      "subtitles": "Legendas embutidas na imagem",
+      "sameQuality": "Outro formato, mesma qualidade"
     },
-    "share": "",
-    "lastTranscoded": "",
-    "nothingTranscoded": "",
-    "cellNothingTranscoded": "",
-    "cellDirectPlay_other": "",
-    "cellSummary_other": ""
+    "share": "{{count, number}} de {{plays, number}}",
+    "lastTranscoded": "Última transcodificação: {{date}}",
+    "nothingTranscoded": "Nenhum vídeo foi transcodificado neste período",
+    "cellNothingTranscoded": "Nenhum vídeo foi transcodificado aqui",
+    "cellDirectPlay_one": "{{device}}, {{format}}: reprodução direta de vídeo em {{percent}}% de {{count, number}} reprodução",
+    "cellDirectPlay_other": "{{device}}, {{format}}: reprodução direta de vídeo em {{percent}}% de {{count, number}} reproduções",
+    "cellSummary_one": "Vídeo transcodificado em {{transcoded, number}} de {{count, number}} reprodução",
+    "cellSummary_other": "Vídeo transcodificado em {{transcoded, number}} de {{count, number}} reproduções"
   },
   "downloads": {
     "dataDownloaded": "",
@@ -2790,7 +2792,7 @@
         "items": "",
         "plays": "",
         "sortGap": "",
-        "showAll": ""
+        "showAll": "Mostrar tudo ({{count}})"
       },
       "trends": {
         "title": ""

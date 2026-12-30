@@ -121,16 +121,16 @@
     "scopedSenders_other": ""
   },
   "session": {
-    "streamTerminated": "",
+    "streamTerminated": "Reproducción terminada",
     "sessionStopped": "",
-    "failedToTerminate": ""
+    "failedToTerminate": "Error al terminar la reproducción"
   },
   "userDetail": {
     "userMayBeRemoved": "",
     "noLocationsRecorded": "",
     "noDevicesRecorded": "",
     "noViolations": "",
-    "noTerminations": "",
+    "noTerminations": "No hay reproducciones terminadas",
     "lastSeen": "",
     "terminatedBy": "",
     "terminatedByName": "",

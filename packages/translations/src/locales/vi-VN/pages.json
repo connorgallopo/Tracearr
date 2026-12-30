@@ -291,9 +291,9 @@
     "userNotFound": "",
     "sessions": "",
     "violations": "",
-    "terminationHistory": "",
+    "terminationHistory": "Luồng đã dừng",
     "noViolationsFound": "",
-    "noTerminationsFound": "",
+    "noTerminationsFound": "Không có luồng nào bị dừng của người dùng này.",
     "byRule": "",
     "manual": "",
     "unknownRule": "",
@@ -374,7 +374,7 @@
     },
     "uniqueCount": "",
     "unknownCity": "",
-    "unknownDevice": "",
+    "unknownDevice": "Thiết bị không xác định",
     "viewAllMore": "",
     "adjustTrustScoreDesc": "",
     "ipCount_other": ""
@@ -408,8 +408,8 @@
       "network": "",
       "remote": "",
       "trailers": "",
-      "shortPlays": "",
-      "hidden": "",
+      "shortPlays": "Lượt phát ngắn",
+      "hidden": "Đã ẩn",
       "clearUsers": "",
       "clearPlatforms": "",
       "clearCountries": "",
@@ -758,7 +758,7 @@
   "activity": {
     "playsOverTime": "",
     "hoursOverTime": "",
-    "totalHours": "",
+    "totalHours": "Tổng cộng {{value}}",
     "perPlay": "",
     "concurrentStreams": "",
     "engagementBreakdown": "",
@@ -984,18 +984,18 @@
         "ran": ""
       },
       "kill_stream": {
-        "label": "",
-        "description": "",
+        "label": "Dừng luồng",
+        "description": "Dừng luồng đang phát",
         "fields": {
           "cooldown_minutes": {
-            "description": ""
+            "description": "Thời gian tối thiểu giữa các lần dừng đối với cùng một người dùng"
           },
           "delay_seconds": {
             "label": "",
-            "description": ""
+            "description": "Chờ số giây này, sau đó chỉ dừng luồng nếu quy tắc tự động hóa vẫn khớp. 0 sẽ dừng ngay sau lần kiểm tra cuối."
           },
           "target": {
-            "description": ""
+            "description": "Dừng những phiên nào"
           },
           "message": {
             "placeholder": ""
@@ -1006,7 +1006,7 @@
       "message_client": {
         "label": "",
         "description": "",
-        "hint": "",
+        "hint": "Chỉ Jellyfin, Emby và Silo. Trình phát Silo không có kết nối trực tiếp tới Silo sẽ không nhận được tin nhắn. Plex và tofa chỉ hiển thị tin nhắn khi dừng luồng.",
         "fields": {
           "target": {
             "description": ""
@@ -2214,13 +2214,13 @@
     "deleteAutomation_other": ""
   },
   "terminateStream": {
-    "title": "",
+    "title": "Dừng luồng",
     "stopMedia": "",
     "stopMediaFor": "",
     "messageLabel": "",
     "messagePlaceholder": "",
     "messageHint": "",
-    "terminating": ""
+    "terminating": "Đang dừng..."
   },
   "settings": {
     "plex": {
@@ -2447,43 +2447,43 @@
     "inViewCount_other": ""
   },
   "devices": {
-    "noDeviceDataPeriod": "",
-    "legend": "",
-    "directPlayHigh": "",
-    "directPlayMid": "",
-    "directPlayLow": "",
+    "noDeviceDataPeriod": "Không có dữ liệu thiết bị trong khoảng thời gian này",
+    "legend": "Chú giải:",
+    "directPlayHigh": "≥80% Direct Play",
+    "directPlayMid": "50-79%",
+    "directPlayLow": "<50%",
     "hours": {
-      "day": "",
-      "week": "",
-      "month": "",
-      "short": "",
-      "video": "",
-      "audioOnly": "",
-      "either": "",
-      "notTranscoded": ""
+      "day": "Số giờ phát mỗi ngày",
+      "week": "Số giờ phát mỗi tuần",
+      "month": "Số giờ phát mỗi tháng",
+      "short": "Số giờ phát",
+      "video": "Chuyển mã video",
+      "audioOnly": "Chỉ âm thanh",
+      "either": "Video hoặc âm thanh",
+      "notTranscoded": "Không chuyển mã"
     },
-    "matrix": "",
-    "mostTranscoded": "",
-    "cell": "",
-    "cellAudioOnly": "",
+    "matrix": "Direct Play video theo thiết bị và định dạng",
+    "mostTranscoded": "Chuyển mã video nhiều nhất",
+    "cell": "{{device}}, {{format}}",
+    "cellAudioOnly": "Chỉ âm thanh ở {{count, number}} lượt khác",
     "mostly": {
-      "resolution": "",
-      "bitrate": "",
-      "subtitles": "",
-      "sameQuality": ""
+      "resolution": "Chủ yếu {{from}} được gửi dưới dạng {{to}}",
+      "bitrate": "Chủ yếu được gửi với bitrate thấp hơn",
+      "subtitles": "Chủ yếu có phụ đề ghi vào hình",
+      "sameQuality": "Chủ yếu đổi sang định dạng khác, cùng chất lượng"
     },
     "change": {
-      "resolution": "",
-      "bitrate": "",
-      "subtitles": "",
-      "sameQuality": ""
+      "resolution": "{{from}} được gửi dưới dạng {{to}}",
+      "bitrate": "Bitrate thấp hơn",
+      "subtitles": "Phụ đề ghi vào hình",
+      "sameQuality": "Định dạng khác, cùng chất lượng"
     },
-    "share": "",
-    "lastTranscoded": "",
-    "nothingTranscoded": "",
-    "cellNothingTranscoded": "",
-    "cellDirectPlay_other": "",
-    "cellSummary_other": ""
+    "share": "{{count, number}} / {{plays, number}}",
+    "lastTranscoded": "Chuyển mã lần cuối: {{date}}",
+    "nothingTranscoded": "Không có video nào được chuyển mã trong khoảng thời gian này",
+    "cellNothingTranscoded": "Không có video nào được chuyển mã ở đây",
+    "cellDirectPlay_other": "{{device}}, {{format}}: Direct Play video ở {{percent}}% trong {{count, number}} lượt phát",
+    "cellSummary_other": "Chuyển mã video ở {{transcoded, number}} trong {{count, number}} lượt phát"
   },
   "downloads": {
     "dataDownloaded": "",
@@ -2586,7 +2586,7 @@
     "tasks": "",
     "logs": "",
     "plexAccounts": "",
-    "terminations": "",
+    "terminations": "Luồng đã dừng",
     "libraryItems": "",
     "environment": "",
     "systemInformation": "",
@@ -2603,7 +2603,7 @@
     "clearViolations": "",
     "clearAutomations": "",
     "clearAutomationsConfirm": "",
-    "clearTerminationLogs": "",
+    "clearTerminationLogs": "Xóa nhật ký luồng đã dừng",
     "clearLibraryCache": "",
     "clearSessions": "",
     "clearUsers": "",
@@ -2719,7 +2719,7 @@
         "items": "",
         "plays": "",
         "sortGap": "",
-        "showAll": ""
+        "showAll": "Hiển thị tất cả {{count}}"
       },
       "trends": {
         "title": ""

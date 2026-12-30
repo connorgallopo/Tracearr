@@ -121,16 +121,16 @@
     "scopedSenders_other": ""
   },
   "session": {
-    "streamTerminated": "",
+    "streamTerminated": "Stroom gestop",
     "sessionStopped": "",
-    "failedToTerminate": ""
+    "failedToTerminate": "Kon nie stroom stop nie"
   },
   "userDetail": {
     "userMayBeRemoved": "",
     "noLocationsRecorded": "",
     "noDevicesRecorded": "",
     "noViolations": "",
-    "noTerminations": "",
+    "noTerminations": "Geen gestopte strome nie",
     "lastSeen": "",
     "terminatedBy": "",
     "terminatedByName": "",

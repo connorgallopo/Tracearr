@@ -118,16 +118,16 @@
     "scopedSenders_other": ""
   },
   "session": {
-    "streamTerminated": "",
+    "streamTerminated": "ストリームを終了しました",
     "sessionStopped": "",
-    "failedToTerminate": ""
+    "failedToTerminate": "ストリームの終了に失敗しました"
   },
   "userDetail": {
     "userMayBeRemoved": "",
     "noLocationsRecorded": "",
     "noDevicesRecorded": "",
     "noViolations": "",
-    "noTerminations": "",
+    "noTerminations": "終了したストリームはありません",
     "lastSeen": "",
     "terminatedBy": "",
     "terminatedByName": "",

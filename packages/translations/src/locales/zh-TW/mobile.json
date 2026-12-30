@@ -118,16 +118,16 @@
     "scopedSenders_other": ""
   },
   "session": {
-    "streamTerminated": "",
+    "streamTerminated": "已終止串流",
     "sessionStopped": "",
-    "failedToTerminate": ""
+    "failedToTerminate": "無法終止串流"
   },
   "userDetail": {
     "userMayBeRemoved": "",
     "noLocationsRecorded": "",
     "noDevicesRecorded": "",
     "noViolations": "",
-    "noTerminations": "",
+    "noTerminations": "沒有已終止的串流",
     "lastSeen": "",
     "terminatedBy": "",
     "terminatedByName": "",

@@ -121,16 +121,16 @@
     "scopedSenders_other": ""
   },
   "session": {
-    "streamTerminated": "",
+    "streamTerminated": "Yayın durduruldu",
     "sessionStopped": "",
-    "failedToTerminate": ""
+    "failedToTerminate": "Yayın durdurulamadı"
   },
   "userDetail": {
     "userMayBeRemoved": "",
     "noLocationsRecorded": "",
     "noDevicesRecorded": "",
     "noViolations": "",
-    "noTerminations": "",
+    "noTerminations": "Durdurulan yayın yok",
     "lastSeen": "",
     "terminatedBy": "",
     "terminatedByName": "",

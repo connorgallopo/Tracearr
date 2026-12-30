@@ -429,8 +429,8 @@
       "network": "",
       "remote": "",
       "trailers": "",
-      "shortPlays": "",
-      "hidden": "",
+      "shortPlays": "Riproduzioni brevi",
+      "hidden": "Nascoste",
       "clearUsers": "",
       "clearPlatforms": "",
       "clearCountries": "",
@@ -797,7 +797,7 @@
   "activity": {
     "playsOverTime": "Riproduzioni Nel Tempo",
     "hoursOverTime": "",
-    "totalHours": "",
+    "totalHours": "{{value}} in totale",
     "perPlay": "",
     "concurrentStreams": "Stream Simultanei",
     "engagementBreakdown": "Ripartizione Dell'Impegno",
@@ -1029,18 +1029,18 @@
         "ran": ""
       },
       "kill_stream": {
-        "label": "",
-        "description": "",
+        "label": "Termina stream",
+        "description": "Termina lo stream attivo",
         "fields": {
           "cooldown_minutes": {
-            "description": ""
+            "description": "Tempo minimo tra le terminazioni per lo stesso utente"
           },
           "delay_seconds": {
             "label": "",
-            "description": ""
+            "description": "Attende questo numero di secondi, poi termina lo stream solo se l'automazione corrisponde ancora. Con 0 lo termina subito dopo un ultimo controllo."
           },
           "target": {
-            "description": ""
+            "description": "Quali sessioni terminare"
           },
           "message": {
             "placeholder": ""
@@ -1051,7 +1051,7 @@
       "message_client": {
         "label": "",
         "description": "",
-        "hint": "",
+        "hint": "Solo Jellyfin, Emby e Silo. Un player Silo senza connessione in tempo reale a Silo non lo riceve. Plex e tofa mostrano un messaggio solo quando si termina uno stream.",
         "fields": {
           "target": {
             "description": ""
@@ -2518,37 +2518,39 @@
     "directPlayMid": "",
     "directPlayLow": "",
     "hours": {
-      "day": "",
-      "week": "",
-      "month": "",
-      "short": "",
-      "video": "",
-      "audioOnly": "",
-      "either": "",
-      "notTranscoded": ""
+      "day": "Ore riprodotte al giorno",
+      "week": "Ore riprodotte a settimana",
+      "month": "Ore riprodotte al mese",
+      "short": "Ore riprodotte",
+      "video": "Video transcodificato",
+      "audioOnly": "Solo audio",
+      "either": "Video o audio",
+      "notTranscoded": "Non transcodificato"
     },
-    "matrix": "",
-    "mostTranscoded": "",
-    "cell": "",
-    "cellAudioOnly": "",
+    "matrix": "Riproduzione diretta del video per dispositivo e formato",
+    "mostTranscoded": "Più video transcodificato",
+    "cell": "{{device}}, {{format}}",
+    "cellAudioOnly": "Solo l'audio in altre {{count, number}}",
     "mostly": {
-      "resolution": "",
-      "bitrate": "",
-      "subtitles": "",
-      "sameQuality": ""
+      "resolution": "Per lo più {{from}} inviato come {{to}}",
+      "bitrate": "Per lo più inviato con bitrate inferiore",
+      "subtitles": "Per lo più con sottotitoli impressi",
+      "sameQuality": "Per lo più convertito in un altro formato, stessa qualità"
     },
     "change": {
-      "resolution": "",
-      "bitrate": "",
-      "subtitles": "",
-      "sameQuality": ""
+      "resolution": "{{from}} inviato come {{to}}",
+      "bitrate": "Bitrate inferiore",
+      "subtitles": "Sottotitoli impressi",
+      "sameQuality": "Altro formato, stessa qualità"
     },
-    "share": "",
-    "lastTranscoded": "",
-    "nothingTranscoded": "",
-    "cellNothingTranscoded": "",
-    "cellDirectPlay_other": "",
-    "cellSummary_other": ""
+    "share": "{{count, number}} di {{plays, number}}",
+    "lastTranscoded": "Ultima transcodifica: {{date}}",
+    "nothingTranscoded": "Nessun video è stato transcodificato in questo periodo",
+    "cellNothingTranscoded": "Nessun video è stato transcodificato qui",
+    "cellDirectPlay_one": "{{device}}, {{format}}: riproduzione diretta del video per il {{percent}}% di {{count, number}} riproduzione",
+    "cellDirectPlay_other": "{{device}}, {{format}}: riproduzione diretta del video per il {{percent}}% di {{count, number}} riproduzioni",
+    "cellSummary_one": "Video transcodificato in {{transcoded, number}} di {{count, number}} riproduzione",
+    "cellSummary_other": "Video transcodificato in {{transcoded, number}} di {{count, number}} riproduzioni"
   },
   "downloads": {
     "dataDownloaded": "",
@@ -2790,7 +2792,7 @@
         "items": "",
         "plays": "",
         "sortGap": "",
-        "showAll": ""
+        "showAll": "Mostra tutto ({{count}})"
       },
       "trends": {
         "title": ""

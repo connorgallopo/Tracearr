@@ -429,8 +429,8 @@
       "network": "",
       "remote": "",
       "trailers": "",
-      "shortPlays": "",
-      "hidden": "",
+      "shortPlays": "Σύντομες αναπαραγωγές",
+      "hidden": "Κρυφές",
       "clearUsers": "",
       "clearPlatforms": "",
       "clearCountries": "",
@@ -797,7 +797,7 @@
   "activity": {
     "playsOverTime": "Αναπαραγωγές με την πάροδο του χρόνου",
     "hoursOverTime": "",
-    "totalHours": "",
+    "totalHours": "Σύνολο {{value}}",
     "perPlay": "",
     "concurrentStreams": "Ταυτόχρονες Ροές",
     "engagementBreakdown": "Ανάλυση Δέσμευσης",
@@ -1029,18 +1029,18 @@
         "ran": ""
       },
       "kill_stream": {
-        "label": "",
-        "description": "",
+        "label": "Τερματισμός ροής",
+        "description": "Τερματισμός της ενεργής ροής",
         "fields": {
           "cooldown_minutes": {
-            "description": ""
+            "description": "Ελάχιστος χρόνος μεταξύ τερματισμών για τον ίδιο χρήστη"
           },
           "delay_seconds": {
             "label": "",
-            "description": ""
+            "description": "Περιμένει τόσα δευτερόλεπτα και μετά τερματίζει τη ροή μόνο αν ο αυτοματισμός εξακολουθεί να ταιριάζει. Με 0 την τερματίζει αμέσως μετά από έναν τελευταίο έλεγχο."
           },
           "target": {
-            "description": ""
+            "description": "Ποιες συνεδρίες θα τερματιστούν"
           },
           "message": {
             "placeholder": ""
@@ -1051,7 +1051,7 @@
       "message_client": {
         "label": "",
         "description": "",
-        "hint": "",
+        "hint": "Μόνο Jellyfin, Emby και Silo. Μια συσκευή αναπαραγωγής Silo χωρίς ζωντανή σύνδεση με το Silo δεν το λαμβάνει. Το Plex και το tofa εμφανίζουν μήνυμα μόνο κατά τον τερματισμό μιας ροής.",
         "fields": {
           "target": {
             "description": ""
@@ -2518,37 +2518,39 @@
     "directPlayMid": "",
     "directPlayLow": "",
     "hours": {
-      "day": "",
-      "week": "",
-      "month": "",
-      "short": "",
-      "video": "",
-      "audioOnly": "",
-      "either": "",
-      "notTranscoded": ""
+      "day": "Ώρες αναπαραγωγής ανά ημέρα",
+      "week": "Ώρες αναπαραγωγής ανά εβδομάδα",
+      "month": "Ώρες αναπαραγωγής ανά μήνα",
+      "short": "Ώρες αναπαραγωγής",
+      "video": "Διακωδικοποίηση βίντεο",
+      "audioOnly": "Μόνο ήχος",
+      "either": "Βίντεο ή ήχος",
+      "notTranscoded": "Χωρίς διακωδικοποίηση"
     },
-    "matrix": "",
-    "mostTranscoded": "",
-    "cell": "",
-    "cellAudioOnly": "",
+    "matrix": "Άμεση αναπαραγωγή βίντεο ανά συσκευή και μορφή",
+    "mostTranscoded": "Περισσότερη διακωδικοποίηση βίντεο",
+    "cell": "{{device}}, {{format}}",
+    "cellAudioOnly": "Μόνο ο ήχος σε {{count, number}} ακόμη",
     "mostly": {
-      "resolution": "",
-      "bitrate": "",
-      "subtitles": "",
-      "sameQuality": ""
+      "resolution": "Κυρίως {{from}} που στάλθηκε ως {{to}}",
+      "bitrate": "Κυρίως με χαμηλότερο ρυθμό bit",
+      "subtitles": "Κυρίως με ενσωματωμένους υπότιτλους στην εικόνα",
+      "sameQuality": "Κυρίως αλλαγή σε άλλη μορφή, ίδια ποιότητα"
     },
     "change": {
-      "resolution": "",
-      "bitrate": "",
-      "subtitles": "",
-      "sameQuality": ""
+      "resolution": "{{from}} στάλθηκε ως {{to}}",
+      "bitrate": "Χαμηλότερος ρυθμός bit",
+      "subtitles": "Υπότιτλοι ενσωματωμένοι στην εικόνα",
+      "sameQuality": "Άλλη μορφή, ίδια ποιότητα"
     },
-    "share": "",
-    "lastTranscoded": "",
-    "nothingTranscoded": "",
-    "cellNothingTranscoded": "",
-    "cellDirectPlay_other": "",
-    "cellSummary_other": ""
+    "share": "{{count, number}} από {{plays, number}}",
+    "lastTranscoded": "Τελευταία διακωδικοποίηση: {{date}}",
+    "nothingTranscoded": "Δεν διακωδικοποιήθηκε βίντεο σε αυτήν την περίοδο",
+    "cellNothingTranscoded": "Δεν διακωδικοποιήθηκε βίντεο εδώ",
+    "cellDirectPlay_one": "{{device}}, {{format}}: άμεση αναπαραγωγή βίντεο στο {{percent}}% από {{count, number}} αναπαραγωγή",
+    "cellDirectPlay_other": "{{device}}, {{format}}: άμεση αναπαραγωγή βίντεο στο {{percent}}% από {{count, number}} αναπαραγωγές",
+    "cellSummary_one": "Διακωδικοποίηση βίντεο σε {{transcoded, number}} από {{count, number}} αναπαραγωγή",
+    "cellSummary_other": "Διακωδικοποίηση βίντεο σε {{transcoded, number}} από {{count, number}} αναπαραγωγές"
   },
   "downloads": {
     "dataDownloaded": "",
@@ -2790,7 +2792,7 @@
         "items": "",
         "plays": "",
         "sortGap": "",
-        "showAll": ""
+        "showAll": "Εμφάνιση όλων ({{count}})"
       },
       "trends": {
         "title": ""

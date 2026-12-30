@@ -78,7 +78,7 @@
         "message": ""
       },
       "streamTerminated": {
-        "title": "",
+        "title": "Đã dừng luồng",
         "message": ""
       },
       "serverUrlUpdated": {
@@ -173,7 +173,7 @@
       "automationCreateFailed": "",
       "automationUpdateFailed": "",
       "automationDeleteFailed": "",
-      "streamTerminateFailed": "",
+      "streamTerminateFailed": "Không thể dừng luồng",
       "serverUrlUpdateFailed": "",
       "serverUpdateFailed": "",
       "serverLocationSaveFailed": "",

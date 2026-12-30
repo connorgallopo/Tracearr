@@ -309,9 +309,9 @@
     "userNotFound": "",
     "sessions": "",
     "violations": "",
-    "terminationHistory": "",
+    "terminationHistory": "Gestopte strome",
     "noViolationsFound": "",
-    "noTerminationsFound": "",
+    "noTerminationsFound": "Geen gestopte strome vir hierdie gebruiker nie.",
     "byRule": "",
     "manual": "",
     "unknownRule": "",
@@ -394,7 +394,7 @@
     },
     "uniqueCount": "",
     "unknownCity": "",
-    "unknownDevice": "",
+    "unknownDevice": "Onbekende toestel",
     "viewAllMore": "",
     "adjustTrustScoreDesc": "",
     "ipCount_one": "",
@@ -429,8 +429,8 @@
       "network": "",
       "remote": "",
       "trailers": "",
-      "shortPlays": "",
-      "hidden": "",
+      "shortPlays": "Kort afspelings",
+      "hidden": "Versteek",
       "clearUsers": "",
       "clearPlatforms": "",
       "clearCountries": "",
@@ -797,7 +797,7 @@
   "activity": {
     "playsOverTime": "",
     "hoursOverTime": "",
-    "totalHours": "",
+    "totalHours": "{{value}} in totaal",
     "perPlay": "",
     "concurrentStreams": "",
     "engagementBreakdown": "",
@@ -1029,18 +1029,18 @@
         "ran": ""
       },
       "kill_stream": {
-        "label": "",
-        "description": "",
+        "label": "Stop stroom",
+        "description": "Stop die aktiewe stroom",
         "fields": {
           "cooldown_minutes": {
-            "description": ""
+            "description": "Minimum tyd tussen stoppe vir dieselfde gebruiker"
           },
           "delay_seconds": {
             "label": "",
-            "description": ""
+            "description": "Wag hierdie aantal sekondes en stop dan die stroom slegs as die outomatisering steeds pas. 0 stop dit direk ná 'n laaste kontrole."
           },
           "target": {
-            "description": ""
+            "description": "Watter sessies om te stop"
           },
           "message": {
             "placeholder": ""
@@ -1051,7 +1051,7 @@
       "message_client": {
         "label": "",
         "description": "",
-        "hint": "",
+        "hint": "Slegs Jellyfin, Emby en Silo. 'n Silo-speler sonder 'n lewendige verbinding met Silo mis dit. Plex en tofa wys slegs 'n boodskap wanneer 'n stroom gestop word.",
         "fields": {
           "target": {
             "description": ""
@@ -2268,13 +2268,13 @@
     "deleteAutomation_other": ""
   },
   "terminateStream": {
-    "title": "",
+    "title": "Stop stroom",
     "stopMedia": "",
     "stopMediaFor": "",
     "messageLabel": "",
     "messagePlaceholder": "",
     "messageHint": "",
-    "terminating": ""
+    "terminating": "Stop tans..."
   },
   "settings": {
     "plex": {
@@ -2512,43 +2512,45 @@
     "inViewCount_other": ""
   },
   "devices": {
-    "noDeviceDataPeriod": "",
-    "legend": "",
-    "directPlayHigh": "",
-    "directPlayMid": "",
-    "directPlayLow": "",
+    "noDeviceDataPeriod": "Geen toesteldata in hierdie tydperk nie",
+    "legend": "Sleutel:",
+    "directPlayHigh": "≥80% direk",
+    "directPlayMid": "50-79%",
+    "directPlayLow": "<50%",
     "hours": {
-      "day": "",
-      "week": "",
-      "month": "",
-      "short": "",
-      "video": "",
-      "audioOnly": "",
-      "either": "",
-      "notTranscoded": ""
+      "day": "Ure gespeel per dag",
+      "week": "Ure gespeel per week",
+      "month": "Ure gespeel per maand",
+      "short": "Ure gespeel",
+      "video": "Video getranskodeer",
+      "audioOnly": "Slegs oudio",
+      "either": "Video of oudio",
+      "notTranscoded": "Nie getranskodeer nie"
     },
-    "matrix": "",
-    "mostTranscoded": "",
-    "cell": "",
-    "cellAudioOnly": "",
+    "matrix": "Direkte afspeling van video volgens toestel en formaat",
+    "mostTranscoded": "Meeste video getranskodeer",
+    "cell": "{{device}}, {{format}}",
+    "cellAudioOnly": "Slegs die oudio by nog {{count, number}}",
     "mostly": {
-      "resolution": "",
-      "bitrate": "",
-      "subtitles": "",
-      "sameQuality": ""
+      "resolution": "Meestal {{from}} gestuur as {{to}}",
+      "bitrate": "Meestal teen 'n laer bistempo gestuur",
+      "subtitles": "Meestal met ingebrande onderskrifte",
+      "sameQuality": "Meestal na 'n ander formaat verander, dieselfde gehalte"
     },
     "change": {
-      "resolution": "",
-      "bitrate": "",
-      "subtitles": "",
-      "sameQuality": ""
+      "resolution": "{{from}} gestuur as {{to}}",
+      "bitrate": "Laer bistempo",
+      "subtitles": "Onderskrifte ingebrand",
+      "sameQuality": "Ander formaat, dieselfde gehalte"
     },
-    "share": "",
-    "lastTranscoded": "",
-    "nothingTranscoded": "",
-    "cellNothingTranscoded": "",
-    "cellDirectPlay_other": "",
-    "cellSummary_other": ""
+    "share": "{{count, number}} van {{plays, number}}",
+    "lastTranscoded": "Laas getranskodeer op {{date}}",
+    "nothingTranscoded": "Geen video is in hierdie tydperk getranskodeer nie",
+    "cellNothingTranscoded": "Geen video is hier getranskodeer nie",
+    "cellDirectPlay_one": "{{device}}, {{format}}: direkte afspeling van video by {{percent}}% van {{count, number}} afspeling",
+    "cellDirectPlay_other": "{{device}}, {{format}}: direkte afspeling van video by {{percent}}% van {{count, number}} afspelings",
+    "cellSummary_one": "Video getranskodeer by {{transcoded, number}} van {{count, number}} afspeling",
+    "cellSummary_other": "Video getranskodeer by {{transcoded, number}} van {{count, number}} afspelings"
   },
   "downloads": {
     "dataDownloaded": "",
@@ -2653,7 +2655,7 @@
     "tasks": "",
     "logs": "",
     "plexAccounts": "",
-    "terminations": "",
+    "terminations": "Gestopte strome",
     "libraryItems": "",
     "environment": "",
     "systemInformation": "",
@@ -2670,7 +2672,7 @@
     "clearViolations": "",
     "clearAutomations": "",
     "clearAutomationsConfirm": "",
-    "clearTerminationLogs": "",
+    "clearTerminationLogs": "Vee logs van gestopte strome uit",
     "clearLibraryCache": "",
     "clearSessions": "",
     "clearUsers": "",
@@ -2790,7 +2792,7 @@
         "items": "",
         "plays": "",
         "sortGap": "",
-        "showAll": ""
+        "showAll": "Wys al {{count}}"
       },
       "trends": {
         "title": ""

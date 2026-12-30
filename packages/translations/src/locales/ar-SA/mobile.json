@@ -133,16 +133,16 @@
     "scopedSenders_other": ""
   },
   "session": {
-    "streamTerminated": "",
+    "streamTerminated": "تم إنهاء البث",
     "sessionStopped": "",
-    "failedToTerminate": ""
+    "failedToTerminate": "فشل في إنهاء البث"
   },
   "userDetail": {
     "userMayBeRemoved": "",
     "noLocationsRecorded": "",
     "noDevicesRecorded": "",
     "noViolations": "",
-    "noTerminations": "",
+    "noTerminations": "لا توجد عمليات بث تم إنهاؤها",
     "lastSeen": "",
     "terminatedBy": "",
     "terminatedByName": "",

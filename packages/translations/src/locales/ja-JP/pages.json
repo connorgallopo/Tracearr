@@ -408,8 +408,8 @@
       "network": "",
       "remote": "",
       "trailers": "",
-      "shortPlays": "",
-      "hidden": "",
+      "shortPlays": "短い再生",
+      "hidden": "非表示",
       "clearUsers": "",
       "clearPlatforms": "",
       "clearCountries": "",
@@ -758,7 +758,7 @@
   "activity": {
     "playsOverTime": "再生回数の推移",
     "hoursOverTime": "",
-    "totalHours": "",
+    "totalHours": "合計 {{value}}",
     "perPlay": "",
     "concurrentStreams": "同時ストリーム",
     "engagementBreakdown": "エンゲージメントの分析",
@@ -984,18 +984,18 @@
         "ran": ""
       },
       "kill_stream": {
-        "label": "",
-        "description": "",
+        "label": "ストリームを終了",
+        "description": "アクティブなストリームを終了します",
         "fields": {
           "cooldown_minutes": {
-            "description": ""
+            "description": "同じユーザーのストリームを終了する最小間隔"
           },
           "delay_seconds": {
             "label": "",
-            "description": ""
+            "description": "この秒数だけ待ち、自動化の条件がまだ一致している場合にのみストリームを終了します。0 の場合は、最後の再確認の直後に終了します。"
           },
           "target": {
-            "description": ""
+            "description": "終了するセッション"
           },
           "message": {
             "placeholder": ""
@@ -1006,7 +1006,7 @@
       "message_client": {
         "label": "",
         "description": "",
-        "hint": "",
+        "hint": "Jellyfin、Emby、Silo のみ。Silo とのライブ接続がない Silo プレーヤーには届きません。Plex と tofa では、ストリームを終了するときにのみメッセージが表示されます。",
         "fields": {
           "target": {
             "description": ""
@@ -2449,41 +2449,41 @@
   "devices": {
     "noDeviceDataPeriod": "この期間にデバイスデータがありません",
     "legend": "凡例:",
-    "directPlayHigh": "80%以上の直接アクセス",
+    "directPlayHigh": "80%以上ダイレクト再生",
     "directPlayMid": "",
     "directPlayLow": "",
     "hours": {
-      "day": "",
-      "week": "",
-      "month": "",
-      "short": "",
-      "video": "",
-      "audioOnly": "",
-      "either": "",
-      "notTranscoded": ""
+      "day": "1 日あたりの再生時間",
+      "week": "1 週間あたりの再生時間",
+      "month": "1 か月あたりの再生時間",
+      "short": "再生時間",
+      "video": "ビデオのトランスコード",
+      "audioOnly": "オーディオのみ",
+      "either": "ビデオまたはオーディオ",
+      "notTranscoded": "トランスコードなし"
     },
-    "matrix": "",
-    "mostTranscoded": "",
-    "cell": "",
-    "cellAudioOnly": "",
+    "matrix": "デバイスと形式別のビデオのダイレクト再生",
+    "mostTranscoded": "ビデオのトランスコードが多い順",
+    "cell": "{{device}}、{{format}}",
+    "cellAudioOnly": "ほかに {{count, number}} 回はオーディオのみ",
     "mostly": {
-      "resolution": "",
-      "bitrate": "",
-      "subtitles": "",
-      "sameQuality": ""
+      "resolution": "主に {{from}} を {{to}} で送信",
+      "bitrate": "主に低いビットレートで送信",
+      "subtitles": "主に字幕を焼き込み",
+      "sameQuality": "主に別の形式に変更、同じ品質"
     },
     "change": {
-      "resolution": "",
-      "bitrate": "",
-      "subtitles": "",
-      "sameQuality": ""
+      "resolution": "{{from}} を {{to}} で送信",
+      "bitrate": "低いビットレート",
+      "subtitles": "字幕の焼き込み",
+      "sameQuality": "別の形式、同じ品質"
     },
-    "share": "",
-    "lastTranscoded": "",
-    "nothingTranscoded": "",
-    "cellNothingTranscoded": "",
-    "cellDirectPlay_other": "",
-    "cellSummary_other": ""
+    "share": "{{plays, number}} 回中 {{count, number}} 回",
+    "lastTranscoded": "最終トランスコード：{{date}}",
+    "nothingTranscoded": "この期間にトランスコードされたビデオはありません",
+    "cellNothingTranscoded": "ここでトランスコードされたビデオはありません",
+    "cellDirectPlay_other": "{{device}}、{{format}}：{{count, number}} 回の再生のうち {{percent}}% でビデオをダイレクト再生",
+    "cellSummary_other": "{{count, number}} 回の再生のうち {{transcoded, number}} 回でビデオをトランスコード"
   },
   "downloads": {
     "dataDownloaded": "",
@@ -2719,7 +2719,7 @@
         "items": "",
         "plays": "",
         "sortGap": "",
-        "showAll": ""
+        "showAll": "{{count}} 件をすべて表示"
       },
       "trends": {
         "title": ""

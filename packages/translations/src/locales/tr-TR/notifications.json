@@ -79,7 +79,7 @@
         "message": ""
       },
       "streamTerminated": {
-        "title": "",
+        "title": "Yayın durduruldu",
         "message": ""
       },
       "serverUrlUpdated": {
@@ -179,7 +179,7 @@
       "automationCreateFailed": "",
       "automationUpdateFailed": "",
       "automationDeleteFailed": "",
-      "streamTerminateFailed": "",
+      "streamTerminateFailed": "Yayın durdurulamadı",
       "serverUrlUpdateFailed": "",
       "serverUpdateFailed": "",
       "serverLocationSaveFailed": "",

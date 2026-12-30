@@ -513,8 +513,8 @@
       "network": "",
       "remote": "",
       "trailers": "",
-      "shortPlays": "",
-      "hidden": "",
+      "shortPlays": "مرات التشغيل القصيرة",
+      "hidden": "مخفية",
       "clearUsers": "",
       "clearPlatforms": "",
       "clearCountries": "",
@@ -953,7 +953,7 @@
   "activity": {
     "playsOverTime": "تشغيل عبر الوقت",
     "hoursOverTime": "",
-    "totalHours": "",
+    "totalHours": "الإجمالي ⁦{{value}}⁩",
     "perPlay": "",
     "concurrentStreams": "البث المتزامن",
     "engagementBreakdown": "توزيع المشاركة",
@@ -1209,18 +1209,18 @@
         "ran": ""
       },
       "kill_stream": {
-        "label": "",
-        "description": "",
+        "label": "إنهاء البث",
+        "description": "إنهاء البث النشط",
         "fields": {
           "cooldown_minutes": {
-            "description": ""
+            "description": "الحد الأدنى للوقت بين عمليات الإنهاء للمستخدم نفسه"
           },
           "delay_seconds": {
             "label": "",
-            "description": ""
+            "description": "ينتظر هذا العدد من الثواني، ثم ينهي البث فقط إذا ظلت شروط الأتمتة متحققة. القيمة 0 تنهيه مباشرة بعد تحقق أخير."
           },
           "target": {
-            "description": ""
+            "description": "الجلسات المطلوب إنهاؤها"
           },
           "message": {
             "placeholder": ""
@@ -1231,7 +1231,7 @@
       "message_client": {
         "label": "",
         "description": "",
-        "hint": "",
+        "hint": "Jellyfin وEmby وSilo فقط. لا تصل الرسالة إلى مشغل Silo بدون اتصال مباشر مع Silo. لا يعرض Plex وtofa رسالة إلا عند إنهاء البث.",
         "fields": {
           "target": {
             "description": ""
@@ -2773,42 +2773,52 @@
   },
   "devices": {
     "noDeviceDataPeriod": "لا توجد بيانات الجهاز في هذه الفترة",
-    "legend": "اسطوري:",
+    "legend": "المفتاح:",
     "directPlayHigh": "> 80% مباشر",
     "directPlayMid": "",
     "directPlayLow": "",
     "hours": {
-      "day": "",
-      "week": "",
-      "month": "",
-      "short": "",
-      "video": "",
-      "audioOnly": "",
-      "either": "",
-      "notTranscoded": ""
+      "day": "ساعات التشغيل في اليوم",
+      "week": "ساعات التشغيل في الأسبوع",
+      "month": "ساعات التشغيل في الشهر",
+      "short": "ساعات التشغيل",
+      "video": "⁧تحويل ترميز الفيديو⁩",
+      "audioOnly": "⁧الصوت فقط⁩",
+      "either": "⁧الفيديو أو الصوت⁩",
+      "notTranscoded": "⁧بدون تحويل الترميز⁩"
     },
-    "matrix": "",
-    "mostTranscoded": "",
-    "cell": "",
-    "cellAudioOnly": "",
+    "matrix": "التشغيل المباشر للفيديو حسب الجهاز والتنسيق",
+    "mostTranscoded": "الأكثر تحويلًا لترميز الفيديو",
+    "cell": "{{device}}، {{format}}",
+    "cellAudioOnly": "الصوت فقط في {{count, number}} أخرى",
     "mostly": {
-      "resolution": "",
-      "bitrate": "",
-      "subtitles": "",
-      "sameQuality": ""
+      "resolution": "⁧غالبًا أُرسل ⁦{{from}}⁩ بدقة ⁦{{to}}⁩⁩",
+      "bitrate": "غالبًا أُرسل بمعدل بت أقل",
+      "subtitles": "غالبًا مع دمج الترجمة في الصورة",
+      "sameQuality": "غالبًا حُوّل إلى تنسيق آخر بالجودة نفسها"
     },
     "change": {
-      "resolution": "",
-      "bitrate": "",
-      "subtitles": "",
-      "sameQuality": ""
+      "resolution": "⁧أُرسل ⁦{{from}}⁩ بدقة ⁦{{to}}⁩⁩",
+      "bitrate": "معدل بت أقل",
+      "subtitles": "الترجمة مدمجة في الصورة",
+      "sameQuality": "تنسيق آخر، الجودة نفسها"
     },
-    "share": "",
-    "lastTranscoded": "",
-    "nothingTranscoded": "",
-    "cellNothingTranscoded": "",
-    "cellDirectPlay_other": "",
-    "cellSummary_other": ""
+    "share": "{{count, number}} من {{plays, number}}",
+    "lastTranscoded": "آخر تحويل للترميز {{date}}",
+    "nothingTranscoded": "لم يُحوَّل ترميز أي فيديو في هذه الفترة",
+    "cellNothingTranscoded": "لم يُحوَّل ترميز أي فيديو هنا",
+    "cellDirectPlay_zero": "{{device}}، {{format}}: تشغيل مباشر للفيديو في {{percent}}% من {{count, number}} مرة تشغيل",
+    "cellDirectPlay_one": "{{device}}، {{format}}: تشغيل مباشر للفيديو في {{percent}}% من مرة تشغيل واحدة",
+    "cellDirectPlay_two": "{{device}}، {{format}}: تشغيل مباشر للفيديو في {{percent}}% من مرتي تشغيل",
+    "cellDirectPlay_few": "{{device}}، {{format}}: تشغيل مباشر للفيديو في {{percent}}% من {{count, number}} مرات تشغيل",
+    "cellDirectPlay_many": "{{device}}، {{format}}: تشغيل مباشر للفيديو في {{percent}}% من {{count, number}} مرة تشغيل",
+    "cellDirectPlay_other": "{{device}}، {{format}}: تشغيل مباشر للفيديو في {{percent}}% من {{count, number}} مرة تشغيل",
+    "cellSummary_zero": "حُوّل ترميز الفيديو في {{transcoded, number}} من أصل {{count, number}} مرة تشغيل",
+    "cellSummary_one": "حُوّل ترميز الفيديو في {{transcoded, number}} من أصل مرة تشغيل واحدة",
+    "cellSummary_two": "حُوّل ترميز الفيديو في {{transcoded, number}} من أصل مرتي تشغيل",
+    "cellSummary_few": "حُوّل ترميز الفيديو في {{transcoded, number}} من أصل {{count, number}} مرات تشغيل",
+    "cellSummary_many": "حُوّل ترميز الفيديو في {{transcoded, number}} من أصل {{count, number}} مرة تشغيل",
+    "cellSummary_other": "حُوّل ترميز الفيديو في {{transcoded, number}} من أصل {{count, number}} مرة تشغيل"
   },
   "downloads": {
     "dataDownloaded": "",
@@ -3074,7 +3084,7 @@
         "items": "",
         "plays": "",
         "sortGap": "",
-        "showAll": ""
+        "showAll": "إظهار الكل ({{count}})"
       },
       "trends": {
         "title": ""

@@ -121,16 +121,16 @@
     "scopedSenders_other": ""
   },
   "session": {
-    "streamTerminated": "",
+    "streamTerminated": "Η ροή τερματίστηκε",
     "sessionStopped": "",
-    "failedToTerminate": ""
+    "failedToTerminate": "Αποτυχία τερματισμού ροής"
   },
   "userDetail": {
     "userMayBeRemoved": "",
     "noLocationsRecorded": "",
     "noDevicesRecorded": "",
     "noViolations": "",
-    "noTerminations": "",
+    "noTerminations": "Δεν υπάρχουν τερματισμένες ροές",
     "lastSeen": "",
     "terminatedBy": "",
     "terminatedByName": "",

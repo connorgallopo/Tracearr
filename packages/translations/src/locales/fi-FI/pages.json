@@ -429,8 +429,8 @@
       "network": "",
       "remote": "",
       "trailers": "",
-      "shortPlays": "",
-      "hidden": "",
+      "shortPlays": "Lyhyet toistot",
+      "hidden": "Piilotettu",
       "clearUsers": "",
       "clearPlatforms": "",
       "clearCountries": "",
@@ -797,7 +797,7 @@
   "activity": {
     "playsOverTime": "Toistot ajan mittaan",
     "hoursOverTime": "",
-    "totalHours": "",
+    "totalHours": "Yhteensä {{value}}",
     "perPlay": "",
     "concurrentStreams": "Samanaikaiset striimit",
     "engagementBreakdown": "Sitoumusten Erittely",
@@ -1037,7 +1037,7 @@
           },
           "delay_seconds": {
             "label": "Odotusaika",
-            "description": ""
+            "description": "Odottaa näin monta sekuntia ja lopettaa sitten striimin vain, jos automaatio täsmää edelleen. Arvolla 0 striimi lopetetaan heti viimeisen tarkistuksen jälkeen."
           },
           "target": {
             "description": "Mitkä istunnot lopetetaan"
@@ -2518,37 +2518,39 @@
     "directPlayMid": "50-79%",
     "directPlayLow": "<50%",
     "hours": {
-      "day": "",
-      "week": "",
-      "month": "",
-      "short": "",
-      "video": "",
-      "audioOnly": "",
-      "either": "",
-      "notTranscoded": ""
+      "day": "Toistotunnit päivässä",
+      "week": "Toistotunnit viikossa",
+      "month": "Toistotunnit kuukaudessa",
+      "short": "Toistotunnit",
+      "video": "Video transkoodattu",
+      "audioOnly": "Vain ääni",
+      "either": "Video tai ääni",
+      "notTranscoded": "Ei transkoodattu"
     },
-    "matrix": "",
-    "mostTranscoded": "",
-    "cell": "",
-    "cellAudioOnly": "",
+    "matrix": "Videon suora toisto laitteen ja muodon mukaan",
+    "mostTranscoded": "Eniten transkoodattua videota",
+    "cell": "{{device}}, {{format}}",
+    "cellAudioOnly": "Vain ääni lisäksi: {{count, number}}",
     "mostly": {
-      "resolution": "",
-      "bitrate": "",
-      "subtitles": "",
-      "sameQuality": ""
+      "resolution": "Enimmäkseen {{from}} lähetetty muodossa {{to}}",
+      "bitrate": "Enimmäkseen lähetetty pienemmällä bittinopeudella",
+      "subtitles": "Enimmäkseen kuvaan poltetut tekstitykset",
+      "sameQuality": "Enimmäkseen vaihdettu toiseen muotoon, sama laatu"
     },
     "change": {
-      "resolution": "",
-      "bitrate": "",
-      "subtitles": "",
-      "sameQuality": ""
+      "resolution": "{{from}} lähetetty muodossa {{to}}",
+      "bitrate": "Pienempi bittinopeus",
+      "subtitles": "Tekstitykset poltettu kuvaan",
+      "sameQuality": "Toinen muoto, sama laatu"
     },
-    "share": "",
-    "lastTranscoded": "",
-    "nothingTranscoded": "",
-    "cellNothingTranscoded": "",
-    "cellDirectPlay_other": "",
-    "cellSummary_other": ""
+    "share": "{{count, number}} / {{plays, number}}",
+    "lastTranscoded": "Viimeksi transkoodattu {{date}}",
+    "nothingTranscoded": "Videota ei transkoodattu tänä aikana",
+    "cellNothingTranscoded": "Videota ei transkoodattu tässä",
+    "cellDirectPlay_one": "{{device}}, {{format}}: videon suora toisto, {{percent}} % / {{count, number}} toisto",
+    "cellDirectPlay_other": "{{device}}, {{format}}: videon suora toisto, {{percent}} % / {{count, number}} toistoa",
+    "cellSummary_one": "Video transkoodattu: {{transcoded, number}} / {{count, number}} toisto",
+    "cellSummary_other": "Video transkoodattu: {{transcoded, number}} / {{count, number}} toistoa"
   },
   "downloads": {
     "dataDownloaded": "",
@@ -2790,7 +2792,7 @@
         "items": "",
         "plays": "",
         "sortGap": "",
-        "showAll": ""
+        "showAll": "Näytä kaikki ({{count}})"
       },
       "trends": {
         "title": ""

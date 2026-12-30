@@ -80,7 +80,7 @@
         "message": ""
       },
       "streamTerminated": {
-        "title": "",
+        "title": "Стрим је заустављен",
         "message": ""
       },
       "serverUrlUpdated": {
@@ -185,7 +185,7 @@
       "automationCreateFailed": "",
       "automationUpdateFailed": "",
       "automationDeleteFailed": "",
-      "streamTerminateFailed": "",
+      "streamTerminateFailed": "Заустављање стрима није успело",
       "serverUrlUpdateFailed": "",
       "serverUpdateFailed": "",
       "serverLocationSaveFailed": "",

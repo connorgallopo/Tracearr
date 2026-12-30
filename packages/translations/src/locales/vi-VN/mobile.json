@@ -118,16 +118,16 @@
     "scopedSenders_other": ""
   },
   "session": {
-    "streamTerminated": "",
+    "streamTerminated": "Đã dừng luồng",
     "sessionStopped": "",
-    "failedToTerminate": ""
+    "failedToTerminate": "Không thể dừng luồng"
   },
   "userDetail": {
     "userMayBeRemoved": "",
     "noLocationsRecorded": "",
     "noDevicesRecorded": "",
     "noViolations": "",
-    "noTerminations": "",
+    "noTerminations": "Không có luồng nào bị dừng",
     "lastSeen": "",
     "terminatedBy": "",
     "terminatedByName": "",

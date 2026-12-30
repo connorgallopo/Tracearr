@@ -79,7 +79,7 @@
         "message": ""
       },
       "streamTerminated": {
-        "title": "",
+        "title": "Stroom gestop",
         "message": ""
       },
       "serverUrlUpdated": {
@@ -179,7 +179,7 @@
       "automationCreateFailed": "",
       "automationUpdateFailed": "",
       "automationDeleteFailed": "",
-      "streamTerminateFailed": "",
+      "streamTerminateFailed": "Kon nie stroom stop nie",
       "serverUrlUpdateFailed": "",
       "serverUpdateFailed": "",
       "serverLocationSaveFailed": "",

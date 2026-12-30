@@ -309,9 +309,9 @@
     "userNotFound": "",
     "sessions": "",
     "violations": "",
-    "terminationHistory": "",
+    "terminationHistory": "Durdurulan yayınlar",
     "noViolationsFound": "",
-    "noTerminationsFound": "",
+    "noTerminationsFound": "Bu kullanıcı için durdurulan yayın yok.",
     "byRule": "",
     "manual": "",
     "unknownRule": "",
@@ -394,7 +394,7 @@
     },
     "uniqueCount": "",
     "unknownCity": "",
-    "unknownDevice": "",
+    "unknownDevice": "Bilinmeyen cihaz",
     "viewAllMore": "",
     "adjustTrustScoreDesc": "",
     "ipCount_one": "",
@@ -429,8 +429,8 @@
       "network": "",
       "remote": "",
       "trailers": "",
-      "shortPlays": "",
-      "hidden": "",
+      "shortPlays": "Kısa oynatmalar",
+      "hidden": "Gizli",
       "clearUsers": "",
       "clearPlatforms": "",
       "clearCountries": "",
@@ -797,7 +797,7 @@
   "activity": {
     "playsOverTime": "",
     "hoursOverTime": "",
-    "totalHours": "",
+    "totalHours": "Toplam {{value}}",
     "perPlay": "",
     "concurrentStreams": "",
     "engagementBreakdown": "",
@@ -1029,18 +1029,18 @@
         "ran": ""
       },
       "kill_stream": {
-        "label": "",
-        "description": "",
+        "label": "Yayını durdur",
+        "description": "Etkin yayını durdur",
         "fields": {
           "cooldown_minutes": {
-            "description": ""
+            "description": "Aynı kullanıcı için durdurmalar arasındaki en az süre"
           },
           "delay_seconds": {
             "label": "",
-            "description": ""
+            "description": "Bu kadar saniye bekler, ardından yalnızca otomasyon hâlâ eşleşiyorsa yayını durdurur. 0 değeri, son bir kontrolün hemen ardından durdurur."
           },
           "target": {
-            "description": ""
+            "description": "Hangi oturumların durdurulacağı"
           },
           "message": {
             "placeholder": ""
@@ -1051,7 +1051,7 @@
       "message_client": {
         "label": "",
         "description": "",
-        "hint": "",
+        "hint": "Yalnızca Jellyfin, Emby ve Silo. Silo ile canlı bağlantısı olmayan bir Silo oynatıcısı mesajı almaz. Plex ve tofa yalnızca bir yayın durdurulurken mesaj gösterir.",
         "fields": {
           "target": {
             "description": ""
@@ -2268,13 +2268,13 @@
     "deleteAutomation_other": ""
   },
   "terminateStream": {
-    "title": "",
+    "title": "Yayını durdur",
     "stopMedia": "",
     "stopMediaFor": "",
     "messageLabel": "",
     "messagePlaceholder": "",
     "messageHint": "",
-    "terminating": ""
+    "terminating": "Durduruluyor..."
   },
   "settings": {
     "plex": {
@@ -2512,43 +2512,45 @@
     "inViewCount_other": ""
   },
   "devices": {
-    "noDeviceDataPeriod": "",
-    "legend": "",
-    "directPlayHigh": "",
-    "directPlayMid": "",
-    "directPlayLow": "",
+    "noDeviceDataPeriod": "Bu dönemde cihaz verisi yok",
+    "legend": "Gösterge:",
+    "directPlayHigh": "≥%80 doğrudan",
+    "directPlayMid": "%50-79",
+    "directPlayLow": "<%50",
     "hours": {
-      "day": "",
-      "week": "",
-      "month": "",
-      "short": "",
-      "video": "",
-      "audioOnly": "",
-      "either": "",
-      "notTranscoded": ""
+      "day": "Günlük oynatma saatleri",
+      "week": "Haftalık oynatma saatleri",
+      "month": "Aylık oynatma saatleri",
+      "short": "Oynatma saatleri",
+      "video": "Video kodu dönüştürüldü",
+      "audioOnly": "Yalnızca ses",
+      "either": "Video veya ses",
+      "notTranscoded": "Kod dönüştürülmedi"
     },
-    "matrix": "",
-    "mostTranscoded": "",
-    "cell": "",
-    "cellAudioOnly": "",
+    "matrix": "Cihaz ve biçime göre doğrudan video oynatma",
+    "mostTranscoded": "En çok video kodu dönüştürme",
+    "cell": "{{device}}, {{format}}",
+    "cellAudioOnly": "{{count, number}} oynatmada daha yalnızca ses",
     "mostly": {
-      "resolution": "",
-      "bitrate": "",
-      "subtitles": "",
-      "sameQuality": ""
+      "resolution": "Çoğunlukla {{from}}, {{to}} olarak gönderildi",
+      "bitrate": "Çoğunlukla daha düşük bit hızıyla gönderildi",
+      "subtitles": "Çoğunlukla altyazılar görüntüye gömüldü",
+      "sameQuality": "Çoğunlukla başka biçime dönüştürüldü, aynı kalite"
     },
     "change": {
-      "resolution": "",
-      "bitrate": "",
-      "subtitles": "",
-      "sameQuality": ""
+      "resolution": "{{from}}, {{to}} olarak gönderildi",
+      "bitrate": "Daha düşük bit hızı",
+      "subtitles": "Altyazılar görüntüye gömüldü",
+      "sameQuality": "Farklı biçim, aynı kalite"
     },
-    "share": "",
-    "lastTranscoded": "",
-    "nothingTranscoded": "",
-    "cellNothingTranscoded": "",
-    "cellDirectPlay_other": "",
-    "cellSummary_other": ""
+    "share": "{{count, number}} / {{plays, number}}",
+    "lastTranscoded": "Son kod dönüştürme: {{date}}",
+    "nothingTranscoded": "Bu dönemde hiçbir videonun kodu dönüştürülmedi",
+    "cellNothingTranscoded": "Burada hiçbir videonun kodu dönüştürülmedi",
+    "cellDirectPlay_one": "{{device}}, {{format}}: {{count, number}} oynatmanın %{{percent}} oranında doğrudan video oynatma",
+    "cellDirectPlay_other": "{{device}}, {{format}}: {{count, number}} oynatmanın %{{percent}} oranında doğrudan video oynatma",
+    "cellSummary_one": "Video kodu dönüştürülen: {{transcoded, number}} / {{count, number}} oynatma",
+    "cellSummary_other": "Video kodu dönüştürülen: {{transcoded, number}} / {{count, number}} oynatma"
   },
   "downloads": {
     "dataDownloaded": "",
@@ -2653,7 +2655,7 @@
     "tasks": "",
     "logs": "",
     "plexAccounts": "",
-    "terminations": "",
+    "terminations": "Durdurulan yayınlar",
     "libraryItems": "",
     "environment": "",
     "systemInformation": "",
@@ -2670,7 +2672,7 @@
     "clearViolations": "",
     "clearAutomations": "",
     "clearAutomationsConfirm": "",
-    "clearTerminationLogs": "",
+    "clearTerminationLogs": "Durdurulan yayın günlüklerini temizle",
     "clearLibraryCache": "",
     "clearSessions": "",
     "clearUsers": "",
@@ -2790,7 +2792,7 @@
         "items": "",
         "plays": "",
         "sortGap": "",
-        "showAll": ""
+        "showAll": "Tümünü göster ({{count}})"
       },
       "trends": {
         "title": ""

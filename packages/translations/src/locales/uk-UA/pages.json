@@ -471,8 +471,8 @@
       "network": "",
       "remote": "",
       "trailers": "",
-      "shortPlays": "",
-      "hidden": "",
+      "shortPlays": "Короткі відтворення",
+      "hidden": "Приховано",
       "clearUsers": "",
       "clearPlatforms": "",
       "clearCountries": "",
@@ -875,7 +875,7 @@
   "activity": {
     "playsOverTime": "Відтворення з плином часу",
     "hoursOverTime": "",
-    "totalHours": "",
+    "totalHours": "Усього {{value}}",
     "perPlay": "",
     "concurrentStreams": "Одночасні потоки",
     "engagementBreakdown": "Розбиття заручини",
@@ -1119,18 +1119,18 @@
         "ran": ""
       },
       "kill_stream": {
-        "label": "",
-        "description": "",
+        "label": "Завершити потік",
+        "description": "Завершити активний потік",
         "fields": {
           "cooldown_minutes": {
-            "description": ""
+            "description": "Мінімальний час між завершеннями для того самого користувача"
           },
           "delay_seconds": {
             "label": "",
-            "description": ""
+            "description": "Чекає вказану кількість секунд, а потім завершує потік, лише якщо умови автоматизації досі виконуються. 0 завершує його одразу після останньої перевірки."
           },
           "target": {
-            "description": ""
+            "description": "Які сеанси завершити"
           },
           "message": {
             "placeholder": ""
@@ -1141,7 +1141,7 @@
       "message_client": {
         "label": "",
         "description": "",
-        "hint": "",
+        "hint": "Лише Jellyfin, Emby і Silo. Програвач Silo без активного з'єднання із Silo його не отримає. Plex і tofa показують повідомлення лише під час завершення потоку.",
         "fields": {
           "target": {
             "description": ""
@@ -2644,41 +2644,47 @@
   "devices": {
     "noDeviceDataPeriod": "Немає даних пристрою в цей період",
     "legend": "Умовні позначення:",
-    "directPlayHigh": "від 80% до прямого",
+    "directPlayHigh": "≥80% пряме",
     "directPlayMid": "",
     "directPlayLow": "",
     "hours": {
-      "day": "",
-      "week": "",
-      "month": "",
-      "short": "",
-      "video": "",
-      "audioOnly": "",
-      "either": "",
-      "notTranscoded": ""
+      "day": "Години відтворення за день",
+      "week": "Години відтворення за тиждень",
+      "month": "Години відтворення за місяць",
+      "short": "Години відтворення",
+      "video": "Відео перекодовано",
+      "audioOnly": "Лише аудіо",
+      "either": "Відео або аудіо",
+      "notTranscoded": "Без перекодування"
     },
-    "matrix": "",
-    "mostTranscoded": "",
-    "cell": "",
-    "cellAudioOnly": "",
+    "matrix": "Пряме відтворення відео за пристроєм і форматом",
+    "mostTranscoded": "Найбільше перекодування відео",
+    "cell": "{{device}}, {{format}}",
+    "cellAudioOnly": "Лише аудіо: ще {{count, number}}",
     "mostly": {
-      "resolution": "",
-      "bitrate": "",
-      "subtitles": "",
-      "sameQuality": ""
+      "resolution": "Переважно {{from}} надіслано як {{to}}",
+      "bitrate": "Переважно надіслано з нижчим бітрейтом",
+      "subtitles": "Переважно з вшитими субтитрами",
+      "sameQuality": "Переважно зміна формату, та сама якість"
     },
     "change": {
-      "resolution": "",
-      "bitrate": "",
-      "subtitles": "",
-      "sameQuality": ""
+      "resolution": "{{from}} надіслано як {{to}}",
+      "bitrate": "Нижчий бітрейт",
+      "subtitles": "Вшиті субтитри",
+      "sameQuality": "Інший формат, та сама якість"
     },
-    "share": "",
-    "lastTranscoded": "",
-    "nothingTranscoded": "",
-    "cellNothingTranscoded": "",
-    "cellDirectPlay_other": "",
-    "cellSummary_other": ""
+    "share": "{{count, number}} із {{plays, number}}",
+    "lastTranscoded": "Останнє перекодування: {{date}}",
+    "nothingTranscoded": "У цей період відео не перекодовувалося",
+    "cellNothingTranscoded": "Тут відео не перекодовувалося",
+    "cellDirectPlay_one": "{{device}}, {{format}}: пряме відтворення відео у {{percent}}% із {{count, number}} відтворення",
+    "cellDirectPlay_few": "{{device}}, {{format}}: пряме відтворення відео у {{percent}}% із {{count, number}} відтворень",
+    "cellDirectPlay_many": "{{device}}, {{format}}: пряме відтворення відео у {{percent}}% із {{count, number}} відтворень",
+    "cellDirectPlay_other": "{{device}}, {{format}}: пряме відтворення відео у {{percent}}% із {{count, number}} відтворення",
+    "cellSummary_one": "Відео перекодовано у {{transcoded, number}} із {{count, number}} відтворення",
+    "cellSummary_few": "Відео перекодовано у {{transcoded, number}} із {{count, number}} відтворень",
+    "cellSummary_many": "Відео перекодовано у {{transcoded, number}} із {{count, number}} відтворень",
+    "cellSummary_other": "Відео перекодовано у {{transcoded, number}} із {{count, number}} відтворення"
   },
   "downloads": {
     "dataDownloaded": "",
@@ -2932,7 +2938,7 @@
         "items": "",
         "plays": "",
         "sortGap": "",
-        "showAll": ""
+        "showAll": "Показати все ({{count}})"
       },
       "trends": {
         "title": ""

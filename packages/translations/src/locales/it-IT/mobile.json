@@ -121,16 +121,16 @@
     "scopedSenders_other": ""
   },
   "session": {
-    "streamTerminated": "",
+    "streamTerminated": "Stream terminato",
     "sessionStopped": "",
-    "failedToTerminate": ""
+    "failedToTerminate": "Terminazione dello stream non riuscita"
   },
   "userDetail": {
     "userMayBeRemoved": "",
     "noLocationsRecorded": "",
     "noDevicesRecorded": "",
     "noViolations": "",
-    "noTerminations": "",
+    "noTerminations": "Nessuno stream terminato",
     "lastSeen": "",
     "terminatedBy": "",
     "terminatedByName": "",

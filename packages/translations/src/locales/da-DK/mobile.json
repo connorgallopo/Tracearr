@@ -121,16 +121,16 @@
     "scopedSenders_other": ""
   },
   "session": {
-    "streamTerminated": "",
+    "streamTerminated": "Stream afsluttet",
     "sessionStopped": "",
-    "failedToTerminate": ""
+    "failedToTerminate": "Kunne ikke afslutte stream"
   },
   "userDetail": {
     "userMayBeRemoved": "",
     "noLocationsRecorded": "",
     "noDevicesRecorded": "",
     "noViolations": "",
-    "noTerminations": "",
+    "noTerminations": "Ingen afsluttede streams",
     "lastSeen": "",
     "terminatedBy": "",
     "terminatedByName": "",

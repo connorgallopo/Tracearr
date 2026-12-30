@@ -429,8 +429,8 @@
       "network": "",
       "remote": "",
       "trailers": "",
-      "shortPlays": "",
-      "hidden": "",
+      "shortPlays": "Lectures courtes",
+      "hidden": "Masquées",
       "clearUsers": "",
       "clearPlatforms": "",
       "clearCountries": "",
@@ -797,7 +797,7 @@
   "activity": {
     "playsOverTime": "Lectures au fil du temps",
     "hoursOverTime": "",
-    "totalHours": "",
+    "totalHours": "{{value}} au total",
     "perPlay": "",
     "concurrentStreams": "Flux simultanés",
     "engagementBreakdown": "Répartition des engagements",
@@ -2518,37 +2518,39 @@
     "directPlayMid": "",
     "directPlayLow": "",
     "hours": {
-      "day": "",
-      "week": "",
-      "month": "",
-      "short": "",
-      "video": "",
-      "audioOnly": "",
-      "either": "",
-      "notTranscoded": ""
+      "day": "Heures de lecture par jour",
+      "week": "Heures de lecture par semaine",
+      "month": "Heures de lecture par mois",
+      "short": "Heures de lecture",
+      "video": "Vidéo transcodée",
+      "audioOnly": "Audio seul",
+      "either": "Vidéo ou audio",
+      "notTranscoded": "Non transcodé"
     },
-    "matrix": "",
-    "mostTranscoded": "",
-    "cell": "",
-    "cellAudioOnly": "",
+    "matrix": "Lecture directe de la vidéo par appareil et format",
+    "mostTranscoded": "Le plus de vidéo transcodée",
+    "cell": "{{device}}, {{format}}",
+    "cellAudioOnly": "Seulement l'audio sur {{count, number}} de plus",
     "mostly": {
-      "resolution": "",
-      "bitrate": "",
-      "subtitles": "",
-      "sameQuality": ""
+      "resolution": "Surtout {{from}} envoyé en {{to}}",
+      "bitrate": "Surtout envoyé avec un débit inférieur",
+      "subtitles": "Surtout avec sous-titres incrustés",
+      "sameQuality": "Surtout converti dans un autre format, même qualité"
     },
     "change": {
-      "resolution": "",
-      "bitrate": "",
-      "subtitles": "",
-      "sameQuality": ""
+      "resolution": "{{from}} envoyé en {{to}}",
+      "bitrate": "Débit inférieur",
+      "subtitles": "Sous-titres incrustés",
+      "sameQuality": "Autre format, même qualité"
     },
-    "share": "",
-    "lastTranscoded": "",
-    "nothingTranscoded": "",
-    "cellNothingTranscoded": "",
-    "cellDirectPlay_other": "",
-    "cellSummary_other": ""
+    "share": "{{count, number}} sur {{plays, number}}",
+    "lastTranscoded": "Dernier transcodage : {{date}}",
+    "nothingTranscoded": "Aucune vidéo n'a été transcodée pendant cette période",
+    "cellNothingTranscoded": "Aucune vidéo n'a été transcodée ici",
+    "cellDirectPlay_one": "{{device}}, {{format}} : lecture directe de la vidéo pour {{percent}} % de {{count, number}} lecture",
+    "cellDirectPlay_other": "{{device}}, {{format}} : lecture directe de la vidéo pour {{percent}} % de {{count, number}} lectures",
+    "cellSummary_one": "Vidéo transcodée sur {{transcoded, number}} de {{count, number}} lecture",
+    "cellSummary_other": "Vidéo transcodée sur {{transcoded, number}} des {{count, number}} lectures"
   },
   "downloads": {
     "dataDownloaded": "",
@@ -2790,7 +2792,7 @@
         "items": "",
         "plays": "",
         "sortGap": "",
-        "showAll": ""
+        "showAll": "Tout afficher ({{count}})"
       },
       "trends": {
         "title": ""

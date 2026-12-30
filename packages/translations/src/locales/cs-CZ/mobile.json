@@ -127,16 +127,16 @@
     "scopedSenders_other": ""
   },
   "session": {
-    "streamTerminated": "",
+    "streamTerminated": "Stream ukončen",
     "sessionStopped": "",
-    "failedToTerminate": ""
+    "failedToTerminate": "Ukončení streamu se nezdařilo"
   },
   "userDetail": {
     "userMayBeRemoved": "",
     "noLocationsRecorded": "",
     "noDevicesRecorded": "",
     "noViolations": "",
-    "noTerminations": "",
+    "noTerminations": "Žádné ukončené streamy",
     "lastSeen": "",
     "terminatedBy": "",
     "terminatedByName": "",
