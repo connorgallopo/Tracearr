@@ -26,6 +26,10 @@
     {
       "type": "improved",
       "text": "the automation editor loads its lists faster"
+    },
+    {
+      "type": "fix",
+      "text": "an automation that messages a viewer no longer holds up live updates while the server answers"
     }
   ]
 }

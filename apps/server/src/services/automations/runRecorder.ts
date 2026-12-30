@@ -18,6 +18,7 @@ import { firingKey } from './wakes/playClock.js';
 import { recomputeIdentityAggregatesForServerUser } from '../userService.js';
 import type { DbTx, TriggerType } from './events/types.js';
 import type { EvaluationResult } from './types.js';
+import type { ActionResult } from './executors/index.js';
 
 export type AutomationRunRow = typeof automationRuns.$inferSelect;
 
@@ -352,6 +353,20 @@ export async function recordRun(args: RecordRunArgs): Promise<AutomationRunRow |
   if (tx && defer) defer(announce);
   else await announce();
   return outcome;
+}
+
+/** What the run keeps of one action it took. */
+export function actionStep(result: ActionResult): Record<string, unknown> {
+  return {
+    action: result.action.type,
+    success: result.success,
+    ...(result.branch
+      ? { branch: result.branch, matched: result.matched ?? false, evidence: result.evidence ?? [] }
+      : {}),
+    ...(result.path ? { path: result.path } : {}),
+    ...(result.skipped ? { skipped: true, skipReason: result.skipReason ?? null } : {}),
+    ...(result.success ? {} : { message: result.message ?? null }),
+  };
 }
 
 /** Post-commit finalization: steps and summary only, never the columns the gate reads. */

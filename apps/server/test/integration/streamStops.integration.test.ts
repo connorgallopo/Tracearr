@@ -1116,6 +1116,47 @@ describe('stops that run at the same time', () => {
       await shutdownKillQueue();
     }
   }, 25_000);
+
+  it('shows the message of the same automation first, without the automation waiting for it', async () => {
+    initKillQueue(process.env.REDIS_URL ?? 'redis://localhost:6380');
+    startKillWorker();
+    try {
+      const order: string[] = [];
+      setActionExecutorDeps({
+        ...createActionExecutorDeps(redis),
+        sendClientMessage: async () => {
+          await new Promise((resolve) => setTimeout(resolve, 1500));
+          order.push('message');
+        },
+      });
+      const who = await viewer();
+      const rule = await automation('session.watched', [
+        { type: 'message_client', message: 'Time is up' },
+        { type: 'kill_stream' },
+      ]);
+      const row = await stream(who, { startedAt: ago(90) });
+      stopOnServer.mockImplementation(async () => {
+        order.push('stop');
+        return true;
+      });
+
+      await fire(rule, row.id);
+      expect(order).toEqual([]);
+
+      await vi.waitFor(() => expect(order).toEqual(['message', 'stop']), { timeout: 15_000 });
+      await vi.waitFor(async () => {
+        const [run] = await runsOf(rule.id);
+        expect(run?.steps).toEqual(
+          expect.arrayContaining([
+            { action: 'message_client', success: true, skipped: true, skipReason: 'queued' },
+            { action: 'message_client', success: true },
+          ])
+        );
+      });
+    } finally {
+      await shutdownKillQueue();
+    }
+  }, 25_000);
 });
 
 describe('a waited stop inside an IF whose run lists no actions', () => {

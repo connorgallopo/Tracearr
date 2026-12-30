@@ -11,6 +11,8 @@ import type {
   SendAction,
   Server,
   ServerUser,
+  Session,
+  SessionTarget,
   TrustAction,
 } from '@tracearr/shared';
 import { violationSessionOf } from '../../../db/sessions/violationSession.js';
@@ -82,6 +84,16 @@ export interface ActionExecutorDeps {
     // Returns the kill queue job id when a job was created or already exists,
     // or undefined when the enqueue was dropped (queue not initialized).
   ) => Promise<string | undefined>;
+  /** Hands one stream's message to the queue. Returns the job id, or undefined when the queue
+   *  is down and the message was dropped. */
+  enqueueClientMessage: (params: {
+    sessionId: string;
+    sessionStartedAt: Date | string;
+    message: string;
+    ruleId: string;
+    violationId: string | null;
+  }) => Promise<string | undefined>;
+  /** Asks the media server to show a message, and waits for its answer. */
   sendClientMessage: (
     sessionId: string,
     message: string,
@@ -104,6 +116,7 @@ const noopDeps: ActionExecutorDeps = {
     /* no-op */
   },
   terminateSession: async () => undefined,
+  enqueueClientMessage: async () => undefined,
   sendClientMessage: async () => {
     /* no-op */
   },
@@ -521,19 +534,61 @@ const executeTrust: ActionExecutor = async (
   }
 };
 
+interface QueuedActionResult {
+  enqueuedSessionIds: string[];
+  queueFailure: boolean;
+}
+
+/**
+ * Hands each session the action targets to its queue, one job per session.
+ *
+ * Detection vs action split: the rule already matched using identity-wide aggregation regardless
+ * of enforceAcrossServers (see belongsToIdentity in evaluators/index.ts). The flag only gates
+ * action reach here - whether the action follows the identity onto sibling-server sessions or
+ * stays on the triggering account.
+ */
+async function enqueueForTargets(
+  context: EvaluationContext,
+  session: Session,
+  target: SessionTarget | undefined,
+  enqueue: (targetSession: Session) => Promise<string | undefined>
+): Promise<QueuedActionResult> {
+  const { activeSessions, rule, identityServerUserIds } = context;
+  const targets = resolveTargetSessions({
+    target,
+    triggeringSession: session,
+    serverUserId: session.serverUserId,
+    // The triggering session may not be in the cache yet when rules are evaluated
+    activeSessions: activeSessions.some((s) => s.id === session.id)
+      ? activeSessions
+      : [...activeSessions, session],
+    identityServerUserIds: rule.enforceAcrossServers ? identityServerUserIds : undefined,
+  });
+
+  // Only a job that genuinely landed counts - a dropped enqueue (queue down) must not read as
+  // queued to wasTriggeringSessionTargetedForKill.
+  const enqueuedSessionIds: string[] = [];
+  for (const targetSession of targets) {
+    if (await enqueue(targetSession)) enqueuedSessionIds.push(targetSession.id);
+  }
+  return {
+    enqueuedSessionIds,
+    queueFailure: targets.length > 0 && enqueuedSessionIds.length === 0,
+  };
+}
+
 /**
  * Terminate the current session.
  */
 const executeKillStream: ActionExecutor = async (
   context: EvaluationContext,
   action: Action
-): Promise<{ enqueuedSessionIds: string[]; queueFailure: boolean }> => {
-  const { session, activeSessions, rule, identityServerUserIds } = context;
+): Promise<QueuedActionResult> => {
+  const { session, rule, identityServerUserIds } = context;
   if (!session) return { enqueuedSessionIds: [], queueFailure: false };
   const typedAction = action as KillStreamAction;
   const delaySeconds = typedAction.delay_seconds ?? 0;
   const message = typedAction.message;
-  const target = typedAction.target ?? 'triggering';
   const cooldownMinutes = typedAction.cooldown_minutes;
   // Cooldown arms once the kill worker reports the kill actually executed
   // (see killQueue.ts), not here at enqueue time - an aborted kill must not
@@ -544,29 +599,7 @@ const executeKillStream: ActionExecutor = async (
       ? { minutes: cooldownMinutes, triggeringServerUserId: cooldownTargetOf(context) }
       : undefined;
 
-  // Include triggering session in activeSessions if not already present.
-  // The triggering session may not be in the cache yet when rules are evaluated,
-  // so we ensure it's included for accurate targeting resolution.
-  const sessionsForTargeting = activeSessions.some((s) => s.id === session.id)
-    ? activeSessions
-    : [...activeSessions, session];
-
-  // Detection vs action split: the rule already matched using identity-wide
-  // aggregation regardless of this flag (see belongsToIdentity in
-  // evaluators/index.ts). enforceAcrossServers only gates ACTION REACH here -
-  // whether termination follows the identity onto sibling-server sessions or
-  // stays on the triggering account.
-  const sessionsToKill = resolveTargetSessions({
-    target,
-    triggeringSession: session,
-    serverUserId: session.serverUserId,
-    activeSessions: sessionsForTargeting,
-    identityServerUserIds: rule.enforceAcrossServers ? identityServerUserIds : undefined,
-  });
-
-  const enqueuedSessionIds: string[] = [];
-  let anyDropped = false;
-  for (const targetSession of sessionsToKill) {
+  return enqueueForTargets(context, session, typedAction.target, (targetSession) =>
     // Use the target session's own serverId, not the triggering session's -
     // with enforceAcrossServers, these can be different servers. Each target
     // session gets its own terminateSession call (and downstream its own kill
@@ -574,7 +607,7 @@ const executeKillStream: ActionExecutor = async (
     // collapse into a single job that only kills one session. The triggering
     // session id rides along so the worker re-verifies against the matching
     // session's context, not the target's.
-    const jobId = await currentDeps.terminateSession(
+    currentDeps.terminateSession(
       targetSession.id,
       targetSession.serverId,
       rule.id,
@@ -585,18 +618,8 @@ const executeKillStream: ActionExecutor = async (
       cooldown,
       session.id,
       { target: targetSession.startedAt, triggering: session.startedAt }
-    );
-    // Only record a target as enqueued when a job genuinely landed - a dropped
-    // enqueue (queue down) must not read as queued to wasTriggeringSessionTargetedForKill.
-    if (jobId) {
-      enqueuedSessionIds.push(targetSession.id);
-    } else {
-      anyDropped = true;
-    }
-  }
-
-  const queueFailure = sessionsToKill.length > 0 && enqueuedSessionIds.length === 0 && anyDropped;
-  return { enqueuedSessionIds, queueFailure };
+    )
+  );
 };
 
 /**
@@ -606,52 +629,20 @@ const executeMessageClient: ActionExecutor = async (
   context: EvaluationContext,
   action: Action
 ): Promise<ActionExecutorResult> => {
-  const { session, activeSessions, rule, identityServerUserIds } = context;
-  if (!session) return;
+  const { session, rule } = context;
   const typedAction = action as MessageClientAction;
-  const message = typedAction.message;
-  const target = typedAction.target ?? 'triggering';
+  const { message } = typedAction;
+  if (!session || !message) return;
 
-  if (!message) {
-    return;
-  }
-
-  // Include triggering session in activeSessions if not already present.
-  // The triggering session may not be in the cache yet when rules are evaluated,
-  // so we ensure it's included for accurate targeting resolution.
-  const sessionsForTargeting = activeSessions.some((s) => s.id === session.id)
-    ? activeSessions
-    : [...activeSessions, session];
-
-  // Same detection-vs-action split as executeKillStream above: this flag
-  // gates action reach only, never whether the rule matched.
-  const sessionsToMessage = resolveTargetSessions({
-    target,
-    triggeringSession: session,
-    serverUserId: session.serverUserId,
-    activeSessions: sessionsForTargeting,
-    identityServerUserIds: rule.enforceAcrossServers ? identityServerUserIds : undefined,
-  });
-
-  // One server refusing a message must not keep it from the other targets
-  let historicalTargets = 0;
-  let failure: unknown;
-  for (const targetSession of sessionsToMessage) {
-    try {
-      const outcome = await currentDeps.sendClientMessage(
-        targetSession.id,
-        message,
-        targetSession.startedAt
-      );
-      if (outcome?.skipReason === 'server_historical') historicalTargets += 1;
-    } catch (error) {
-      failure ??= error;
-    }
-  }
-  if (failure !== undefined) throw failure;
-  if (sessionsToMessage.length > 0 && historicalTargets === sessionsToMessage.length) {
-    return { skipReason: 'server_historical' };
-  }
+  return enqueueForTargets(context, session, typedAction.target, (targetSession) =>
+    currentDeps.enqueueClientMessage({
+      sessionId: targetSession.id,
+      sessionStartedAt: targetSession.startedAt,
+      message,
+      ruleId: rule.id,
+      violationId: context.violationId ?? null,
+    })
+  );
 };
 
 // ============================================================================
@@ -736,36 +727,31 @@ export async function executeAction(
     const executorResult = await executor(context, action);
     if (executorResult?.skipReason) return skippedResult(action, executorResult.skipReason);
 
-    // Set cooldown after successful execution. kill_stream is excluded: its
-    // cooldown arms later, once the queue reports the kill actually executed
-    // (see killQueue.ts) - an aborted kill must not start the cooldown.
-    if (cooldownMinutes && cooldownMinutes > 0 && action.type !== 'kill_stream') {
-      const targetId = cooldownTargetId(rule.id, cooldownTargetOf(context), action.type);
-      await currentDeps.setCooldown(rule.id, targetId, cooldownMinutes);
-    }
-
-    // kill_stream only enqueues here; the kill worker's later insert
-    // (killed/skipped_condition_cleared/failed) is the authoritative outcome,
-    // so this interim row must read as skipped rather than a false success.
-    // When the queue was down and nothing enqueued, the kill never happened
-    // and no worker row will follow, so record it as failed here instead.
-    if (action.type === 'kill_stream') {
-      const killResult = executorResult as
-        { enqueuedSessionIds?: string[]; queueFailure?: boolean } | undefined;
-      if (killResult?.queueFailure) {
+    // A queued action's outcome is the worker's to record (see killQueue.ts), so
+    // this interim row must read as skipped rather than a false success, and a
+    // kill's cooldown is the worker's to arm. When the queue was down and nothing
+    // enqueued, no worker row will follow, so record it as failed here instead.
+    if (executorResult?.enqueuedSessionIds) {
+      if (executorResult.queueFailure) {
         return {
           action,
           success: false,
-          message: 'Kill queue unavailable, termination not enqueued',
+          message:
+            action.type === 'kill_stream'
+              ? 'Kill queue unavailable, termination not enqueued'
+              : 'Message queue unavailable',
         };
       }
       return {
-        action,
-        success: true,
-        skipped: true,
-        skipReason: 'queued',
-        enqueuedSessionIds: killResult?.enqueuedSessionIds ?? [],
+        ...skippedResult(action, 'queued'),
+        enqueuedSessionIds: executorResult.enqueuedSessionIds,
       };
+    }
+
+    // Set cooldown after successful execution
+    if (cooldownMinutes && cooldownMinutes > 0) {
+      const targetId = cooldownTargetId(rule.id, cooldownTargetOf(context), action.type);
+      await currentDeps.setCooldown(rule.id, targetId, cooldownMinutes);
     }
 
     return {

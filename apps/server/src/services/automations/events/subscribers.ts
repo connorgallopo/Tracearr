@@ -4,6 +4,7 @@ import { automationsLogger } from '../../../utils/logger.js';
 import { evaluateRulesAsync } from '../engine.js';
 import { executeActions, type ActionResult } from '../executors/index.js';
 import {
+  actionStep,
   appendRunSteps,
   automationCoolingDown,
   noteRunFailure,
@@ -40,19 +41,6 @@ interface PendingAct {
   result: EvaluationResult;
   rule: EngineAutomation;
   run: AutomationRunRow;
-}
-
-function actionStep(result: ActionResult): Record<string, unknown> {
-  return {
-    action: result.action.type,
-    success: result.success,
-    ...(result.branch
-      ? { branch: result.branch, matched: result.matched ?? false, evidence: result.evidence ?? [] }
-      : {}),
-    ...(result.path ? { path: result.path } : {}),
-    ...(result.skipped ? { skipped: true, skipReason: result.skipReason ?? null } : {}),
-    ...(result.success ? {} : { message: result.message ?? null }),
-  };
 }
 
 /**

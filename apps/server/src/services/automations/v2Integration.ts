@@ -175,6 +175,15 @@ export function createActionExecutorDeps(redis: Redis): ActionExecutorDeps {
       return jobId;
     },
 
+    enqueueClientMessage: async ({ sessionStartedAt, ...message }) => {
+      // Dynamic import to avoid circular dependency
+      const { enqueueMessage } = await import('../../jobs/killQueue.js');
+      return enqueueMessage({
+        ...message,
+        sessionStartedAt: new Date(sessionStartedAt).toISOString(),
+      });
+    },
+
     /**
      * Send a message to the client device.
      * Plex does not support client messaging. Silo shows the message when its player holds a

@@ -1,13 +1,19 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { randomUUID } from 'node:crypto';
 
-const { mockReverifyKillCondition, mockStoreActionResults, mockReleaseRun, mockServerMode } =
-  vi.hoisted(() => ({
-    mockReverifyKillCondition: vi.fn(),
-    mockServerMode: vi.fn(() => 'ready'),
-    mockReleaseRun: vi.fn().mockResolvedValue(undefined),
-    mockStoreActionResults: vi.fn().mockResolvedValue(undefined),
-  }));
+const {
+  mockAppendRunSteps,
+  mockReverifyKillCondition,
+  mockStoreActionResults,
+  mockReleaseRun,
+  mockServerMode,
+} = vi.hoisted(() => ({
+  mockAppendRunSteps: vi.fn().mockResolvedValue(undefined),
+  mockReverifyKillCondition: vi.fn(),
+  mockServerMode: vi.fn(() => 'ready'),
+  mockReleaseRun: vi.fn().mockResolvedValue(undefined),
+  mockStoreActionResults: vi.fn().mockResolvedValue(undefined),
+}));
 
 vi.mock('../../services/automations/reverify.js', () => ({
   reverifyKillCondition: mockReverifyKillCondition,
@@ -18,6 +24,8 @@ vi.mock('../../services/automations/v2Integration.js', () => ({
 }));
 
 vi.mock('../../services/automations/runRecorder.js', () => ({
+  actionStep: (result: { action: { type: string } }) => ({ ...result, action: result.action.type }),
+  appendRunSteps: mockAppendRunSteps,
   releaseRun: mockReleaseRun,
 }));
 
@@ -28,14 +36,17 @@ vi.mock('../../serverState.js', () => ({
 
 const mockQueueAdd = vi.fn();
 const mockGetActive = vi.fn();
+const mockGetJobs = vi.fn();
 const mockQueueClose = vi.fn();
 const mockWorkerClose = vi.fn();
 
 vi.mock('bullmq', () => ({
+  DelayedError: class DelayedError extends Error {},
   Queue: vi.fn().mockImplementation(function MockQueue() {
     return {
       add: mockQueueAdd,
       getActive: mockGetActive,
+      getJobs: mockGetJobs,
       close: mockQueueClose,
       on: vi.fn(),
     };
@@ -52,17 +63,20 @@ vi.mock('bullmq', () => ({
 import {
   initKillQueue,
   enqueueKill,
+  enqueueMessage,
   processKillJob,
+  processMessageJob,
   startKillWorker,
   shutdownKillQueue,
   type KillJobData,
+  type MessageJobData,
 } from '../killQueue.js';
 import {
   setActionExecutorDeps,
   resetActionExecutorDeps,
   type ActionExecutorDeps,
 } from '../../services/automations/executors/index.js';
-import type { Job } from 'bullmq';
+import { DelayedError, type Job } from 'bullmq';
 
 function makeJob(data: KillJobData, attemptsMade = 0, attempts = 3): Job<KillJobData> {
   const job = {
@@ -95,9 +109,102 @@ describe('killQueue', () => {
   beforeEach(async () => {
     vi.clearAllMocks();
     mockQueueAdd.mockReset();
+    mockGetJobs.mockResolvedValue([]);
     await shutdownKillQueue();
     initKillQueue('redis://localhost:6379');
     resetActionExecutorDeps();
+  });
+
+  describe('messages', () => {
+    const data: MessageJobData = {
+      sessionId: 's1',
+      sessionStartedAt: '2026-12-29T12:00:00.000Z',
+      message: 'Please stop!',
+      ruleId: 'rule-1',
+      violationId: 'run-1',
+    };
+    const send = vi.fn();
+    const run = () => processMessageJob({ data } as Job<MessageJobData>);
+
+    beforeEach(() => {
+      setActionExecutorDeps({ sendClientMessage: send } as unknown as ActionExecutorDeps);
+    });
+
+    it('wait behind every stop and are tried once', async () => {
+      mockQueueAdd.mockResolvedValue({ id: 'job-1' });
+
+      await expect(enqueueMessage(data)).resolves.toBe('job-1');
+
+      expect(mockQueueAdd).toHaveBeenCalledWith('message', data, { attempts: 1, priority: 1 });
+    });
+
+    it('go out before the same rule stops the stream', async () => {
+      const kill = makeData({ ruleId: 'rule-1' });
+      const job = makeJob(kill);
+      job.moveToDelayed = vi.fn();
+      mockGetJobs.mockResolvedValue([
+        { name: 'message', data: { ...data, sessionId: kill.targetSessionId } },
+      ]);
+
+      await expect(processKillJob(job, 'token')).rejects.toThrow(DelayedError);
+      expect(mockReverifyKillCondition).not.toHaveBeenCalled();
+    });
+
+    it('for other streams and other rules do not hold a stop', async () => {
+      const kill = makeData({ ruleId: 'rule-1' });
+      mockReverifyKillCondition.mockResolvedValue({ outcome: 'killed' });
+      mockGetJobs.mockResolvedValue([
+        { name: 'message', data },
+        { name: 'message', data: { ...data, sessionId: kill.targetSessionId, ruleId: 'rule-2' } },
+      ]);
+
+      await processKillJob(makeJob(kill), 'token');
+
+      expect(mockReverifyKillCondition).toHaveBeenCalledTimes(1);
+    });
+
+    it('record that they were sent', async () => {
+      send.mockResolvedValue(undefined);
+
+      await run();
+
+      expect(send).toHaveBeenCalledWith('s1', 'Please stop!', '2026-12-29T12:00:00.000Z');
+      expect(mockAppendRunSteps).toHaveBeenCalledWith('run-1', [
+        { action: 'message_client', success: true },
+      ]);
+      expect(mockStoreActionResults).toHaveBeenCalledWith('run-1', 'rule-1', [
+        { action: { type: 'message_client', message: 'Please stop!' }, success: true },
+      ]);
+    });
+
+    it('record why a server would not show one', async () => {
+      send.mockRejectedValue(new Error('tofa can only show a message when it stops a stream'));
+
+      await run();
+
+      expect(mockAppendRunSteps).toHaveBeenCalledWith('run-1', [
+        {
+          action: 'message_client',
+          success: false,
+          message: 'tofa can only show a message when it stops a stream',
+        },
+      ]);
+    });
+
+    it('record a skip for a historical server', async () => {
+      send.mockResolvedValue({ skipReason: 'server_historical' });
+
+      await run();
+
+      expect(mockAppendRunSteps).toHaveBeenCalledWith('run-1', [
+        {
+          action: 'message_client',
+          success: true,
+          skipped: true,
+          skipReason: 'server_historical',
+        },
+      ]);
+    });
   });
 
   describe('enqueueKill', () => {
@@ -505,6 +612,7 @@ describe('killQueue', () => {
           setUserTrust: vi.fn(),
           resetUserTrust: vi.fn(),
           terminateSession: vi.fn().mockResolvedValue(undefined),
+          enqueueClientMessage: vi.fn(),
           sendClientMessage: vi.fn(),
           checkCooldown: vi.fn().mockResolvedValue(false),
           setCooldown,

@@ -209,6 +209,7 @@ function createMockDeps(): ActionExecutorDeps {
     setUserTrust: vi.fn().mockResolvedValue(undefined),
     resetUserTrust: vi.fn().mockResolvedValue(undefined),
     terminateSession: vi.fn().mockResolvedValue('kill-job-id'),
+    enqueueClientMessage: vi.fn().mockResolvedValue('message-job-1'),
     sendClientMessage: vi.fn().mockResolvedValue(undefined),
     checkCooldown: vi.fn().mockResolvedValue(false),
     setCooldown: vi.fn().mockResolvedValue(undefined),
@@ -1235,85 +1236,44 @@ describe('Action Executor Registry', () => {
     });
 
     describe('message_client', () => {
-      it('should send message to client', async () => {
+      it('queues the message and reads as queued, not sent', async () => {
         const context = createMockContext();
         const action: MessageClientAction = { type: 'message_client', message: 'Please stop!' };
 
         const result = await executeAction(context, action);
 
-        expect(result.success).toBe(true);
-        expect(mockDeps.sendClientMessage).toHaveBeenCalledWith(
-          context.session.id,
-          'Please stop!',
-          context.session.startedAt
-        );
+        expect(mockDeps.enqueueClientMessage).toHaveBeenCalledWith({
+          sessionId: context.session.id,
+          sessionStartedAt: context.session.startedAt,
+          message: 'Please stop!',
+          ruleId: context.rule.id,
+          violationId: context.violationId ?? null,
+        });
+        expect(mockDeps.sendClientMessage).not.toHaveBeenCalled();
+        expect(result).toMatchObject({
+          success: true,
+          skipped: true,
+          skipReason: 'queued',
+          enqueuedSessionIds: [context.session.id],
+        });
       });
 
-      it('should not send if message is empty', async () => {
+      it('queues nothing for an empty message', async () => {
         const context = createMockContext();
         const action: MessageClientAction = { type: 'message_client', message: '' };
 
         await executeAction(context, action);
 
-        expect(mockDeps.sendClientMessage).not.toHaveBeenCalled();
+        expect(mockDeps.enqueueClientMessage).not.toHaveBeenCalled();
       });
 
-      describe('with targeting', () => {
-        it('should message all user sessions when target is all_user', async () => {
-          const session1 = createMockSession({ id: 's1', serverUserId: 'user-1' });
-          const session2 = createMockSession({ id: 's2', serverUserId: 'user-1' });
-          const context = createMockContext({
-            session: session1,
-            serverUser: createMockServerUser({ id: 'user-1' }),
-            activeSessions: [session1, session2],
-          });
-          const action: MessageClientAction = {
-            type: 'message_client',
-            message: 'Warning!',
-            target: 'all_user',
-          };
-
-          await executeAction(context, action);
-
-          expect(mockDeps.sendClientMessage).toHaveBeenCalledTimes(2);
-          expect(mockDeps.sendClientMessage).toHaveBeenCalledWith(
-            's1',
-            'Warning!',
-            expect.anything()
-          );
-          expect(mockDeps.sendClientMessage).toHaveBeenCalledWith(
-            's2',
-            'Warning!',
-            expect.anything()
-          );
-        });
-      });
-
-      it('records the action as not done, with the reason, when the server cannot show a message', async () => {
-        (mockDeps.sendClientMessage as ReturnType<typeof vi.fn>).mockRejectedValue(
-          new Error('tofa can only show a message when it stops a stream')
-        );
-        const context = createMockContext();
-        const action: MessageClientAction = { type: 'message_client', message: 'Please stop!' };
-
-        const result = await executeAction(context, action);
-
-        expect(result).toMatchObject({
-          success: false,
-          message: 'tofa can only show a message when it stops a stream',
-        });
-      });
-
-      it('still messages the other targets when one server refuses, then records the refusal', async () => {
-        const tofaSession = createMockSession({ id: 's1', serverUserId: 'user-1' });
-        const jellyfinSession = createMockSession({ id: 's2', serverUserId: 'user-1' });
-        (mockDeps.sendClientMessage as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
-          new Error('tofa can only show a message when it stops a stream')
-        );
+      it('queues one message for each stream it targets', async () => {
+        const session1 = createMockSession({ id: 's1', serverUserId: 'user-1' });
+        const session2 = createMockSession({ id: 's2', serverUserId: 'user-1' });
         const context = createMockContext({
-          session: tofaSession,
+          session: session1,
           serverUser: createMockServerUser({ id: 'user-1' }),
-          activeSessions: [tofaSession, jellyfinSession],
+          activeSessions: [session1, session2],
         });
         const action: MessageClientAction = {
           type: 'message_client',
@@ -1323,29 +1283,18 @@ describe('Action Executor Registry', () => {
 
         const result = await executeAction(context, action);
 
-        expect(mockDeps.sendClientMessage).toHaveBeenCalledWith(
-          's2',
-          'Warning!',
-          expect.anything()
-        );
-        expect(result).toMatchObject({
-          success: false,
-          message: 'tofa can only show a message when it stops a stream',
-        });
+        expect(result.enqueuedSessionIds).toEqual(['s1', 's2']);
       });
 
-      it('records the action as skipped when every target sits on a historical server', async () => {
-        (mockDeps.sendClientMessage as ReturnType<typeof vi.fn>).mockResolvedValue({
-          skipReason: 'server_historical',
+      it('fails when the queue is down', async () => {
+        (mockDeps.enqueueClientMessage as ReturnType<typeof vi.fn>).mockResolvedValue(undefined);
+
+        const result = await executeAction(createMockContext(), {
+          type: 'message_client',
+          message: 'Please stop!',
         });
-        const context = createMockContext();
-        const action: MessageClientAction = { type: 'message_client', message: 'Please stop!' };
 
-        const result = await executeAction(context, action);
-
-        expect(result.success).toBe(true);
-        expect(result.skipped).toBe(true);
-        expect(result.skipReason).toBe('server_historical');
+        expect(result).toMatchObject({ success: false, message: 'Message queue unavailable' });
       });
     });
 
@@ -1497,7 +1446,7 @@ describe('Action Executor Registry', () => {
 
       expect(results).toHaveLength(3);
       expect(results.every((r) => r.success)).toBe(true);
-      expect(mockDeps.sendClientMessage).toHaveBeenCalled();
+      expect(mockDeps.enqueueClientMessage).toHaveBeenCalled();
       expect(mockDeps.adjustUserTrust).toHaveBeenCalled();
       expect(mockDeps.enqueueAutomationNotification).toHaveBeenCalled();
     });
@@ -1632,7 +1581,7 @@ describe('Action Executor Registry', () => {
       expect(results.map((r) => r.path)).toEqual([undefined, 'if-1.else.0', 'if-1.else.1']);
       expect(mockDeps.resetUserTrust).not.toHaveBeenCalled();
       expect(mockDeps.enqueueAutomationNotification).toHaveBeenCalled();
-      expect(mockDeps.sendClientMessage).toHaveBeenCalled();
+      expect(mockDeps.enqueueClientMessage).toHaveBeenCalled();
     });
 
     it('skips a disabled leaf inside a branch and keeps its path', async () => {

@@ -123,8 +123,8 @@ export type ServerConditionEvaluator = (
 ) => EvaluatorResult | Promise<EvaluatorResult>;
 
 /** Non-void executors return which target session ids they successfully
- *  handed to a downstream queue (currently kill_stream only). queueFailure is
- *  set when there were targets to kill but none reached the queue (queue down),
+ *  handed to a downstream queue (kill_stream and message_client). queueFailure is
+ *  set when there were targets but none reached the queue (queue down),
  *  so the caller records the action as failed rather than queued. skipReason
  *  says the context held nothing to act on, and records the action as skipped. */
 export type ActionExecutorResult = {

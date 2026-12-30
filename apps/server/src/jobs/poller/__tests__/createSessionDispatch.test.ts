@@ -144,7 +144,10 @@ vi.mock('../../../services/automations/engine.js', async (importOriginal) => ({
 }));
 
 const mockRecordRun = vi.fn();
-vi.mock('../../../services/automations/runRecorder.js', () => ({
+vi.mock('../../../services/automations/runRecorder.js', async (importOriginal) => ({
+  actionStep: (
+    await importOriginal<typeof import('../../../services/automations/runRecorder.js')>()
+  ).actionStep,
   recordRun: (...args: unknown[]) => mockRecordRun(...args),
   appendRunSteps: vi.fn(),
   noteRunFailure: vi.fn(),

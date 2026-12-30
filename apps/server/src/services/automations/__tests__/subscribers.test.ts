@@ -46,7 +46,8 @@ const mockNoteRunFailure = vi.fn();
 const mockRecordNearMiss = vi.fn();
 const mockCoolingDown = vi.fn();
 const mockPublishRunFinished = vi.fn();
-vi.mock('../runRecorder.js', () => ({
+vi.mock('../runRecorder.js', async (importOriginal) => ({
+  actionStep: (await importOriginal<typeof import('../runRecorder.js')>()).actionStep,
   recordRun: (...args: unknown[]) => mockRecordRun(...args),
   appendRunSteps: (...args: unknown[]) => mockAppendRunSteps(...args),
   noteRunFailure: (...args: unknown[]) => mockNoteRunFailure(...args),

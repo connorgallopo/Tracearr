@@ -7,6 +7,9 @@
  * state before actually terminating. This closes the gap where a rule match
  * and the kill itself used to happen in the same instant with no chance for
  * the underlying condition to have already cleared.
+ *
+ * message_client actions ride the same queue: the media server can take seconds to answer, and
+ * the poll that matched the rule must not wait for it.
  */
 
 import { DelayedError, Queue, Worker, type Job, type ConnectionOptions } from 'bullmq';
@@ -23,7 +26,7 @@ import {
   reverifyKillCondition,
   type ReverifyKillConditionResult,
 } from '../services/automations/reverify.js';
-import { appendRunSteps, releaseRun } from '../services/automations/runRecorder.js';
+import { actionStep, appendRunSteps, releaseRun } from '../services/automations/runRecorder.js';
 import { storeActionResults } from '../services/automations/v2Integration.js';
 
 const QUEUE_NAME = 'kill-stream';
@@ -33,6 +36,8 @@ const QUEUE_NAME = 'kill-stream';
  * before the first poll; a server still unread by the end of this is not answering a stop either.
  */
 const FIRST_LOOK_MS = 2 * TIME_MS.MINUTE;
+/** How soon a stop looks again while its rule's message is still on the way. */
+const MESSAGE_RECHECK_MS = TIME_MS.SECOND;
 /** Job states in which a stop has yet to finish. */
 const UNFINISHED_STATES: readonly string[] = ['active', 'waiting', 'delayed', 'prioritized'];
 /** The progress of a job that is past its check, from before it asks the server until it is done. */
@@ -70,9 +75,24 @@ export interface KillJobData {
   triggeringStartedAt?: string;
 }
 
+export interface MessageJobData {
+  /** The stream to show the message on; a match with several targets has a job for each. */
+  sessionId: string;
+  sessionStartedAt: string;
+  message: string;
+  ruleId: string;
+  violationId: string | null;
+}
+
+type StreamJobData = KillJobData | MessageJobData;
+
+const MESSAGE_JOB = 'message';
+const isMessageJob = (job: Job<StreamJobData>): job is Job<MessageJobData> =>
+  job.name === MESSAGE_JOB;
+
 let connectionOptions: ConnectionOptions | null = null;
-let killQueue: Queue<KillJobData> | null = null;
-let killWorker: Worker<KillJobData> | null = null;
+let killQueue: Queue<StreamJobData> | null = null;
+let killWorker: Worker<StreamJobData> | null = null;
 /** An outage restarts the worker in the same process, so this is the worker's start, not the module's. */
 let workerStartedAt: Date | null = null;
 /** When a job first found the server ready after that start, which is when polling is under way. */
@@ -90,7 +110,7 @@ export function initKillQueue(redisUrl: string): void {
   connectionOptions = queueConnectionOptions(redisUrl);
   const bullPrefix = getBullPrefix();
 
-  killQueue = new Queue<KillJobData>(QUEUE_NAME, {
+  killQueue = new Queue<StreamJobData>(QUEUE_NAME, {
     connection: connectionOptions,
     prefix: bullPrefix,
     defaultJobOptions: {
@@ -134,12 +154,13 @@ export function startKillWorker(): void {
   readySince = null;
   const bullPrefix = getBullPrefix();
 
-  killWorker = new Worker<KillJobData>(
+  killWorker = new Worker<StreamJobData>(
     QUEUE_NAME,
-    async (job: Job<KillJobData>, token?: string) => {
+    async (job: Job<StreamJobData>, token?: string) => {
       const startTime = Date.now();
       try {
-        await processKillJob(job, token);
+        if (isMessageJob(job)) await processMessageJob(job);
+        else await processKillJob(job as Job<KillJobData>, token);
         console.log(`[KillQueue] Job ${job.id} processed in ${Date.now() - startTime}ms`);
       } catch (error) {
         if (error instanceof DelayedError) throw error;
@@ -180,14 +201,26 @@ async function triggerStopPending(data: KillJobData): Promise<boolean> {
   return UNFINISHED_STATES.includes(state);
 }
 
+/** Whether the same rule still has a message to show on the stream this job stops. */
+async function messagePending(data: KillJobData): Promise<boolean> {
+  if (!killQueue) return false;
+  return (await killQueue.getJobs(['active', 'waiting', 'prioritized'])).some(
+    (job) =>
+      isMessageJob(job) &&
+      job.data.ruleId === data.ruleId &&
+      job.data.sessionId === data.targetSessionId
+  );
+}
+
 /** Whether another job of the same match is stopping its stream right now. */
 async function siblingStopUnderWay(data: KillJobData): Promise<boolean> {
   if (!killQueue || !data.violationId) return false;
   return (await killQueue.getActive()).some(
     (job) =>
+      !isMessageJob(job) &&
       job.progress === STOPPING &&
       job.data.violationId === data.violationId &&
-      job.data.targetSessionId !== data.targetSessionId
+      (job.data as KillJobData).targetSessionId !== data.targetSessionId
   );
 }
 
@@ -228,6 +261,8 @@ export async function processKillJob(job: Job<KillJobData>, token?: string): Pro
   const isRetry = job.attemptsMade > 0;
   // Left by an attempt whose stop failed. Two jobs that wait for each other would never finish.
   if (job.progress === STOPPING) await job.updateProgress(0);
+  // A stopped stream has nowhere to show it. A message is tried once, so this ends.
+  if (await messagePending(job.data)) await yieldJob(job, token, MESSAGE_RECHECK_MS);
 
   const result = await reverifyKillCondition({
     triggeringSessionId,
@@ -290,6 +325,29 @@ export async function processKillJob(job: Job<KillJobData>, token?: string): Pro
   await storeActionResults(violationId, ruleId, [outcomeToActionResult(result)]);
 }
 
+/** Shows one message and records what came of it on the run, next to the step that says queued. */
+export async function processMessageJob(job: Job<MessageJobData>): Promise<void> {
+  const { sessionId, sessionStartedAt, message, ruleId, violationId } = job.data;
+  const action: Action = { type: 'message_client', message };
+
+  let result: ActionResult;
+  try {
+    const outcome = await getActionExecutorDeps().sendClientMessage(
+      sessionId,
+      message,
+      sessionStartedAt
+    );
+    result = outcome?.skipReason
+      ? { action, success: true, skipped: true, skipReason: outcome.skipReason }
+      : { action, success: true };
+  } catch (error) {
+    result = { action, success: false, message: error instanceof Error ? error.message : 'failed' };
+  }
+
+  if (violationId) await appendRunSteps(violationId, [actionStep(result)]);
+  await storeActionResults(violationId, ruleId, [result]);
+}
+
 // Wall-clock bucket (ms) for the null-violation fallback jobId. Two enqueues in
 // the same bucket dedupe (the intended collapse of a match re-enqueued across
 // poll ticks within the sustain window); a later independent match on the same
@@ -334,6 +392,19 @@ export async function enqueueKill(
     delay: Math.max(0, delaySeconds) * 1000,
   });
 
+  return job.id;
+}
+
+/**
+ * Enqueue a message for one stream. Tried once: a late repeat would show it twice. Jobs without a
+ * priority run first, so queued messages never go ahead of a waiting stop.
+ */
+export async function enqueueMessage(data: MessageJobData): Promise<string | undefined> {
+  if (!killQueue) {
+    console.error('[KillQueue] Queue not initialized, dropping message job');
+    return undefined;
+  }
+  const job = await killQueue.add(MESSAGE_JOB, data, { attempts: 1, priority: 1 });
   return job.id;
 }
 
