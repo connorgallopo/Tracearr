@@ -1,8 +1,8 @@
-import { and, eq, isNotNull, isNull } from 'drizzle-orm';
+import { and, eq, gte, isNotNull, isNull } from 'drizzle-orm';
 import type { EngineAutomation } from '@tracearr/shared';
 import { db } from '../../../db/client.js';
 import { sessions } from '../../../db/schema.js';
-import { sessionRowById } from '../../../db/sessions/row.js';
+import { activeSessionFloor, sessionRowById } from '../../../db/sessions/row.js';
 import { getActiveAutomations } from '../../../jobs/poller/database.js';
 import { broadcastViolations } from '../../../jobs/poller/violations.js';
 import { automationsLogger } from '../../../utils/logger.js';
@@ -218,7 +218,8 @@ export async function rehydratePauseWakes(): Promise<void> {
       and(
         eq(sessions.state, 'paused'),
         isNotNull(sessions.lastPausedAt),
-        isNull(sessions.stoppedAt)
+        isNull(sessions.stoppedAt),
+        gte(sessions.startedAt, activeSessionFloor())
       )
     );
   for (const row of rows) schedulePauseWake(row, rules, { evaluateIfPast: true });

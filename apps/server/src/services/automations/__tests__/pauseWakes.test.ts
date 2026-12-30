@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { SQL } from 'drizzle-orm';
+import { PgDialect } from 'drizzle-orm/pg-core';
 import type { EngineAutomation } from '@tracearr/shared';
 
 const MIN = 60_000;
@@ -290,6 +292,8 @@ describe('pauseWakes', () => {
       pausedRow({ id: 'old', lastPausedAt: new Date(t0 - 45 * MIN) }),
     ]);
     await rehydratePauseWakes();
+    const { sql } = new PgDialect().sqlToQuery(mockSelectWhere.mock.calls.at(-1)?.[0] as SQL);
+    expect(sql).toContain('"started_at" >=');
     expect(pendingWakeCount()).toBe(2);
     await vi.advanceTimersByTimeAsync(1);
     expect(mockDispatch).toHaveBeenCalledTimes(1);
