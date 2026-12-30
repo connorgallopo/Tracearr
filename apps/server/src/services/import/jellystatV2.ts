@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { pathToFileURL } from 'node:url';
 import { jellystatPlaybackActivitySchema } from '@tracearr/shared';
-import { createPause } from './eventLoopPause.js';
+import { createPause } from '../../lib/eventLoopPause.js';
 import { isNearPluginPlay } from './jellystatActivity.js';
 import { JellystatFileError } from './jellystatFile.js';
 import { matchPlays, type MatchablePlay } from './playMatching.js';

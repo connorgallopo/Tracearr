@@ -19,7 +19,7 @@ import {
   pluginPlayBounds,
 } from './jellystatActivity.js';
 import { jellystatPluginRowId, ROWID_PATTERN } from './jellystatV2.js';
-import { createPause } from './eventLoopPause.js';
+import { createPause } from '../../lib/eventLoopPause.js';
 import { matchPlays, type MatchablePlay } from './playMatching.js';
 
 // A span of plugin rows whose stored neighbors are read at once

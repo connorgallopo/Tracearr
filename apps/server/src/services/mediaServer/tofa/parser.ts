@@ -18,7 +18,7 @@ import {
   type StreamDecisions,
 } from '../../../utils/transcodeNormalizer.js';
 import { calculateProgress } from '../shared/parserUtils.js';
-import { rollupVersions } from '../shared/versionUtils.js';
+import { realEdition, rollupVersions } from '../shared/versionUtils.js';
 import type {
   DownloadSourceDescription,
   DownloadSourceRequest,
@@ -261,7 +261,7 @@ function fileVersion(file: TofaMediaFile): MediaItemVersion {
     audioCodec: file.audio_codec?.toUpperCase(),
     audioChannels: audio?.channels ?? undefined,
     audioAtmos: audio?.atmos,
-    editionTitle: file.edition ?? undefined,
+    editionTitle: realEdition(file.edition),
     container: file.container?.toLowerCase(),
     bitrate: file.bitrate === null ? undefined : Math.round(file.bitrate / 1000),
     fileSize: file.file_size ?? undefined,

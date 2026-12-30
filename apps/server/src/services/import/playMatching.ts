@@ -6,7 +6,7 @@
  */
 
 import { normalizeTitle } from '../library/mediaMatchKey.js';
-import { createPause } from './eventLoopPause.js';
+import { createPause } from '../../lib/eventLoopPause.js';
 import { isNearPluginPlay, parseEpisodeItemName } from './jellystatActivity.js';
 import { accountIdKey } from './userMapping.js';
 

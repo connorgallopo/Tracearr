@@ -111,7 +111,7 @@ describe('duplicates at mirrored-fleet scale', () => {
       const started = performance.now();
       const response = await app.inject({
         method: 'GET',
-        url: `/library/duplicates?serverIds=${SERVER_A}&serverIds=${SERVER_B}&pageSize=10`,
+        url: `/library/duplicates?serverIds=${SERVER_A}&serverIds=${SERVER_B}&pageSize=10&kind=version`,
       });
       const elapsedMs = Math.round(performance.now() - started);
       console.log(`[duplicatesScale] cold request took ${elapsedMs}ms`);
@@ -119,20 +119,16 @@ describe('duplicates at mirrored-fleet scale', () => {
       expect(response.statusCode).toBe(200);
       const body = response.json<DuplicatesResponse>();
 
-      expect(body.summary.totalGroups).toBe(DUP_MOVIES);
-      expect(body.summary.byMatchType.imdb).toBe(DUP_MOVIES);
-      // Savings = the smaller file of each dup title, counted once across
-      // both servers: sum over i of (1000000000 + i*1000)
-      const expectedSavings =
-        DUP_MOVIES * 1000000000 + (1000 * (DUP_MOVIES * (DUP_MOVIES + 1))) / 2;
-      expect(body.summary.totalPotentialSavingsBytes).toBe(expectedSavings);
+      expect(body.summary.groupsByKind).toEqual({ duplicate: 0, possible: 0, version: DUP_MOVIES });
+      expect(body.pagination.total).toBe(DUP_MOVIES);
 
       expect(body.duplicates).toHaveLength(10);
-      const savings = body.duplicates.map((g) => g.potentialSavingsBytes);
-      expect([...savings].sort((a, b) => b - a)).toEqual(savings);
+      // The largest 4K files first, each counted once across both servers
+      expect(body.duplicates.map((g) => g.uhd?.bytes)).toEqual(
+        Array.from({ length: 10 }, (_, i) => 2000000000 + (DUP_MOVIES - i) * 2000)
+      );
       for (const group of body.duplicates) {
-        expect(group.serverCount).toBe(2);
-        expect(group.uniqueFileCount).toBe(2);
+        expect(new Set(group.items.map((item) => item.serverId)).size).toBe(2);
       }
 
       // Generous CI bound; the point is "seconds, not minutes, never a crash"

@@ -1426,11 +1426,11 @@ export const libraryStorageQuerySchema = withCustomWindow(
 
 // Library duplicates query schema (cross-server duplicate detection)
 export const libraryDuplicatesQuerySchema = z.object({
-  serverId: z.uuid().optional(), // Filter to show duplicates involving this server
   serverIds: serverIdsQuerySchema, // Restrict detection to a subset of accessible servers
-  mediaType: z.enum(['movie', 'episode', 'show']).optional(),
-  minConfidence: z.coerce.number().min(0).max(100).default(70),
-  includeFuzzy: booleanStringSchema.default(true), // Include fuzzy title matches
+  kind: z.enum(['duplicate', 'possible', 'version']).default('duplicate'),
+  // size is the space to free, the bytes of a possible group, or the 4K bytes of a version group
+  sortBy: z.enum(['size', 'title', 'plays']).default('size'),
+  sortOrder: z.enum(['asc', 'desc']).default('desc'),
   page: z.coerce.number().int().positive().default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(50),
 });

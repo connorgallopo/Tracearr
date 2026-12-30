@@ -18,12 +18,14 @@ import type {
   LibraryGrowthResponse,
   LibraryQualityResponse,
   LibraryStorageResponse,
+  DuplicateKind,
   DuplicatesResponse,
   DuplicateFilesResponse,
   StaleResponse,
   WatchResponse,
   PatternsResponse,
   RoiResponse,
+  LibraryDuplicatesQueryInput,
   LibraryRoiQueryInput,
   TopMoviesResponse,
   TopShowsResponse,
@@ -125,36 +127,40 @@ export function useLibraryStorageScoped(
   });
 }
 
+export const DUPLICATES_PAGE_SIZE = 10;
+
 /**
- * Fetch cross-server duplicate detection results
- * @param enabled - Set to false to skip fetching (e.g., when only one server is selected)
+ * Fetch one page of the titles stored as more than one file, of one kind. Its summary counts
+ * every kind.
  */
 export function useLibraryDuplicates(
   serverIds: string[],
+  kind: DuplicateKind = 'duplicate',
   page: number = 1,
-  pageSize: number = 20,
-  enabled: boolean = true
+  sortBy: LibraryDuplicatesQueryInput['sortBy'] = 'size',
+  sortOrder: LibraryDuplicatesQueryInput['sortOrder'] = 'desc'
 ) {
   const sortedIds = serverScopeKey(serverScopeFromIds(serverIds));
   return useQuery<DuplicatesResponse>({
-    queryKey: ['library', 'duplicates', sortedIds, page, pageSize],
-    queryFn: () => api.library.duplicates(serverIds, page, pageSize),
+    queryKey: ['library', 'duplicates', sortedIds, kind, page, sortBy, sortOrder],
+    queryFn: () =>
+      api.library.duplicates(serverIds, kind, page, DUPLICATES_PAGE_SIZE, sortBy, sortOrder),
     staleTime: LIBRARY_STALE_TIME,
-    enabled,
+    enabled: serverIds.length > 0,
   });
 }
 
 /**
  * Ask the media server whether a duplicate group's files are still there.
- * Enabled per expanded group, so nothing is probed until someone looks.
+ * Called from an open row, so nothing is probed until someone looks.
  */
-export function useDuplicateFiles(itemIds: string[], enabled: boolean) {
+export function useDuplicateFiles(itemIds: string[]) {
   const key = itemIds.slice().sort().join(',');
   return useQuery<DuplicateFilesResponse>({
     queryKey: ['library', 'duplicate-files', key],
     queryFn: () => api.library.duplicateFiles(itemIds),
     staleTime: 60_000,
-    enabled: enabled && itemIds.length > 0,
+    enabled: itemIds.length > 0,
   });
 }
 

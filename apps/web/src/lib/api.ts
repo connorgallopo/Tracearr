@@ -122,12 +122,14 @@ import type {
   LibraryGrowthResponse,
   LibraryQualityResponse,
   LibraryStorageResponse,
+  DuplicateKind,
   DuplicatesResponse,
   DuplicateFilesResponse,
   StaleResponse,
   WatchResponse,
   PatternsResponse,
   RoiResponse,
+  LibraryDuplicatesQueryInput,
   LibraryRoiQueryInput,
   TopMoviesResponse,
   TopShowsResponse,
@@ -1697,15 +1699,23 @@ class ApiClient {
       params.set('timezone', browserTimeZone());
       return this.request<LibraryStorageResponse>(`/library/storage?${params.toString()}`);
     },
-    duplicates: (serverIds?: string[], page: number = 1, pageSize: number = 20) => {
+    duplicates: (
+      serverIds: string[],
+      kind: DuplicateKind,
+      page: number,
+      pageSize: number,
+      sortBy: LibraryDuplicatesQueryInput['sortBy'],
+      sortOrder: LibraryDuplicatesQueryInput['sortOrder']
+    ) => {
       const params = new URLSearchParams();
-      if (serverIds?.length) {
-        for (const id of serverIds) {
-          params.append('serverIds', id);
-        }
+      for (const id of serverIds) {
+        params.append('serverIds', id);
       }
+      params.set('kind', kind);
       params.set('page', String(page));
       params.set('pageSize', String(pageSize));
+      params.set('sortBy', sortBy);
+      params.set('sortOrder', sortOrder);
       return this.request<DuplicatesResponse>(`/library/duplicates?${params.toString()}`);
     },
     duplicateFiles: (itemIds: string[]) => {
