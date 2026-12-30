@@ -500,14 +500,14 @@ describe('public API v2 /history and /streams', () => {
       const server = await createTestServer({ type: 'plex' });
       const user = await createTestUser({ role: 'member' });
       const su = await createTestServerUser({ userId: user.id, serverId: server.id });
-      return (day: number, ratingKey: string, referenceId?: string) =>
+      return (day: number, ratingKey: string, referenceId?: string, durationMs = 600_000) =>
         createTestSession({
           serverId: server.id,
           serverUserId: su.id,
           mediaTitle: ratingKey,
           ratingKey,
           referenceId,
-          durationMs: 600_000,
+          durationMs,
           startedAt: at(day),
           stoppedAt: new Date(at(day).getTime() + 600_000),
           state: 'stopped',
@@ -538,6 +538,27 @@ describe('public API v2 /history and /streams', () => {
         { id: first.id, segment_count: 5, duration_ms: 3_000_000 },
       ]);
     });
+
+    it.each([
+      { first: 'ten minutes', durationMs: 600_000 },
+      { first: 'too short to count', durationMs: 60_000 },
+    ])(
+      'has every segment when months lie between them, the first being $first',
+      async ({ durationMs }) => {
+        const play = await seed();
+        await play(-1, 'older');
+        const first = await play(0, 'picked up later', undefined, durationMs);
+        for (const day of [24, 150]) await play(day, 'picked up later', first.id);
+        const newer = await play(1, 'newer');
+
+        const page1 = await page();
+        expect(page1.data.map((r) => r.id)).toEqual([newer.id]);
+
+        expect((await page(page1.meta.nextCursor!)).data).toMatchObject([
+          { id: first.id, segment_count: 3, duration_ms: 1_200_000 + durationMs },
+        ]);
+      }
+    );
 
     it('sorts by its first segment however long before the page that was', async () => {
       const play = await seed();
