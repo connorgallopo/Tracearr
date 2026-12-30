@@ -39,12 +39,45 @@ export function liveDatabaseName(): string {
 /** A connection that dies without a word is noticed within half a minute, not waited on for good. */
 export const KEEP_ALIVE = { keepAlive: true, keepAliveInitialDelayMillis: 10_000 };
 
+export interface ClientOptions {
+  /** Settings for a session whose first statement has to be another one. */
+  settings?: Record<string, string>;
+  connectionTimeoutMillis?: number;
+}
+
 /** A client like the app's own, on another database of the same server. */
-export function createClientOn(database: string, applicationName: string): pg.Client {
-  const client = new pg.Client({ connectionString: databaseUrl(), ...KEEP_ALIVE });
-  Object.assign(parametersOf(client), { database, application_name: applicationName });
+export function createClientOn(
+  database: string,
+  applicationName: string,
+  { settings = {}, connectionTimeoutMillis }: ClientOptions = {}
+): pg.Client {
+  const client = new pg.Client({
+    connectionString: databaseUrl(),
+    connectionTimeoutMillis,
+    ...KEEP_ALIVE,
+  });
+  const parameters = parametersOf(client);
+  const options = Object.entries(settings).map(([name, value]) => `-c ${name}=${value}`);
+  Object.assign(parameters, {
+    database,
+    application_name: applicationName,
+    ...(options.length > 0
+      ? { options: [parameters.options, ...options].filter(Boolean).join(' ') }
+      : {}),
+  });
   client.database = database;
   return client;
+}
+
+/**
+ * The TimescaleDB version that a statement failed for because the server has no library for it, or
+ * null for any other failure. A newer database image can lack the one that the database is still at.
+ */
+export function missingTimescaleLibrary(error: unknown): string | null {
+  if (!(error instanceof Error)) return null;
+  const { code } = error as { code?: string };
+  const [, version] = /timescaledb-(\d+\.\d+\.\d+(?:-\w+)?)/.exec(error.message) ?? [];
+  return code === '58P01' && version ? version : missingTimescaleLibrary(error.cause);
 }
 
 /** The connection as environment variables, the one form that pg_dump, psql and pg_restore share. */
@@ -82,13 +115,67 @@ export function libpqTarget(database: string): string {
   );
 }
 
+/**
+ * Fails when this database cannot be read as it is: where the server has no library for its
+ * TimescaleDB version, only the first statement of a session says so. The ones after it run without
+ * TimescaleDB, where most plays are missing and new ones are lost, and a pooler hands out sessions
+ * that had their first statement long ago. Calling into the library fails every time. Does nothing
+ * without TimescaleDB, whose functions were in another schema before 2.12.
+ * A plain statement, so that others can follow it in the same query, after a semicolon.
+ */
+export const READABLE = `DO $$
+  DECLARE
+    known text;
+  BEGIN
+    known := coalesce(
+      to_regprocedure('_timescaledb_functions.get_os_info()'),
+      to_regprocedure('_timescaledb_internal.get_os_info()'))::text;
+    IF known IS NOT NULL THEN
+      EXECUTE 'SELECT ' || known;
+    END IF;
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END $$`;
+
+/** What node-postgres keeps of a connection and leaves out of its types. */
+interface Internals {
+  processID: number;
+  secretKey: number;
+  connection: {
+    connect: (portOrSocket: number | string, host?: string) => void;
+    cancel: (processID: number, secretKey: number) => void;
+    on: (event: 'connect' | 'error', listener: () => void) => void;
+  };
+}
+
+/**
+ * Make PostgreSQL itself give up what a client is running, also through a pooler. Hanging up does
+ * not: a statement that waits for a lock goes on waiting.
+ */
+export function cancelRunning(client: pg.Client): void {
+  const { processID, secretKey } = client as unknown as Internals;
+  const { connection } = new pg.Client({ connectionString: databaseUrl() }) as unknown as Internals;
+  connection.on('error', () => undefined);
+  connection.on('connect', () => connection.cancel(processID, secretKey));
+  if (client.host.startsWith('/')) connection.connect(`${client.host}/.s.PGSQL.${client.port}`);
+  else connection.connect(client.port, client.host);
+}
+
+/**
+ * No name for the connection: a pooler sets that with a statement of its own before the first one. A
+ * TimescaleDB that is behind can then not be updated, and where its library is missing the pooler
+ * only answers "invalid server parameter".
+ */
+export const UNNAMED = '';
+
 /** Run on a connection of its own. */
 export async function withDatabase<T>(
   database: string,
   applicationName: string,
-  run: (client: pg.Client) => Promise<T>
+  run: (client: pg.Client) => Promise<T>,
+  options?: ClientOptions
 ): Promise<T> {
-  const client = createClientOn(database, applicationName);
+  const client = createClientOn(database, applicationName, options);
   client.on('error', (err) => {
     console.error(`[DB Client Error] (${applicationName})`, err.message);
   });

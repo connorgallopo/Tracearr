@@ -5,7 +5,14 @@
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import pg from 'pg';
-import { KEEP_ALIVE } from './connection.js';
+import {
+  KEEP_ALIVE,
+  liveDatabaseName,
+  missingTimescaleLibrary,
+  READABLE,
+  UNNAMED,
+  withDatabase,
+} from './connection.js';
 import * as schema from './schema.js';
 
 const { Pool } = pg;
@@ -17,6 +24,8 @@ if (!process.env.DATABASE_URL) {
 // Set by the connection budget service; survives recreatePool()
 let poolMaxOverride: number | null = null;
 
+const CONNECT_TIMEOUT_MS = 5000;
+
 function createPool(): pg.Pool {
   const p = new Pool({
     connectionString: process.env.DATABASE_URL,
@@ -26,13 +35,15 @@ function createPool(): pg.Pool {
     // on a long history, so the steady-state pair stays open and only bursts above it close.
     min: 2,
     idleTimeoutMillis: 20000, // Close idle connections after 20s
-    connectionTimeoutMillis: 5000, // Max wait to acquire a connection from the pool (not running query timeout)
+    connectionTimeoutMillis: CONNECT_TIMEOUT_MS, // Max wait to acquire a connection from the pool (not running query timeout)
     maxUses: 7500, // Max queries per connection before refresh (prevents memory leaks)
     allowExitOnIdle: false, // Keep pool alive during idle periods
     // Disable JIT — counterproductive for OLTP queries against TimescaleDB hypertables.
     // Custom plans only: under auto, the 6th run of a named statement builds a generic plan that
     // cannot exclude hypertable chunks at plan time (628 ms spike, 47 MB backend vs 2.4 MB).
     options: '-c jit=off -c plan_cache_mode=force_custom_plan',
+    // oxlint-disable-next-line typescript/no-misused-promises -- the pool waits for it, its types do not say so
+    onConnect: (client) => client.query(READABLE),
   });
 
   // The pool listens on idle connections only. One that is lost between two statements of a
@@ -106,21 +117,43 @@ export async function closeDatabase(): Promise<void> {
   await pool.end();
 }
 
-export async function checkDatabaseConnection(): Promise<boolean> {
-  let client: pg.PoolClient | null = null;
+function logConnectError(err: unknown): void {
+  const code = (err as { code?: string }).code;
+  const message = err instanceof Error ? err.message : String(err);
+  console.error('[DB Connect Error]', code ? `${code} ${message}` : message);
+}
+
+/**
+ * Whether the database is there for a start, which can also begin on one that answers nothing until
+ * the start has updated TimescaleDB. Not asked on the pool: its sessions would load the old version.
+ */
+export async function canStartOnDatabase(): Promise<boolean> {
   try {
-    client = await pool.connect();
-    await client.query('SELECT 1');
+    await withDatabase(liveDatabaseName(), UNNAMED, (client) => client.query(READABLE), {
+      connectionTimeoutMillis: CONNECT_TIMEOUT_MS,
+    });
     return true;
   } catch (err) {
-    const code = (err as { code?: string }).code;
-    const message = err instanceof Error ? err.message : String(err);
-    console.error('[DB Connect Error]', code ? `${code} ${message}` : message);
+    if (missingTimescaleLibrary(err)) return true;
+    logConnectError(err);
     return false;
-  } finally {
-    if (client) {
-      client.release();
+  }
+}
+
+export async function checkDatabaseConnection(): Promise<boolean> {
+  try {
+    const client = await pool.connect();
+    try {
+      await client.query(READABLE);
+    } catch (err) {
+      client.release(true);
+      throw err;
     }
+    client.release();
+    return true;
+  } catch (err) {
+    logConnectError(err);
+    return false;
   }
 }
 

@@ -5,7 +5,8 @@
 
 import type { FastifyBaseLogger } from 'fastify';
 import { Redis } from 'ioredis';
-import { checkDatabaseConnection } from '../db/client.js';
+import { canStartOnDatabase, checkDatabaseConnection } from '../db/client.js';
+import { canUpdateTimescale, pendingTimescaleUpdate } from '../db/extensionUpdate.js';
 import { pickRecoveryIntervalMs, type InitFailureKind } from './bootRecovery.js';
 import {
   isMaintenance,
@@ -19,7 +20,13 @@ import {
   setRestoreProgress,
   setServerMode,
 } from '../serverState.js';
-import { confirmRestore, handleFailedStart } from '../services/restoreOrchestrator.js';
+import { whileNoJobRuns } from '../services/databaseDump.js';
+import {
+  confirmRestore,
+  handleFailedStart,
+  isRestorePending,
+} from '../services/restoreOrchestrator.js';
+import { getSetting } from '../services/settings.js';
 
 const RECOVERY_INTERVAL_MS = 10_000;
 // A migration failure is usually deterministic (bad SQL, missing privilege) rather
@@ -128,7 +135,7 @@ async function runRecoveryTick(log: FastifyBaseLogger, steps: StartSteps): Promi
 
   log.info('Recovery check: probing database and Redis...');
 
-  const dbOk = await checkDatabaseConnection();
+  const dbOk = await canStartOnDatabase();
   setDbHealthy(dbOk);
   const redisOk = await probeRedis();
   setRedisHealthy(redisOk);
@@ -159,6 +166,26 @@ export async function handleRedisReady(log: FastifyBaseLogger): Promise<void> {
   }
 }
 
+const isServing = () => isServicesInitialized() && !isMaintenance();
+
+/** Start again when TimescaleDB can be updated, which only a start does. */
+async function restartForTimescale(log: FastifyBaseLogger): Promise<void> {
+  const pending = await pendingTimescaleUpdate();
+  if (pending === 'changed' && isServing()) {
+    log.warn('The database server has a newer TimescaleDB now, starting again to update to it');
+    setServerMode('maintenance');
+  }
+  if (pending !== 'retry') return;
+
+  // The jobs of TimescaleDB stay off until a restore is caught up, and an update starts them
+  if (isRestorePending() || (await getSetting('aggregatesBehind'))) return;
+  await whileNoJobRuns('Updating TimescaleDB', async () => {
+    if (!(await canUpdateTimescale(log)) || !isServing()) return;
+    log.warn('TimescaleDB can be updated now, starting again to do it');
+    setServerMode('maintenance');
+  });
+}
+
 /** pg-pool doesn't notify on connection loss, so the running server polls with this. */
 export async function runDatabaseHealthCheck(
   log: FastifyBaseLogger,
@@ -170,6 +197,13 @@ export async function runDatabaseHealthCheck(
   // Maintenance may have begun during that check, and the recovery loop is the way out of it
   if (!isServicesInitialized()) return;
   setDbHealthy(dbOk);
+
+  if (dbOk && !isMaintenance()) {
+    await restartForTimescale(log).catch((err: unknown) => {
+      log.warn({ err }, 'Could not look whether TimescaleDB needs an update');
+    });
+    if (!isServicesInitialized() || isMaintenance()) return;
+  }
 
   if (dbOk) await refresh.found();
   else refresh.lost();

@@ -17,7 +17,12 @@ const backupDir = vi.hoisted(() => {
 
 import { closeAuth } from '../../src/lib/auth.js';
 import { validateBackup } from '../../src/services/backup.js';
-import { resumeStoppedJobs, startJobsUnlessDumping } from '../../src/services/databaseDump.js';
+import { ADVISORY_LOCKS } from '../../src/db/advisoryLocks.js';
+import {
+  dumpWhole,
+  resumeStoppedJobs,
+  startJobsUnlessDumping,
+} from '../../src/services/databaseDump.js';
 import { getSetting, resetSettingsCache, setSetting } from '../../src/services/settings.js';
 import {
   HOOK_TIMEOUT,
@@ -114,6 +119,46 @@ afterAll(async () => {
   await closeAuth();
   await rm(backupDir, { recursive: true, force: true });
 }, HOOK_TIMEOUT);
+
+/** Who holds or waits for the lock of a dump, and whether that keeps old rows from being cleaned up. */
+const holders = () =>
+  admin<{ mode: string; granted: boolean; keepsRows: boolean }>(
+    `SELECT l.mode, l.granted, a.backend_xmin IS NOT NULL AS "keepsRows"
+     FROM pg_locks l JOIN pg_stat_activity a USING (pid)
+     WHERE l.locktype = 'advisory' AND a.datname = $1
+       AND (l.classid::bigint << 32 | l.objid::bigint) = $2`,
+    [live, ADVISORY_LOCKS.databaseDump]
+  );
+
+describe('the lock of a dump', () => {
+  it(
+    'is held all through it, and gone after it in a session that a pooler keeps',
+    async () => {
+      const kept: pg.Client[] = [];
+      const { end } = pg.Client.prototype;
+      vi.spyOn(pg.Client.prototype, 'end').mockImplementation(function (this: pg.Client) {
+        if (this.database !== live) return (end as (this: pg.Client) => Promise<void>).call(this);
+        kept.push(this);
+        return Promise.resolve();
+      } as never);
+      try {
+        await dumpWhole(async () => {
+          expect(await holders()).toEqual([{ mode: 'ShareLock', granted: true, keepsRows: false }]);
+          asked.length = 0;
+          await startJobsUnlessDumping();
+          expect(asked).toEqual([]);
+        });
+        await startJobsUnlessDumping();
+        expect(asked).toContain('start');
+        expect(await holders()).toEqual([]);
+      } finally {
+        vi.mocked(pg.Client.prototype.end).mockRestore();
+        await Promise.all(kept.map((client) => client.end()));
+      }
+    },
+    TEST_TIMEOUT
+  );
+});
 
 describe('the jobs of TimescaleDB', () => {
   it(

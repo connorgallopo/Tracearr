@@ -208,8 +208,9 @@ describe('restoring a backup', () => {
 
   it('loads a backup at a neighbor of the version that made it', async () => {
     const unavailable = databaseName('unavailable');
-    const same = newest === NEIGHBOR_VERSION ? current : older;
-    await copyDatabase(unavailable, same === current ? source : oldSource);
+    await createAtVersion(unavailable, NEIGHBOR_VERSION, MIGRATIONS);
+    await seedPlays(unavailable, 250);
+    const before = await contents(unavailable);
     await queryIn(
       unavailable,
       `UPDATE _timescaledb_catalog.metadata SET value = '2.28.5' WHERE key = 'timescaledb_version'`
@@ -219,7 +220,7 @@ describe('restoring a backup', () => {
 
     await swapIn(await loadBeside(backup.dumpPath, NEIGHBOR_VERSION, '2.28.5'));
 
-    expect(await contents(live)).toEqual(same.contents);
+    expect(await contents(live)).toEqual(before);
     expect(await extensionVersion(live)).toBe(newest);
   }, 90_000);
 
@@ -378,6 +379,13 @@ describe('restoring a backup', () => {
     const kept = (await getSetting('lastRestore'))?.keptDatabase;
     expect(kept).toMatch(new RegExp(`^${live}_kept_\\d{14}$`));
     expect(await contents(kept!)).toEqual(before);
+    expect(
+      await admin(
+        `SELECT 1 FROM pg_stat_activity
+         WHERE datname = $1 AND backend_type = 'TimescaleDB Background Worker Scheduler'`,
+        [kept]
+      )
+    ).toEqual([]);
     expect(await contents(live)).toEqual(current.contents);
     await startUp();
     expect(await ownDatabases()).toContain(kept);

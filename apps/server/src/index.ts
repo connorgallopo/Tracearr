@@ -257,13 +257,12 @@ import { rehydratePauseWakes, stopPauseWakes } from './services/automations/wake
 import { rehydratePlayWakes, stopPlayWakes } from './services/automations/wakes/playWakes.js';
 import { processPushReceipts, pushNotificationService } from './services/pushNotification.js';
 import { cleanupMobileTokens } from './jobs/cleanupMobileTokens.js';
-import { db, checkDatabaseConnection } from './db/client.js';
+import { canStartOnDatabase, db, recreatePool } from './db/client.js';
+import { updateTimescaleExtensions } from './db/extensionUpdate.js';
 import { runMigrationsGuarded } from './db/migrationRunner.js';
 import {
   initTimescaleDB,
   getTimescaleStatus,
-  updateTimescaleExtensions,
-  warnOnTimescaleVersionDrift,
   runAggregateBackfill,
   isCompressionPolicyDegraded,
   retryDegradedCompressionPolicy,
@@ -589,7 +588,7 @@ async function buildApp() {
   });
 
   // Probe DB and Redis to decide if we can initialize services now
-  const dbOk = await checkDatabaseConnection();
+  const dbOk = await canStartOnDatabase();
   const redisOk = await probeRedis();
 
   setDbHealthy(dbOk);
@@ -622,32 +621,18 @@ async function initializeServices(app: FastifyInstance) {
   // Connect the lazy Redis client
   await connectRedis(app);
 
-  // A restore that was cut off is settled first: what is live may be about to change, and an
+  // Before anything else reads the database: with a newer database image it may answer nothing
+  // until then. It changes no data, so a restore that was cut off can still be settled after it
+  setInitStep('timescale');
+  if (await updateTimescaleExtensions(app.log)) {
+    await recreatePool();
+    await closeAuth();
+  }
+
+  // A restore that was cut off is settled next: what is live may be about to change, and an
   // empty database next to a leftover restore must not be migrated into a new install
   setInitStep('migrations');
   await resumeRestore(app.log);
-
-  // Update TimescaleDB extensions before migrations: must happen before any
-  // query touches timescaledb objects, otherwise the old version gets locked in.
-  // Opt-in (TIMESCALEDB_AUTO_UPDATE): the update is one-way, needs ALTER
-  // EXTENSION privilege (managed hosts often lack it), and rolling the image
-  // back after an update leaves the database unable to load the extension.
-  // When disabled, a version drift still gets a loud warning: bumping the
-  // database image does NOT update the extension inside the database, and the
-  // gap otherwise goes unnoticed.
-  if (process.env.TIMESCALEDB_AUTO_UPDATE === 'true') {
-    try {
-      await updateTimescaleExtensions();
-    } catch (err) {
-      app.log.warn({ err }, 'Failed to update TimescaleDB extensions (non-fatal)');
-    }
-  } else {
-    try {
-      await warnOnTimescaleVersionDrift(app.log);
-    } catch {
-      // Drift check is best-effort; boot continues either way
-    }
-  }
 
   // Run database migrations on a dedicated session guarded by an advisory lock
   // (a second booting instance waits instead of racing DDL) and a short

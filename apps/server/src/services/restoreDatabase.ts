@@ -17,6 +17,7 @@ import { pipeline } from 'node:stream/promises';
 import { sql } from 'drizzle-orm';
 import pg from 'pg';
 import {
+  imageForOldBackup,
   pickRestoreVersion,
   TIME_MS,
   type BackupMetadata,
@@ -27,9 +28,11 @@ import {
   libpqEnvironment,
   libpqTarget,
   liveDatabaseName,
+  missingTimescaleLibrary,
   setBackgroundWorkers,
   withDatabase,
 } from '../db/connection.js';
+import { updateTimescaleBeside } from '../db/extensionUpdate.js';
 import { floorToUtcDay } from '../db/sessions/rules.js';
 import { getBackfillMarker, refreshLibraryAggregates } from '../db/timescale.js';
 import { execCommand, getClientMajorVersion } from './backup.js';
@@ -42,6 +45,11 @@ const MAX_NAME_BYTES = 63;
 const SWAP_ATTEMPTS = 5;
 /** Loading alone writes about 1 GB of WAL before PostgreSQL recycles any. */
 const SPARE_BYTES = 2 * 1024 ** 3;
+
+const TO_CONSOLE = {
+  info: (message: string) => console.log(`[Restore] ${message}`),
+  warn: (message: string) => console.warn(`[Restore] ${message}`),
+};
 
 /**
  * `<live><suffix>`, cut to PostgreSQL's limit. PostgreSQL would cut the end off a longer name
@@ -121,12 +129,29 @@ function restoreIdOf(comment: string | null | undefined): string | null {
 const on = <T>(database: string, run: (client: pg.Client) => Promise<T>): Promise<T> =>
   withDatabase(database, 'tracearr-restore', run);
 
+/**
+ * Whether a database that is not ours can be used to work from. Our images put TimescaleDB in it as
+ * well, and it is only updated where the server has no library for its version.
+ */
+async function isUsable(database: string): Promise<boolean> {
+  try {
+    await on(database, trustOnlyPostgres);
+    return true;
+  } catch (err) {
+    if (missingTimescaleLibrary(err) === null) return false;
+    await updateTimescaleBeside(database, TO_CONSOLE);
+    return on(database, trustOnlyPostgres).then(
+      () => true,
+      () => false
+    );
+  }
+}
+
 /** A database cannot be renamed or dropped from a connection to itself. */
 async function onAnother<T>(run: (client: pg.Client) => Promise<T>): Promise<T> {
-  const canOpenPostgres =
-    databaseNames().live !== 'postgres' &&
-    (await on('postgres', () => Promise.resolve(true)).catch(() => false));
-  return on(canOpenPostgres ? 'postgres' : 'template1', async (client) => {
+  const usePostgres = databaseNames().live !== 'postgres' && (await isUsable('postgres'));
+  if (!usePostgres) await isUsable('template1');
+  return on(usePostgres ? 'postgres' : 'template1', async (client) => {
     await trustOnlyPostgres(client);
     return run(client);
   });
@@ -324,6 +349,12 @@ export async function availableTimescaleVersions(): Promise<string[]> {
   return rows.map((row) => row.version);
 }
 
+/** With the system it was built on, "18.7 (Ubuntu 18.7-1.pgdg22.04+5)" for one. */
+export async function postgresVersion(): Promise<string> {
+  const { rows } = await db.execute<{ server_version: string }>(sql`SHOW server_version`);
+  return rows[0]?.server_version ?? '';
+}
+
 /** Free bytes on the disk that holds the database, or null when the server will not say. */
 async function freeBytesOnServer(client: pg.Client): Promise<number | null> {
   try {
@@ -368,16 +399,29 @@ const refuse = (message: string): RestoreCheck => ({ ok: false, message });
 
 const messageOf = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
-function refuseVersion(backup: string, reason: string, newest: string | null): RestoreCheck {
+export function refuseVersion(
+  backup: string,
+  { reason, newest }: Exclude<ReturnType<typeof pickRestoreVersion>, { ok: true }>,
+  serverVersion: string
+): RestoreCheck {
   if (reason === 'unreadable') {
     return refuse(
       'This backup does not say which TimescaleDB version it was made with, so it cannot be restored.'
     );
   }
+  const image = imageForOldBackup(backup, serverVersion);
   if (reason === 'too_new') {
     return refuse(
-      `This backup was made with TimescaleDB ${backup}, and the newest version your ` +
-        `database image has is ${newest}. Update the database image, then restore again.`
+      `This backup was made with TimescaleDB ${backup}, and the newest version your database image ` +
+        `has is ${newest}. Update the database image${image ? ` to ${image}` : ''}, then restore again.`
+    );
+  }
+  if (image) {
+    return refuse(
+      `This backup was made with TimescaleDB ${backup}, which your database image does not have. ` +
+        `To restore it, set up a new, empty install with the database image ${image} and restore ` +
+        'the backup there. After that, change the image back to the one you use now. Tracearr then ' +
+        'updates the database by itself.'
     );
   }
   return refuse(
@@ -404,7 +448,8 @@ async function findLoadableVersion(metadata: BackupMetadata): Promise<RestoreChe
   const { timescaleVersion, databaseSize } = metadata.database;
   let versions = await availableTimescaleVersions();
   let pick = pickRestoreVersion(timescaleVersion, versions);
-  if (!pick.ok) return refuseVersion(timescaleVersion, pick.reason, pick.newest);
+  const serverVersion = await postgresVersion();
+  if (!pick.ok) return refuseVersion(timescaleVersion, pick, serverVersion);
 
   const inTheWay = namesInTheWay(await findDatabases());
   if (inTheWay) return refuse(inTheWay);
@@ -467,7 +512,7 @@ async function findLoadableVersion(metadata: BackupMetadata): Promise<RestoreChe
       }
       return { ok: true, loadAt };
     }
-    return refuseVersion(timescaleVersion, pick.reason, pick.newest);
+    return refuseVersion(timescaleVersion, pick, serverVersion);
   } finally {
     await dropIncoming().catch((err: unknown) => {
       console.error('[Restore] Could not drop the database made for the check:', err);
@@ -875,7 +920,8 @@ export async function loadBeside(
     await on(incoming, (client) => client.query('ALTER EXTENSION timescaledb UPDATE'));
     // Ends restore mode, which starts the jobs. They are overdue by the age of the backup. PostgreSQL
     // starts them again when it restarts, so the cleanup of raw library days is switched off too: it
-    // would drop days that no aggregate holds yet, and comes back once none are left
+    // would drop days that no aggregate holds yet, and comes back once none are left. Newer versions
+    // start the jobs on a rename as well, so none may be due when the swap comes
     await on(incoming, async (client) => {
       await client.query('BEGIN');
       await client.query('SELECT timescaledb_post_restore()');
@@ -883,6 +929,10 @@ export async function loadBeside(
       await client.query(
         `SELECT alter_job(job_id, scheduled => false) FROM timescaledb_information.jobs
          WHERE proc_name = 'policy_retention' AND hypertable_name = 'library_snapshots'`
+      );
+      await client.query(
+        `SELECT alter_job(job_id, next_start => now() + interval '1 hour')
+         FROM timescaledb_information.jobs WHERE scheduled AND hypertable_name IS NOT NULL`
       );
       await client.query('COMMIT');
     });
@@ -1022,6 +1072,8 @@ export async function swapIn({
     { from: live, to: previous, comment: writeMark(mark) },
     { from: incoming, to: live, comment: comments.get(live) ?? null },
   ]);
+  await setBackgroundWorkers('stop', live);
+  await setBackgroundWorkers('stop', previous);
   return id;
 }
 
@@ -1104,7 +1156,7 @@ export type Settled =
  * data. Runs before anything migrates the live database.
  */
 export async function settleRestore(): Promise<Settled> {
-  const { live, incoming } = databaseNames();
+  const { live, incoming, previous } = databaseNames();
   const found = await findDatabases();
   const { liveReady, incoming: owner, previousMark, incomingMark } = found;
 
@@ -1128,6 +1180,9 @@ export async function settleRestore(): Promise<Settled> {
       ? { state: 'undone', reason: incomingMark.reason }
       : { state: 'none' };
   }
+
+  // It stayed at its version when the start updated the live one, and is read or live from here on
+  await updateTimescaleBeside(previous, TO_CONSOLE);
 
   const { id, starts = 1, reason, verdict, databaseSince } = previousMark;
   if (!liveReady || verdict === 'undo') {
@@ -1326,6 +1381,8 @@ async function giveUpOldData(id: string): Promise<{ keptDatabase: string | null 
       comment: keptDatabase ? keptPrefix() + id : writeMark({ id }),
     },
   ]);
-  if (!keptDatabase) await dropIncoming();
+  // Newer versions of TimescaleDB start the jobs on a rename
+  if (keptDatabase) await setBackgroundWorkers('stop', keptDatabase);
+  else await dropIncoming();
   return { keptDatabase };
 }

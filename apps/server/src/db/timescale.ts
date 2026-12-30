@@ -6,7 +6,7 @@
  */
 
 import { ADVISORY_LOCKS } from './advisoryLocks.js';
-import { createRawPgClient, db, recreatePool, type Executor } from './client.js';
+import { createRawPgClient, db, type Executor } from './client.js';
 import { sql, type SQL } from 'drizzle-orm';
 import type pg from 'pg';
 import { PRIMARY_MEDIA_TYPES_SQL_LITERAL } from '../constants/mediaTypes.js';
@@ -2623,86 +2623,6 @@ export async function getTimescaleStatus(): Promise<TimescaleStatus> {
   const value = await computeTimescaleStatus();
   timescaleStatusCache = { value, expiresAt: now + TIMESCALE_STATUS_CACHE_TTL_MS };
   return value;
-}
-
-/**
- * Warn when the database image ships a newer extension than the one the
- * database is running. Swapping the image alone never updates the extension,
- * so without this the drift is invisible until something breaks.
- */
-export async function warnOnTimescaleVersionDrift(log: {
-  warn: (msg: string) => void;
-}): Promise<void> {
-  const result = await db.execute(sql`
-    SELECT name, installed_version, default_version
-    FROM pg_available_extensions
-    WHERE name IN ('timescaledb', 'timescaledb_toolkit')
-      AND installed_version IS NOT NULL
-      AND installed_version != default_version
-  `);
-
-  for (const row of result.rows as {
-    name: string;
-    installed_version: string;
-    default_version: string;
-  }[]) {
-    log.warn(
-      `TimescaleDB extension "${row.name}" is at ${row.installed_version} but the database ` +
-        `image ships ${row.default_version}. Set TIMESCALEDB_AUTO_UPDATE=true to let Tracearr ` +
-        `update it at boot, or run as the extension owner: ` +
-        `psql -X -d <database> -c 'ALTER EXTENSION ${row.name} UPDATE'`
-    );
-  }
-}
-
-/**
- * Update TimescaleDB extensions to the latest version available on the system.
- *
- * MUST run before migrations or any queries that touch timescaledb objects
- * (e.g. timescaledb_information.*), because once the old extension version is
- * loaded into a PostgreSQL backend session it cannot be updated in that session.
- */
-export async function updateTimescaleExtensions(): Promise<void> {
-  // Check which extensions need updating (fine to use the pool for this read)
-  const result = await db.execute(sql`
-    SELECT name, installed_version, default_version
-    FROM pg_available_extensions
-    WHERE name IN ('timescaledb', 'timescaledb_toolkit')
-      AND installed_version IS NOT NULL
-      AND installed_version != default_version
-  `);
-
-  const extensions = result.rows as {
-    name: string;
-    installed_version: string;
-    default_version: string;
-  }[];
-  if (extensions.length === 0) return;
-
-  // ALTER EXTENSION must be the FIRST statement in a PostgreSQL session. TimescaleDB's
-  // hooks fire on any prior query (even SELECT 1), marking the old version as "loaded"
-  // in the backend, which blocks the update. A fresh connection avoids this.
-  const client = createRawPgClient('extension-update');
-  try {
-    await client.connect();
-    for (const row of extensions) {
-      console.info(
-        `[TimescaleDB] Updating extension ${row.name} from ${row.installed_version} to ${row.default_version}`
-      );
-      await client.query(`ALTER EXTENSION "${row.name}" UPDATE`);
-    }
-  } finally {
-    await client.end().catch(() => {
-      /* ignore cleanup errors */
-    });
-  }
-
-  // Recreate the pool so new connections pick up the updated extension.
-  // Prepared statements are rebuilt by initPreparedStatements() later in the
-  // startup sequence (after migrations), so no need to do it here.
-  // If updateTimescaleExtensions() is ever called outside of initializeServices(),
-  // you will need to call initPreparedStatements() immediately after.
-  await recreatePool();
 }
 
 /**
