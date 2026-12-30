@@ -14,6 +14,10 @@
     {
       "type": "improved",
       "text": "Library Genres opens faster for movies and shows"
+    },
+    {
+      "type": "improved",
+      "text": "Browse no longer waits an extra half second when parts of the page load at the same time"
     }
   ]
 }

@@ -489,6 +489,7 @@ function createSpyRedis() {
       store.set(key, value);
       return 'OK';
     }),
+    del: vi.fn(async (key: string) => Number(store.delete(key))),
   };
 }
 
@@ -1074,20 +1075,16 @@ describe('GET /library/catalog', () => {
     const first = app.inject({ method: 'GET', url: '/library/catalog?type=movie' });
     const second = app.inject({ method: 'GET', url: '/library/catalog?type=movie' });
 
-    // Let both requests reach the lock race, then let the winner's compute finish.
+    // Let both requests reach the compute, then let it finish. No timer runs after that.
     await vi.advanceTimersByTimeAsync(0);
     resolveTotals([{ total_items: '5', total_file_size: '0' }]);
-    // The loser polls the cache every 500ms once it loses the lock race.
-    await vi.advanceTimersByTimeAsync(500);
 
     const [firstResponse, secondResponse] = await Promise.all([first, second]);
     expect(firstResponse.statusCode).toBe(200);
     expect(secondResponse.statusCode).toBe(200);
     expect(firstResponse.json<CatalogResponse>().meta.totalItems).toBe(5);
     expect(secondResponse.json<CatalogResponse>().meta.totalItems).toBe(5);
-    // Only the lock winner ran the totals query.
     expect(totalsCallCount).toBe(1);
-    expect(redis.set).toHaveBeenCalledTimes(2);
   });
 
   describe('watched filter', () => {
@@ -1227,20 +1224,16 @@ describe('GET /library/catalog', () => {
         url: '/library/catalog?type=movie&watched=watched',
       });
 
-      // Let both requests reach the lock race, then let the winner's compute finish.
+      // Let both requests reach the compute, then let it finish. No timer runs after that.
       await vi.advanceTimersByTimeAsync(0);
       resolveCandidates([{ id: movieId, letter: 'D' }]);
-      // The loser polls the cache every 500ms once it loses the lock race.
-      await vi.advanceTimersByTimeAsync(500);
 
       const [firstResponse, secondResponse] = await Promise.all([first, second]);
       expect(firstResponse.statusCode).toBe(200);
       expect(secondResponse.statusCode).toBe(200);
       expect(firstResponse.json<CatalogResponse>().meta.totalItems).toBe(1);
       expect(secondResponse.json<CatalogResponse>().meta.totalItems).toBe(1);
-      // Only the lock winner ran the candidates query.
       expect(candidateCallCount).toBe(1);
-      expect(redis.set).toHaveBeenCalledTimes(2);
     });
   });
 });

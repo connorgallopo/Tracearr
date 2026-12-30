@@ -307,27 +307,43 @@ const SINGLE_FLIGHT_LOCK_TTL_SECONDS = 60;
 const SINGLE_FLIGHT_POLL_MS = 500;
 const SINGLE_FLIGHT_WAIT_MS = 15_000;
 
+const inFlight = new Map<string, Promise<unknown>>();
+
 /**
- * Single-flight guard around a cold cache-miss compute: the first caller past
- * the cache TTL takes a short SET-NX lock and runs `compute` (which must fill
- * `cacheKey` itself); every other concurrent caller for the same key polls the
- * cache instead of re-running the same expensive query set. Originated as
- * shelves.ts's computeShelvesSingleFlight; also drives catalog.ts's
- * getWatchedCandidates single-flight.
+ * Single-flight guard around a cold cache-miss compute, which must fill
+ * `cacheKey` itself. Callers in this process share the one promise, so they get
+ * the result, or the error, the moment it is there; treat it as read-only. A
+ * short SET-NX lock keeps other instances from running the same expensive query
+ * set; they poll the cache for it.
  *
  * Fail-open by design: a Redis error acquiring or polling the lock, or a 15s
  * wait with no cached result yet, falls through to computing directly - a
  * duplicate compute is cheaper than a failed request.
  */
-export async function withComputeSingleFlight<T>(
+export function withComputeSingleFlight<T>(
   redis: Redis,
   cacheKey: string,
   compute: () => Promise<T>,
   parseCached: (raw: string) => T
 ): Promise<T> {
+  const running = inFlight.get(cacheKey) as Promise<T> | undefined;
+  if (running) return running;
+  const flight = computeOrAwaitInstance(redis, cacheKey, compute, parseCached).finally(() =>
+    inFlight.delete(cacheKey)
+  );
+  inFlight.set(cacheKey, flight);
+  return flight;
+}
+
+async function computeOrAwaitInstance<T>(
+  redis: Redis,
+  cacheKey: string,
+  compute: () => Promise<T>,
+  parseCached: (raw: string) => T
+): Promise<T> {
+  const lockKey = REDIS_KEYS.LIBRARY_SINGLE_FLIGHT_LOCK(cacheKey);
   let acquiredLock: boolean;
   try {
-    const lockKey = REDIS_KEYS.LIBRARY_SINGLE_FLIGHT_LOCK(cacheKey);
     acquiredLock =
       (await redis.set(lockKey, '1', 'EX', SINGLE_FLIGHT_LOCK_TTL_SECONDS, 'NX')) === 'OK';
   } catch {
@@ -335,12 +351,17 @@ export async function withComputeSingleFlight<T>(
   }
 
   if (acquiredLock) {
-    return compute();
+    try {
+      return await compute();
+    } catch (error) {
+      // Nothing was saved, and the lock would have the next caller wait for it
+      await redis.del(lockKey).catch(() => undefined);
+      throw error;
+    }
   }
 
   const deadline = Date.now() + SINGLE_FLIGHT_WAIT_MS;
   while (Date.now() < deadline) {
-    await new Promise((resolve) => setTimeout(resolve, SINGLE_FLIGHT_POLL_MS));
     try {
       const cached = await redis.get(cacheKey);
       if (cached) {
@@ -349,6 +370,7 @@ export async function withComputeSingleFlight<T>(
     } catch {
       break; // Redis unavailable - fall through to compute.
     }
+    await new Promise((resolve) => setTimeout(resolve, SINGLE_FLIGHT_POLL_MS));
   }
 
   return compute();

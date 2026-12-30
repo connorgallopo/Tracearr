@@ -10,7 +10,7 @@ import { CACHE_TTL, REDIS_KEYS, type LibraryMediaType } from '@tracearr/shared';
 import { db } from '../../db/client.js';
 import { serverCacheSegment } from '../../lib/scope.js';
 import { buildValueRollupCte } from './queries.js';
-import { buildLibraryCacheKey } from './utils.js';
+import { buildLibraryCacheKey, withComputeSingleFlight } from './utils.js';
 
 export type PopularitySort = 'plays' | 'watch_time' | 'viewers';
 
@@ -25,6 +25,8 @@ const SORT_COLUMN: Record<PopularitySort, SQL> = {
   watch_time: sql`watch_time_ms`,
   viewers: sql`viewers`,
 };
+
+const parseRanking = (raw: string): PopularityRanking => JSON.parse(raw) as PopularityRanking;
 
 async function rankCatalog(
   redis: Redis,
@@ -47,10 +49,6 @@ async function rankCatalog(
   return ranking;
 }
 
-// A grid asks for neighboring blocks at once. They share one ranking through this map, not
-// withComputeSingleFlight, whose waiters poll every 500 ms for what usually takes a few.
-const ranking = new Map<string, Promise<PopularityRanking>>();
-
 export async function getPopularityRanking(
   redis: Redis,
   type: LibraryMediaType,
@@ -63,14 +61,13 @@ export async function getPopularityRanking(
     `${type}|${sort}`
   );
   const saved = await redis.get(cacheKey);
-  if (saved) return JSON.parse(saved) as PopularityRanking;
-  const running = ranking.get(cacheKey);
-  if (running) return running;
-  const compute = rankCatalog(redis, cacheKey, type, serverIds, sort).finally(() =>
-    ranking.delete(cacheKey)
+  if (saved) return parseRanking(saved);
+  return withComputeSingleFlight(
+    redis,
+    cacheKey,
+    () => rankCatalog(redis, cacheKey, type, serverIds, sort),
+    parseRanking
   );
-  ranking.set(cacheKey, compute);
-  return compute;
 }
 
 export function rankingCte({ ids, values }: PopularityRanking): SQL {
