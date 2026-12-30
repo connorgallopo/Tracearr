@@ -259,6 +259,14 @@ export function dateLabel(iso: string): string {
   });
 }
 
+/** The time alone for a moment today, the date with it for any other day. */
+export function timeOrDateLabel(iso: string): string {
+  const date = new Date(iso);
+  return toIsoDate(date) === todayString()
+    ? formatDate(date, { hour: 'numeric', minute: '2-digit' })
+    : dateLabel(iso);
+}
+
 /** The calendar year an instant falls in inside the given zone, which is not always the browser's. */
 const yearIn = (date: Date, timeZone: string): string =>
   new Intl.DateTimeFormat('en', { timeZone, year: 'numeric' }).format(date);

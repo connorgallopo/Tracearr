@@ -4,7 +4,7 @@ import { getPubSubService, type PubSubService } from '../../cache.js';
 import { createMockActiveSession } from '../../../test/fixtures.js';
 import { webToastType, type ToastRendered } from '../destinations/webToast.js';
 import type { RenderContext } from '../destinations/types.js';
-import { kidsSession } from './fixtures.js';
+import { kidsSession, serverUpAfterOutage } from './fixtures.js';
 
 vi.mock('../../cache.js', () => ({ getPubSubService: vi.fn() }));
 
@@ -134,6 +134,11 @@ describe('webToastType.render', () => {
       automationCtx()
     );
     expect(toast?.message).toBe('connor (Kids) started streaming');
+  });
+
+  it('says how long a server was gone', async () => {
+    const { toast } = await render(serverUpAfterOutage, automationCtx());
+    expect(toast?.message).toBe('Plex Server is back online after 11m');
   });
 
   it('toasts an automation-sourced violation shape', async () => {

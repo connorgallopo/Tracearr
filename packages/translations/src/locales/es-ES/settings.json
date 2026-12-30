@@ -317,7 +317,43 @@
     },
     "version": {
       "installed": "",
+      "installedSince": "Versión {{version}} desde el {{date}}",
       "updateBadge": ""
+    },
+    "outages": {
+      "unreachableSince": "No disponible desde: {{time}}.",
+      "tokenRejectedSince": "Token rechazado desde: {{time}}.",
+      "last": "No disponible por última vez: {{date}}, durante {{duration}}",
+      "lastAtMost": "No disponible por última vez: {{date}}, durante {{duration}} como máximo",
+      "lastTokenRejected": "Token rechazado por última vez: {{date}}, durante {{duration}}",
+      "lastTokenRejectedAtMost": "Token rechazado por última vez: {{date}}, durante {{duration}} como máximo",
+      "weekly": {
+        "monday_one": "No disponible los lunes hacia las {{time}}, {{count}} vez en los últimos 30 días",
+        "monday_other": "No disponible los lunes hacia las {{time}}, {{count}} veces en los últimos 30 días",
+        "tuesday_one": "No disponible los martes hacia las {{time}}, {{count}} vez en los últimos 30 días",
+        "tuesday_other": "No disponible los martes hacia las {{time}}, {{count}} veces en los últimos 30 días",
+        "wednesday_one": "No disponible los miércoles hacia las {{time}}, {{count}} vez en los últimos 30 días",
+        "wednesday_other": "No disponible los miércoles hacia las {{time}}, {{count}} veces en los últimos 30 días",
+        "thursday_one": "No disponible los jueves hacia las {{time}}, {{count}} vez en los últimos 30 días",
+        "thursday_other": "No disponible los jueves hacia las {{time}}, {{count}} veces en los últimos 30 días",
+        "friday_one": "No disponible los viernes hacia las {{time}}, {{count}} vez en los últimos 30 días",
+        "friday_other": "No disponible los viernes hacia las {{time}}, {{count}} veces en los últimos 30 días",
+        "saturday_one": "No disponible los sábados hacia las {{time}}, {{count}} vez en los últimos 30 días",
+        "saturday_other": "No disponible los sábados hacia las {{time}}, {{count}} veces en los últimos 30 días",
+        "sunday_one": "No disponible los domingos hacia las {{time}}, {{count}} vez en los últimos 30 días",
+        "sunday_other": "No disponible los domingos hacia las {{time}}, {{count}} veces en los últimos 30 días"
+      },
+      "show": "Mostrar los últimos 30 días",
+      "hide": "Ocultar los últimos 30 días",
+      "with": "junto con {{servers}}",
+      "atMost": "{{duration}} como máximo",
+      "soFar": "{{duration}} hasta ahora",
+      "daily_one": "No disponible todos los días hacia las {{time}}, {{count}} vez en los últimos 30 días",
+      "daily_other": "No disponible todos los días hacia las {{time}}, {{count}} veces en los últimos 30 días",
+      "short_one": "{{count}} más de menos de 2 minutos",
+      "short_other": "{{count}} más de menos de 2 minutos",
+      "withCount_one": "junto con {{count}} servidor más",
+      "withCount_other": "junto con {{count}} servidores más"
     },
     "ownerAccount": {
       "label": "",
@@ -636,9 +672,20 @@
   },
   "serverHealth": {
     "unreachable": "{{serverName}} no está disponible",
+    "unreachableSince": "{{serverName}} no está disponible desde: {{time}}.",
     "tokenRejected": "",
+    "tokenRejectedSince": "{{serverName}} rechaza el token de Tracearr desde: {{time}}.",
+    "serverSince": "{{serverName}} desde: {{time}}",
     "multipleUnreachable_one": "",
-    "multipleUnreachable_other": "{{count}} servidores sin conexión: {{serverNames}}"
+    "multipleUnreachable_other": "{{count}} servidores sin conexión: {{serverNames}}",
+    "multipleUnreachableSince_one": "{{count}} servidor sin conexión: {{servers}}.",
+    "multipleUnreachableSince_other": "{{count}} servidores sin conexión: {{servers}}.",
+    "streamsWerePlaying_one": "Había {{count}} reproducción en curso.",
+    "streamsWerePlaying_other": "Había {{count}} reproducciones en curso.",
+    "manyUnreachable_one": "{{count}} servidor no está disponible.",
+    "manyUnreachable_other": "{{count}} servidores no están disponibles.",
+    "manyUnreachableSince_one": "{{count}} servidor no está disponible, el primero desde: {{time}}.",
+    "manyUnreachableSince_other": "{{count}} servidores no están disponibles, el primero desde: {{time}}."
   },
   "ipWarning": {
     "message": "Todos los usuarios parecen estar usando la misma dirección IP o IPs de red local. Esto puede afectar a las reglas basadas en ubicación o dirección IP.",

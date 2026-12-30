@@ -316,7 +316,33 @@
     },
     "version": {
       "installed": "",
+      "installedSince": "版本 {{version}}，自 {{date}} 起",
       "updateBadge": ""
+    },
+    "outages": {
+      "unreachableSince": "自 {{time}} 起無法連接。",
+      "tokenRejectedSince": "自 {{time}} 起權杖遭拒。",
+      "last": "上次無法連接：{{date}}，持續 {{duration}}",
+      "lastAtMost": "上次無法連接：{{date}}，最多持續 {{duration}}",
+      "lastTokenRejected": "上次權杖遭拒：{{date}}，持續 {{duration}}",
+      "lastTokenRejectedAtMost": "上次權杖遭拒：{{date}}，最多持續 {{duration}}",
+      "weekly": {
+        "monday_other": "每週一 {{time}} 左右無法連接，最近 30 天內 {{count}} 次",
+        "tuesday_other": "每週二 {{time}} 左右無法連接，最近 30 天內 {{count}} 次",
+        "wednesday_other": "每週三 {{time}} 左右無法連接，最近 30 天內 {{count}} 次",
+        "thursday_other": "每週四 {{time}} 左右無法連接，最近 30 天內 {{count}} 次",
+        "friday_other": "每週五 {{time}} 左右無法連接，最近 30 天內 {{count}} 次",
+        "saturday_other": "每週六 {{time}} 左右無法連接，最近 30 天內 {{count}} 次",
+        "sunday_other": "每週日 {{time}} 左右無法連接，最近 30 天內 {{count}} 次"
+      },
+      "show": "顯示最近 30 天",
+      "hide": "隱藏最近 30 天",
+      "with": "與 {{servers}} 同時",
+      "atMost": "最多 {{duration}}",
+      "soFar": "目前已 {{duration}}",
+      "daily_other": "每天 {{time}} 左右無法連接，最近 30 天內 {{count}} 次",
+      "short_other": "另有 {{count}} 次不到 2 分鐘",
+      "withCount_other": "與另外 {{count}} 個伺服器同時"
     },
     "ownerAccount": {
       "label": "",
@@ -631,8 +657,15 @@
   },
   "serverHealth": {
     "unreachable": "{{serverName}} 無法連接",
+    "unreachableSince": "{{serverName}} 自 {{time}} 起無法連接。",
     "tokenRejected": "",
-    "multipleUnreachable_other": "{{count}} 個伺服器無法連接：{{serverNames}}"
+    "tokenRejectedSince": "{{serverName}} 自 {{time}} 起拒絕 Tracearr 的權杖。",
+    "serverSince": "{{serverName}}（自 {{time}} 起）",
+    "multipleUnreachable_other": "{{count}} 個伺服器無法連接：{{serverNames}}",
+    "multipleUnreachableSince_other": "{{count}} 個伺服器無法連接：{{servers}}。",
+    "streamsWerePlaying_other": "當時有 {{count}} 個串流正在播放。",
+    "manyUnreachable_other": "{{count}} 個伺服器無法連接。",
+    "manyUnreachableSince_other": "{{count}} 個伺服器無法連接，第一個自 {{time}} 起。"
   },
   "ipWarning": {
     "message": "所有使用者似乎都在使用相同的 IP 地址或本地網路 IP 地址。這可能會影響基於規則的位置或 IP 地址邏輯。",

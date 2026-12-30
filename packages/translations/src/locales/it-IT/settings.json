@@ -317,7 +317,43 @@
     },
     "version": {
       "installed": "",
+      "installedSince": "Versione {{version}} dal {{date}}",
       "updateBadge": ""
+    },
+    "outages": {
+      "unreachableSince": "Irraggiungibile da: {{time}}.",
+      "tokenRejectedSince": "Token rifiutato da: {{time}}.",
+      "last": "Ultima volta irraggiungibile: {{date}}, per {{duration}}",
+      "lastAtMost": "Ultima volta irraggiungibile: {{date}}, per {{duration}} al massimo",
+      "lastTokenRejected": "Ultimo rifiuto del token: {{date}}, per {{duration}}",
+      "lastTokenRejectedAtMost": "Ultimo rifiuto del token: {{date}}, per {{duration}} al massimo",
+      "weekly": {
+        "monday_one": "Irraggiungibile il lunedì intorno alle {{time}}, {{count}} volta negli ultimi 30 giorni",
+        "monday_other": "Irraggiungibile il lunedì intorno alle {{time}}, {{count}} volte negli ultimi 30 giorni",
+        "tuesday_one": "Irraggiungibile il martedì intorno alle {{time}}, {{count}} volta negli ultimi 30 giorni",
+        "tuesday_other": "Irraggiungibile il martedì intorno alle {{time}}, {{count}} volte negli ultimi 30 giorni",
+        "wednesday_one": "Irraggiungibile il mercoledì intorno alle {{time}}, {{count}} volta negli ultimi 30 giorni",
+        "wednesday_other": "Irraggiungibile il mercoledì intorno alle {{time}}, {{count}} volte negli ultimi 30 giorni",
+        "thursday_one": "Irraggiungibile il giovedì intorno alle {{time}}, {{count}} volta negli ultimi 30 giorni",
+        "thursday_other": "Irraggiungibile il giovedì intorno alle {{time}}, {{count}} volte negli ultimi 30 giorni",
+        "friday_one": "Irraggiungibile il venerdì intorno alle {{time}}, {{count}} volta negli ultimi 30 giorni",
+        "friday_other": "Irraggiungibile il venerdì intorno alle {{time}}, {{count}} volte negli ultimi 30 giorni",
+        "saturday_one": "Irraggiungibile il sabato intorno alle {{time}}, {{count}} volta negli ultimi 30 giorni",
+        "saturday_other": "Irraggiungibile il sabato intorno alle {{time}}, {{count}} volte negli ultimi 30 giorni",
+        "sunday_one": "Irraggiungibile la domenica intorno alle {{time}}, {{count}} volta negli ultimi 30 giorni",
+        "sunday_other": "Irraggiungibile la domenica intorno alle {{time}}, {{count}} volte negli ultimi 30 giorni"
+      },
+      "show": "Mostra gli ultimi 30 giorni",
+      "hide": "Nascondi gli ultimi 30 giorni",
+      "with": "insieme a {{servers}}",
+      "atMost": "{{duration}} al massimo",
+      "soFar": "{{duration}} finora",
+      "daily_one": "Irraggiungibile ogni giorno intorno alle {{time}}, {{count}} volta negli ultimi 30 giorni",
+      "daily_other": "Irraggiungibile ogni giorno intorno alle {{time}}, {{count}} volte negli ultimi 30 giorni",
+      "short_one": "{{count}} altra sotto i 2 minuti",
+      "short_other": "{{count}} altre sotto i 2 minuti",
+      "withCount_one": "insieme a {{count}} altro server",
+      "withCount_other": "insieme a {{count}} altri server"
     },
     "ownerAccount": {
       "label": "",
@@ -636,9 +672,20 @@
   },
   "serverHealth": {
     "unreachable": "{{serverName}} è irraggiungibile",
+    "unreachableSince": "{{serverName}} è irraggiungibile da: {{time}}.",
     "tokenRejected": "",
+    "tokenRejectedSince": "{{serverName}} rifiuta il token di Tracearr da: {{time}}.",
+    "serverSince": "{{serverName}} da: {{time}}",
     "multipleUnreachable_one": "",
-    "multipleUnreachable_other": "{{count}} server irraggiungibili: {{serverNames}}"
+    "multipleUnreachable_other": "{{count}} server irraggiungibili: {{serverNames}}",
+    "multipleUnreachableSince_one": "{{count}} server irraggiungibile: {{servers}}.",
+    "multipleUnreachableSince_other": "{{count}} server irraggiungibili: {{servers}}.",
+    "streamsWerePlaying_one": "{{count}} stream era in riproduzione.",
+    "streamsWerePlaying_other": "{{count}} stream erano in riproduzione.",
+    "manyUnreachable_one": "{{count}} server è irraggiungibile.",
+    "manyUnreachable_other": "{{count}} server sono irraggiungibili.",
+    "manyUnreachableSince_one": "{{count}} server è irraggiungibile, il primo da: {{time}}.",
+    "manyUnreachableSince_other": "{{count}} server sono irraggiungibili, il primo da: {{time}}."
   },
   "ipWarning": {
     "message": "Tutti gli utenti sembrano usare lo stesso indirizzo IP o IP di rete locale. Questo può influenzare la logica basata sulle regole per la posizione o gli indirizzi IP.",

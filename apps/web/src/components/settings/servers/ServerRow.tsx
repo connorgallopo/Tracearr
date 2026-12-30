@@ -21,7 +21,7 @@ import {
   type RequestService,
   type Server,
   type ServerConnectionStatus,
-  type ServerDownReason,
+  type ServerOutage,
 } from '@tracearr/shared';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -42,6 +42,7 @@ import {
 } from '@/components/ui/item';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { MediaServerIcon } from '@/components/icons/MediaServerIcon';
+import { ServerOutages, type DownNow } from '@/components/settings/servers/ServerOutages';
 import { availableUpdate } from '@/components/settings/servers/serverVersion';
 import { useOwnerAccountActions } from '@/components/settings/servers/useOwnerAccountActions';
 import { RealtimeSetupDialog } from '@/components/settings/servers/RealtimeSetupDialog';
@@ -55,6 +56,8 @@ export function ServerRow({
   server,
   connectionStatus,
   down,
+  outages = [],
+  servers = [],
   onSync,
   onDelete,
   onEdit,
@@ -69,7 +72,10 @@ export function ServerRow({
   server: Server;
   connectionStatus?: ServerConnectionStatus;
   /** Set while Tracearr cannot use the server. */
-  down?: { reason?: ServerDownReason };
+  down?: DownNow;
+  /** Of every server, so that a row can say which others went down with it. */
+  outages?: ServerOutage[];
+  servers?: Pick<Server, 'id' | 'name'>[];
   onSync: () => void;
   onDelete: () => void;
   onEdit: () => void;
@@ -102,7 +108,13 @@ export function ServerRow({
   const update = availableUpdate(server);
   const meta = [
     server.url,
-    server.version && t('servers.version.installed', { version: server.version }),
+    server.version &&
+      (server.versionSince
+        ? t('servers.version.installedSince', {
+            version: server.version,
+            date: formatDate(new Date(server.versionSince), { dateStyle: 'medium' }),
+          })
+        : t('servers.version.installed', { version: server.version })),
     server.historicalAt
       ? t('servers.historicalSince', {
           date: formatDate(new Date(server.historicalAt), { dateStyle: 'medium' }),
@@ -236,6 +248,10 @@ export function ServerRow({
                   </>
                 )}
               </dl>
+            )}
+
+            {!historical && (
+              <ServerOutages serverId={server.id} down={down} outages={outages} servers={servers} />
             )}
           </ItemContent>
 

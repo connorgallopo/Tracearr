@@ -165,7 +165,11 @@ export const TRIGGERS = {
     variables: [...MEDIA_VARS, ...MEDIA_QUALITY_VARS],
   },
   'server.down': { context: 'server', group: 'servers', variables: SERVER_VARS },
-  'server.up': { context: 'server', group: 'servers', variables: SERVER_VARS },
+  'server.up': {
+    context: 'server',
+    group: 'servers',
+    variables: [...SERVER_VARS, 'server.downFor'],
+  },
   'plugin.update_available': {
     context: 'server',
     group: 'updates',

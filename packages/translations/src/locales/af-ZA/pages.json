@@ -154,7 +154,7 @@
       "programOnly": "",
       "windowAverage": "",
       "notReported": "",
-      "tokenRejected": "",
+      "tokenRejected": "Token verwerp",
       "noTraffic": "",
       "needsPlugin": "",
       "pluginProblem": "",
@@ -935,7 +935,8 @@
       },
       "server": {
         "name": "",
-        "type": ""
+        "type": "",
+        "downFor": "Hoe lank die bediener af was"
       },
       "device": {
         "name": "",

@@ -935,7 +935,8 @@
       },
       "server": {
         "name": "Szerver neve",
-        "type": "Szerver típusa"
+        "type": "Szerver típusa",
+        "downFor": "Mennyi ideig nem volt elérhető a szerver"
       },
       "device": {
         "name": "Eszköz neve",

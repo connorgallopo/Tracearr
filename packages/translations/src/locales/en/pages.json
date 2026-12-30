@@ -935,7 +935,8 @@
       },
       "server": {
         "name": "Server name",
-        "type": "Server type"
+        "type": "Server type",
+        "downFor": "How long the server was down"
       },
       "device": {
         "name": "Device name",

@@ -158,7 +158,7 @@
       "programOnly": "",
       "windowAverage": "",
       "notReported": "",
-      "tokenRejected": "",
+      "tokenRejected": "Token odmítnut",
       "noTraffic": "",
       "needsPlugin": "",
       "pluginProblem": "",
@@ -1025,7 +1025,8 @@
       },
       "server": {
         "name": "",
-        "type": ""
+        "type": "",
+        "downFor": "Jak dlouho byl server nedostupný"
       },
       "device": {
         "name": "",

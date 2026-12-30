@@ -317,7 +317,43 @@
     },
     "version": {
       "installed": "Versio {{version}}",
+      "installedSince": "Versio {{version}} {{date}} alkaen",
       "updateBadge": ""
+    },
+    "outages": {
+      "unreachableSince": "Tavoittamattomissa {{time}} alkaen.",
+      "tokenRejectedSince": "Token hylätty {{time}} alkaen.",
+      "last": "Viimeksi tavoittamattomissa {{date}}, kesto {{duration}}",
+      "lastAtMost": "Viimeksi tavoittamattomissa {{date}}, kesto enintään {{duration}}",
+      "lastTokenRejected": "Token viimeksi hylätty {{date}}, kesto {{duration}}",
+      "lastTokenRejectedAtMost": "Token viimeksi hylätty {{date}}, kesto enintään {{duration}}",
+      "weekly": {
+        "monday_one": "Tavoittamattomissa maanantaisin noin klo {{time}}, {{count}} kerran viimeisten 30 päivän aikana",
+        "monday_other": "Tavoittamattomissa maanantaisin noin klo {{time}}, {{count}} kertaa viimeisten 30 päivän aikana",
+        "tuesday_one": "Tavoittamattomissa tiistaisin noin klo {{time}}, {{count}} kerran viimeisten 30 päivän aikana",
+        "tuesday_other": "Tavoittamattomissa tiistaisin noin klo {{time}}, {{count}} kertaa viimeisten 30 päivän aikana",
+        "wednesday_one": "Tavoittamattomissa keskiviikkoisin noin klo {{time}}, {{count}} kerran viimeisten 30 päivän aikana",
+        "wednesday_other": "Tavoittamattomissa keskiviikkoisin noin klo {{time}}, {{count}} kertaa viimeisten 30 päivän aikana",
+        "thursday_one": "Tavoittamattomissa torstaisin noin klo {{time}}, {{count}} kerran viimeisten 30 päivän aikana",
+        "thursday_other": "Tavoittamattomissa torstaisin noin klo {{time}}, {{count}} kertaa viimeisten 30 päivän aikana",
+        "friday_one": "Tavoittamattomissa perjantaisin noin klo {{time}}, {{count}} kerran viimeisten 30 päivän aikana",
+        "friday_other": "Tavoittamattomissa perjantaisin noin klo {{time}}, {{count}} kertaa viimeisten 30 päivän aikana",
+        "saturday_one": "Tavoittamattomissa lauantaisin noin klo {{time}}, {{count}} kerran viimeisten 30 päivän aikana",
+        "saturday_other": "Tavoittamattomissa lauantaisin noin klo {{time}}, {{count}} kertaa viimeisten 30 päivän aikana",
+        "sunday_one": "Tavoittamattomissa sunnuntaisin noin klo {{time}}, {{count}} kerran viimeisten 30 päivän aikana",
+        "sunday_other": "Tavoittamattomissa sunnuntaisin noin klo {{time}}, {{count}} kertaa viimeisten 30 päivän aikana"
+      },
+      "show": "Näytä viimeiset 30 päivää",
+      "hide": "Piilota viimeiset 30 päivää",
+      "with": "samaan aikaan: {{servers}}",
+      "atMost": "Enintään {{duration}}",
+      "soFar": "{{duration}} tähän mennessä",
+      "daily_one": "Tavoittamattomissa joka päivä noin klo {{time}}, {{count}} kerran viimeisten 30 päivän aikana",
+      "daily_other": "Tavoittamattomissa joka päivä noin klo {{time}}, {{count}} kertaa viimeisten 30 päivän aikana",
+      "short_one": "{{count}} muu alle 2 minuuttia",
+      "short_other": "{{count}} muuta alle 2 minuuttia",
+      "withCount_one": "samaan aikaan {{count}} muu palvelin",
+      "withCount_other": "samaan aikaan {{count}} muuta palvelinta"
     },
     "ownerAccount": {
       "label": "",
@@ -636,9 +672,20 @@
   },
   "serverHealth": {
     "unreachable": "{{serverName}} ei ole tavoitettavissa",
+    "unreachableSince": "{{serverName}} on ollut tavoittamattomissa {{time}} alkaen.",
     "tokenRejected": "{{serverName}} hylkäsi Tracearrin tokenin",
+    "tokenRejectedSince": "{{serverName}} on hylännyt Tracearrin tokenin {{time}} alkaen.",
+    "serverSince": "{{serverName}} {{time}} alkaen",
     "multipleUnreachable_one": "{{count}} palvelin tavoittamattomissa: {{serverNames}}",
-    "multipleUnreachable_other": "{{count}} palvelinta tavoittamattomissa: {{serverNames}}"
+    "multipleUnreachable_other": "{{count}} palvelinta tavoittamattomissa: {{serverNames}}",
+    "multipleUnreachableSince_one": "{{count}} palvelin tavoittamattomissa: {{servers}}.",
+    "multipleUnreachableSince_other": "{{count}} palvelinta tavoittamattomissa: {{servers}}.",
+    "streamsWerePlaying_one": "{{count}} striimi oli käynnissä.",
+    "streamsWerePlaying_other": "{{count}} striimiä oli käynnissä.",
+    "manyUnreachable_one": "{{count}} palvelin on tavoittamattomissa.",
+    "manyUnreachable_other": "{{count}} palvelinta on tavoittamattomissa.",
+    "manyUnreachableSince_one": "{{count}} palvelin on tavoittamattomissa, ensimmäinen {{time}} alkaen.",
+    "manyUnreachableSince_other": "{{count}} palvelinta on tavoittamattomissa, ensimmäinen {{time}} alkaen."
   },
   "ipWarning": {
     "message": "Kaikki käyttäjät näyttävät käyttävän samaa IP-osoitetta tai paikallisia verkko-osoitteita. Tämä saattaa vaikuttaa sääntöpohjaiseen sijainti- tai IP-osoitteiden logiikkaan.",

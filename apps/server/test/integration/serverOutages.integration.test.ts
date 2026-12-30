@@ -7,6 +7,7 @@
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
+import type { ServerOutageReason } from '@tracearr/shared';
 import { createTestServer } from '@tracearr/test-utils/factories';
 import { db } from '../../src/db/client.js';
 import { monitorRuns, serverOutages, servers, serverVersions } from '../../src/db/schema.js';
@@ -36,9 +37,9 @@ describe('server outages on the real database', () => {
   };
   let reachable = true;
   const announce: AnnounceHealth = async (type) => reachable && announced.push(type) > 0;
-  const failed = (time: string) => {
+  const failed = (time: string, reason: ServerOutageReason = 'unreachable') => {
     noteCheck(serverId, false, at(time));
-    return markServerDown(cache, serverId, undefined, at(time), () => true, announce);
+    return markServerDown(cache, serverId, reason, at(time), () => true, announce);
   };
   const worked = (time: string) => {
     noteCheck(serverId, true, at(time));
@@ -108,6 +109,21 @@ describe('server outages on the real database', () => {
       [at('10:00:00'), false],
     ]);
     expect(announced).toEqual(['server.down', 'server.up', 'server.down', 'server.up']);
+  });
+
+  it('ends the row and opens the next when the reason changes', async () => {
+    await failed('08:00:00');
+    for (const time of ['09:00:00', '09:00:10', '09:00:20']) await failed(time, 'unauthorized');
+
+    expect((await readOpenOutages([serverId])).get(serverId)).toMatchObject({
+      reason: 'unauthorized',
+      startedAt: at('09:00:00'),
+    });
+    await worked('10:00:00');
+    expect((await outages()).map(({ reason, endedAt }) => [reason, endedAt])).toEqual([
+      ['unreachable', at('09:00:00')],
+      ['unauthorized', at('10:00:00')],
+    ]);
   });
 
   it('sends what it owes after a stop, unless another instance led in between', async () => {

@@ -13,13 +13,13 @@ import {
   episodeHeadline,
   episodeNumbersText,
 } from './formatters/media.js';
+import { formatDownFor, formatServerUpMessage } from './formatters/serverUp.js';
 import { getUserDisplayName, nameWithProfile } from './destinations/sessionText.js';
 import type {
   ViolationWithDetails,
   ActiveSession,
   NotificationEventType,
   NotificationPriority,
-  ServerType,
   JellyfinEmbyServerType,
 } from '@tracearr/shared';
 import type { MediaQuality } from '../automations/types.js';
@@ -31,6 +31,7 @@ import type {
   NotificationEvent,
   NotificationSource,
   ServerEventPayload,
+  ServerUpPayload,
   TrustChangedPayload,
 } from './events.js';
 
@@ -61,11 +62,8 @@ export interface SessionContext {
 /**
  * Context provided with server status notifications
  */
-export interface ServerContext {
+export interface ServerContext extends ServerUpPayload {
   type: 'server_down' | 'server_up';
-  serverId: string;
-  serverName: string;
-  serverType?: ServerType;
 }
 
 /**
@@ -241,11 +239,11 @@ export const PayloadBuilders = {
     };
   },
 
-  fromServerUp(server: ServerEventPayload): NotificationPayload {
+  fromServerUp(server: ServerUpPayload): NotificationPayload {
     return {
       event: 'server_up',
       title: 'Server Online',
-      message: `${server.serverName} is back online`,
+      message: formatServerUpMessage(server),
       severity: 'low',
       timestamp: new Date().toISOString(),
       context: { type: 'server_up', ...server },
@@ -447,6 +445,10 @@ function accountVariables(payload: {
   };
 }
 
+function serverVariables(payload: ServerEventPayload): Record<string, string> {
+  return { 'server.name': payload.serverName, 'server.type': payload.serverType ?? '' };
+}
+
 /** The TRIGGERS variable vocabulary, read off whatever the event carries. */
 function variablesOf(event: NotificationEvent): Record<string, string> {
   switch (event.type) {
@@ -507,11 +509,14 @@ function variablesOf(event: NotificationEvent): Record<string, string> {
       };
     }
     case 'server_down':
-    case 'server_up':
+      return serverVariables(event.payload);
+    case 'server_up': {
+      const { downDurationMs } = event.payload;
       return {
-        'server.name': event.payload.serverName,
-        'server.type': event.payload.serverType ?? '',
+        ...serverVariables(event.payload),
+        'server.downFor': downDurationMs == null ? '' : formatDownFor(downDurationMs),
       };
+    }
     case 'plugin_update_available': {
       const p = event.payload;
       return {

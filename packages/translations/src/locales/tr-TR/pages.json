@@ -154,7 +154,7 @@
       "programOnly": "",
       "windowAverage": "",
       "notReported": "",
-      "tokenRejected": "",
+      "tokenRejected": "Belirteç reddedildi",
       "noTraffic": "",
       "needsPlugin": "",
       "pluginProblem": "",
@@ -935,7 +935,8 @@
       },
       "server": {
         "name": "",
-        "type": ""
+        "type": "",
+        "downFor": "Sunucunun ne kadar süre kapalı kaldığı"
       },
       "device": {
         "name": "",

@@ -1025,7 +1025,8 @@
       },
       "server": {
         "name": "Názov servera",
-        "type": "Typ servera"
+        "type": "Typ servera",
+        "downFor": "Ako dlho bol server nedostupný"
       },
       "device": {
         "name": "Názov zariadenia",

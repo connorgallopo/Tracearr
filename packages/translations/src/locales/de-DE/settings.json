@@ -317,7 +317,43 @@
     },
     "version": {
       "installed": "Version {{version}}",
+      "installedSince": "Version {{version}} seit {{date}}",
       "updateBadge": ""
+    },
+    "outages": {
+      "unreachableSince": "Nicht erreichbar seit {{time}}.",
+      "tokenRejectedSince": "Token abgelehnt seit {{time}}.",
+      "last": "Zuletzt nicht erreichbar: {{date}}, für {{duration}}",
+      "lastAtMost": "Zuletzt nicht erreichbar: {{date}}, für höchstens {{duration}}",
+      "lastTokenRejected": "Token zuletzt abgelehnt: {{date}}, für {{duration}}",
+      "lastTokenRejectedAtMost": "Token zuletzt abgelehnt: {{date}}, für höchstens {{duration}}",
+      "weekly": {
+        "monday_one": "Montags gegen {{time}} nicht erreichbar, {{count}} Mal in den letzten 30 Tagen",
+        "monday_other": "Montags gegen {{time}} nicht erreichbar, {{count}} Mal in den letzten 30 Tagen",
+        "tuesday_one": "Dienstags gegen {{time}} nicht erreichbar, {{count}} Mal in den letzten 30 Tagen",
+        "tuesday_other": "Dienstags gegen {{time}} nicht erreichbar, {{count}} Mal in den letzten 30 Tagen",
+        "wednesday_one": "Mittwochs gegen {{time}} nicht erreichbar, {{count}} Mal in den letzten 30 Tagen",
+        "wednesday_other": "Mittwochs gegen {{time}} nicht erreichbar, {{count}} Mal in den letzten 30 Tagen",
+        "thursday_one": "Donnerstags gegen {{time}} nicht erreichbar, {{count}} Mal in den letzten 30 Tagen",
+        "thursday_other": "Donnerstags gegen {{time}} nicht erreichbar, {{count}} Mal in den letzten 30 Tagen",
+        "friday_one": "Freitags gegen {{time}} nicht erreichbar, {{count}} Mal in den letzten 30 Tagen",
+        "friday_other": "Freitags gegen {{time}} nicht erreichbar, {{count}} Mal in den letzten 30 Tagen",
+        "saturday_one": "Samstags gegen {{time}} nicht erreichbar, {{count}} Mal in den letzten 30 Tagen",
+        "saturday_other": "Samstags gegen {{time}} nicht erreichbar, {{count}} Mal in den letzten 30 Tagen",
+        "sunday_one": "Sonntags gegen {{time}} nicht erreichbar, {{count}} Mal in den letzten 30 Tagen",
+        "sunday_other": "Sonntags gegen {{time}} nicht erreichbar, {{count}} Mal in den letzten 30 Tagen"
+      },
+      "show": "Letzte 30 Tage anzeigen",
+      "hide": "Letzte 30 Tage ausblenden",
+      "with": "mit {{servers}}",
+      "atMost": "Höchstens {{duration}}",
+      "soFar": "Bisher {{duration}}",
+      "daily_one": "Jeden Tag gegen {{time}} nicht erreichbar, {{count}} Mal in den letzten 30 Tagen",
+      "daily_other": "Jeden Tag gegen {{time}} nicht erreichbar, {{count}} Mal in den letzten 30 Tagen",
+      "short_one": "{{count}} weiterer unter 2 Minuten",
+      "short_other": "{{count}} weitere unter 2 Minuten",
+      "withCount_one": "mit {{count}} anderen Server",
+      "withCount_other": "mit {{count}} anderen Servern"
     },
     "ownerAccount": {
       "label": "Dein Konto",
@@ -636,9 +672,20 @@
   },
   "serverHealth": {
     "unreachable": "{{serverName}} ist unerreichbar",
+    "unreachableSince": "{{serverName}} ist seit {{time}} nicht erreichbar.",
     "tokenRejected": "",
+    "tokenRejectedSince": "{{serverName}} lehnt das Token von Tracearr seit {{time}} ab.",
+    "serverSince": "{{serverName}} seit {{time}}",
     "multipleUnreachable_one": "",
-    "multipleUnreachable_other": "{{count}} Server nicht erreichbar {{serverNames}}"
+    "multipleUnreachable_other": "{{count}} Server nicht erreichbar {{serverNames}}",
+    "multipleUnreachableSince_one": "{{count}} Server nicht erreichbar: {{servers}}.",
+    "multipleUnreachableSince_other": "{{count}} Server nicht erreichbar: {{servers}}.",
+    "streamsWerePlaying_one": "{{count}} Stream lief gerade.",
+    "streamsWerePlaying_other": "{{count}} Streams liefen gerade.",
+    "manyUnreachable_one": "{{count}} Server ist nicht erreichbar.",
+    "manyUnreachable_other": "{{count}} Server sind nicht erreichbar.",
+    "manyUnreachableSince_one": "{{count}} Server ist nicht erreichbar, der erste seit {{time}}.",
+    "manyUnreachableSince_other": "{{count}} Server sind nicht erreichbar, der erste seit {{time}}."
   },
   "ipWarning": {
     "message": "Alle Benutzer scheinen dieselbe IP-Adresse oder dieselben lokalen Netzwerk-IPs zu verwenden. Dies kann Auswirkungen auf die regelbasierte Logik für Standort oder IP-Adressen haben.",

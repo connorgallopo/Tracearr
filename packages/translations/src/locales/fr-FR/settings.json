@@ -317,7 +317,43 @@
     },
     "version": {
       "installed": "Version {{version}}",
+      "installedSince": "Version {{version}} depuis le {{date}}",
       "updateBadge": ""
+    },
+    "outages": {
+      "unreachableSince": "Injoignable depuis {{time}}.",
+      "tokenRejectedSince": "Jeton rejeté depuis {{time}}.",
+      "last": "Dernière indisponibilité : {{date}}, pendant {{duration}}",
+      "lastAtMost": "Dernière indisponibilité : {{date}}, pendant {{duration}} au plus",
+      "lastTokenRejected": "Dernier rejet du jeton : {{date}}, pendant {{duration}}",
+      "lastTokenRejectedAtMost": "Dernier rejet du jeton : {{date}}, pendant {{duration}} au plus",
+      "weekly": {
+        "monday_one": "Injoignable le lundi vers {{time}}, {{count}} fois au cours des 30 derniers jours",
+        "monday_other": "Injoignable le lundi vers {{time}}, {{count}} fois au cours des 30 derniers jours",
+        "tuesday_one": "Injoignable le mardi vers {{time}}, {{count}} fois au cours des 30 derniers jours",
+        "tuesday_other": "Injoignable le mardi vers {{time}}, {{count}} fois au cours des 30 derniers jours",
+        "wednesday_one": "Injoignable le mercredi vers {{time}}, {{count}} fois au cours des 30 derniers jours",
+        "wednesday_other": "Injoignable le mercredi vers {{time}}, {{count}} fois au cours des 30 derniers jours",
+        "thursday_one": "Injoignable le jeudi vers {{time}}, {{count}} fois au cours des 30 derniers jours",
+        "thursday_other": "Injoignable le jeudi vers {{time}}, {{count}} fois au cours des 30 derniers jours",
+        "friday_one": "Injoignable le vendredi vers {{time}}, {{count}} fois au cours des 30 derniers jours",
+        "friday_other": "Injoignable le vendredi vers {{time}}, {{count}} fois au cours des 30 derniers jours",
+        "saturday_one": "Injoignable le samedi vers {{time}}, {{count}} fois au cours des 30 derniers jours",
+        "saturday_other": "Injoignable le samedi vers {{time}}, {{count}} fois au cours des 30 derniers jours",
+        "sunday_one": "Injoignable le dimanche vers {{time}}, {{count}} fois au cours des 30 derniers jours",
+        "sunday_other": "Injoignable le dimanche vers {{time}}, {{count}} fois au cours des 30 derniers jours"
+      },
+      "show": "Afficher les 30 derniers jours",
+      "hide": "Masquer les 30 derniers jours",
+      "with": "avec {{servers}}",
+      "atMost": "{{duration}} au plus",
+      "soFar": "{{duration}} jusqu'à présent",
+      "daily_one": "Injoignable tous les jours vers {{time}}, {{count}} fois au cours des 30 derniers jours",
+      "daily_other": "Injoignable tous les jours vers {{time}}, {{count}} fois au cours des 30 derniers jours",
+      "short_one": "{{count}} autre de moins de 2 minutes",
+      "short_other": "{{count}} autres de moins de 2 minutes",
+      "withCount_one": "avec {{count}} autre serveur",
+      "withCount_other": "avec {{count}} autres serveurs"
     },
     "ownerAccount": {
       "label": "",
@@ -636,9 +672,20 @@
   },
   "serverHealth": {
     "unreachable": "{{serverName}} est inaccessible",
+    "unreachableSince": "{{serverName}} est injoignable depuis {{time}}.",
     "tokenRejected": "{{serverName}} a rejeté le jeton de Tracearr",
+    "tokenRejectedSince": "{{serverName}} rejette le jeton de Tracearr depuis {{time}}.",
+    "serverSince": "{{serverName}} depuis {{time}}",
     "multipleUnreachable_one": "{{count}} serveur injoignable : {{serverNames}}",
-    "multipleUnreachable_other": "{{count}} serveurs injoignables : {{serverNames}}"
+    "multipleUnreachable_other": "{{count}} serveurs injoignables : {{serverNames}}",
+    "multipleUnreachableSince_one": "{{count}} serveur injoignable : {{servers}}.",
+    "multipleUnreachableSince_other": "{{count}} serveurs injoignables : {{servers}}.",
+    "streamsWerePlaying_one": "{{count}} flux était en cours de lecture.",
+    "streamsWerePlaying_other": "{{count}} flux étaient en cours de lecture.",
+    "manyUnreachable_one": "{{count}} serveur est injoignable.",
+    "manyUnreachable_other": "{{count}} serveurs sont injoignables.",
+    "manyUnreachableSince_one": "{{count}} serveur est injoignable, le premier depuis {{time}}.",
+    "manyUnreachableSince_other": "{{count}} serveurs sont injoignables, le premier depuis {{time}}."
   },
   "ipWarning": {
     "message": "Tous les utilisateurs semblent utiliser la même adresse IP ou des IP locales. Cela peut affecter la logique des règles basées sur l'emplacement ou l'adresse IP.",

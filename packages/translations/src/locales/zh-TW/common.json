@@ -57,7 +57,7 @@
     "saving": "正在儲存……",
     "dismissing": "忽略……",
     "acknowledging": "正在確認……",
-    "unreachable": ""
+    "unreachable": "無法連接"
   },
   "playback": {
     "playing": "",

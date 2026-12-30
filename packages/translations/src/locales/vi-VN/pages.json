@@ -152,7 +152,7 @@
       "programOnly": "",
       "windowAverage": "",
       "notReported": "",
-      "tokenRejected": "",
+      "tokenRejected": "Token bị từ chối",
       "noTraffic": "",
       "needsPlugin": "",
       "pluginProblem": "",
@@ -890,7 +890,8 @@
       },
       "server": {
         "name": "",
-        "type": ""
+        "type": "",
+        "downFor": "Máy chủ đã ngừng hoạt động bao lâu"
       },
       "device": {
         "name": "",

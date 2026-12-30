@@ -42,7 +42,7 @@ vi.mock('../emailBranding.js', () => ({
 import { createMockActiveSession } from '../../../test/fixtures.js';
 import { _resetTransportersForTests } from '../destinations/emailTransport.js';
 import { emailType, type EmailConfig, type EmailMessage } from '../destinations/email.js';
-import { kidsSession, mergedEpisodesAdded } from './fixtures.js';
+import { kidsSession, mergedEpisodesAdded, serverUpAfterOutage } from './fixtures.js';
 import type { NotificationEvent } from '../events.js';
 import type { RenderContext } from '../destinations/types.js';
 
@@ -287,6 +287,11 @@ describe('emailType.render', () => {
     const out = await render({ type: 'session_started', payload: kidsSession });
     expect(out.html).toContain('connor (Kids) started watching Bluey - 2024');
     expect(out.html).not.toMatch(/Profile<!-- -->:/);
+  });
+
+  it('says how long a server was gone', async () => {
+    const message = await render(serverUpAfterOutage);
+    expect(message.text).toContain('Plex Server is back online after 11m');
   });
 
   it('renders a newsletter outcome with Tracearr as the sender', async () => {

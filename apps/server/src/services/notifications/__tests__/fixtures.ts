@@ -109,6 +109,23 @@ export const mergedEpisodesAdded: NotificationEvent = {
   payload: mergedEpisodes,
 };
 
+/** Back after eleven minutes, as an automation hands it over. */
+export const serverUpAfterOutage: NotificationEvent = {
+  type: 'server_up',
+  payload: {
+    serverName: 'Plex Server',
+    serverId: 's1',
+    downSince: '2026-12-30T08:18:00.000Z',
+    downDurationMs: 11 * 60_000,
+  },
+};
+
+/** Back after a refused token: the server was never down, so there is no length. */
+export const serverUpAfterRefusedToken: NotificationEvent = {
+  type: 'server_up',
+  payload: { serverName: 'Plex Server', serverId: 's1', downSince: null, downDurationMs: null },
+};
+
 export const severityEvents: NotificationEvent[] = [
   { type: 'violation', payload: violation },
   { type: 'session_started', payload: session },

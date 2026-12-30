@@ -1025,7 +1025,8 @@
       },
       "server": {
         "name": "Nazwa serwera",
-        "type": "Typ serwera"
+        "type": "Typ serwera",
+        "downFor": "Jak długo serwer był nieosiągalny"
       },
       "device": {
         "name": "Nazwa urządzenia",

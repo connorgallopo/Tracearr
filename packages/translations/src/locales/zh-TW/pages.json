@@ -152,7 +152,7 @@
       "programOnly": "",
       "windowAverage": "",
       "notReported": "",
-      "tokenRejected": "",
+      "tokenRejected": "權杖遭拒",
       "noTraffic": "",
       "needsPlugin": "",
       "pluginProblem": "",
@@ -890,7 +890,8 @@
       },
       "server": {
         "name": "",
-        "type": ""
+        "type": "",
+        "downFor": "伺服器停機多久"
       },
       "device": {
         "name": "",

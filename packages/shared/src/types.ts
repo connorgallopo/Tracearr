@@ -64,6 +64,8 @@ export interface Server {
   /** What the server reports running, and the newest release the update checker saw. */
   version?: string | null;
   latestVersion?: string | null;
+  /** When the server first reported this version; absent until a change was recorded. */
+  versionSince?: string | null;
   /** When Tracearr stopped contacting this server. Null, or absent on older payloads, while it is live. */
   historicalAt?: string | null;
   allowMemberLogin?: boolean;
@@ -1702,6 +1704,18 @@ export interface OutageStream {
   state: SessionState;
 }
 
+export interface ServerOutage {
+  id: string;
+  serverId: string;
+  startedAt: string;
+  endedAt: string | null;
+  /** False when the server came back while nobody was checking, so endedAt is the latest it can be. */
+  endSeen: boolean;
+  reason: ServerOutageReason;
+  /** Streams that were playing when the server was marked down */
+  playing: number;
+}
+
 // WebSocket event types
 export interface ServerToClientEvents {
   'session:started': (session: ActiveSession) => void;
@@ -1722,6 +1736,9 @@ export interface ServerToClientEvents {
     serverId: string;
     serverName: string;
     reason?: ServerDownReason;
+    /** Both absent when the outage could not be recorded */
+    since?: string;
+    playing?: number;
   }) => void;
   'server:up': (data: { serverId: string; serverName: string }) => void;
   'server:connection': (status: ServerConnectionStatus) => void;

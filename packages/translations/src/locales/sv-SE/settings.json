@@ -317,7 +317,43 @@
     },
     "version": {
       "installed": "",
+      "installedSince": "Version {{version}} sedan {{date}}",
       "updateBadge": ""
+    },
+    "outages": {
+      "unreachableSince": "Kan inte nås sedan {{time}}.",
+      "tokenRejectedSince": "Token avvisad sedan {{time}}.",
+      "last": "Kunde senast inte nås {{date}}, i {{duration}}",
+      "lastAtMost": "Kunde senast inte nås {{date}}, i högst {{duration}}",
+      "lastTokenRejected": "Token avvisades senast {{date}}, i {{duration}}",
+      "lastTokenRejectedAtMost": "Token avvisades senast {{date}}, i högst {{duration}}",
+      "weekly": {
+        "monday_one": "Kan inte nås på måndagar runt {{time}}, {{count}} gång de senaste 30 dagarna",
+        "monday_other": "Kan inte nås på måndagar runt {{time}}, {{count}} gånger de senaste 30 dagarna",
+        "tuesday_one": "Kan inte nås på tisdagar runt {{time}}, {{count}} gång de senaste 30 dagarna",
+        "tuesday_other": "Kan inte nås på tisdagar runt {{time}}, {{count}} gånger de senaste 30 dagarna",
+        "wednesday_one": "Kan inte nås på onsdagar runt {{time}}, {{count}} gång de senaste 30 dagarna",
+        "wednesday_other": "Kan inte nås på onsdagar runt {{time}}, {{count}} gånger de senaste 30 dagarna",
+        "thursday_one": "Kan inte nås på torsdagar runt {{time}}, {{count}} gång de senaste 30 dagarna",
+        "thursday_other": "Kan inte nås på torsdagar runt {{time}}, {{count}} gånger de senaste 30 dagarna",
+        "friday_one": "Kan inte nås på fredagar runt {{time}}, {{count}} gång de senaste 30 dagarna",
+        "friday_other": "Kan inte nås på fredagar runt {{time}}, {{count}} gånger de senaste 30 dagarna",
+        "saturday_one": "Kan inte nås på lördagar runt {{time}}, {{count}} gång de senaste 30 dagarna",
+        "saturday_other": "Kan inte nås på lördagar runt {{time}}, {{count}} gånger de senaste 30 dagarna",
+        "sunday_one": "Kan inte nås på söndagar runt {{time}}, {{count}} gång de senaste 30 dagarna",
+        "sunday_other": "Kan inte nås på söndagar runt {{time}}, {{count}} gånger de senaste 30 dagarna"
+      },
+      "show": "Visa senaste 30 dagarna",
+      "hide": "Dölj senaste 30 dagarna",
+      "with": "samtidigt som {{servers}}",
+      "atMost": "Högst {{duration}}",
+      "soFar": "{{duration}} hittills",
+      "daily_one": "Kan inte nås varje dag runt {{time}}, {{count}} gång de senaste 30 dagarna",
+      "daily_other": "Kan inte nås varje dag runt {{time}}, {{count}} gånger de senaste 30 dagarna",
+      "short_one": "{{count}} till under 2 minuter",
+      "short_other": "{{count}} till under 2 minuter",
+      "withCount_one": "samtidigt som {{count}} annan server",
+      "withCount_other": "samtidigt som {{count}} andra servrar"
     },
     "ownerAccount": {
       "label": "",
@@ -636,9 +672,20 @@
   },
   "serverHealth": {
     "unreachable": "{{serverName}} kan inte nås",
+    "unreachableSince": "{{serverName}} har inte kunnat nås sedan {{time}}.",
     "tokenRejected": "",
+    "tokenRejectedSince": "{{serverName}} har avvisat Tracearrs token sedan {{time}}.",
+    "serverSince": "{{serverName}} sedan {{time}}",
     "multipleUnreachable_one": "",
-    "multipleUnreachable_other": "{{count}} servrar onåbara: {{serverNames}}"
+    "multipleUnreachable_other": "{{count}} servrar onåbara: {{serverNames}}",
+    "multipleUnreachableSince_one": "{{count}} server kan inte nås: {{servers}}.",
+    "multipleUnreachableSince_other": "{{count}} servrar kan inte nås: {{servers}}.",
+    "streamsWerePlaying_one": "{{count}} ström spelades upp.",
+    "streamsWerePlaying_other": "{{count}} strömmar spelades upp.",
+    "manyUnreachable_one": "{{count}} server kan inte nås.",
+    "manyUnreachable_other": "{{count}} servrar kan inte nås.",
+    "manyUnreachableSince_one": "{{count}} server kan inte nås, den första sedan {{time}}.",
+    "manyUnreachableSince_other": "{{count}} servrar kan inte nås, den första sedan {{time}}."
   },
   "ipWarning": {
     "message": "Alla användare verkar använda samma IP-adress eller lokala nätverksIP-adresser. Detta kan påverka regelbaserad logik för plats eller IP-adresser.",

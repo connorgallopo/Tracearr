@@ -196,6 +196,7 @@ export type {
   ServerConnectionStatus,
   ServerDownReason,
   ServerOutageReason,
+  ServerOutage,
   OutageStream,
   PluginIssue,
   // Termination logs

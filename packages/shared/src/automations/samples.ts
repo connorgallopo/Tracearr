@@ -14,6 +14,7 @@ export const VARIABLE_SAMPLES: Readonly<Record<TemplateVariable, string>> = {
   'session.profile': 'Kids',
   'server.name': 'Basement',
   'server.type': 'plex',
+  'server.downFor': '11m',
   durationMinutes: '42',
   minutes: '30',
   days: '45',

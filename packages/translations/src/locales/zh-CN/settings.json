@@ -316,7 +316,33 @@
     },
     "version": {
       "installed": "版本 {{version}}",
+      "installedSince": "版本 {{version}}，自 {{date}} 起",
       "updateBadge": "有 {{version}} 版可更新"
+    },
+    "outages": {
+      "unreachableSince": "自 {{time}} 起无法访问。",
+      "tokenRejectedSince": "自 {{time}} 起令牌被拒绝。",
+      "last": "上次无法访问：{{date}}，持续 {{duration}}",
+      "lastAtMost": "上次无法访问：{{date}}，最多持续 {{duration}}",
+      "lastTokenRejected": "上次令牌被拒绝：{{date}}，持续 {{duration}}",
+      "lastTokenRejectedAtMost": "上次令牌被拒绝：{{date}}，最多持续 {{duration}}",
+      "weekly": {
+        "monday_other": "每周一 {{time}} 左右无法访问，最近 30 天内 {{count}} 次",
+        "tuesday_other": "每周二 {{time}} 左右无法访问，最近 30 天内 {{count}} 次",
+        "wednesday_other": "每周三 {{time}} 左右无法访问，最近 30 天内 {{count}} 次",
+        "thursday_other": "每周四 {{time}} 左右无法访问，最近 30 天内 {{count}} 次",
+        "friday_other": "每周五 {{time}} 左右无法访问，最近 30 天内 {{count}} 次",
+        "saturday_other": "每周六 {{time}} 左右无法访问，最近 30 天内 {{count}} 次",
+        "sunday_other": "每周日 {{time}} 左右无法访问，最近 30 天内 {{count}} 次"
+      },
+      "show": "显示最近 30 天",
+      "hide": "隐藏最近 30 天",
+      "with": "与 {{servers}} 同时",
+      "atMost": "最多 {{duration}}",
+      "soFar": "目前已 {{duration}}",
+      "daily_other": "每天 {{time}} 左右无法访问，最近 30 天内 {{count}} 次",
+      "short_other": "另有 {{count}} 次不到 2 分钟",
+      "withCount_other": "与另外 {{count}} 台服务器同时"
     },
     "ownerAccount": {
       "label": "您的账户",
@@ -631,8 +657,15 @@
   },
   "serverHealth": {
     "unreachable": "{{serverName}} 无法访问",
+    "unreachableSince": "{{serverName}} 自 {{time}} 起无法访问。",
     "tokenRejected": "{{serverName}} 拒绝了 Tracearr 的令牌",
-    "multipleUnreachable_other": "{{count}} 服务器无法访问：{{serverNames}}"
+    "tokenRejectedSince": "{{serverName}} 自 {{time}} 起拒绝 Tracearr 的令牌。",
+    "serverSince": "{{serverName}}（自 {{time}} 起）",
+    "multipleUnreachable_other": "{{count}} 服务器无法访问：{{serverNames}}",
+    "multipleUnreachableSince_other": "{{count}} 台服务器无法访问：{{servers}}。",
+    "streamsWerePlaying_other": "当时有 {{count}} 个流正在播放。",
+    "manyUnreachable_other": "{{count}} 台服务器无法访问。",
+    "manyUnreachableSince_other": "{{count}} 台服务器无法访问，第一台自 {{time}} 起。"
   },
   "ipWarning": {
     "message": "所有用户似乎使用了相同的 IP 地址或本地网络 IP。这可能会影响到基于规则的位置或IP地址逻辑。",

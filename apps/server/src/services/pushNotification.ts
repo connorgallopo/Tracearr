@@ -26,6 +26,7 @@ import { getNetworkSettings } from '../routes/settings.js';
 import { buildPushPosterUrl, buildPushAvatarUrl, buildLogoUrl } from './imageProxy.js';
 import { hashSha256 } from '../utils/hash.js';
 import { getUserDisplayName, nameWithProfile } from './notifications/destinations/sessionText.js';
+import { formatDownFor } from './notifications/formatters/serverUp.js';
 import type { NewDevicePayload, TrustChangedPayload } from './notifications/events.js';
 
 const PUSH_PAYLOAD_BYTES = 4096;
@@ -1078,7 +1079,8 @@ export class PushNotificationService {
   async notifyServerUp(
     serverName: string,
     serverId: string,
-    override?: PushTextOverride
+    override?: PushTextOverride,
+    downDurationMs?: number | null
   ): Promise<void> {
     const sessions = await getSessionsWithPreferences();
     if (sessions.length === 0) return;
@@ -1112,7 +1114,11 @@ export class PushNotificationService {
       buildPushMessage(s, {
         title: override?.title ?? serverName,
         subtitle: 'Server Alert',
-        body: override?.body ?? 'Back online',
+        body:
+          override?.body ??
+          (downDurationMs == null
+            ? 'Back online'
+            : `Back online after ${formatDownFor(downDurationMs)}`),
         data: {
           type: 'server_up',
           serverName,

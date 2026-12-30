@@ -214,7 +214,13 @@ describe('translateChannelMessage', () => {
 
     const down = translateChannelMessage({
       event: 'server:down',
-      data: { serverId: 'srv-1', serverName: 'Attic', reason: 'unauthorized' },
+      data: {
+        serverId: 'srv-1',
+        serverName: 'Attic',
+        reason: 'unauthorized',
+        since: AT,
+        playing: 2,
+      },
       at: AT,
     });
     if (down?.kind !== 'events') throw new Error('expected events');

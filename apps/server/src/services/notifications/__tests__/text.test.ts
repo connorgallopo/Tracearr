@@ -17,6 +17,8 @@ import {
   mergedEpisodesAdded,
   session,
   violation,
+  serverUpAfterOutage,
+  serverUpAfterRefusedToken,
 } from './fixtures.js';
 import type { NotificationEvent, NotificationSource } from '../events.js';
 
@@ -146,6 +148,13 @@ describe('renderText text', () => {
       payload: { serverName: 'Plex Server', serverId: 's1' },
     });
     expect(text).toEqual({ title: 'Server Online', message: 'Plex Server is back online' });
+  });
+
+  it('says how long the server was gone', async () => {
+    const text = await render(serverUpAfterOutage);
+    expect(text.message).toBe('Plex Server is back online after 11m');
+    const refused = await render(serverUpAfterRefusedToken);
+    expect(refused.message).toBe('Plex Server is back online');
   });
 
   it('counts a merged batch of episodes and names their numbers', async () => {

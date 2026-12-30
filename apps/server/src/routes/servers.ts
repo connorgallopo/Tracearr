@@ -4,7 +4,7 @@
 
 import type { FastifyPluginAsync, FastifyReply } from 'fastify';
 import { APIError } from 'better-auth/api';
-import { eq, inArray, and, isNull } from 'drizzle-orm';
+import { eq, inArray, and, desc, gte, isNull, or } from 'drizzle-orm';
 import {
   createServerSchema,
   serverIdFilterSchema,
@@ -15,12 +15,14 @@ import {
   setServerHistoricalSchema,
   PUBLIC_URL_PLEX_MESSAGE,
   SERVER_PROFILES,
+  TIME_MS,
   assertNever,
   type ServerConnectionStatus,
   type ServerDownReason,
+  type ServerOutage,
 } from '@tracearr/shared';
 import { db } from '../db/client.js';
-import { servers, plexAccounts, serverUsers, users } from '../db/schema.js';
+import { servers, plexAccounts, serverOutages, serverUsers, users } from '../db/schema.js';
 import {
   assertOwnerKeepsALoginAfter,
   nonOwnerMayLoginThrough,
@@ -53,7 +55,8 @@ import { sseManager } from '../services/sseManager.js';
 import { getCacheService } from '../services/cache.js';
 import { markServerHistorical, resumeServer } from '../services/historicalServers.js';
 import { liveServerCondition, HISTORICAL_EDIT_MESSAGE } from '../services/liveServers.js';
-import { recordServerVersion } from '../services/serverVersionHistory.js';
+import { readOpenOutages } from '../services/serverOutages.js';
+import { readVersionChanges, recordServerVersion } from '../services/serverVersionHistory.js';
 import { enqueueLibrarySync } from '../jobs/librarySyncQueue.js';
 import { installedVersionOf, refreshServerVersion } from '../jobs/serverUpdateChecker.js';
 import { publishServersChanged } from '../jobs/poller/database.js';
@@ -162,7 +165,15 @@ export const serverRoutes: FastifyPluginAsync = async (app) => {
       };
     }
 
-    return { data: serverList };
+    const changes = await readVersionChanges(serverList.map((s) => s.id));
+    return {
+      data: serverList.map((server) => {
+        const change = changes.get(server.id);
+        return change && change.version === server.version
+          ? { ...server, versionSince: change.since }
+          : server;
+      }),
+    };
   });
 
   /**
@@ -854,26 +865,75 @@ export const serverRoutes: FastifyPluginAsync = async (app) => {
       .orderBy(...serverOrderBy());
 
     const cacheService = getCacheService();
-    const unhealthyServers: { serverId: string; serverName: string; reason?: ServerDownReason }[] =
-      [];
+    const unhealthyServers: {
+      serverId: string;
+      serverName: string;
+      reason?: ServerDownReason;
+      since: string | null;
+      playing: number;
+    }[] = [];
 
     if (cacheService) {
+      const outages = await readOpenOutages(serverList.map((server) => server.id));
       for (const server of serverList) {
         const isHealthy = await cacheService.getServerHealth(server.id);
         // null means unknown (not yet checked), true means healthy
         // Only include servers explicitly marked as unhealthy (false)
         if (isHealthy === false) {
-          const reason = await cacheService.getServerDownReason(server.id);
+          const outage = outages.get(server.id);
+          // Reason and start of one and the same problem: Redis only knows the reason of the last check
+          const reason = outage
+            ? outage.reason === 'unauthorized' && outage.reason
+            : await cacheService.getServerDownReason(server.id);
           unhealthyServers.push({
             serverId: server.id,
             serverName: server.name,
             ...(reason && { reason }),
+            since: outage?.startedAt.toISOString() ?? null,
+            playing: outage?.playing ?? 0,
           });
         }
       }
     }
 
     return { data: unhealthyServers };
+  });
+
+  /**
+   * GET /servers/outages - Outages that are open or reach into the last 30 days, newest first
+   */
+  app.get('/outages', readServers, async (request) => {
+    const rows = await db
+      .select({
+        id: serverOutages.id,
+        serverId: serverOutages.serverId,
+        startedAt: serverOutages.startedAt,
+        endedAt: serverOutages.endedAt,
+        endSeen: serverOutages.endSeen,
+        reason: serverOutages.reason,
+        streams: serverOutages.streams,
+      })
+      .from(serverOutages)
+      .innerJoin(servers, eq(servers.id, serverOutages.serverId))
+      .where(
+        and(
+          buildServerAccessCondition(request.user, servers.id),
+          liveServerCondition,
+          or(
+            isNull(serverOutages.endedAt),
+            gte(serverOutages.endedAt, new Date(Date.now() - 30 * TIME_MS.DAY))
+          )
+        )
+      )
+      .orderBy(desc(serverOutages.startedAt));
+
+    const data: ServerOutage[] = rows.map(({ streams, startedAt, endedAt, ...row }) => ({
+      ...row,
+      startedAt: startedAt.toISOString(),
+      endedAt: endedAt?.toISOString() ?? null,
+      playing: streams.filter((stream) => stream.state === 'playing').length,
+    }));
+    return { data };
   });
 
   /**

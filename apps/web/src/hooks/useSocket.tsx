@@ -34,16 +34,20 @@ import { useDestinations } from './queries';
 import { DESTINATIONS_KEY } from './queries/useDestinations';
 import { REQUESTS_KEY } from './queries/useRequests';
 import { RUNS_KEY } from './queries/useRuns';
+import { SERVER_OUTAGES_KEY } from './queries/useServers';
 import { api } from '@/lib/api';
 import { refreshLibraryOfServers } from '@/lib/queryCache';
 
 type TypedSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
-interface UnhealthyServer {
+export interface UnhealthyServer {
   serverId: string;
   serverName: string;
-  since: Date;
   reason?: ServerDownReason;
+  /** When the outage began; null while none is on record. */
+  since: string | null;
+  /** Streams that were playing when the server was marked down */
+  playing: number;
 }
 
 interface SocketContextValue {
@@ -117,7 +121,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
     api.servers
       .health()
       .then((servers) => {
-        setUnhealthyServers(servers.map((s) => ({ ...s, since: new Date() })));
+        setUnhealthyServers(servers);
       })
       .catch(() => undefined);
   }, [isStaff]);
@@ -188,6 +192,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
         void queryClient.invalidateQueries({ queryKey: ['tasks', 'running'] });
         void queryClient.invalidateQueries({ queryKey: ['import'] });
         void queryClient.invalidateQueries({ queryKey: ['stats', 'dashboard'] });
+        void queryClient.invalidateQueries({ queryKey: SERVER_OUTAGES_KEY });
         refreshUnhealthyServers();
       }
       hasConnectedRef.current = true;
@@ -301,21 +306,22 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       }
     );
 
-    newSocket.on(
-      WS_EVENTS.SERVER_DOWN,
-      (data: { serverId: string; serverName: string; reason?: ServerDownReason }) => {
-        // Upsert: the SSE fallback can publish a plain server:down before the poller adds a reason
-        setUnhealthyServers((prev) => {
-          const existing = prev.find((s) => s.serverId === data.serverId);
-          const others = prev.filter((s) => s.serverId !== data.serverId);
-          return [...others, { ...data, since: existing?.since ?? new Date() }];
-        });
-      }
-    );
+    newSocket.on(WS_EVENTS.SERVER_DOWN, (data) => {
+      // Upsert: the SSE fallback can publish a plain server:down before the poller adds a reason
+      setUnhealthyServers((prev) => {
+        const existing = prev.find((s) => s.serverId === data.serverId);
+        const others = prev.filter((s) => s.serverId !== data.serverId);
+        // Another reason is another problem, with a start of its own
+        const known = !data.since && existing?.reason === data.reason ? existing : data;
+        return [...others, { ...data, since: known?.since ?? null, playing: known?.playing ?? 0 }];
+      });
+      void queryClient.invalidateQueries({ queryKey: SERVER_OUTAGES_KEY });
+    });
 
     newSocket.on(WS_EVENTS.SERVER_UP, (data: { serverId: string; serverName: string }) => {
       // Remove from unhealthy servers
       setUnhealthyServers((prev) => prev.filter((s) => s.serverId !== data.serverId));
+      void queryClient.invalidateQueries({ queryKey: SERVER_OUTAGES_KEY });
     });
 
     // Stream and server toasts arrive here too: the automation choosing the web_toast row is the gate.

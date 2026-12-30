@@ -19,6 +19,7 @@ import {
   qualityText,
 } from '../formatters/media.js';
 import { formatPluginUpdateMessage } from '../formatters/pluginUpdate.js';
+import { formatServerUpMessage } from '../formatters/serverUp.js';
 import { formatServerUpdateMessage, formatTracearrUpdateMessage } from '../formatters/updates.js';
 import { formatViolationMessage, getSeverityInfo } from '../formatters/violation.js';
 import { buildMediaLinks } from '../mediaLinks.js';
@@ -176,7 +177,7 @@ function textFor(payload: NotificationPayload): { title: string; message: string
     case 'server_up':
       return textOf(payload, {
         title: 'Server Online',
-        message: `${payload.context.serverName} is back online`,
+        message: formatServerUpMessage(payload.context),
       });
     case 'plugin_update_available':
       return textOf(payload, {

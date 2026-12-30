@@ -316,7 +316,33 @@
     },
     "version": {
       "installed": "",
+      "installedSince": "バージョン {{version}} ({{date}} から)",
       "updateBadge": ""
+    },
+    "outages": {
+      "unreachableSince": "{{time}} から到達できません。",
+      "tokenRejectedSince": "{{time}} からトークンが拒否されています。",
+      "last": "最後に到達できなかった日: {{date}}、{{duration}}",
+      "lastAtMost": "最後に到達できなかった日: {{date}}、最長 {{duration}}",
+      "lastTokenRejected": "最後にトークンが拒否された日: {{date}}、{{duration}}",
+      "lastTokenRejectedAtMost": "最後にトークンが拒否された日: {{date}}、最長 {{duration}}",
+      "weekly": {
+        "monday_other": "毎週月曜日 {{time}} 頃に到達不可、過去 30 日間に {{count}} 回",
+        "tuesday_other": "毎週火曜日 {{time}} 頃に到達不可、過去 30 日間に {{count}} 回",
+        "wednesday_other": "毎週水曜日 {{time}} 頃に到達不可、過去 30 日間に {{count}} 回",
+        "thursday_other": "毎週木曜日 {{time}} 頃に到達不可、過去 30 日間に {{count}} 回",
+        "friday_other": "毎週金曜日 {{time}} 頃に到達不可、過去 30 日間に {{count}} 回",
+        "saturday_other": "毎週土曜日 {{time}} 頃に到達不可、過去 30 日間に {{count}} 回",
+        "sunday_other": "毎週日曜日 {{time}} 頃に到達不可、過去 30 日間に {{count}} 回"
+      },
+      "show": "過去 30 日間を表示",
+      "hide": "過去 30 日間を非表示",
+      "with": "{{servers}} と同時",
+      "atMost": "最長 {{duration}}",
+      "soFar": "現在まで {{duration}}",
+      "daily_other": "毎日 {{time}} 頃に到達不可、過去 30 日間に {{count}} 回",
+      "short_other": "ほかに 2 分未満が {{count}} 件",
+      "withCount_other": "ほか {{count}} 台のサーバーと同時"
     },
     "ownerAccount": {
       "label": "",
@@ -631,8 +657,15 @@
   },
   "serverHealth": {
     "unreachable": "{{serverName}} に到達できません",
+    "unreachableSince": "{{serverName}} は {{time}} から到達できません。",
     "tokenRejected": "",
-    "multipleUnreachable_other": "{{count}} サーバーに到達できません: {{serverNames}}"
+    "tokenRejectedSince": "{{serverName}} は {{time}} から Tracearr のトークンを拒否しています。",
+    "serverSince": "{{serverName}} ({{time}} から)",
+    "multipleUnreachable_other": "{{count}} サーバーに到達できません: {{serverNames}}",
+    "multipleUnreachableSince_other": "{{count}} 台のサーバーに到達できません: {{servers}}。",
+    "streamsWerePlaying_other": "{{count}} 件のストリームを再生中でした。",
+    "manyUnreachable_other": "{{count}} 台のサーバーに到達できません。",
+    "manyUnreachableSince_other": "{{count}} 台のサーバーに到達できません。最初の 1 台は {{time}} からです。"
   },
   "ipWarning": {
     "message": "すべてのユーザーが同じ IP アドレスまたはローカル ネットワーク IP を使用しているようです。これは、ロケーションまたは IP アドレスのルールベースのロジックに影響する可能性があります。",

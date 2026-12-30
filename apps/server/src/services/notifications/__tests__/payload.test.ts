@@ -4,7 +4,13 @@ import { createMockActiveSession } from '../../../test/fixtures.js';
 import { mediaHeadline } from '../formatters/media.js';
 import { PayloadBuilders, toNotificationPayload } from '../types.js';
 import type { NotificationEvent } from '../events.js';
-import { KIDS, kidsSession, mergedEpisodes } from './fixtures.js';
+import {
+  KIDS,
+  kidsSession,
+  mergedEpisodes,
+  serverUpAfterOutage,
+  serverUpAfterRefusedToken,
+} from './fixtures.js';
 
 const system = { kind: 'system' } as const;
 
@@ -189,6 +195,17 @@ describe('toNotificationPayload with an automation source', () => {
       serverName: 'Living Room',
       serverType: 'jellyfin',
     });
+  });
+
+  it('offers how long the server was down, and nothing when that is not known', () => {
+    const body = '{{server.name}} is back [{{server.downFor}}]';
+
+    expect(toNotificationPayload(serverUpAfterOutage, automation({ body })).message).toBe(
+      'Plex Server is back [11m]'
+    );
+    expect(toNotificationPayload(serverUpAfterRefusedToken, automation({ body })).message).toBe(
+      'Plex Server is back []'
+    );
   });
 
   it('resolves the server name and type of a violation-shaped run', () => {
@@ -727,7 +744,13 @@ describe('variables per trigger', () => {
     },
     server_up: {
       type: 'server_up',
-      payload: { serverName: 'Basement', serverId: 'server-1', serverType: 'plex' },
+      payload: {
+        serverName: 'Basement',
+        serverId: 'server-1',
+        serverType: 'plex',
+        downSince: '2026-12-30T08:18:00.000Z',
+        downDurationMs: 660_000,
+      },
     },
     plugin_update_available: { type: 'plugin_update_available', payload: pluginPayload },
     server_update_available: {

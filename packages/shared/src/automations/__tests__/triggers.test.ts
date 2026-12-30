@@ -71,6 +71,15 @@ describe('trigger contexts', () => {
   });
 });
 
+describe('server triggers', () => {
+  it('offers how long the server was down once it is back, never while it is down', () => {
+    const up = { id: id(7), type: 'server.up', enabled: true } as const;
+    expect(variablesFor([up])).toContain('server.downFor');
+    expect(variablesFor([down])).not.toContain('server.downFor');
+    expect(variablesFor([down, up])).not.toContain('server.downFor');
+  });
+});
+
 describe('download trigger', () => {
   it('sits in the account context under accounts and may record a violation', () => {
     expect(TRIGGER_TYPES).toContain('account.media_downloaded');

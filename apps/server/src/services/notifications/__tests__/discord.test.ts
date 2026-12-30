@@ -12,7 +12,14 @@ vi.mock('../mediaLinks.js', () => ({
 
 import { createMockActiveSession } from '../../../test/fixtures.js';
 import { discordType, fitEmbed, type DiscordEmbed } from '../destinations/discord.js';
-import { KIDS, mediaUpgraded, mergedEpisodesAdded, session, violation } from './fixtures.js';
+import {
+  KIDS,
+  mediaUpgraded,
+  mergedEpisodesAdded,
+  serverUpAfterOutage,
+  session,
+  violation,
+} from './fixtures.js';
 import type { NotificationEvent } from '../events.js';
 import type { RenderContext } from '../destinations/types.js';
 
@@ -158,6 +165,11 @@ describe('discordType.render', () => {
       description: 'Plex Server is back online',
       color: 0x2ecc71,
     });
+  });
+
+  it('says how long the server was gone', async () => {
+    const embed = await render(serverUpAfterOutage);
+    expect(embed.description).toBe('Plex Server is back online after 11m');
   });
 
   it('builds the plugin update embed', async () => {

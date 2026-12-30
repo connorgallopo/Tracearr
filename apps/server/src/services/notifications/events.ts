@@ -16,6 +16,12 @@ export interface ServerEventPayload {
   serverType?: ServerType;
 }
 
+/** Null, or absent from a job queued by an older version, when not known. */
+export interface ServerUpPayload extends ServerEventPayload {
+  downSince?: string | null;
+  downDurationMs?: number | null;
+}
+
 /** One library item, flat, with `to` holding the quality it ends the sync at. */
 export interface MediaEventPayload {
   serverId: string;
@@ -112,7 +118,7 @@ export type NotificationEvent =
   | { type: 'session_started'; payload: ActiveSession }
   | { type: 'session_stopped'; payload: ActiveSession }
   | { type: 'server_down'; payload: ServerEventPayload }
-  | { type: 'server_up'; payload: ServerEventPayload }
+  | { type: 'server_up'; payload: ServerUpPayload }
   | {
       type: 'plugin_update_available';
       payload: {

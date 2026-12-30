@@ -16,6 +16,7 @@ import type {
 import { automationsLogger } from '../../../utils/logger.js';
 import type { NotificationEvent, NotificationSource } from '../../notifications/events.js';
 import { synthesizeTriggers } from '../triggers.js';
+import type { ServerUpEvent } from '../events/types.js';
 import {
   setActionExecutorDeps,
   resetActionExecutorDeps,
@@ -503,6 +504,51 @@ describe('Action Executor Registry', () => {
           type: 'server_down',
           payload: { serverName: 'Test Server', serverId: 'server-1', serverType: 'plex' },
         });
+      });
+
+      it('sends server_up with how long the server was down, when both ends were seen', async () => {
+        const outage = {
+          id: 'outage-1',
+          serverId: 'server-1',
+          startedAt: new Date('2026-12-30T08:18:00Z'),
+          endedAt: new Date('2026-12-30T08:29:00Z'),
+          reason: 'unreachable' as const,
+          playing: 0,
+        };
+        const payloadFor = async (known: ServerUpEvent['outage']) => {
+          vi.mocked(mockDeps.enqueueAutomationNotification).mockClear();
+          await executeAction(
+            {
+              ...createMockContext({ rule: createMockRule({ kind: 'notification' }) }),
+              session: null,
+              serverUser: null,
+              subjectKey: 'server:server-1',
+              trigger: {
+                type: 'server.up',
+                at: new Date(),
+                server: { id: 'server-1', name: 'Test Server', type: 'plex' },
+                outage: known,
+              },
+            },
+            { type: 'send', to: ['d1'] }
+          );
+          return enqueueCall().event.payload;
+        };
+
+        const downSince = '2026-12-30T08:18:00.000Z';
+        expect(await payloadFor({ ...outage, endSeen: true })).toMatchObject({
+          downSince,
+          downDurationMs: 660_000,
+        });
+        expect(await payloadFor({ ...outage, endSeen: false })).toMatchObject({
+          downSince,
+          downDurationMs: null,
+        });
+        expect(await payloadFor(null)).toMatchObject({ downSince: null, downDurationMs: null });
+        // The server was up all along, only the token was refused
+        expect(
+          await payloadFor({ ...outage, reason: 'unauthorized', endSeen: true })
+        ).toMatchObject({ downSince: null, downDurationMs: null });
       });
 
       it('sends the tracearr release from an install context', async () => {

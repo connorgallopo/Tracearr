@@ -317,7 +317,43 @@
     },
     "version": {
       "installed": "",
+      "installedSince": "Versie {{version}} sinds {{date}}",
       "updateBadge": ""
+    },
+    "outages": {
+      "unreachableSince": "Onbereikbaar sinds {{time}}.",
+      "tokenRejectedSince": "Token geweigerd sinds {{time}}.",
+      "last": "Laatst onbereikbaar op {{date}}, {{duration}} lang",
+      "lastAtMost": "Laatst onbereikbaar op {{date}}, hoogstens {{duration}} lang",
+      "lastTokenRejected": "Token laatst geweigerd op {{date}}, {{duration}} lang",
+      "lastTokenRejectedAtMost": "Token laatst geweigerd op {{date}}, hoogstens {{duration}} lang",
+      "weekly": {
+        "monday_one": "Onbereikbaar op maandag rond {{time}}, {{count}} keer in de laatste 30 dagen",
+        "monday_other": "Onbereikbaar op maandag rond {{time}}, {{count}} keer in de laatste 30 dagen",
+        "tuesday_one": "Onbereikbaar op dinsdag rond {{time}}, {{count}} keer in de laatste 30 dagen",
+        "tuesday_other": "Onbereikbaar op dinsdag rond {{time}}, {{count}} keer in de laatste 30 dagen",
+        "wednesday_one": "Onbereikbaar op woensdag rond {{time}}, {{count}} keer in de laatste 30 dagen",
+        "wednesday_other": "Onbereikbaar op woensdag rond {{time}}, {{count}} keer in de laatste 30 dagen",
+        "thursday_one": "Onbereikbaar op donderdag rond {{time}}, {{count}} keer in de laatste 30 dagen",
+        "thursday_other": "Onbereikbaar op donderdag rond {{time}}, {{count}} keer in de laatste 30 dagen",
+        "friday_one": "Onbereikbaar op vrijdag rond {{time}}, {{count}} keer in de laatste 30 dagen",
+        "friday_other": "Onbereikbaar op vrijdag rond {{time}}, {{count}} keer in de laatste 30 dagen",
+        "saturday_one": "Onbereikbaar op zaterdag rond {{time}}, {{count}} keer in de laatste 30 dagen",
+        "saturday_other": "Onbereikbaar op zaterdag rond {{time}}, {{count}} keer in de laatste 30 dagen",
+        "sunday_one": "Onbereikbaar op zondag rond {{time}}, {{count}} keer in de laatste 30 dagen",
+        "sunday_other": "Onbereikbaar op zondag rond {{time}}, {{count}} keer in de laatste 30 dagen"
+      },
+      "show": "Laatste 30 dagen tonen",
+      "hide": "Laatste 30 dagen verbergen",
+      "with": "samen met {{servers}}",
+      "atMost": "Hoogstens {{duration}}",
+      "soFar": "{{duration}} tot nu toe",
+      "daily_one": "Onbereikbaar elke dag rond {{time}}, {{count}} keer in de laatste 30 dagen",
+      "daily_other": "Onbereikbaar elke dag rond {{time}}, {{count}} keer in de laatste 30 dagen",
+      "short_one": "Nog {{count}} korter dan 2 minuten",
+      "short_other": "Nog {{count}} korter dan 2 minuten",
+      "withCount_one": "samen met {{count}} andere server",
+      "withCount_other": "samen met {{count}} andere servers"
     },
     "ownerAccount": {
       "label": "",
@@ -636,9 +672,20 @@
   },
   "serverHealth": {
     "unreachable": "{{serverName}} is onbereikbaar",
+    "unreachableSince": "{{serverName}} is onbereikbaar sinds {{time}}.",
     "tokenRejected": "",
+    "tokenRejectedSince": "{{serverName}} weigert het token van Tracearr sinds {{time}}.",
+    "serverSince": "{{serverName}} sinds {{time}}",
     "multipleUnreachable_one": "",
-    "multipleUnreachable_other": "{{count}} servers onbereikbaar: {{serverNames}}"
+    "multipleUnreachable_other": "{{count}} servers onbereikbaar: {{serverNames}}",
+    "multipleUnreachableSince_one": "{{count}} server onbereikbaar: {{servers}}.",
+    "multipleUnreachableSince_other": "{{count}} servers onbereikbaar: {{servers}}.",
+    "streamsWerePlaying_one": "Er speelde {{count}} stream.",
+    "streamsWerePlaying_other": "Er speelden {{count}} streams.",
+    "manyUnreachable_one": "{{count}} server is onbereikbaar.",
+    "manyUnreachable_other": "{{count}} servers zijn onbereikbaar.",
+    "manyUnreachableSince_one": "{{count}} server is onbereikbaar, de eerste sinds {{time}}.",
+    "manyUnreachableSince_other": "{{count}} servers zijn onbereikbaar, de eerste sinds {{time}}."
   },
   "ipWarning": {
     "message": "Alle gebruikers lijken hetzelfde IP-adres of een lokaal IP te gebruiken. Dit kan invloed hebben op de regellogica voor locatie of IP-adressen.",

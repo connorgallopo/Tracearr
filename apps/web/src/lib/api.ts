@@ -103,6 +103,7 @@ import type {
   SetupStatus,
   ServerConnectionStatus,
   ServerLocationEntry,
+  ServerOutage,
   ServerLocationsResponse,
   UpdateServerLocationsResponse,
   // New analytics types
@@ -965,8 +966,18 @@ class ApiClient {
     },
     health: async () => {
       const response = await this.request<{
-        data: { serverId: string; serverName: string; reason?: ServerDownReason }[];
+        data: {
+          serverId: string;
+          serverName: string;
+          reason?: ServerDownReason;
+          since: string | null;
+          playing: number;
+        }[];
       }>('/servers/health');
+      return response.data;
+    },
+    outages: async () => {
+      const response = await this.request<{ data: ServerOutage[] }>('/servers/outages');
       return response.data;
     },
     connectionStatus: async () => {

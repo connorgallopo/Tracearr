@@ -1,4 +1,4 @@
-import { desc, eq } from 'drizzle-orm';
+import { desc, eq, inArray, sql } from 'drizzle-orm';
 import { db } from '../db/client.js';
 import { servers, serverVersions } from '../db/schema.js';
 
@@ -29,4 +29,26 @@ export async function recordServerVersion(
     await tx.insert(serverVersions).values({ serverId, version, firstSeenAt: at });
     return true;
   });
+}
+
+/** Each server's newest version on record and when it was first seen, for servers that had another before. */
+export async function readVersionChanges(
+  serverIds: string[]
+): Promise<Map<string, { version: string; since: Date }>> {
+  if (serverIds.length === 0) return new Map();
+  const rows = await db
+    .selectDistinctOn([serverVersions.serverId], {
+      serverId: serverVersions.serverId,
+      version: serverVersions.version,
+      since: serverVersions.firstSeenAt,
+      recorded: sql<number>`(count(*) over (partition by ${serverVersions.serverId}))::int`,
+    })
+    .from(serverVersions)
+    .where(inArray(serverVersions.serverId, serverIds))
+    .orderBy(serverVersions.serverId, desc(serverVersions.firstSeenAt));
+  return new Map(
+    rows
+      .filter(({ recorded }) => recorded > 1)
+      .map(({ serverId, version, since }) => [serverId, { version, since }])
+  );
 }

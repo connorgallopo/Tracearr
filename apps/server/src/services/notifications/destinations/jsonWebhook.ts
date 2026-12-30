@@ -175,6 +175,10 @@ function buildServer(payload: NotificationPayload, ctx: ServerContext): JsonWebh
       serverId: ctx.serverId,
       serverName: ctx.serverName,
       serverType: ctx.serverType,
+      ...(ctx.type === 'server_up' && {
+        downSince: ctx.downSince ?? null,
+        downDurationMs: ctx.downDurationMs ?? null,
+      }),
     },
   };
 }

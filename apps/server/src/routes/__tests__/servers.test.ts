@@ -73,6 +73,11 @@ vi.mock('../../jobs/serverUpdateChecker.js', () => ({
 
 vi.mock('../../services/serverVersionHistory.js', () => ({
   recordServerVersion: vi.fn().mockResolvedValue(true),
+  readVersionChanges: vi.fn().mockResolvedValue(new Map()),
+}));
+
+vi.mock('../../services/serverOutages.js', () => ({
+  readOpenOutages: vi.fn().mockResolvedValue(new Map()),
 }));
 
 vi.mock('../../jobs/librarySyncQueue.js', () => ({
@@ -159,7 +164,8 @@ import {
 } from '../../services/serverLiveStats.js';
 import { syncServer } from '../../services/sync.js';
 import { installedVersionOf, refreshServerVersion } from '../../jobs/serverUpdateChecker.js';
-import { recordServerVersion } from '../../services/serverVersionHistory.js';
+import { readOpenOutages } from '../../services/serverOutages.js';
+import { readVersionChanges, recordServerVersion } from '../../services/serverVersionHistory.js';
 import { readServerIdentity, sharesKnownUsers } from '../../services/serverIdentity.js';
 import { sseManager } from '../../services/sseManager.js';
 import { revokeUnlessStillIn } from '../../lib/revoke.js';
@@ -358,6 +364,29 @@ describe('Server Routes', () => {
       const body = response.json();
       expect(body.data[0].version).toBe('10.11.11');
       expect(body.data[0].latestVersion).toBe('10.11.12');
+    });
+
+    it('says since when a server runs its version, once a change to that version was recorded', async () => {
+      app = await buildTestApp(ownerUser);
+      const row = { type: 'plex', color: '#4B8BFF', version: '1.43.6' };
+      mockDbSelectWhere([
+        { ...row, id: 'changed' },
+        { ...row, id: 'never-changed' },
+        { ...row, id: 'newer-than-recorded' },
+      ]);
+      const since = new Date('2026-12-28T04:00:00Z');
+      vi.mocked(readVersionChanges).mockResolvedValueOnce(
+        new Map([
+          ['changed', { version: '1.43.6', since }],
+          ['newer-than-recorded', { version: '1.43.5', since }],
+        ])
+      );
+
+      const response = await app.inject({ method: 'GET', url: '/servers' });
+
+      expect(
+        response.json().data.map((s: { versionSince?: string }) => s.versionSince ?? null)
+      ).toEqual([since.toISOString(), null, null]);
     });
 
     it('returns only authorized servers for guest', async () => {
@@ -2328,8 +2357,144 @@ describe('Server Routes', () => {
 
       expect(response.statusCode).toBe(200);
       expect(response.json()).toEqual({
-        data: [{ serverId: 'srv-1', serverName: 'Living Room Plex', reason: 'unauthorized' }],
+        data: [
+          {
+            serverId: 'srv-1',
+            serverName: 'Living Room Plex',
+            reason: 'unauthorized',
+            since: null,
+            playing: 0,
+          },
+        ],
       });
+    });
+
+    it('says since when a server is down and how many streams were playing', async () => {
+      app = await buildTestApp(ownerUser);
+      mockDbSelectWhere([{ id: 'srv-1', name: 'Living Room Plex' }]);
+      vi.mocked(getCacheService).mockReturnValueOnce({
+        getServerHealth: vi.fn().mockResolvedValue(false),
+        getServerDownReason: vi.fn().mockResolvedValue(null),
+      } as never);
+      vi.mocked(readOpenOutages).mockResolvedValueOnce(
+        new Map([
+          [
+            'srv-1',
+            {
+              id: 'outage-1',
+              serverId: 'srv-1',
+              startedAt: new Date('2026-12-30T08:18:00Z'),
+              reason: 'unreachable',
+              playing: 3,
+            },
+          ],
+        ])
+      );
+
+      const response = await app.inject({ method: 'GET', url: '/servers/health' });
+
+      expect(response.json().data).toEqual([
+        {
+          serverId: 'srv-1',
+          serverName: 'Living Room Plex',
+          since: '2026-12-30T08:18:00.000Z',
+          playing: 3,
+        },
+      ]);
+    });
+  });
+
+  describe('GET /servers/health with an outage on record', () => {
+    const health = async (
+      recorded: 'unreachable' | 'unauthorized',
+      lastCheck: 'unauthorized' | null
+    ) => {
+      app = await buildTestApp(ownerUser);
+      mockDbSelectWhere([{ id: 'srv-1', name: 'Living Room Plex' }]);
+      vi.mocked(getCacheService).mockReturnValueOnce({
+        getServerHealth: vi.fn().mockResolvedValue(false),
+        getServerDownReason: vi.fn().mockResolvedValue(lastCheck),
+      } as never);
+      const startedAt = new Date('2026-12-30T08:18:00Z');
+      const outage = { id: 'outage-1', serverId: 'srv-1', startedAt, reason: recorded, playing: 3 };
+      vi.mocked(readOpenOutages).mockResolvedValueOnce(new Map([['srv-1', outage]]));
+      return (await app.inject({ method: 'GET', url: '/servers/health' })).json().data[0];
+    };
+
+    it('does not give the start of being unreachable to a token refused since', async () => {
+      expect(await health('unreachable', 'unauthorized')).not.toHaveProperty('reason');
+    });
+
+    it('does not give the start of a refused token to being unreachable since', async () => {
+      expect(await health('unauthorized', null)).toMatchObject({
+        reason: 'unauthorized',
+        since: '2026-12-30T08:18:00.000Z',
+      });
+    });
+  });
+
+  describe('GET /servers/outages', () => {
+    function mockOutageRows(rows: unknown[]) {
+      const chain = {
+        from: vi.fn().mockReturnThis(),
+        innerJoin: vi.fn().mockReturnThis(),
+        where: vi.fn().mockReturnThis(),
+        orderBy: vi.fn().mockResolvedValue(rows),
+      };
+      vi.mocked(db.select).mockReturnValue(chain as never);
+      return chain;
+    }
+
+    it('counts the streams that were playing and leaves the streams themselves out', async () => {
+      app = await buildTestApp(ownerUser);
+      mockOutageRows([
+        {
+          id: 'outage-1',
+          serverId: 'srv-1',
+          startedAt: new Date('2026-12-30T08:18:00Z'),
+          endedAt: null,
+          endSeen: true,
+          reason: 'unreachable',
+          streams: [
+            { sessionId: 'a', serverUserId: 'u', state: 'playing' },
+            { sessionId: 'b', serverUserId: 'u', state: 'paused' },
+          ],
+        },
+      ]);
+
+      const response = await app.inject({ method: 'GET', url: '/servers/outages' });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toEqual({
+        data: [
+          {
+            id: 'outage-1',
+            serverId: 'srv-1',
+            startedAt: '2026-12-30T08:18:00.000Z',
+            endedAt: null,
+            endSeen: true,
+            reason: 'unreachable',
+            playing: 1,
+          },
+        ],
+      });
+    });
+
+    it('refuses a member and reads an admin only their own servers', async () => {
+      const chain = mockOutageRows([]);
+      app = await buildTestApp({ ...viewerUser, role: 'member' });
+      let response = await app.inject({ method: 'GET', url: '/servers/outages' });
+      expect(response.statusCode).toBe(404);
+      expect(db.select).not.toHaveBeenCalled();
+      await app.close();
+
+      app = await buildTestApp(viewerUser);
+      response = await app.inject({ method: 'GET', url: '/servers/outages' });
+      expect(response.statusCode).toBe(200);
+      const where = renderSql(chain.where.mock.calls[0]?.[0] as SQL);
+      expect(where.sql).toContain('servers.id = ');
+      expect(where.sql).toContain('servers.historical_at is null');
+      expect(where.params).toContain(viewerUser.serverIds[0]);
     });
   });
 

@@ -353,6 +353,28 @@ describe('SSE Processor - Server Health Notifications', () => {
       warn.mockRestore();
     });
 
+    it('leaves the reason of an open outage alone, since a dropped connection has none', async () => {
+      await stopOutageRecorder();
+      outageDb.outages.push({
+        id: 'outage-1',
+        serverId: 'server-1',
+        startedAt: new Date(),
+        markedDownAt: new Date(),
+        endedAt: null,
+        endSeen: true,
+        reason: 'unauthorized',
+        streams: [],
+      });
+      health.set('server-1', false);
+      await startOutageRecorder();
+      down('server-1', 'Test Server');
+      await vi.advanceTimersByTimeAsync(5 * 60_000);
+
+      expect(outageDb.outages).toEqual([
+        expect.objectContaining({ reason: 'unauthorized', endedAt: null }),
+      ]);
+    });
+
     it('starts an outage at the drop of a connection that outlived its last good read', async () => {
       mockIsPollerRunning.mockReturnValue(true);
       noteCheck('server-1', true, new Date(Date.now() - 3 * 60 * 60_000));

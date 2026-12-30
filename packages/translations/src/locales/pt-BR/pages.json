@@ -154,7 +154,7 @@
       "programOnly": "",
       "windowAverage": "",
       "notReported": "",
-      "tokenRejected": "",
+      "tokenRejected": "Token rejeitado",
       "noTraffic": "",
       "needsPlugin": "",
       "pluginProblem": "",
@@ -935,7 +935,8 @@
       },
       "server": {
         "name": "",
-        "type": ""
+        "type": "",
+        "downFor": "Quanto tempo o servidor ficou fora do ar"
       },
       "device": {
         "name": "",

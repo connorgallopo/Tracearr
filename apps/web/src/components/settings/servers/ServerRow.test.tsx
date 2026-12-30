@@ -7,12 +7,14 @@ import type {
   RequestService,
   Server,
   ServerConnectionStatus,
+  ServerOutage,
 } from '@tracearr/shared';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string, options?: Record<string, unknown>) =>
       options ? `${key}:${JSON.stringify(options)}` : key,
+    i18n: { language: 'en' },
   }),
 }));
 
@@ -161,7 +163,7 @@ describe('ServerRow', () => {
     const row = (reason?: 'unauthorized') => (
       <ServerRow
         server={server()}
-        down={{ reason }}
+        down={{ reason, since: null, playing: 0 }}
         onSync={vi.fn()}
         onDelete={vi.fn()}
         onEdit={vi.fn()}
@@ -186,6 +188,35 @@ describe('ServerRow', () => {
       expect(screen.getByText(fact)).toBeInTheDocument();
     }
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('dates the version once a change to it was recorded', () => {
+    renderRow({ server: server({ version: '10.11.2', versionSince: '2026-12-28T12:00:00.000Z' }) });
+    expect(
+      screen.getByText('servers.version.installedSince:{"version":"10.11.2","date":"Dec 28, 2026"}')
+    ).toBeInTheDocument();
+  });
+
+  it('says when the server was last down, and nothing for one kept as history', () => {
+    const outages: ServerOutage[] = [
+      {
+        id: 'outage-1',
+        serverId: 'server-1',
+        startedAt: '2026-12-10T12:00:00.000Z',
+        endedAt: '2026-12-10T12:11:00.000Z',
+        endSeen: true,
+        reason: 'unreachable',
+        playing: 0,
+      },
+    ];
+    const line = 'servers.outages.last:{"date":"Thu, Dec 10","duration":"11m"}';
+
+    const { unmount } = renderRow({ outages });
+    expect(screen.getByText(line)).toBeInTheDocument();
+    unmount();
+
+    renderRow({ outages, server: server({ historicalAt: '2026-12-20T00:00:00.000Z' }) });
+    expect(screen.queryByText(line)).not.toBeInTheDocument();
   });
 
   it('names the sync button and the menu after the server, and syncs', async () => {

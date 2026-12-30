@@ -317,7 +317,43 @@
     },
     "version": {
       "installed": "",
+      "installedSince": "Weergawe {{version}} sedert {{date}}",
       "updateBadge": ""
+    },
+    "outages": {
+      "unreachableSince": "Onbereikbaar sedert {{time}}.",
+      "tokenRejectedSince": "Token verwerp sedert {{time}}.",
+      "last": "Laas onbereikbaar {{date}}, vir {{duration}}",
+      "lastAtMost": "Laas onbereikbaar {{date}}, vir hoogstens {{duration}}",
+      "lastTokenRejected": "Token laas verwerp {{date}}, vir {{duration}}",
+      "lastTokenRejectedAtMost": "Token laas verwerp {{date}}, vir hoogstens {{duration}}",
+      "weekly": {
+        "monday_one": "Onbereikbaar op Maandae om en by {{time}}, {{count}} keer in die laaste 30 dae",
+        "monday_other": "Onbereikbaar op Maandae om en by {{time}}, {{count}} keer in die laaste 30 dae",
+        "tuesday_one": "Onbereikbaar op Dinsdae om en by {{time}}, {{count}} keer in die laaste 30 dae",
+        "tuesday_other": "Onbereikbaar op Dinsdae om en by {{time}}, {{count}} keer in die laaste 30 dae",
+        "wednesday_one": "Onbereikbaar op Woensdae om en by {{time}}, {{count}} keer in die laaste 30 dae",
+        "wednesday_other": "Onbereikbaar op Woensdae om en by {{time}}, {{count}} keer in die laaste 30 dae",
+        "thursday_one": "Onbereikbaar op Donderdae om en by {{time}}, {{count}} keer in die laaste 30 dae",
+        "thursday_other": "Onbereikbaar op Donderdae om en by {{time}}, {{count}} keer in die laaste 30 dae",
+        "friday_one": "Onbereikbaar op Vrydae om en by {{time}}, {{count}} keer in die laaste 30 dae",
+        "friday_other": "Onbereikbaar op Vrydae om en by {{time}}, {{count}} keer in die laaste 30 dae",
+        "saturday_one": "Onbereikbaar op Saterdae om en by {{time}}, {{count}} keer in die laaste 30 dae",
+        "saturday_other": "Onbereikbaar op Saterdae om en by {{time}}, {{count}} keer in die laaste 30 dae",
+        "sunday_one": "Onbereikbaar op Sondae om en by {{time}}, {{count}} keer in die laaste 30 dae",
+        "sunday_other": "Onbereikbaar op Sondae om en by {{time}}, {{count}} keer in die laaste 30 dae"
+      },
+      "show": "Wys laaste 30 dae",
+      "hide": "Versteek laaste 30 dae",
+      "with": "saam met {{servers}}",
+      "atMost": "Hoogstens {{duration}}",
+      "soFar": "{{duration}} tot dusver",
+      "daily_one": "Onbereikbaar elke dag om en by {{time}}, {{count}} keer in die laaste 30 dae",
+      "daily_other": "Onbereikbaar elke dag om en by {{time}}, {{count}} keer in die laaste 30 dae",
+      "short_one": "Nog {{count}} korter as 2 minute",
+      "short_other": "Nog {{count}} korter as 2 minute",
+      "withCount_one": "saam met {{count}} ander bediener",
+      "withCount_other": "saam met {{count}} ander bedieners"
     },
     "ownerAccount": {
       "label": "",
@@ -636,9 +672,20 @@
   },
   "serverHealth": {
     "unreachable": "",
+    "unreachableSince": "{{serverName}} is sedert {{time}} onbereikbaar.",
     "tokenRejected": "",
+    "tokenRejectedSince": "{{serverName}} verwerp Tracearr se token sedert {{time}}.",
+    "serverSince": "{{serverName}} sedert {{time}}",
     "multipleUnreachable_one": "",
-    "multipleUnreachable_other": ""
+    "multipleUnreachable_other": "",
+    "multipleUnreachableSince_one": "{{count}} bediener onbereikbaar: {{servers}}.",
+    "multipleUnreachableSince_other": "{{count}} bedieners onbereikbaar: {{servers}}.",
+    "streamsWerePlaying_one": "{{count}} stroom was aan die speel.",
+    "streamsWerePlaying_other": "{{count}} strome was aan die speel.",
+    "manyUnreachable_one": "{{count}} bediener is onbereikbaar.",
+    "manyUnreachable_other": "{{count}} bedieners is onbereikbaar.",
+    "manyUnreachableSince_one": "{{count}} bediener is onbereikbaar, die eerste sedert {{time}}.",
+    "manyUnreachableSince_other": "{{count}} bedieners is onbereikbaar, die eerste sedert {{time}}."
   },
   "ipWarning": {
     "message": "",

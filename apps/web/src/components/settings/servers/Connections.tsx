@@ -35,6 +35,7 @@ import {
   useOwnerLinks,
   useReorderServers,
   useRequestServices,
+  useServerOutages,
   useServers,
   useSetServerHistorical,
   useSyncServer,
@@ -57,6 +58,7 @@ export function Connections() {
     enabled: isOwner,
   });
   const { data: ownerLinks } = useOwnerLinks(isOwner);
+  const { data: outages } = useServerOutages();
 
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [historicalId, setHistoricalId] = useState<string | null>(null);
@@ -140,6 +142,8 @@ export function Connections() {
                   server={server}
                   connectionStatus={serverConnectionStatuses.get(server.id)}
                   down={unhealthyServers.find(({ serverId }) => serverId === server.id)}
+                  outages={outages}
+                  servers={servers}
                   onSync={() => syncServer.mutate(server.id)}
                   onDelete={() => setDeleteId(server.id)}
                   onEdit={() => setEditServer(server)}

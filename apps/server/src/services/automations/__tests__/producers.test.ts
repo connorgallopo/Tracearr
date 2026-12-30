@@ -743,6 +743,41 @@ describe('server and install producers', () => {
       expect.objectContaining({ type: 'server.down', outage }),
       expect.objectContaining({ type: 'server.up', outage: closed }),
     ]);
+    expect(mockPublish.mock.calls).toEqual([
+      [
+        'server:down',
+        {
+          serverId: 'server-1',
+          serverName: 'Test Plex',
+          since: '2026-08-21T11:00:00.000Z',
+          playing: 2,
+        },
+      ],
+      ['server:up', { serverId: 'server-1', serverName: 'Test Plex' }],
+    ]);
+  });
+
+  it('tells browsers the reason of the outage it gives the start of', async () => {
+    const outage = {
+      id: 'outage-1',
+      serverId: 'server-1',
+      startedAt: new Date('2026-08-21T11:00:00Z'),
+      playing: 0,
+    };
+    await dispatchServerHealth('server.down', server, new Date(), {
+      reason: 'unauthorized',
+      outage: { ...outage, reason: 'unreachable' },
+      runAutomations: false,
+    });
+    await dispatchServerHealthById('server.down', 'server-1', new Date(), {
+      outage: { ...outage, reason: 'unauthorized' },
+      runAutomations: false,
+    });
+
+    expect(mockPublish.mock.calls.map(([, data]) => data.reason)).toEqual([
+      undefined,
+      'unauthorized',
+    ]);
   });
 
   it('publishes no banner for a server row that is already gone', async () => {

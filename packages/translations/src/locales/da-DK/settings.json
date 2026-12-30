@@ -317,7 +317,43 @@
     },
     "version": {
       "installed": "",
+      "installedSince": "Version {{version}} siden {{date}}",
       "updateBadge": ""
+    },
+    "outages": {
+      "unreachableSince": "Utilgængelig siden {{time}}.",
+      "tokenRejectedSince": "Token afvist siden {{time}}.",
+      "last": "Senest utilgængelig {{date}}, i {{duration}}",
+      "lastAtMost": "Senest utilgængelig {{date}}, i højst {{duration}}",
+      "lastTokenRejected": "Token senest afvist {{date}}, i {{duration}}",
+      "lastTokenRejectedAtMost": "Token senest afvist {{date}}, i højst {{duration}}",
+      "weekly": {
+        "monday_one": "Utilgængelig om mandagen omkring {{time}}, {{count}} gang inden for de seneste 30 dage",
+        "monday_other": "Utilgængelig om mandagen omkring {{time}}, {{count}} gange inden for de seneste 30 dage",
+        "tuesday_one": "Utilgængelig om tirsdagen omkring {{time}}, {{count}} gang inden for de seneste 30 dage",
+        "tuesday_other": "Utilgængelig om tirsdagen omkring {{time}}, {{count}} gange inden for de seneste 30 dage",
+        "wednesday_one": "Utilgængelig om onsdagen omkring {{time}}, {{count}} gang inden for de seneste 30 dage",
+        "wednesday_other": "Utilgængelig om onsdagen omkring {{time}}, {{count}} gange inden for de seneste 30 dage",
+        "thursday_one": "Utilgængelig om torsdagen omkring {{time}}, {{count}} gang inden for de seneste 30 dage",
+        "thursday_other": "Utilgængelig om torsdagen omkring {{time}}, {{count}} gange inden for de seneste 30 dage",
+        "friday_one": "Utilgængelig om fredagen omkring {{time}}, {{count}} gang inden for de seneste 30 dage",
+        "friday_other": "Utilgængelig om fredagen omkring {{time}}, {{count}} gange inden for de seneste 30 dage",
+        "saturday_one": "Utilgængelig om lørdagen omkring {{time}}, {{count}} gang inden for de seneste 30 dage",
+        "saturday_other": "Utilgængelig om lørdagen omkring {{time}}, {{count}} gange inden for de seneste 30 dage",
+        "sunday_one": "Utilgængelig om søndagen omkring {{time}}, {{count}} gang inden for de seneste 30 dage",
+        "sunday_other": "Utilgængelig om søndagen omkring {{time}}, {{count}} gange inden for de seneste 30 dage"
+      },
+      "show": "Vis de seneste 30 dage",
+      "hide": "Skjul de seneste 30 dage",
+      "with": "sammen med {{servers}}",
+      "atMost": "Højst {{duration}}",
+      "soFar": "{{duration}} indtil videre",
+      "daily_one": "Utilgængelig hver dag omkring {{time}}, {{count}} gang inden for de seneste 30 dage",
+      "daily_other": "Utilgængelig hver dag omkring {{time}}, {{count}} gange inden for de seneste 30 dage",
+      "short_one": "{{count}} mere under 2 minutter",
+      "short_other": "{{count}} flere under 2 minutter",
+      "withCount_one": "sammen med {{count}} anden server",
+      "withCount_other": "sammen med {{count}} andre servere"
     },
     "ownerAccount": {
       "label": "",
@@ -636,9 +672,20 @@
   },
   "serverHealth": {
     "unreachable": "{{serverName}} er utilgængeligt",
+    "unreachableSince": "{{serverName}} har været utilgængelig siden {{time}}.",
     "tokenRejected": "",
+    "tokenRejectedSince": "{{serverName}} har afvist Tracearrs token siden {{time}}.",
+    "serverSince": "{{serverName}} siden {{time}}",
     "multipleUnreachable_one": "",
-    "multipleUnreachable_other": "{{count}} servere utilgængelige: {{serverNames}}"
+    "multipleUnreachable_other": "{{count}} servere utilgængelige: {{serverNames}}",
+    "multipleUnreachableSince_one": "{{count}} server utilgængelig: {{servers}}.",
+    "multipleUnreachableSince_other": "{{count}} servere utilgængelige: {{servers}}.",
+    "streamsWerePlaying_one": "{{count}} stream var i gang.",
+    "streamsWerePlaying_other": "{{count}} streams var i gang.",
+    "manyUnreachable_one": "{{count}} server er utilgængelig.",
+    "manyUnreachable_other": "{{count}} servere er utilgængelige.",
+    "manyUnreachableSince_one": "{{count}} server er utilgængelig, den første siden {{time}}.",
+    "manyUnreachableSince_other": "{{count}} servere er utilgængelige, den første siden {{time}}."
   },
   "ipWarning": {
     "message": "Alle brugere ser ud til at bruge den samme IP-adresse eller lokale netværks-IP'er. Dette kan påvirke regelbaseret logik for placering eller IP-adresser.",

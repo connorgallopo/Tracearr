@@ -317,7 +317,43 @@
     },
     "version": {
       "installed": "",
+      "installedSince": "Versão {{version}} desde {{date}}",
       "updateBadge": ""
+    },
+    "outages": {
+      "unreachableSince": "Inacessível desde: {{time}}.",
+      "tokenRejectedSince": "Token rejeitado desde: {{time}}.",
+      "last": "Inacessível pela última vez: {{date}}, durante {{duration}}",
+      "lastAtMost": "Inacessível pela última vez: {{date}}, durante {{duration}} no máximo",
+      "lastTokenRejected": "Token rejeitado pela última vez: {{date}}, durante {{duration}}",
+      "lastTokenRejectedAtMost": "Token rejeitado pela última vez: {{date}}, durante {{duration}} no máximo",
+      "weekly": {
+        "monday_one": "Inacessível às segundas-feiras por volta das {{time}}, {{count}} vez nos últimos 30 dias",
+        "monday_other": "Inacessível às segundas-feiras por volta das {{time}}, {{count}} vezes nos últimos 30 dias",
+        "tuesday_one": "Inacessível às terças-feiras por volta das {{time}}, {{count}} vez nos últimos 30 dias",
+        "tuesday_other": "Inacessível às terças-feiras por volta das {{time}}, {{count}} vezes nos últimos 30 dias",
+        "wednesday_one": "Inacessível às quartas-feiras por volta das {{time}}, {{count}} vez nos últimos 30 dias",
+        "wednesday_other": "Inacessível às quartas-feiras por volta das {{time}}, {{count}} vezes nos últimos 30 dias",
+        "thursday_one": "Inacessível às quintas-feiras por volta das {{time}}, {{count}} vez nos últimos 30 dias",
+        "thursday_other": "Inacessível às quintas-feiras por volta das {{time}}, {{count}} vezes nos últimos 30 dias",
+        "friday_one": "Inacessível às sextas-feiras por volta das {{time}}, {{count}} vez nos últimos 30 dias",
+        "friday_other": "Inacessível às sextas-feiras por volta das {{time}}, {{count}} vezes nos últimos 30 dias",
+        "saturday_one": "Inacessível aos sábados por volta das {{time}}, {{count}} vez nos últimos 30 dias",
+        "saturday_other": "Inacessível aos sábados por volta das {{time}}, {{count}} vezes nos últimos 30 dias",
+        "sunday_one": "Inacessível aos domingos por volta das {{time}}, {{count}} vez nos últimos 30 dias",
+        "sunday_other": "Inacessível aos domingos por volta das {{time}}, {{count}} vezes nos últimos 30 dias"
+      },
+      "show": "Mostrar os últimos 30 dias",
+      "hide": "Ocultar os últimos 30 dias",
+      "with": "juntamente com {{servers}}",
+      "atMost": "{{duration}} no máximo",
+      "soFar": "{{duration}} até agora",
+      "daily_one": "Inacessível todos os dias por volta das {{time}}, {{count}} vez nos últimos 30 dias",
+      "daily_other": "Inacessível todos os dias por volta das {{time}}, {{count}} vezes nos últimos 30 dias",
+      "short_one": "Mais {{count}} com menos de 2 minutos",
+      "short_other": "Mais {{count}} com menos de 2 minutos",
+      "withCount_one": "juntamente com {{count}} outro servidor",
+      "withCount_other": "juntamente com {{count}} outros servidores"
     },
     "ownerAccount": {
       "label": "",
@@ -636,9 +672,20 @@
   },
   "serverHealth": {
     "unreachable": "{{serverName}} é inacessível",
+    "unreachableSince": "{{serverName}} está inacessível desde: {{time}}.",
     "tokenRejected": "",
+    "tokenRejectedSince": "{{serverName}} está a rejeitar o token do Tracearr desde: {{time}}.",
+    "serverSince": "{{serverName}} desde: {{time}}",
     "multipleUnreachable_one": "",
-    "multipleUnreachable_other": "{{count}} servidores inacessíveis: {{serverNames}}"
+    "multipleUnreachable_other": "{{count}} servidores inacessíveis: {{serverNames}}",
+    "multipleUnreachableSince_one": "{{count}} servidor inacessível: {{servers}}.",
+    "multipleUnreachableSince_other": "{{count}} servidores inacessíveis: {{servers}}.",
+    "streamsWerePlaying_one": "{{count}} transmissão estava em reprodução.",
+    "streamsWerePlaying_other": "{{count}} transmissões estavam em reprodução.",
+    "manyUnreachable_one": "{{count}} servidor está inacessível.",
+    "manyUnreachable_other": "{{count}} servidores estão inacessíveis.",
+    "manyUnreachableSince_one": "{{count}} servidor está inacessível, o primeiro desde: {{time}}.",
+    "manyUnreachableSince_other": "{{count}} servidores estão inacessíveis, o primeiro desde: {{time}}."
   },
   "ipWarning": {
     "message": "Todos os utilizadores parecem estar a usar o mesmo endereço IP ou IPs de rede local. Isto pode afetar a lógica das regras baseadas em localização ou endereço IP.",

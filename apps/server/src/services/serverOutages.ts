@@ -22,6 +22,8 @@ const logger = createLogger('ServerOutages');
 const ALIVE_INTERVAL_MS = 60_000;
 // A query that hangs must not hold up a shutdown or the next run
 const STOP_WAIT_MS = 5_000;
+/** So many checks in a row with another reason end a row; fewer are a stray answer. */
+const CHECKS_TO_CHANGE_REASON = 3;
 /** An announcement that fails this often while the database answers is given up. */
 const MAX_ANNOUNCE_TRIES = 5;
 
@@ -53,8 +55,13 @@ interface HeldOutage {
   row: OutageRow | null;
   /** Whether this run saw a check fail during it */
   sawFail: boolean;
+  /** Whether one of those failed for the reason of the row */
+  sawReason: boolean;
   end?: OutageEnd;
-  owes: Set<'start' | 'down' | 'end' | 'up'>;
+  /** The checks in a row that found it down for another reason than the row has */
+  otherReason?: { since: Date; times: number };
+  /** 'change' tells browsers alone that the server is now down for the reason of this row */
+  owes: Set<'start' | 'down' | 'change' | 'end' | 'up'>;
   tries: number;
 }
 
@@ -87,6 +94,11 @@ function toOpenOutage(row: OutageRow): OpenOutage {
     reason: row.reason,
     playing: row.streams.filter((stream) => stream.state === 'playing').length,
   };
+}
+
+/** As browsers get it: nothing for a server that cannot be reached. */
+function downReason(row: OutageRow): ServerDownReason | undefined {
+  return row.reason === 'unauthorized' ? row.reason : undefined;
 }
 
 function ongoingOutage(serverId: string): HeldOutage | undefined {
@@ -123,7 +135,7 @@ function inTurn<T>(serverId: string, work: () => Promise<T>): Promise<T> {
   return turn;
 }
 
-/** An instance that led in between recorded and announced what this one still owes. */
+/** Once another instance led in between, what this one still owes is out of date. */
 async function dropWhatOthersSettled(): Promise<void> {
   if (held.size === 0 || !ledUntil) return;
   const others = await db
@@ -138,7 +150,7 @@ async function readOpenRows(): Promise<void> {
   for (const row of await db.select().from(serverOutages).where(stillOpen)) {
     if (held.get(row.serverId)?.some((outage) => outage.row?.id === row.id)) continue;
     const sawFail = checks.get(row.serverId)?.firstFailed !== undefined;
-    held.set(row.serverId, [{ row, sawFail, owes: new Set(), tries: 0 }]);
+    held.set(row.serverId, [{ row, sawFail, sawReason: false, owes: new Set(), tries: 0 }]);
   }
   openRowsRead = true;
 }
@@ -193,7 +205,11 @@ export async function startOutageRecorder(): Promise<void> {
   openRowsRead = false;
   // Checks can finish after a stop, and this run has seen none yet
   checks.clear();
-  for (const outage of [...held.values()].flat()) outage.sawFail = false;
+  for (const outage of [...held.values()].flat()) {
+    outage.sawFail = false;
+    outage.sawReason = false;
+    outage.otherReason = undefined;
+  }
   const current = { id: randomUUID(), startedAt: new Date() };
   run = current;
   ownRuns.push(current.id);
@@ -265,6 +281,7 @@ async function writeStart(outage: HeldOutage, row: OutageRow): Promise<void> {
     // Another instance recorded it, and announced it. The same id is an insert whose answer was lost.
     if (open.id !== row.id) {
       outage.row = open;
+      outage.sawReason &&= open.reason === row.reason;
       outage.owes.delete('down');
     }
   }
@@ -315,13 +332,24 @@ async function announceOwed(
     const { row, end, owes } = outage;
     if (row && owes.has('down')) {
       const notice = {
-        reason: row.reason === 'unauthorized' ? row.reason : undefined,
+        reason: downReason(row),
         outage: toOpenOutage(row),
         runAutomations: true,
       };
       // The same time on every try: runs are kept once per edge, and the time is the edge
       if (!(await reached(outage, () => announce('server.down', row.markedDownAt, notice)))) return;
       owes.delete('down');
+    }
+    if (row && owes.has('change')) {
+      const notice = {
+        reason: downReason(row),
+        outage: toOpenOutage(row),
+        runAutomations: false,
+      };
+      const tell = () => announce('server.down', row.markedDownAt, notice);
+      if (!end && !(await reached(outage, tell))) return;
+      outage.tries = 0;
+      owes.delete('change');
     }
     if (end && owes.has('up')) {
       const notice = { outage: row && { ...toOpenOutage(row), ...end }, runAutomations: true };
@@ -374,13 +402,14 @@ export async function readOpenOutages(serverIds: string[]): Promise<Map<string, 
 }
 
 /**
- * Records and announces that a server is down. False when it already was, `stillDown` no longer
+ * Records and announces that a server is down. Without a reason, from a caller that only knows the
+ * connection is gone, an open row keeps the one it has. False when it already was, `stillDown` no longer
  * holds, or this instance is not the one checking.
  */
 export function markServerDown(
   cache: Pick<CacheService, 'setServerHealth'>,
   serverId: string,
-  reason: ServerDownReason | undefined,
+  reason: ServerOutageReason | undefined,
   at: Date,
   stillDown: () => boolean,
   announce: AnnounceHealth
@@ -390,33 +419,85 @@ export function markServerDown(
   return inTurn(serverId, async () => {
     if (!run || !(await knowsOpenRows()) || !stillDown()) return false;
     announcers.set(serverId, announce);
-    const wasHealthy = await cache.setServerHealth(serverId, false, reason);
+    const wasHealthy = await cache.setServerHealth(
+      serverId,
+      false,
+      reason === 'unauthorized' ? reason : undefined
+    );
 
     const ongoing = ongoingOutage(serverId);
     if (ongoing?.row) {
+      const changed =
+        reason !== undefined && (await followReason(ongoing, ongoing.row, reason, at));
       // The key was lost, and with it what the banner goes by
-      if (wasHealthy !== false) {
-        const outage = toOpenOutage(ongoing.row);
-        await announce('server.down', at, { reason, outage, runAutomations: false });
+      if (!changed && wasHealthy !== false) {
+        await announce('server.down', at, {
+          reason: downReason(ongoing.row),
+          outage: toOpenOutage(ongoing.row),
+          runAutomations: false,
+        });
       }
     } else if (await stillChecked(serverId)) {
-      const row: OutageRow = {
-        id: randomUUID(),
-        serverId,
-        startedAt,
-        markedDownAt: at,
-        endedAt: null,
-        endSeen: true,
-        reason: reason ?? 'unreachable',
-        streams: await openStreams(serverId),
-      };
-      const { owes } = hold(serverId, { row, sawFail: true, owes: new Set(['start', 'down']) });
+      const row = await newRow(serverId, reason ?? 'unreachable', startedAt, at);
+      const { owes } = hold(serverId, {
+        row,
+        sawFail: true,
+        sawReason: true,
+        owes: new Set(['start', 'down']),
+      });
       // Already down before this run without a row, as when the update found it down
       if (wasHealthy === false) owes.delete('down');
     }
     await settle(serverId);
     return !ongoing && wasHealthy !== false;
   });
+}
+
+async function newRow(
+  serverId: string,
+  reason: ServerOutageReason,
+  startedAt: Date,
+  markedDownAt: Date
+): Promise<OutageRow> {
+  const streams = await openStreams(serverId);
+  return {
+    id: randomUUID(),
+    serverId,
+    startedAt,
+    markedDownAt,
+    endedAt: null,
+    endSeen: true,
+    reason,
+    streams,
+  };
+}
+
+/** Ends the row and holds the next once the server is down for another reason. True if it did. */
+async function followReason(
+  ongoing: HeldOutage,
+  { serverId, reason: rowReason }: OutageRow,
+  reason: ServerOutageReason,
+  at: Date
+): Promise<boolean> {
+  if (reason === rowReason) {
+    ongoing.sawReason = true;
+    ongoing.otherReason = undefined;
+    return false;
+  }
+  const { since, times } = ongoing.otherReason ?? { since: at, times: 0 };
+  ongoing.otherReason = { since, times: times + 1 };
+  if (times + 1 < CHECKS_TO_CHANGE_REASON || !(await stillChecked(serverId))) return false;
+
+  const row = await newRow(serverId, reason, since, at);
+  ongoing.end = { endedAt: since, endSeen: ongoing.sawReason };
+  ongoing.owes.add('end');
+  hold(serverId, {
+    row,
+    sawFail: true,
+    sawReason: true,
+    owes: new Set(['start', 'change']),
+  });
+  return true;
 }
 
 /** A check can outlast the switch to historical. With the database gone the server counts as live. */
@@ -442,7 +523,7 @@ export function markServerUp(
       ongoing.owes.add('end').add('up');
     } else if (wasHealthy === false) {
       const end = { endedAt: at, endSeen: false };
-      hold(serverId, { row: null, sawFail: false, end, owes: new Set(['up']) });
+      hold(serverId, { row: null, sawFail: false, sawReason: false, end, owes: new Set(['up']) });
     }
     await settle(serverId);
     return ongoing !== undefined || wasHealthy === false;

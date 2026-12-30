@@ -38,6 +38,7 @@ import type {
 } from './types.js';
 import type { MediaQuality, MediaSubject } from '../types.js';
 import type { ViolationInsertResult } from '../../../jobs/poller/violations.js';
+import type { OpenOutage } from '../../serverOutages.js';
 import type { TrustMove } from '../../userService.js';
 import type { NewsletterSendPayload } from '../../notifications/events.js';
 
@@ -319,6 +320,15 @@ export async function dispatchTrustMoves(moves: TrustMove[], reason: string): Pr
   }
 }
 
+/** Reason, start and streams of one and the same problem, all from the row on record. */
+function describeOutage({ reason, startedAt, playing }: OpenOutage) {
+  return {
+    ...(reason === 'unauthorized' && { reason }),
+    since: startedAt.toISOString(),
+    playing,
+  };
+}
+
 /**
  * The dashboard's health banner is an operations indicator, so it goes out whether or
  * not an automation listens, and a failed publish never costs the dispatch.
@@ -326,14 +336,14 @@ export async function dispatchTrustMoves(moves: TrustMove[], reason: string): Pr
 async function publishServerHealth(
   type: 'server.down' | 'server.up',
   server: EvaluationServer,
-  reason?: ServerDownReason
+  { reason, outage }: { reason?: ServerDownReason; outage: OpenOutage | null }
 ): Promise<void> {
   const event = type === 'server.down' ? WS_EVENTS.SERVER_DOWN : WS_EVENTS.SERVER_UP;
   try {
     await getPubSubService()?.publish(event, {
       serverId: server.id,
       serverName: server.name,
-      ...(reason && { reason }),
+      ...(type === 'server.down' && (outage ? describeOutage(outage) : reason && { reason })),
     });
   } catch (error) {
     automationsLogger.warn('Server health publish failed', { event, serverId: server.id, error });
@@ -358,7 +368,7 @@ export async function dispatchServerHealth<T extends ServerHealthEvent['type']>(
 ): Promise<boolean> {
   return guarded(type, async () => {
     if (!(await isLiveServer(server.id))) return;
-    await publishServerHealth(type, server, reason);
+    await publishServerHealth(type, server, { reason, outage });
     const rules = runAutomations ? await serverListeningRules(type, server.id) : null;
     if (!rules) return;
     const { inputs } = await serverContextFor(server, rules);
@@ -379,7 +389,7 @@ export async function dispatchServerHealthById<T extends ServerHealthEvent['type
     // The banner needs the name either way, so the row is read whether or not anything listens.
     const context = await loadServerContext(serverId, rules ?? []);
     if (!context) return;
-    await publishServerHealth(type, context.server, reason);
+    await publishServerHealth(type, context.server, { reason, outage });
     if (!rules) return;
     await dispatchOrThrow(
       { type, at, server: context.server, outage } as ServerHealthEvent,

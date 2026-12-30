@@ -316,7 +316,33 @@
     },
     "version": {
       "installed": "버전 {{version}}",
+      "installedSince": "버전 {{version}}, {{date}}부터",
       "updateBadge": "{{version}} 업데이트 가능"
+    },
+    "outages": {
+      "unreachableSince": "{{time}}부터 연결할 수 없습니다.",
+      "tokenRejectedSince": "{{time}}부터 토큰이 거부되었습니다.",
+      "last": "마지막 연결 불가: {{date}}, {{duration}} 동안",
+      "lastAtMost": "마지막 연결 불가: {{date}}, 최대 {{duration}} 동안",
+      "lastTokenRejected": "마지막 토큰 거부: {{date}}, {{duration}} 동안",
+      "lastTokenRejectedAtMost": "마지막 토큰 거부: {{date}}, 최대 {{duration}} 동안",
+      "weekly": {
+        "monday_other": "매주 월요일 {{time}}경 연결 불가, 최근 30일 동안 {{count}}회",
+        "tuesday_other": "매주 화요일 {{time}}경 연결 불가, 최근 30일 동안 {{count}}회",
+        "wednesday_other": "매주 수요일 {{time}}경 연결 불가, 최근 30일 동안 {{count}}회",
+        "thursday_other": "매주 목요일 {{time}}경 연결 불가, 최근 30일 동안 {{count}}회",
+        "friday_other": "매주 금요일 {{time}}경 연결 불가, 최근 30일 동안 {{count}}회",
+        "saturday_other": "매주 토요일 {{time}}경 연결 불가, 최근 30일 동안 {{count}}회",
+        "sunday_other": "매주 일요일 {{time}}경 연결 불가, 최근 30일 동안 {{count}}회"
+      },
+      "show": "최근 30일 보기",
+      "hide": "최근 30일 숨기기",
+      "with": "{{servers}}와(과) 함께",
+      "atMost": "최대 {{duration}}",
+      "soFar": "지금까지 {{duration}}",
+      "daily_other": "매일 {{time}}경 연결 불가, 최근 30일 동안 {{count}}회",
+      "short_other": "2분 미만 {{count}}건 더 있음",
+      "withCount_other": "다른 서버 {{count}}개와 함께"
     },
     "ownerAccount": {
       "label": "내 계정",
@@ -631,8 +657,15 @@
   },
   "serverHealth": {
     "unreachable": "{{serverName}}에 연결할 수 없습니다",
+    "unreachableSince": "{{serverName}}에 {{time}}부터 연결할 수 없습니다.",
     "tokenRejected": "{{serverName}}에서 Tracearr 토큰을 거부했습니다.",
-    "multipleUnreachable_other": "{{count}}개 서버에 연결할 수 없습니다: {{serverNames}}"
+    "tokenRejectedSince": "{{serverName}}에서 {{time}}부터 Tracearr 토큰을 거부하고 있습니다.",
+    "serverSince": "{{serverName}} {{time}}부터",
+    "multipleUnreachable_other": "{{count}}개 서버에 연결할 수 없습니다: {{serverNames}}",
+    "multipleUnreachableSince_other": "{{count}}개 서버에 연결할 수 없습니다: {{servers}}.",
+    "streamsWerePlaying_other": "스트림 {{count}}개가 재생 중이었습니다.",
+    "manyUnreachable_other": "{{count}}개 서버에 연결할 수 없습니다.",
+    "manyUnreachableSince_other": "{{count}}개 서버에 연결할 수 없습니다. 첫 번째 서버는 {{time}}부터입니다."
   },
   "ipWarning": {
     "message": "모든 사용자가 같은 IP 주소나 로컬 네트워크 IP를 사용하는 것으로 보입니다. 위치 또는 IP 주소 기반 규칙 로직에 영향을 줄 수 있습니다.",

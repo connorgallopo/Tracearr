@@ -317,7 +317,43 @@
     },
     "version": {
       "installed": "",
+      "installedSince": "Versjon {{version}} siden {{date}}",
       "updateBadge": ""
+    },
+    "outages": {
+      "unreachableSince": "Utilgjengelig siden {{time}}.",
+      "tokenRejectedSince": "Token avvist siden {{time}}.",
+      "last": "Sist utilgjengelig {{date}}, i {{duration}}",
+      "lastAtMost": "Sist utilgjengelig {{date}}, i høyst {{duration}}",
+      "lastTokenRejected": "Token sist avvist {{date}}, i {{duration}}",
+      "lastTokenRejectedAtMost": "Token sist avvist {{date}}, i høyst {{duration}}",
+      "weekly": {
+        "monday_one": "Utilgjengelig på mandager rundt {{time}}, {{count}} gang de siste 30 dagene",
+        "monday_other": "Utilgjengelig på mandager rundt {{time}}, {{count}} ganger de siste 30 dagene",
+        "tuesday_one": "Utilgjengelig på tirsdager rundt {{time}}, {{count}} gang de siste 30 dagene",
+        "tuesday_other": "Utilgjengelig på tirsdager rundt {{time}}, {{count}} ganger de siste 30 dagene",
+        "wednesday_one": "Utilgjengelig på onsdager rundt {{time}}, {{count}} gang de siste 30 dagene",
+        "wednesday_other": "Utilgjengelig på onsdager rundt {{time}}, {{count}} ganger de siste 30 dagene",
+        "thursday_one": "Utilgjengelig på torsdager rundt {{time}}, {{count}} gang de siste 30 dagene",
+        "thursday_other": "Utilgjengelig på torsdager rundt {{time}}, {{count}} ganger de siste 30 dagene",
+        "friday_one": "Utilgjengelig på fredager rundt {{time}}, {{count}} gang de siste 30 dagene",
+        "friday_other": "Utilgjengelig på fredager rundt {{time}}, {{count}} ganger de siste 30 dagene",
+        "saturday_one": "Utilgjengelig på lørdager rundt {{time}}, {{count}} gang de siste 30 dagene",
+        "saturday_other": "Utilgjengelig på lørdager rundt {{time}}, {{count}} ganger de siste 30 dagene",
+        "sunday_one": "Utilgjengelig på søndager rundt {{time}}, {{count}} gang de siste 30 dagene",
+        "sunday_other": "Utilgjengelig på søndager rundt {{time}}, {{count}} ganger de siste 30 dagene"
+      },
+      "show": "Vis siste 30 dager",
+      "hide": "Skjul siste 30 dager",
+      "with": "sammen med {{servers}}",
+      "atMost": "Høyst {{duration}}",
+      "soFar": "{{duration}} så langt",
+      "daily_one": "Utilgjengelig hver dag rundt {{time}}, {{count}} gang de siste 30 dagene",
+      "daily_other": "Utilgjengelig hver dag rundt {{time}}, {{count}} ganger de siste 30 dagene",
+      "short_one": "{{count}} til under 2 minutter",
+      "short_other": "{{count}} til under 2 minutter",
+      "withCount_one": "sammen med {{count}} annen server",
+      "withCount_other": "sammen med {{count}} andre servere"
     },
     "ownerAccount": {
       "label": "",
@@ -636,9 +672,20 @@
   },
   "serverHealth": {
     "unreachable": "{{serverName}} er utilgjengelig",
+    "unreachableSince": "{{serverName}} har vært utilgjengelig siden {{time}}.",
     "tokenRejected": "",
+    "tokenRejectedSince": "{{serverName}} har avvist tokenet til Tracearr siden {{time}}.",
+    "serverSince": "{{serverName}} siden {{time}}",
     "multipleUnreachable_one": "",
-    "multipleUnreachable_other": "{{count}} servere er ikke tilgjengelige: {{serverNames}}"
+    "multipleUnreachable_other": "{{count}} servere er ikke tilgjengelige: {{serverNames}}",
+    "multipleUnreachableSince_one": "{{count}} server er ikke tilgjengelig: {{servers}}.",
+    "multipleUnreachableSince_other": "{{count}} servere er ikke tilgjengelige: {{servers}}.",
+    "streamsWerePlaying_one": "{{count}} strøm ble spilt av.",
+    "streamsWerePlaying_other": "{{count}} strømmer ble spilt av.",
+    "manyUnreachable_one": "{{count}} server er utilgjengelig.",
+    "manyUnreachable_other": "{{count}} servere er utilgjengelige.",
+    "manyUnreachableSince_one": "{{count}} server er utilgjengelig, den første siden {{time}}.",
+    "manyUnreachableSince_other": "{{count}} servere er utilgjengelige, den første siden {{time}}."
   },
   "ipWarning": {
     "message": "Alle brukere ser ut til å bruke samme IP-adresse eller lokale nettverksIP-adresser. Dette kan påvirke den regelbaserte logikken for lokasjoner eller IP-adresser.",

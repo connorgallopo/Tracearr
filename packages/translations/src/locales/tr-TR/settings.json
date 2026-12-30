@@ -317,7 +317,43 @@
     },
     "version": {
       "installed": "",
+      "installedSince": "Sürüm {{version}}, {{date}} tarihinden beri",
       "updateBadge": ""
+    },
+    "outages": {
+      "unreachableSince": "Ulaşılamıyor. Başlangıç: {{time}}.",
+      "tokenRejectedSince": "Belirteç reddediliyor. Başlangıç: {{time}}.",
+      "last": "Son ulaşılamama: {{date}}, {{duration}} boyunca",
+      "lastAtMost": "Son ulaşılamama: {{date}}, en fazla {{duration}} boyunca",
+      "lastTokenRejected": "Belirtecin son reddi: {{date}}, {{duration}} boyunca",
+      "lastTokenRejectedAtMost": "Belirtecin son reddi: {{date}}, en fazla {{duration}} boyunca",
+      "weekly": {
+        "monday_one": "Pazartesileri {{time}} civarında ulaşılamıyor, son 30 günde {{count}} kez",
+        "monday_other": "Pazartesileri {{time}} civarında ulaşılamıyor, son 30 günde {{count}} kez",
+        "tuesday_one": "Salıları {{time}} civarında ulaşılamıyor, son 30 günde {{count}} kez",
+        "tuesday_other": "Salıları {{time}} civarında ulaşılamıyor, son 30 günde {{count}} kez",
+        "wednesday_one": "Çarşambaları {{time}} civarında ulaşılamıyor, son 30 günde {{count}} kez",
+        "wednesday_other": "Çarşambaları {{time}} civarında ulaşılamıyor, son 30 günde {{count}} kez",
+        "thursday_one": "Perşembeleri {{time}} civarında ulaşılamıyor, son 30 günde {{count}} kez",
+        "thursday_other": "Perşembeleri {{time}} civarında ulaşılamıyor, son 30 günde {{count}} kez",
+        "friday_one": "Cumaları {{time}} civarında ulaşılamıyor, son 30 günde {{count}} kez",
+        "friday_other": "Cumaları {{time}} civarında ulaşılamıyor, son 30 günde {{count}} kez",
+        "saturday_one": "Cumartesileri {{time}} civarında ulaşılamıyor, son 30 günde {{count}} kez",
+        "saturday_other": "Cumartesileri {{time}} civarında ulaşılamıyor, son 30 günde {{count}} kez",
+        "sunday_one": "Pazarları {{time}} civarında ulaşılamıyor, son 30 günde {{count}} kez",
+        "sunday_other": "Pazarları {{time}} civarında ulaşılamıyor, son 30 günde {{count}} kez"
+      },
+      "show": "Son 30 günü göster",
+      "hide": "Son 30 günü gizle",
+      "with": "{{servers}} ile birlikte",
+      "atMost": "En fazla {{duration}}",
+      "soFar": "Şu ana kadar {{duration}}",
+      "daily_one": "Her gün {{time}} civarında ulaşılamıyor, son 30 günde {{count}} kez",
+      "daily_other": "Her gün {{time}} civarında ulaşılamıyor, son 30 günde {{count}} kez",
+      "short_one": "2 dakikadan kısa {{count}} kesinti daha",
+      "short_other": "2 dakikadan kısa {{count}} kesinti daha",
+      "withCount_one": "{{count}} başka sunucu ile birlikte",
+      "withCount_other": "{{count}} başka sunucu ile birlikte"
     },
     "ownerAccount": {
       "label": "",
@@ -636,9 +672,20 @@
   },
   "serverHealth": {
     "unreachable": "",
+    "unreachableSince": "{{serverName}} sunucusuna ulaşılamıyor. Başlangıç: {{time}}.",
     "tokenRejected": "",
+    "tokenRejectedSince": "{{serverName}}, Tracearr'ın belirtecini reddediyor. Başlangıç: {{time}}.",
+    "serverSince": "{{serverName}} (başlangıç: {{time}})",
     "multipleUnreachable_one": "",
-    "multipleUnreachable_other": ""
+    "multipleUnreachable_other": "",
+    "multipleUnreachableSince_one": "{{count}} sunucuya ulaşılamıyor: {{servers}}.",
+    "multipleUnreachableSince_other": "{{count}} sunucuya ulaşılamıyor: {{servers}}.",
+    "streamsWerePlaying_one": "{{count}} yayın oynatılıyordu.",
+    "streamsWerePlaying_other": "{{count}} yayın oynatılıyordu.",
+    "manyUnreachable_one": "{{count}} sunucuya ulaşılamıyor.",
+    "manyUnreachable_other": "{{count}} sunucuya ulaşılamıyor.",
+    "manyUnreachableSince_one": "{{count}} sunucuya ulaşılamıyor. İlkinin başlangıcı: {{time}}.",
+    "manyUnreachableSince_other": "{{count}} sunucuya ulaşılamıyor. İlkinin başlangıcı: {{time}}."
   },
   "ipWarning": {
     "message": "",

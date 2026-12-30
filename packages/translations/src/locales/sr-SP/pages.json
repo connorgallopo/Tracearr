@@ -156,7 +156,7 @@
       "programOnly": "",
       "windowAverage": "",
       "notReported": "",
-      "tokenRejected": "",
+      "tokenRejected": "Токен одбијен",
       "noTraffic": "",
       "needsPlugin": "",
       "pluginProblem": "",
@@ -980,7 +980,8 @@
       },
       "server": {
         "name": "",
-        "type": ""
+        "type": "",
+        "downFor": "Колико дуго је сервер био недоступан"
       },
       "device": {
         "name": "",

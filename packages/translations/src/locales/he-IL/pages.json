@@ -156,7 +156,7 @@
       "programOnly": "",
       "windowAverage": "",
       "notReported": "",
-      "tokenRejected": "",
+      "tokenRejected": "האסימון נדחה",
       "noTraffic": "",
       "needsPlugin": "",
       "pluginProblem": "",
@@ -980,7 +980,8 @@
       },
       "server": {
         "name": "",
-        "type": ""
+        "type": "",
+        "downFor": "כמה זמן השרת היה מושבת"
       },
       "device": {
         "name": "",

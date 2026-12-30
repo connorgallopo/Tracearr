@@ -317,7 +317,43 @@
     },
     "version": {
       "installed": "Verzió: {{version}}",
+      "installedSince": "Verzió: {{version}}, {{date}} óta",
       "updateBadge": "{{version}} frissítés érhető el"
+    },
+    "outages": {
+      "unreachableSince": "Nem elérhető {{time}} óta.",
+      "tokenRejectedSince": "Token elutasítva {{time}} óta.",
+      "last": "Legutóbb nem volt elérhető: {{date}}, {{duration}} ideig",
+      "lastAtMost": "Legutóbb nem volt elérhető: {{date}}, legfeljebb {{duration}} ideig",
+      "lastTokenRejected": "Token legutóbb elutasítva: {{date}}, {{duration}} ideig",
+      "lastTokenRejectedAtMost": "Token legutóbb elutasítva: {{date}}, legfeljebb {{duration}} ideig",
+      "weekly": {
+        "monday_one": "Nem elérhető hétfőnként {{time}} körül, {{count}} alkalommal az elmúlt 30 napban",
+        "monday_other": "Nem elérhető hétfőnként {{time}} körül, {{count}} alkalommal az elmúlt 30 napban",
+        "tuesday_one": "Nem elérhető keddenként {{time}} körül, {{count}} alkalommal az elmúlt 30 napban",
+        "tuesday_other": "Nem elérhető keddenként {{time}} körül, {{count}} alkalommal az elmúlt 30 napban",
+        "wednesday_one": "Nem elérhető szerdánként {{time}} körül, {{count}} alkalommal az elmúlt 30 napban",
+        "wednesday_other": "Nem elérhető szerdánként {{time}} körül, {{count}} alkalommal az elmúlt 30 napban",
+        "thursday_one": "Nem elérhető csütörtökönként {{time}} körül, {{count}} alkalommal az elmúlt 30 napban",
+        "thursday_other": "Nem elérhető csütörtökönként {{time}} körül, {{count}} alkalommal az elmúlt 30 napban",
+        "friday_one": "Nem elérhető péntekenként {{time}} körül, {{count}} alkalommal az elmúlt 30 napban",
+        "friday_other": "Nem elérhető péntekenként {{time}} körül, {{count}} alkalommal az elmúlt 30 napban",
+        "saturday_one": "Nem elérhető szombatonként {{time}} körül, {{count}} alkalommal az elmúlt 30 napban",
+        "saturday_other": "Nem elérhető szombatonként {{time}} körül, {{count}} alkalommal az elmúlt 30 napban",
+        "sunday_one": "Nem elérhető vasárnaponként {{time}} körül, {{count}} alkalommal az elmúlt 30 napban",
+        "sunday_other": "Nem elérhető vasárnaponként {{time}} körül, {{count}} alkalommal az elmúlt 30 napban"
+      },
+      "show": "Az elmúlt 30 nap megjelenítése",
+      "hide": "Az elmúlt 30 nap elrejtése",
+      "with": "ezzel együtt: {{servers}}",
+      "atMost": "Legfeljebb {{duration}}",
+      "soFar": "Eddig {{duration}}",
+      "daily_one": "Nem elérhető minden nap {{time}} körül, {{count}} alkalommal az elmúlt 30 napban",
+      "daily_other": "Nem elérhető minden nap {{time}} körül, {{count}} alkalommal az elmúlt 30 napban",
+      "short_one": "További {{count}}, 2 percnél rövidebb",
+      "short_other": "További {{count}}, 2 percnél rövidebb",
+      "withCount_one": "további {{count}} szerverrel együtt",
+      "withCount_other": "további {{count}} szerverrel együtt"
     },
     "ownerAccount": {
       "label": "A fiókod",
@@ -636,9 +672,20 @@
   },
   "serverHealth": {
     "unreachable": "{{serverName}} nem elérhető",
+    "unreachableSince": "{{serverName}} nem elérhető {{time}} óta.",
     "tokenRejected": "{{serverName}} elutasította a Tracearr tokenjét",
+    "tokenRejectedSince": "{{serverName}} elutasítja a Tracearr tokenjét {{time}} óta.",
+    "serverSince": "{{serverName}} {{time}} óta",
     "multipleUnreachable_one": "{{count}} szerver nem elérhető: {{serverNames}}",
-    "multipleUnreachable_other": "{{count}} szerver nem elérhető: {{serverNames}}"
+    "multipleUnreachable_other": "{{count}} szerver nem elérhető: {{serverNames}}",
+    "multipleUnreachableSince_one": "{{count}} szerver nem elérhető: {{servers}}.",
+    "multipleUnreachableSince_other": "{{count}} szerver nem elérhető: {{servers}}.",
+    "streamsWerePlaying_one": "{{count}} lejátszás volt folyamatban.",
+    "streamsWerePlaying_other": "{{count}} lejátszás volt folyamatban.",
+    "manyUnreachable_one": "{{count}} szerver nem elérhető.",
+    "manyUnreachable_other": "{{count}} szerver nem elérhető.",
+    "manyUnreachableSince_one": "{{count}} szerver nem elérhető, az első {{time}} óta.",
+    "manyUnreachableSince_other": "{{count}} szerver nem elérhető, az első {{time}} óta."
   },
   "ipWarning": {
     "message": "Úgy látszik, minden felhasználó ugyanazt az IP-címet vagy helyi hálózati címet használja. Ez befolyásolhatja a helyszínre vagy IP-címre épülő szabályokat.",

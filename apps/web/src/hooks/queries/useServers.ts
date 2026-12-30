@@ -25,6 +25,15 @@ export function useServers() {
   });
 }
 
+export const SERVER_OUTAGES_KEY = ['servers', 'outages'];
+
+export function useServerOutages() {
+  return useQuery({
+    queryKey: SERVER_OUTAGES_KEY,
+    queryFn: api.servers.outages,
+  });
+}
+
 export function useCreateServer() {
   const { t } = useTranslation('notifications');
   const queryClient = useQueryClient();

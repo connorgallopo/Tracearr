@@ -123,6 +123,7 @@ vi.mock('@/hooks/queries', () => ({
   useOwnerLinks: vi.fn(() => ({ data: undefined })),
   useReorderServers: vi.fn(() => ({ mutate: reorderMutate, isPending: false })),
   useRequestServices: vi.fn(),
+  useServerOutages: vi.fn(() => ({ data: undefined })),
   useServers: vi.fn(),
   useSetServerHistorical: vi.fn(() => ({
     mutate: setHistoricalMutate,

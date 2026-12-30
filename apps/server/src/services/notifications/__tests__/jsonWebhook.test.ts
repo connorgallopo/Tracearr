@@ -4,7 +4,13 @@ import { createMockActiveSession } from '../../../test/fixtures.js';
 import { jsonWebhookType, type JsonWebhookBody } from '../destinations/jsonWebhook.js';
 import type { NotificationEvent } from '../events.js';
 import type { RenderContext } from '../destinations/types.js';
-import { KIDS, kidsSession, mergedEpisodesAdded } from './fixtures.js';
+import {
+  KIDS,
+  kidsSession,
+  mergedEpisodesAdded,
+  serverUpAfterOutage,
+  serverUpAfterRefusedToken,
+} from './fixtures.js';
 
 const config = { url: 'https://example.com/webhook' };
 const destination = { id: 'dest-1', name: 'My Webhook' };
@@ -265,7 +271,19 @@ describe('jsonWebhookType.render', () => {
       serverId: 's1',
       serverName: 'Plex Server',
       serverType: undefined,
+      downSince: null,
+      downDurationMs: null,
     });
+  });
+
+  it('carries since when the server was down and for how long', async () => {
+    const body = await render(serverUpAfterOutage);
+    expect(body.data).toMatchObject({
+      downSince: '2026-12-30T08:18:00.000Z',
+      downDurationMs: 660_000,
+    });
+    const refused = await render(serverUpAfterRefusedToken);
+    expect(refused.data).toMatchObject({ downSince: null, downDurationMs: null });
   });
 
   it('builds the plugin update body', async () => {

@@ -162,7 +162,7 @@
       "programOnly": "",
       "windowAverage": "",
       "notReported": "",
-      "tokenRejected": "",
+      "tokenRejected": "الرمز مرفوض",
       "noTraffic": "",
       "needsPlugin": "",
       "pluginProblem": "",
@@ -1115,7 +1115,8 @@
       },
       "server": {
         "name": "",
-        "type": ""
+        "type": "",
+        "downFor": "مدة انقطاع الخادم"
       },
       "device": {
         "name": "",

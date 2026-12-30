@@ -64,7 +64,11 @@ const announced = () =>
 
 const failed = (time: string, serverId = 's1') => {
   noteCheck(serverId, false, at(time));
-  return markServerDown(cache, serverId, undefined, at(time), () => true, toAutomations);
+  return markServerDown(cache, serverId, 'unreachable', at(time), () => true, toAutomations);
+};
+const refused = (time: string) => {
+  noteCheck('s1', false, at(time));
+  return markServerDown(cache, 's1', 'unauthorized', at(time), () => true, toAutomations);
 };
 const worked = (time: string, serverId = 's1') => {
   noteCheck(serverId, true, at(time));
@@ -168,13 +172,6 @@ describe('serverOutages', () => {
       expect(store.outages).toEqual([expect.objectContaining({ streams: [] })]);
     });
 
-    it('keeps the reason it was opened with', async () => {
-      await failed('08:00:50');
-      await markServerDown(cache, 's1', 'unauthorized', at('08:01:00'), () => true, toAutomations);
-
-      expect(store.outages).toEqual([expect.objectContaining({ reason: 'unreachable' })]);
-    });
-
     it('keeps the time and the streams of the first try when it is written late', async () => {
       mockActiveSessions.mockResolvedValue([
         { id: 'a', serverId: 's1', serverUserId: 'u1', state: 'playing' },
@@ -208,6 +205,167 @@ describe('serverOutages', () => {
       await worked('09:00:00');
 
       expect(store.outages[0]).toMatchObject({ endedAt: at('09:00:00'), endSeen: false });
+    });
+  });
+
+  describe('a server that is down for another reason than before', () => {
+    const rows = () =>
+      store.outages.map(({ reason, startedAt, endedAt, endSeen }) => [
+        reason,
+        startedAt,
+        endedAt,
+        endSeen,
+      ]);
+    /** What only browsers were told. */
+    const toBrowsers = () =>
+      announce.mock.calls
+        .filter(([, , notice], index) => announceResults[index] && !notice.runAutomations)
+        .map(([type, , { reason, outage }]) => ({ type, reason, outage }));
+
+    it('gets a row for each reason, and one down and one up over all of them', async () => {
+      await failed('08:00:00');
+      await refused('09:00:00');
+      await refused('09:00:10');
+      expect(store.outages).toHaveLength(1);
+      mockActiveSessions.mockResolvedValue([
+        { id: 'a', serverId: 's1', serverUserId: 'u1', state: 'playing' },
+      ]);
+      expect(await refused('09:00:20')).toBe(false);
+      await refused('09:00:30');
+
+      expect(toBrowsers()).toEqual([
+        {
+          type: 'server.down',
+          reason: 'unauthorized',
+          outage: expect.objectContaining({
+            id: store.outages[1]?.id,
+            startedAt: at('09:00:00'),
+            playing: 1,
+          }),
+        },
+      ]);
+
+      await failed('10:00:00');
+      await failed('10:00:10');
+      await failed('10:00:20');
+      await worked('11:00:00');
+
+      expect(rows()).toEqual([
+        ['unreachable', at('08:00:00'), at('09:00:00'), true],
+        ['unauthorized', at('09:00:00'), at('10:00:00'), true],
+        ['unreachable', at('10:00:00'), at('11:00:00'), true],
+      ]);
+      expect(toBrowsers().map(({ reason }) => reason)).toEqual(['unauthorized', undefined]);
+      expect(announced()).toEqual(['server.down', 'server.up']);
+      expect(announce).toHaveBeenLastCalledWith('server.up', at('11:00:00'), {
+        outage: expect.objectContaining({ id: store.outages[2]?.id, startedAt: at('10:00:00') }),
+        runAutomations: true,
+      });
+    });
+
+    it('keeps its row through stray checks with the other reason', async () => {
+      await refused('08:00:00');
+      await failed('08:01:00');
+      await failed('08:01:10');
+      await refused('08:01:20');
+      await failed('08:02:00');
+      await failed('08:02:10');
+      await refused('08:02:20');
+
+      expect(rows()).toEqual([['unauthorized', at('08:00:00'), null, true]]);
+      expect(toBrowsers()).toEqual([]);
+    });
+
+    it('starts the count over in the next run', async () => {
+      store.state.failing = true;
+      await failed('08:00:00');
+      await refused('08:01:00');
+      await refused('08:01:10');
+      await stopOutageRecorder();
+      store.state.failing = false;
+      await startOutageRecorder();
+      await refused('08:05:00');
+
+      expect(rows()).toEqual([['unreachable', at('08:00:00'), null, true]]);
+    });
+
+    it('writes and tells everything in order when the database was away for all of it', async () => {
+      store.state.failing = true;
+      await failed('08:00:00');
+      await refused('08:01:00');
+      await refused('08:01:10');
+      await refused('08:01:20');
+      expect(store.outages).toEqual([]);
+
+      store.state.failing = false;
+      await refused('08:02:00');
+
+      expect(rows()).toEqual([
+        ['unreachable', at('08:00:00'), at('08:01:00'), true],
+        ['unauthorized', at('08:01:00'), null, true],
+      ]);
+      const reached = announce.mock.calls.filter((_call, index) => announceResults[index]);
+      expect(reached.map(([, , notice]) => [notice.reason, notice.runAutomations])).toEqual([
+        [undefined, true],
+        ['unauthorized', false],
+      ]);
+    });
+
+    it('tells browsers nothing of a change that is over by the time it could', async () => {
+      await failed('08:00:00');
+      store.state.failing = true;
+      await refused('08:01:00');
+      await refused('08:01:10');
+      await refused('08:01:20');
+      await worked('08:02:00');
+      store.state.failing = false;
+      await worked('08:02:10');
+
+      expect(rows().map(([, , endedAt]) => endedAt)).toEqual([at('08:01:00'), at('08:02:00')]);
+      expect(toBrowsers()).toEqual([]);
+      expect(announced()).toEqual(['server.down', 'server.up']);
+    });
+
+    it('has an end that was not seen when the reason changed while Tracearr was off', async () => {
+      await failed('08:00:00');
+      await restart();
+      await refused('20:00:00');
+      await refused('20:00:10');
+      await refused('20:00:20');
+      await worked('21:00:00');
+
+      expect(rows()).toEqual([
+        ['unreachable', at('08:00:00'), at('20:00:00'), false],
+        ['unauthorized', at('20:00:00'), at('21:00:00'), true],
+      ]);
+    });
+
+    it('does not count failed notices to browsers against the up', async () => {
+      await failed('08:00:00');
+      announce.mockResolvedValue(false);
+      await refused('08:01:00');
+      await refused('08:01:10');
+      for (const time of ['08:01:20', '08:01:30', '08:01:40', '08:01:50']) await refused(time);
+      await worked('08:02:00');
+      announce.mockClear();
+      announce.mockResolvedValue(true);
+      await worked('08:02:10');
+
+      expect(announce.mock.calls.map(([type]) => type)).toEqual(['server.up']);
+    });
+
+    it('is told to browsers with the reason of its row when the key was lost', async () => {
+      await failed('08:00:00');
+      keys.clear();
+      await refused('08:01:00');
+
+      expect(toBrowsers()).toEqual([
+        {
+          type: 'server.down',
+          reason: undefined,
+          outage: expect.objectContaining({ reason: 'unreachable' }),
+        },
+      ]);
     });
   });
 
@@ -249,7 +407,7 @@ describe('serverOutages', () => {
     });
 
     it('drops a down whose reading went out of date', async () => {
-      await markServerDown(cache, 's1', undefined, at('08:00:50'), () => false, toAutomations);
+      await markServerDown(cache, 's1', 'unreachable', at('08:00:50'), () => false, toAutomations);
 
       expect(setServerHealth).not.toHaveBeenCalled();
       expect(store.outages).toEqual([]);

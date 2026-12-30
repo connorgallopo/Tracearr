@@ -2279,7 +2279,7 @@ async function trackServerHealth(
   const failCount = await cacheService.incrServerFailCount(server.id);
   if (failCount < POLLER_CONFIG.DOWN_THRESHOLD) return;
 
-  const reason = unauthorized ? 'unauthorized' : undefined;
+  const reason = unauthorized ? 'unauthorized' : 'unreachable';
   if (await markServerDown(cacheService, server.id, reason, at, upToDate, announce)) {
     console.log(`[Poller] Server ${server.name} is DOWN (${failCount} consecutive failures)`);
   }

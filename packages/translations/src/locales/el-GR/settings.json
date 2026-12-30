@@ -317,7 +317,43 @@
     },
     "version": {
       "installed": "",
+      "installedSince": "Έκδοση {{version}} από {{date}}",
       "updateBadge": ""
+    },
+    "outages": {
+      "unreachableSince": "Μη προσβάσιμος από {{time}}.",
+      "tokenRejectedSince": "Το token απορρίπτεται από {{time}}.",
+      "last": "Τελευταία φορά μη προσβάσιμος: {{date}}, για {{duration}}",
+      "lastAtMost": "Τελευταία φορά μη προσβάσιμος: {{date}}, για το πολύ {{duration}}",
+      "lastTokenRejected": "Τελευταία απόρριψη token: {{date}}, για {{duration}}",
+      "lastTokenRejectedAtMost": "Τελευταία απόρριψη token: {{date}}, για το πολύ {{duration}}",
+      "weekly": {
+        "monday_one": "Μη προσβάσιμος κάθε Δευτέρα γύρω στις {{time}}, {{count}} φορά τις τελευταίες 30 ημέρες",
+        "monday_other": "Μη προσβάσιμος κάθε Δευτέρα γύρω στις {{time}}, {{count}} φορές τις τελευταίες 30 ημέρες",
+        "tuesday_one": "Μη προσβάσιμος κάθε Τρίτη γύρω στις {{time}}, {{count}} φορά τις τελευταίες 30 ημέρες",
+        "tuesday_other": "Μη προσβάσιμος κάθε Τρίτη γύρω στις {{time}}, {{count}} φορές τις τελευταίες 30 ημέρες",
+        "wednesday_one": "Μη προσβάσιμος κάθε Τετάρτη γύρω στις {{time}}, {{count}} φορά τις τελευταίες 30 ημέρες",
+        "wednesday_other": "Μη προσβάσιμος κάθε Τετάρτη γύρω στις {{time}}, {{count}} φορές τις τελευταίες 30 ημέρες",
+        "thursday_one": "Μη προσβάσιμος κάθε Πέμπτη γύρω στις {{time}}, {{count}} φορά τις τελευταίες 30 ημέρες",
+        "thursday_other": "Μη προσβάσιμος κάθε Πέμπτη γύρω στις {{time}}, {{count}} φορές τις τελευταίες 30 ημέρες",
+        "friday_one": "Μη προσβάσιμος κάθε Παρασκευή γύρω στις {{time}}, {{count}} φορά τις τελευταίες 30 ημέρες",
+        "friday_other": "Μη προσβάσιμος κάθε Παρασκευή γύρω στις {{time}}, {{count}} φορές τις τελευταίες 30 ημέρες",
+        "saturday_one": "Μη προσβάσιμος κάθε Σάββατο γύρω στις {{time}}, {{count}} φορά τις τελευταίες 30 ημέρες",
+        "saturday_other": "Μη προσβάσιμος κάθε Σάββατο γύρω στις {{time}}, {{count}} φορές τις τελευταίες 30 ημέρες",
+        "sunday_one": "Μη προσβάσιμος κάθε Κυριακή γύρω στις {{time}}, {{count}} φορά τις τελευταίες 30 ημέρες",
+        "sunday_other": "Μη προσβάσιμος κάθε Κυριακή γύρω στις {{time}}, {{count}} φορές τις τελευταίες 30 ημέρες"
+      },
+      "show": "Εμφάνιση τελευταίων 30 ημερών",
+      "hide": "Απόκρυψη τελευταίων 30 ημερών",
+      "with": "μαζί με {{servers}}",
+      "atMost": "Το πολύ {{duration}}",
+      "soFar": "{{duration}} μέχρι τώρα",
+      "daily_one": "Μη προσβάσιμος κάθε μέρα γύρω στις {{time}}, {{count}} φορά τις τελευταίες 30 ημέρες",
+      "daily_other": "Μη προσβάσιμος κάθε μέρα γύρω στις {{time}}, {{count}} φορές τις τελευταίες 30 ημέρες",
+      "short_one": "{{count}} ακόμη κάτω από 2 λεπτά",
+      "short_other": "{{count}} ακόμη κάτω από 2 λεπτά",
+      "withCount_one": "μαζί με {{count}} άλλον διακομιστή",
+      "withCount_other": "μαζί με {{count}} άλλους διακομιστές"
     },
     "ownerAccount": {
       "label": "",
@@ -636,9 +672,20 @@
   },
   "serverHealth": {
     "unreachable": "Το {{serverName}} δεν είναι προσβάσιμο",
+    "unreachableSince": "Το {{serverName}} δεν είναι προσβάσιμο από {{time}}.",
     "tokenRejected": "",
+    "tokenRejectedSince": "Το {{serverName}} απορρίπτει το token του Tracearr από {{time}}.",
+    "serverSince": "{{serverName}} από {{time}}",
     "multipleUnreachable_one": "",
-    "multipleUnreachable_other": "{{count}} διακομιστές απρόσιτοι: {{serverNames}}"
+    "multipleUnreachable_other": "{{count}} διακομιστές απρόσιτοι: {{serverNames}}",
+    "multipleUnreachableSince_one": "{{count}} διακομιστής μη προσβάσιμος: {{servers}}.",
+    "multipleUnreachableSince_other": "{{count}} διακομιστές μη προσβάσιμοι: {{servers}}.",
+    "streamsWerePlaying_one": "Αναπαραγόταν {{count}} ροή.",
+    "streamsWerePlaying_other": "Αναπαράγονταν {{count}} ροές.",
+    "manyUnreachable_one": "{{count}} διακομιστής δεν είναι προσβάσιμος.",
+    "manyUnreachable_other": "{{count}} διακομιστές δεν είναι προσβάσιμοι.",
+    "manyUnreachableSince_one": "{{count}} διακομιστής δεν είναι προσβάσιμος, ο πρώτος από {{time}}.",
+    "manyUnreachableSince_other": "{{count}} διακομιστές δεν είναι προσβάσιμοι, ο πρώτος από {{time}}."
   },
   "ipWarning": {
     "message": "Όλοι οι χρήστες φαίνεται να χρησιμοποιούν την ίδια διεύθυνση IP ή IP τοπικού δικτύου. Αυτό μπορεί να επηρεάσει τη λογική βάσει κανόνων για την τοποθεσία ή τις διευθύνσεις IP.",

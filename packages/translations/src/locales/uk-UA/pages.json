@@ -158,7 +158,7 @@
       "programOnly": "",
       "windowAverage": "",
       "notReported": "",
-      "tokenRejected": "",
+      "tokenRejected": "Токен відхилено",
       "noTraffic": "",
       "needsPlugin": "",
       "pluginProblem": "",
@@ -1025,7 +1025,8 @@
       },
       "server": {
         "name": "",
-        "type": ""
+        "type": "",
+        "downFor": "Як довго сервер був недоступний"
       },
       "device": {
         "name": "",

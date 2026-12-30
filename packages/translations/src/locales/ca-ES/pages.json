@@ -935,7 +935,8 @@
       },
       "server": {
         "name": "Nom del servidor",
-        "type": "Tipus de servidor"
+        "type": "Tipus de servidor",
+        "downFor": "Quant de temps ha estat inaccessible el servidor"
       },
       "device": {
         "name": "Nom del dispositiu",

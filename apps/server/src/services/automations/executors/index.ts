@@ -24,7 +24,9 @@ import type {
   NotificationEvent,
   NotificationSource,
   ServerEventPayload,
+  ServerUpPayload,
 } from '../../notifications/events.js';
+import type { ClosedOutage } from '../../serverOutages.js';
 import type { ActionExecutor, ActionExecutorResult, EvaluationContext } from '../types.js';
 
 /**
@@ -254,6 +256,21 @@ function serverPayload(server: Server): ServerEventPayload {
 }
 
 /**
+ * Nothing after a refused token, with which the server itself was up. The length only when the
+ * end was seen: otherwise it is the longest it can have been.
+ */
+function downTimeOf(
+  outage: ClosedOutage | null
+): Pick<ServerUpPayload, 'downSince' | 'downDurationMs'> {
+  if (outage?.reason !== 'unreachable') return { downSince: null, downDurationMs: null };
+  const { startedAt, endedAt, endSeen } = outage;
+  return {
+    downSince: startedAt.toISOString(),
+    downDurationMs: endSeen ? endedAt.getTime() - startedAt.getTime() : null,
+  };
+}
+
+/**
  * The notification event the trigger speaks natively. Triggers with none - transcode
  * changes, pauses, held_for and inactivity - fall through to the violation shape.
  */
@@ -275,7 +292,12 @@ function nativeEventFor(context: EvaluationContext): NotificationEvent | null {
     case 'server.down':
       return server ? { type: 'server_down', payload: serverPayload(server) } : null;
     case 'server.up':
-      return server ? { type: 'server_up', payload: serverPayload(server) } : null;
+      return server
+        ? {
+            type: 'server_up',
+            payload: { ...serverPayload(server), ...downTimeOf(trigger.outage) },
+          }
+        : null;
     case 'plugin.update_available':
       return {
         type: 'plugin_update_available',

@@ -156,7 +156,7 @@
       "programOnly": "",
       "windowAverage": "",
       "notReported": "",
-      "tokenRejected": "",
+      "tokenRejected": "Token respins",
       "noTraffic": "",
       "needsPlugin": "",
       "pluginProblem": "",
@@ -980,7 +980,8 @@
       },
       "server": {
         "name": "",
-        "type": ""
+        "type": "",
+        "downFor": "Cât timp a fost inaccesibil serverul"
       },
       "device": {
         "name": "",

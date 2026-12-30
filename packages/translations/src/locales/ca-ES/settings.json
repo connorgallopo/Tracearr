@@ -317,7 +317,43 @@
     },
     "version": {
       "installed": "Versió {{version}}",
+      "installedSince": "Versió {{version}} des del {{date}}",
       "updateBadge": "Actualització {{version}} disponible"
+    },
+    "outages": {
+      "unreachableSince": "Inaccessible des de: {{time}}.",
+      "tokenRejectedSince": "Testimoni rebutjat des de: {{time}}.",
+      "last": "Inaccessible per última vegada: {{date}}, durant {{duration}}",
+      "lastAtMost": "Inaccessible per última vegada: {{date}}, durant {{duration}} com a màxim",
+      "lastTokenRejected": "Testimoni rebutjat per última vegada: {{date}}, durant {{duration}}",
+      "lastTokenRejectedAtMost": "Testimoni rebutjat per última vegada: {{date}}, durant {{duration}} com a màxim",
+      "weekly": {
+        "monday_one": "Inaccessible els dilluns cap a les {{time}}, {{count}} vegada en els darrers 30 dies",
+        "monday_other": "Inaccessible els dilluns cap a les {{time}}, {{count}} vegades en els darrers 30 dies",
+        "tuesday_one": "Inaccessible els dimarts cap a les {{time}}, {{count}} vegada en els darrers 30 dies",
+        "tuesday_other": "Inaccessible els dimarts cap a les {{time}}, {{count}} vegades en els darrers 30 dies",
+        "wednesday_one": "Inaccessible els dimecres cap a les {{time}}, {{count}} vegada en els darrers 30 dies",
+        "wednesday_other": "Inaccessible els dimecres cap a les {{time}}, {{count}} vegades en els darrers 30 dies",
+        "thursday_one": "Inaccessible els dijous cap a les {{time}}, {{count}} vegada en els darrers 30 dies",
+        "thursday_other": "Inaccessible els dijous cap a les {{time}}, {{count}} vegades en els darrers 30 dies",
+        "friday_one": "Inaccessible els divendres cap a les {{time}}, {{count}} vegada en els darrers 30 dies",
+        "friday_other": "Inaccessible els divendres cap a les {{time}}, {{count}} vegades en els darrers 30 dies",
+        "saturday_one": "Inaccessible els dissabtes cap a les {{time}}, {{count}} vegada en els darrers 30 dies",
+        "saturday_other": "Inaccessible els dissabtes cap a les {{time}}, {{count}} vegades en els darrers 30 dies",
+        "sunday_one": "Inaccessible els diumenges cap a les {{time}}, {{count}} vegada en els darrers 30 dies",
+        "sunday_other": "Inaccessible els diumenges cap a les {{time}}, {{count}} vegades en els darrers 30 dies"
+      },
+      "show": "Mostra els darrers 30 dies",
+      "hide": "Amaga els darrers 30 dies",
+      "with": "amb {{servers}}",
+      "atMost": "{{duration}} com a màxim",
+      "soFar": "{{duration}} fins ara",
+      "daily_one": "Inaccessible cada dia cap a les {{time}}, {{count}} vegada en els darrers 30 dies",
+      "daily_other": "Inaccessible cada dia cap a les {{time}}, {{count}} vegades en els darrers 30 dies",
+      "short_one": "{{count}} més de menys de 2 minuts",
+      "short_other": "{{count}} més de menys de 2 minuts",
+      "withCount_one": "amb {{count}} altre servidor",
+      "withCount_other": "amb {{count}} altres servidors"
     },
     "ownerAccount": {
       "label": "El vostre compte",
@@ -636,9 +672,20 @@
   },
   "serverHealth": {
     "unreachable": "No es pot connectar amb {{serverName}}",
+    "unreachableSince": "{{serverName}} és inaccessible des de: {{time}}.",
     "tokenRejected": "{{serverName}} ha rebutjat el testimoni de Tracearr",
+    "tokenRejectedSince": "{{serverName}} rebutja el testimoni de Tracearr des de: {{time}}.",
+    "serverSince": "{{serverName}} des de: {{time}}",
     "multipleUnreachable_one": "No es pot connectar amb {{count}} servidor: {{serverNames}}",
-    "multipleUnreachable_other": "No es pot connectar amb {{count}} servidors: {{serverNames}}"
+    "multipleUnreachable_other": "No es pot connectar amb {{count}} servidors: {{serverNames}}",
+    "multipleUnreachableSince_one": "{{count}} servidor inaccessible: {{servers}}.",
+    "multipleUnreachableSince_other": "{{count}} servidors inaccessibles: {{servers}}.",
+    "streamsWerePlaying_one": "{{count}} transmissió s'estava reproduint.",
+    "streamsWerePlaying_other": "{{count}} transmissions s'estaven reproduint.",
+    "manyUnreachable_one": "{{count}} servidor és inaccessible.",
+    "manyUnreachable_other": "{{count}} servidors són inaccessibles.",
+    "manyUnreachableSince_one": "{{count}} servidor és inaccessible, el primer des de: {{time}}.",
+    "manyUnreachableSince_other": "{{count}} servidors són inaccessibles, el primer des de: {{time}}."
   },
   "ipWarning": {
     "message": "Sembla que tots els usuaris fan servir la mateixa adreça IP o IP de xarxa local. Això pot afectar la lògica de les regles basades en la ubicació o l'adreça IP.",

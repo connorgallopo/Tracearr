@@ -259,6 +259,25 @@ describe('SocketProvider', () => {
     expect(result.current.unhealthyServers).toEqual([]);
   });
 
+  it('keeps the recorded start through an event without one, and makes none up', () => {
+    const { result, invalidate } = setup();
+    const plex = { serverId: 's1', serverName: 'Plex' };
+    fire(WS_EVENTS.SERVER_DOWN, plex);
+    expect(result.current.unhealthyServers).toEqual([{ ...plex, since: null, playing: 0 }]);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['servers', 'outages'] });
+
+    const known = { since: '2026-12-30T08:18:00.000Z', playing: 3 };
+    fire(WS_EVENTS.SERVER_DOWN, { ...plex, ...known });
+    fire(WS_EVENTS.SERVER_DOWN, plex);
+    expect(result.current.unhealthyServers).toEqual([{ ...plex, ...known }]);
+
+    // Another reason is another problem, which did not begin back then
+    fire(WS_EVENTS.SERVER_DOWN, { ...plex, reason: 'unauthorized' });
+    expect(result.current.unhealthyServers).toEqual([
+      { ...plex, reason: 'unauthorized', since: null, playing: 0 },
+    ]);
+  });
+
   it('keeps gating the violation toast on the web_toast subscription', () => {
     fake.webToast.events = ['violation_detected'];
     setup();

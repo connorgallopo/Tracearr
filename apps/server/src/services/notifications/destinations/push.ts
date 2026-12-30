@@ -100,7 +100,8 @@ export const pushType: DestinationType<Record<string, never>, PushRendered> = {
         return pushNotificationService.notifyServerUp(
           e.payload.serverName,
           e.payload.serverId,
-          override
+          override,
+          e.payload.downDurationMs
         );
       case 'new_device':
         return pushNotificationService.notifyNewDevice(e.payload, override);

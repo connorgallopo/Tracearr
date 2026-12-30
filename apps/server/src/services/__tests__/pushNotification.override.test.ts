@@ -177,6 +177,18 @@ describe('per-event push copy', () => {
     expect(only()).toMatchObject({ title: 'Living Room', body: 'Back online' });
   });
 
+  it('says how long the server was gone', async () => {
+    await pushNotificationService.notifyServerUp('Living Room', 'srv-1', undefined, 660_000);
+
+    expect(only()).toMatchObject({ title: 'Living Room', body: 'Back online after 11m' });
+  });
+
+  it('gives no length after a refused token', async () => {
+    await pushNotificationService.notifyServerUp('Living Room', 'srv-1', undefined, null);
+
+    expect(only()).toMatchObject({ title: 'Living Room', body: 'Back online' });
+  });
+
   it('sends the automation copy for a server up', async () => {
     await pushNotificationService.notifyServerUp('Living Room', 'srv-1', override);
 

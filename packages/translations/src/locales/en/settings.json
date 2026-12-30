@@ -317,7 +317,43 @@
     },
     "version": {
       "installed": "Version {{version}}",
+      "installedSince": "Version {{version}} since {{date}}",
       "updateBadge": "Update {{version}} available"
+    },
+    "outages": {
+      "unreachableSince": "Unreachable since {{time}}.",
+      "tokenRejectedSince": "Token rejected since {{time}}.",
+      "last": "Last unreachable {{date}}, for {{duration}}",
+      "lastAtMost": "Last unreachable {{date}}, for at most {{duration}}",
+      "lastTokenRejected": "Token last rejected {{date}}, for {{duration}}",
+      "lastTokenRejectedAtMost": "Token last rejected {{date}}, for at most {{duration}}",
+      "daily_one": "Unreachable every day around {{time}}, {{count}} time in the last 30 days",
+      "daily_other": "Unreachable every day around {{time}}, {{count}} times in the last 30 days",
+      "weekly": {
+        "monday_one": "Unreachable on Mondays around {{time}}, {{count}} time in the last 30 days",
+        "monday_other": "Unreachable on Mondays around {{time}}, {{count}} times in the last 30 days",
+        "tuesday_one": "Unreachable on Tuesdays around {{time}}, {{count}} time in the last 30 days",
+        "tuesday_other": "Unreachable on Tuesdays around {{time}}, {{count}} times in the last 30 days",
+        "wednesday_one": "Unreachable on Wednesdays around {{time}}, {{count}} time in the last 30 days",
+        "wednesday_other": "Unreachable on Wednesdays around {{time}}, {{count}} times in the last 30 days",
+        "thursday_one": "Unreachable on Thursdays around {{time}}, {{count}} time in the last 30 days",
+        "thursday_other": "Unreachable on Thursdays around {{time}}, {{count}} times in the last 30 days",
+        "friday_one": "Unreachable on Fridays around {{time}}, {{count}} time in the last 30 days",
+        "friday_other": "Unreachable on Fridays around {{time}}, {{count}} times in the last 30 days",
+        "saturday_one": "Unreachable on Saturdays around {{time}}, {{count}} time in the last 30 days",
+        "saturday_other": "Unreachable on Saturdays around {{time}}, {{count}} times in the last 30 days",
+        "sunday_one": "Unreachable on Sundays around {{time}}, {{count}} time in the last 30 days",
+        "sunday_other": "Unreachable on Sundays around {{time}}, {{count}} times in the last 30 days"
+      },
+      "show": "Show last 30 days",
+      "hide": "Hide last 30 days",
+      "with": "with {{servers}}",
+      "atMost": "At most {{duration}}",
+      "soFar": "{{duration}} so far",
+      "short_one": "{{count}} more under 2 minutes",
+      "short_other": "{{count}} more under 2 minutes",
+      "withCount_one": "with {{count}} other server",
+      "withCount_other": "with {{count}} other servers"
     },
     "ownerAccount": {
       "label": "Your account",
@@ -636,9 +672,20 @@
   },
   "serverHealth": {
     "unreachable": "{{serverName}} is unreachable",
+    "unreachableSince": "{{serverName}} has been unreachable since {{time}}.",
     "tokenRejected": "{{serverName}} rejected Tracearr's token",
+    "tokenRejectedSince": "{{serverName}} has rejected Tracearr's token since {{time}}.",
     "multipleUnreachable_one": "{{count}} server unreachable: {{serverNames}}",
-    "multipleUnreachable_other": "{{count}} servers unreachable: {{serverNames}}"
+    "multipleUnreachable_other": "{{count}} servers unreachable: {{serverNames}}",
+    "multipleUnreachableSince_one": "{{count}} server unreachable: {{servers}}.",
+    "multipleUnreachableSince_other": "{{count}} servers unreachable: {{servers}}.",
+    "serverSince": "{{serverName}} since {{time}}",
+    "streamsWerePlaying_one": "{{count}} stream was playing.",
+    "streamsWerePlaying_other": "{{count}} streams were playing.",
+    "manyUnreachable_one": "{{count}} server is unreachable.",
+    "manyUnreachable_other": "{{count}} servers are unreachable.",
+    "manyUnreachableSince_one": "{{count}} server is unreachable, the first since {{time}}.",
+    "manyUnreachableSince_other": "{{count}} servers are unreachable, the first since {{time}}."
   },
   "ipWarning": {
     "message": "All users appear to be using the same IP address or local network IPs. This may affect rule-based logic for location or IP addresses.",

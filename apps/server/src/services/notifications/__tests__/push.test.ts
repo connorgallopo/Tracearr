@@ -4,6 +4,7 @@ import { pushNotificationService } from '../../pushNotification.js';
 import { createMockActiveSession } from '../../../test/fixtures.js';
 import { pushType, type PushRendered } from '../destinations/push.js';
 import type { RenderContext } from '../destinations/types.js';
+import { serverUpAfterOutage } from './fixtures.js';
 
 const destination = { id: 'dest-push', name: 'Mobile push' };
 const systemCtx: RenderContext = { destination, source: { kind: 'system' } };
@@ -330,7 +331,13 @@ describe('pushType.deliver', () => {
       deliverCtx
     );
 
-    expect(spies.notifyServerUp).toHaveBeenCalledWith('Plex Server', 's1', undefined);
+    expect(spies.notifyServerUp).toHaveBeenCalledWith('Plex Server', 's1', undefined, undefined);
+  });
+
+  it('sends server up with how long it was gone', async () => {
+    await pushType.deliver({ kind: 'event', event: serverUpAfterOutage }, {}, deliverCtx);
+
+    expect(spies.notifyServerUp).toHaveBeenCalledWith('Plex Server', 's1', undefined, 660_000);
   });
 
   it('sends a new device and a trust move to their own notifiers', async () => {

@@ -120,6 +120,7 @@ export { usePendingViolationsCount } from './usePendingViolationsCount';
 // Server hooks
 export {
   useServers,
+  useServerOutages,
   useCreateServer,
   useDeleteServer,
   useSyncServer,

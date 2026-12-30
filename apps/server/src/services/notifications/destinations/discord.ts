@@ -13,6 +13,7 @@ import {
   qualityMoves,
 } from '../formatters/media.js';
 import { formatPluginUpdateMessage } from '../formatters/pluginUpdate.js';
+import { formatServerUpMessage } from '../formatters/serverUp.js';
 import { formatServerUpdateMessage, formatTracearrUpdateMessage } from '../formatters/updates.js';
 import {
   formatViolationDetailsForDiscord,
@@ -188,7 +189,7 @@ function buildServerDownEmbed(payload: NotificationPayload, ctx: ServerContext):
 function buildServerUpEmbed(payload: NotificationPayload, ctx: ServerContext): DiscordEmbed {
   const text = textOf(payload, {
     title: 'Server Back Online',
-    message: `${ctx.serverName} is back online`,
+    message: formatServerUpMessage(ctx),
   });
   return { title: text.title, description: text.message, color: 0x2ecc71 }; // Green
 }

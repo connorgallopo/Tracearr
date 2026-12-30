@@ -316,7 +316,33 @@
     },
     "version": {
       "installed": "",
+      "installedSince": "Phiên bản {{version}} từ {{date}}",
       "updateBadge": ""
+    },
+    "outages": {
+      "unreachableSince": "Không thể kết nối từ {{time}}.",
+      "tokenRejectedSince": "Token bị từ chối từ {{time}}.",
+      "last": "Lần cuối không thể kết nối: {{date}}, trong {{duration}}",
+      "lastAtMost": "Lần cuối không thể kết nối: {{date}}, tối đa {{duration}}",
+      "lastTokenRejected": "Lần cuối token bị từ chối: {{date}}, trong {{duration}}",
+      "lastTokenRejectedAtMost": "Lần cuối token bị từ chối: {{date}}, tối đa {{duration}}",
+      "weekly": {
+        "monday_other": "Không thể kết nối vào các ngày Thứ Hai vào khoảng {{time}}, {{count}} lần trong 30 ngày qua",
+        "tuesday_other": "Không thể kết nối vào các ngày Thứ Ba vào khoảng {{time}}, {{count}} lần trong 30 ngày qua",
+        "wednesday_other": "Không thể kết nối vào các ngày Thứ Tư vào khoảng {{time}}, {{count}} lần trong 30 ngày qua",
+        "thursday_other": "Không thể kết nối vào các ngày Thứ Năm vào khoảng {{time}}, {{count}} lần trong 30 ngày qua",
+        "friday_other": "Không thể kết nối vào các ngày Thứ Sáu vào khoảng {{time}}, {{count}} lần trong 30 ngày qua",
+        "saturday_other": "Không thể kết nối vào các ngày Thứ Bảy vào khoảng {{time}}, {{count}} lần trong 30 ngày qua",
+        "sunday_other": "Không thể kết nối vào các ngày Chủ Nhật vào khoảng {{time}}, {{count}} lần trong 30 ngày qua"
+      },
+      "show": "Hiện 30 ngày qua",
+      "hide": "Ẩn 30 ngày qua",
+      "with": "cùng với {{servers}}",
+      "atMost": "Tối đa {{duration}}",
+      "soFar": "{{duration}} cho đến nay",
+      "daily_other": "Không thể kết nối mỗi ngày vào khoảng {{time}}, {{count}} lần trong 30 ngày qua",
+      "short_other": "Thêm {{count}} lần dưới 2 phút",
+      "withCount_other": "cùng với {{count}} máy chủ khác"
     },
     "ownerAccount": {
       "label": "",
@@ -631,8 +657,15 @@
   },
   "serverHealth": {
     "unreachable": "",
+    "unreachableSince": "Không thể kết nối tới {{serverName}} từ {{time}}.",
     "tokenRejected": "",
-    "multipleUnreachable_other": ""
+    "tokenRejectedSince": "{{serverName}} từ chối token của Tracearr từ {{time}}.",
+    "serverSince": "{{serverName}} từ {{time}}",
+    "multipleUnreachable_other": "",
+    "multipleUnreachableSince_other": "Không thể kết nối tới {{count}} máy chủ: {{servers}}.",
+    "streamsWerePlaying_other": "Có {{count}} luồng đang phát.",
+    "manyUnreachable_other": "Không thể kết nối tới {{count}} máy chủ.",
+    "manyUnreachableSince_other": "Không thể kết nối tới {{count}} máy chủ, máy chủ đầu tiên từ {{time}}."
   },
   "ipWarning": {
     "message": "",

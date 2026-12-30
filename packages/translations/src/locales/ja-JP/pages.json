@@ -152,7 +152,7 @@
       "programOnly": "",
       "windowAverage": "",
       "notReported": "",
-      "tokenRejected": "",
+      "tokenRejected": "トークン拒否",
       "noTraffic": "",
       "needsPlugin": "",
       "pluginProblem": "",
@@ -890,7 +890,8 @@
       },
       "server": {
         "name": "",
-        "type": ""
+        "type": "",
+        "downFor": "サーバーが停止していた時間"
       },
       "device": {
         "name": "",

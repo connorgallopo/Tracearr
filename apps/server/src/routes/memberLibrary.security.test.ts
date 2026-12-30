@@ -28,7 +28,13 @@ vi.mock('../lib/sessionResolver.js', () => ({
 }));
 vi.mock('../lib/redisShared.js', () => ({ getRedis: () => fakeRedis }));
 vi.mock('../db/client.js', () => ({
-  db: { select: vi.fn(), selectDistinct: vi.fn(), execute: vi.fn(), update: vi.fn() },
+  db: {
+    select: vi.fn(),
+    selectDistinct: vi.fn(),
+    selectDistinctOn: vi.fn(),
+    execute: vi.fn(),
+    update: vi.fn(),
+  },
 }));
 vi.mock('../db/prepared.js', () => ({}));
 vi.mock('../services/settings.js', async (importOriginal) => {
@@ -127,6 +133,7 @@ beforeEach(() => {
   );
   vi.mocked(db.select).mockImplementation(() => queryChain(vi.fn, []));
   vi.mocked(db.selectDistinct).mockImplementation(() => queryChain(vi.fn, []));
+  vi.mocked(db.selectDistinctOn).mockImplementation(() => queryChain(vi.fn, []));
   vi.mocked(db.execute).mockResolvedValue({ rows: [] } as never);
   vi.mocked(resolveCanonicalMediaByRef).mockResolvedValue({
     id: MEDIA,

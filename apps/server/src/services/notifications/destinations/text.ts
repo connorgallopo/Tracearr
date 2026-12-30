@@ -4,6 +4,7 @@ import {
   type NotificationPriority,
 } from '@tracearr/shared';
 import { formatPluginUpdateMessage } from '../formatters/pluginUpdate.js';
+import { formatServerUpMessage } from '../formatters/serverUp.js';
 import { formatServerUpdateMessage, formatTracearrUpdateMessage } from '../formatters/updates.js';
 import { formatViolationMessage } from '../formatters/violation.js';
 import { buildMediaLinks } from '../mediaLinks.js';
@@ -84,7 +85,7 @@ function buildServerDown(payload: NotificationPayload, ctx: ServerContext): Text
 }
 
 function buildServerUp(payload: NotificationPayload, ctx: ServerContext): TextMessage {
-  return textOf(payload, { title: 'Server Online', message: `${ctx.serverName} is back online` });
+  return textOf(payload, { title: 'Server Online', message: formatServerUpMessage(ctx) });
 }
 
 function buildPluginUpdate(payload: NotificationPayload, ctx: PluginUpdateContext): TextMessage {
