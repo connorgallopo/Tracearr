@@ -80,6 +80,8 @@ export interface SiloSession {
   media_item_id?: string;
   media_title: string;
   media_type: string;
+  /** tv for a play from a channel built from the library, else library; absent before 0.24 */
+  origin?: string;
   series_title?: string;
   season_number?: number;
   episode_number?: number;
@@ -214,6 +216,8 @@ export interface SiloHistoryRow {
   media_title: string;
   /** episode, else the catalog item's type; empty once the item left the catalog */
   media_type: string;
+  /** As on a session row */
+  origin?: string;
   started_at: string;
   ended_at: string;
   /** Where the play ended, not how long it was watched */

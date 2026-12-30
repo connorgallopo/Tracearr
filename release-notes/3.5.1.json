@@ -30,6 +30,11 @@
     {
       "type": "fix",
       "text": "an automation that messages a viewer no longer holds up live updates while the server answers"
+    },
+    {
+      "type": "fix",
+      "text": "Silo channels made from your library count as live TV, not as plays of the movie or episode on air",
+      "refs": ["#1612"]
     }
   ]
 }

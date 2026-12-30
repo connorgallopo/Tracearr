@@ -55,7 +55,7 @@ export interface HistoryPlay {
   username: string | null;
   profile: ProfileNaming;
   ratingKey: string | null;
-  mediaType: 'movie' | 'episode' | 'unknown';
+  mediaType: 'movie' | 'episode' | 'live' | 'unknown';
   startedAt: Date;
   /** Null while the play still runs */
   endedAt: Date | null;

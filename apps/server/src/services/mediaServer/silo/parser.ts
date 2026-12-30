@@ -222,6 +222,20 @@ export function siloMediaType(type: string): 'movie' | 'episode' | 'unknown' {
   }
 }
 
+/**
+ * What a play is recorded as, for live rows and history alike. A channel built from the library
+ * plays the library's files, so its key is prefixed and never counts as a play of the item on air.
+ */
+export function siloPlayedItem(row: Pick<SiloSession, 'origin' | 'media_item_id' | 'media_type'>): {
+  ratingKey: string;
+  mediaType: 'movie' | 'episode' | 'live' | 'unknown';
+} {
+  const ratingKey = row.media_item_id ?? '';
+  return row.origin === 'tv'
+    ? { ratingKey: ratingKey && `tv:${ratingKey}`, mediaType: 'live' }
+    : { ratingKey, mediaType: siloMediaType(row.media_type) };
+}
+
 /** The line count of a Silo size label such as 1080p */
 const labelLines = (label: string | undefined) => {
   const lines = /^(\d+)p$/i.exec(label?.trim() ?? '')?.[1];
@@ -245,19 +259,24 @@ function siloVideoHeights(row: SiloSession): { source?: number; stream?: number 
   };
 }
 
-/** A row of /admin/sessions; the player is named after its device where the device list names it */
+/**
+ * A row of /admin/sessions; the player is named after its device where the device list names it.
+ * A channel play's position is where the channel is in the file, not how much of it was watched,
+ * so it has no position or length.
+ */
 export function parseSiloSession(row: SiloSession, deviceName: string | undefined): MediaSession {
-  const mediaType = siloMediaType(row.media_type);
+  const { ratingKey, mediaType } = siloPlayedItem(row);
+  const isLive = mediaType === 'live';
   const thumbPath = row.media_item_id
     ? siloPosterPath(row.media_item_id, row.poster_url)
     : undefined;
-  const positionMs = Math.round(row.position_seconds * 1000);
-  const durationMs = (row.file_duration ?? 0) * 1000;
+  const positionMs = isLive ? 0 : Math.round(row.position_seconds * 1000);
+  const durationMs = isLive ? 0 : (row.file_duration ?? 0) * 1000;
   const heights = siloVideoHeights(row);
 
   return {
     sessionKey: row.session_id,
-    mediaId: row.media_item_id ?? '',
+    mediaId: ratingKey,
     serverVersionKey: row.media_file_id,
     user: {
       id: row.user_id,
@@ -267,7 +286,7 @@ export function parseSiloSession(row: SiloSession, deviceName: string | undefine
     },
     media: { title: row.media_title, type: mediaType, durationMs, thumbPath },
     episode:
-      mediaType === 'episode'
+      siloMediaType(row.media_type) === 'episode'
         ? {
             showTitle: row.series_title ?? '',
             seasonNumber: row.season_number ?? null,

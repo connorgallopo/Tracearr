@@ -23,6 +23,7 @@ import {
   siloHistoryProfileNaming,
   siloItemPosterPath,
   siloMediaType,
+  siloPlayedItem,
   siloStreamDecisions,
   siloWatchedSeconds,
 } from '../mediaServer/silo/parser.js';
@@ -46,14 +47,15 @@ interface SiloHistoryEntry {
 }
 
 function siloHistoryPlay({ row }: SiloHistoryEntry): HistoryPlay {
+  const { ratingKey, mediaType } = siloPlayedItem(row);
   return {
     historyId: row.session_id,
     sessionId: row.session_id,
     accountId: row.user_id,
     username: row.username || null,
     profile: siloHistoryProfileNaming(row),
-    ratingKey: row.media_item_id || null,
-    mediaType: siloMediaType(row.media_type),
+    ratingKey: ratingKey || null,
+    mediaType,
     startedAt: new Date(row.started_at),
     endedAt: new Date(row.ended_at),
     ipAddress: row.client_ip ?? '',
@@ -63,7 +65,8 @@ function siloHistoryPlay({ row }: SiloHistoryEntry): HistoryPlay {
 /**
  * A finished play as a stopped session. Time watched is Silo's measurement, else the estimate
  * Silo's own history page shows; progress is where the play ended, and the play counts as
- * watched by Tracearr's threshold on that position, never by Silo's completed flag.
+ * watched by Tracearr's threshold on that position, never by Silo's completed flag. A channel
+ * play has no position or length, as when it is seen live, so it is never watched.
  */
 function transformSiloHistoryRow(
   { row, deviceName }: SiloHistoryEntry,
@@ -78,9 +81,10 @@ function transformSiloHistoryRow(
     SERVER_PROFILES.silo.reusesItemKeys
   );
   const durationMs = Math.round(siloWatchedSeconds(row) * 1000);
-  const progressMs = Math.round(row.end_position_seconds * 1000);
+  const isLive = mediaType === 'live';
+  const progressMs = isLive ? 0 : Math.round(row.end_position_seconds * 1000);
   const totalDurationMs =
-    row.duration_seconds === null ? null : Math.round(row.duration_seconds * 1000);
+    isLive || row.duration_seconds === null ? null : Math.round(row.duration_seconds * 1000);
   const { videoDecision, audioDecision, isTranscode } = siloStreamDecisions(
     row.video_decision,
     row.audio_decision
@@ -110,7 +114,7 @@ function transformSiloHistoryRow(
     mediaType,
     // Silo gives no title once the item left its catalog; its own history page shows the id
     mediaTitle: row.media_title || row.media_item_id,
-    grandparentTitle: mediaType === 'episode' ? row.series_title || null : null,
+    grandparentTitle: siloMediaType(row.media_type) === 'episode' ? row.series_title || null : null,
     seasonNumber: row.season_number,
     episodeNumber: row.episode_number,
     year: identity?.itemYear ?? null,

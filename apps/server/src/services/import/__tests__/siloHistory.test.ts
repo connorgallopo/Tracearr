@@ -253,6 +253,34 @@ describe('importSiloHistory', () => {
     });
   });
 
+  it('imports a play from a channel as live TV, never watched however far into the file it ended', async () => {
+    const episode = historyRow('0b9c9dc6');
+    rows([]);
+    onePage([
+      { ...ZOOTOPIA, origin: 'tv', end_position_seconds: 5600, played_seconds: 300 },
+      { ...episode, origin: 'tv' },
+    ]);
+
+    await importSiloHistory(SERVER.id);
+
+    expect(insertOf(ZOOTOPIA.session_id)).toMatchObject({
+      ratingKey: `tv:${ZOOTOPIA.media_item_id}`,
+      mediaType: 'live',
+      mediaTitle: ZOOTOPIA.media_title,
+      thumbPath: `/content/${ZOOTOPIA.media_item_id}/poster`,
+      durationMs: 300_000,
+      progressMs: 0,
+      totalDurationMs: null,
+      watched: false,
+    });
+    expect(insertOf(episode.session_id)).toMatchObject({
+      mediaType: 'live',
+      grandparentTitle: 'MobLand',
+      seasonNumber: 1,
+      episodeNumber: 1,
+    });
+  });
+
   it("names a play of an item gone from Silo's catalog by its content id, as Silo's history page does", async () => {
     rows([]);
     onePage([{ ...ZOOTOPIA, media_title: '', media_type: '' }]);

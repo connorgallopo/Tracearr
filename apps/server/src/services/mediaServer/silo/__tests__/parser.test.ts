@@ -233,6 +233,35 @@ describe('parseSiloSession', () => {
   it('names the player after the client when its device is unknown', () => {
     expect(parseSiloSession(movieRow, undefined).player.name).toBe('Silo Web');
   });
+
+  it('reads a play from a channel as live TV with no position or length, keyed apart from the item on air', () => {
+    const movie = parseSiloSession({ ...movieRow, origin: 'tv' }, undefined);
+    const episode = parseSiloSession({ ...episodeRow, origin: 'tv' }, undefined);
+
+    expect(movie).toMatchObject({
+      sessionKey: movieRow.session_id,
+      mediaId: 'tv:movie-imdb-tt33764258',
+      media: {
+        title: 'The Odyssey',
+        type: 'live',
+        durationMs: 0,
+        thumbPath: `/content/movie-imdb-tt33764258/poster?v=${MOVIE_POSTER_HASH}`,
+      },
+      playback: { state: 'playing', positionMs: 0, progressPercent: 0 },
+    });
+    expect(movie.episode).toBeUndefined();
+    expect(episode).toMatchObject({
+      mediaId: 'tv:episode-imdb-tt31510819-1-1',
+      media: { type: 'live', title: 'Stick or Twist' },
+      episode: { showTitle: 'MobLand', seasonNumber: 1, episodeNumber: 1 },
+    });
+  });
+
+  it('reads a play Silo marks as from the library as the item it plays', () => {
+    expect(parseSiloSession({ ...movieRow, origin: 'library' }, undefined)).toEqual(
+      parseSiloSession(movieRow, undefined)
+    );
+  });
 });
 
 describe('parseSiloSession quality', () => {
