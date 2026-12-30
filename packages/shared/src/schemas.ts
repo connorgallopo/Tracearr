@@ -1050,6 +1050,7 @@ export const tautulliTestSchema = z.object({
   url: z.string().min(1),
   apiKey: z.string().min(1),
   serverId: uuidSchema.optional(), // Also answer whether Tautulli watches this server
+  onlySameServer: z.boolean().optional(), // Answer nothing but that
 });
 
 // ============================================================================
@@ -1092,14 +1093,20 @@ export const jellystatPlaybackActivitySchema = z.looseObject({
   SeasonId: z.string().nullable().optional(),
   EpisodeId: z.string().nullable().optional(),
   PlaybackDuration: z.union([z.string(), z.number()]), // Can be string or number
-  ActivityDateInserted: z.string(), // ISO 8601 timestamp
+  ActivityDateInserted: z
+    .string()
+    .refine((val) => !Number.isNaN(Date.parse(val)), { error: 'Not a readable date' }), // ISO 8601 timestamp
   PlayMethod: z
     .string()
     .refine(
-      (val) => val === 'DirectPlay' || val === 'DirectStream' || val.startsWith('Transcode'),
+      (val) =>
+        val === 'DirectPlay' ||
+        val === 'DirectStream' ||
+        val === 'Unknown' || // Jellystat 2
+        val.startsWith('Transcode'),
       {
         message:
-          'PlayMethod must be DirectPlay, DirectStream, or Transcode (with optional codec info)',
+          'PlayMethod must be DirectPlay, DirectStream, Unknown, or Transcode (with optional codec info)',
       }
     )
     .nullable()
@@ -1111,7 +1118,9 @@ export const jellystatPlaybackActivitySchema = z.looseObject({
   DeviceName: z.string().nullable().optional(),
   DeviceId: z.string().nullable().optional(),
   IsPaused: z.boolean().nullable().optional(), // Top-level IsPaused (separate from PlayState.IsPaused)
-}); // Allow extra fields like ApplicationVersion, MediaStreams, ServerId, etc.
+  ServerId: z.string().nullable().optional(), // The media server's own id
+  RuntimeTicks: z.number().nullable().optional(), // Jellystat 2 stores the title's runtime with the play, 0 when unknown
+}); // Allow extra fields like ApplicationVersion, MediaStreams, etc.
 
 /**
  * Jellystat backup file structure
@@ -1179,14 +1188,28 @@ export const jellystatPluginRowSchema = z.object({
   ItemId: z.string(),
 });
 
+// The media server's own id, as a Jellystat 2 backup names the servers in it
+const jellystatSourceServerIdSchema = z.string().min(1).max(100).optional();
+
 /**
- * Request body for Jellystat import (multipart form data is parsed separately)
+ * Request body for Jellystat import
  */
 export const jellystatImportBodySchema = z.object({
+  uploadId: uuidSchema, // The backup, uploaded before
   serverId: uuidSchema, // Which Tracearr server to import into
-  enrichMedia: z.coerce.boolean().default(true), // Fetch season/episode from Jellyfin API
-  updateStreamDetails: z.coerce.boolean().default(false), // Update existing records with stream/transcode data
-  movedServer: z.coerce.boolean().default(false), // The backup is this server's from before a move or reinstall
+  sourceServerId: jellystatSourceServerIdSchema, // Which server of a Jellystat 2 backup to import
+  enrichMedia: z.boolean().default(true), // Fetch season/episode from Jellyfin API
+  updateStreamDetails: z.boolean().default(false), // Update existing records with stream/transcode data
+  movedServer: z.boolean().default(false), // The backup is this server's from before a move or reinstall
+});
+
+/**
+ * Query of the look at an uploaded Jellystat backup, with the choices the import would get
+ */
+export const jellystatUploadQuerySchema = z.object({
+  serverId: uuidSchema,
+  sourceServerId: jellystatSourceServerIdSchema,
+  movedServer: booleanStringSchema.default(false),
 });
 
 // ============================================================================

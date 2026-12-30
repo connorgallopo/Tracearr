@@ -130,6 +130,9 @@ export type {
   // Jellystat import
   JellystatImportProgress,
   JellystatImportResult,
+  JellystatBackupKind,
+  JellystatFileProblem,
+  JellystatBackupSummary,
   // Playback Reporting import
   PlaybackReportingImportProgress,
   PlaybackReportingImportResult,
@@ -624,6 +627,7 @@ export {
   jellystatLibraryEpisodeSchema,
   jellystatPluginRowSchema,
   jellystatImportBodySchema,
+  jellystatUploadQuerySchema,
   importJobStatusSchema,
   // Playback Reporting import
   playbackReportingImportSchema,

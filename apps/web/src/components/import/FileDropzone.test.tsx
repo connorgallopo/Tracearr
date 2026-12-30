@@ -18,4 +18,43 @@ describe('FileDropzone', () => {
     expect(pick).toHaveBeenCalledTimes(2);
     pick.mockRestore();
   });
+
+  it.each([
+    ['type', new File(['x'], 'notes.txt')],
+    ['size', new File(['too long'], 'backup.json')],
+  ])('refuses a file by its %s and takes the same one again', async (reason, file) => {
+    const user = userEvent.setup({ applyAccept: false });
+    const onFileSelect = vi.fn();
+    const onRejected = vi.fn();
+    const { container } = render(
+      <FileDropzone
+        accept=".json"
+        maxSize={4}
+        onFileSelect={onFileSelect}
+        onRejected={onRejected}
+        selectedFile={null}
+      />
+    );
+    const picker = container.querySelector<HTMLInputElement>('input[type="file"]')!;
+
+    await user.upload(picker, file);
+    await user.upload(picker, file);
+
+    expect(onRejected.mock.calls).toEqual([[reason], [reason]]);
+    expect(onFileSelect).not.toHaveBeenCalled();
+  });
+
+  it('keeps the focus through picking, uploading and removing a file', () => {
+    const props = { onFileSelect: vi.fn() };
+    const file = new File(['[]'], 'backup.json');
+    const { rerender } = render(<FileDropzone {...props} selectedFile={null} />);
+    screen.getByRole('button', { name: /dragOrClick/ }).focus();
+
+    rerender(<FileDropzone {...props} selectedFile={file} uploadPercent={10} />);
+    expect(screen.getByRole('button', { name: 'common:actions.cancel' })).toHaveFocus();
+    rerender(<FileDropzone {...props} selectedFile={file} />);
+    expect(screen.getByRole('button', { name: 'import.dropzone.removeFile' })).toHaveFocus();
+    rerender(<FileDropzone {...props} selectedFile={null} />);
+    expect(screen.getByRole('button', { name: /dragOrClick/ })).toHaveFocus();
+  });
 });

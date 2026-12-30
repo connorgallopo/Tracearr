@@ -2,7 +2,7 @@
  * Import routes - Data import from external sources
  */
 
-import type { FastifyPluginAsync } from 'fastify';
+import type { FastifyPluginAsync, FastifyReply } from 'fastify';
 import multipart from '@fastify/multipart';
 import { eq } from 'drizzle-orm';
 import {
@@ -10,18 +10,30 @@ import {
   tautulliImportSchema,
   tautulliTestSchema,
   jellystatImportBodySchema,
+  jellystatUploadQuerySchema,
   playbackReportingImportSchema,
   playbackReportingTestSchema,
   serverHistoryImportSchema,
+  uuidSchema,
   type ImportWaitingForLibrarySync,
   type LatestImportStatus,
 } from '@tracearr/shared';
 import { TautulliService } from '../services/tautulli.js';
 import { importJellystatBackup } from '../services/jellystat.js';
+import { JellystatFileError } from '../services/import/jellystatFile.js';
 import {
-  readJellystatUpload,
+  chooseJellystatSource,
+  inspectJellystatBackup,
+} from '../services/import/jellystatInspect.js';
+import {
+  JellystatUploadMissingError,
+  JellystatUploadTooLargeError,
+  deleteWaitingJellystatUpload,
   removeJellystatUpload,
+  returnJellystatUpload,
   saveJellystatUpload,
+  startJellystatUpload,
+  waitingJellystatUpload,
 } from '../services/import/jellystatUpload.js';
 import { importPlaybackReporting } from '../services/playbackReporting.js';
 import { getPubSubService } from '../services/cache.js';
@@ -105,6 +117,37 @@ async function readLatestImport(
     default:
       return null;
   }
+}
+
+/** The server a Jellystat backup is for, or null once the reply says why it takes none */
+async function readJellystatServer(serverId: string, reply: FastifyReply) {
+  const [server] = await db.select().from(servers).where(eq(servers.id, serverId)).limit(1);
+  if (!server) {
+    reply.notFound('Server not found');
+  } else if (!isJellyfinEmby(server.type)) {
+    reply.badRequest('Jellystat import only supports Jellyfin/Emby servers');
+  } else if (server.historicalAt) {
+    reply.conflict(HISTORICAL_IMPORT_MESSAGE);
+  } else {
+    return server;
+  }
+  return null;
+}
+
+/**
+ * Answers for an upload that is gone or is no Jellystat backup; any other error goes on. A new
+ * upload can remove this one while it is read, which looks like a damaged file.
+ */
+async function replyToUploadError(cause: unknown, uploadId: string, reply: FastifyReply) {
+  const error = await waitingJellystatUpload(uploadId).then(
+    () => cause,
+    (gone: unknown) => gone
+  );
+  if (error instanceof JellystatUploadMissingError) return reply.notFound(error.message);
+  if (error instanceof JellystatFileError) {
+    return reply.status(422).send({ problem: error.problem });
+  }
+  throw error;
 }
 
 export const importRoutes: FastifyPluginAsync = async (app) => {
@@ -319,7 +362,7 @@ export const importRoutes: FastifyPluginAsync = async (app) => {
     if (!body.success) {
       return reply.badRequest('Invalid request body: URL and API key are required');
     }
-    const { url, apiKey, serverId } = body.data;
+    const { url, apiKey, serverId, onlySameServer } = body.data;
 
     let server: { machineIdentifier: string | null } | undefined;
     if (serverId) {
@@ -335,6 +378,10 @@ export const importRoutes: FastifyPluginAsync = async (app) => {
 
     try {
       const tautulli = new TautulliService(url, apiKey);
+      if (server && onlySameServer) {
+        const sameServer = await tautulli.reportsServer(server.machineIdentifier);
+        return { success: true, message: 'Connection successful', sameServer };
+      }
       const connected = await tautulli.testConnection();
 
       if (connected) {
@@ -368,13 +415,80 @@ export const importRoutes: FastifyPluginAsync = async (app) => {
   // ==========================================================================
 
   /**
-   * POST /import/jellystat - Start Jellystat import from backup file
+   * POST /import/jellystat/uploads - Upload a Jellystat backup (multipart, field "file")
    *
-   * Accepts multipart form data with:
-   * - file: Jellystat backup JSON file
-   * - serverId: Target server UUID
-   * - enrichMedia: Whether to enrich with metadata (default: true)
-   * - movedServer: Whether the backup is this server's from before a move (default: false)
+   * It takes the place of an earlier upload whose import was never started.
+   */
+  app.post('/jellystat/uploads', writeImport, async (request, reply) => {
+    if (request.user.role !== 'owner') {
+      return reply.forbidden('Only server owners can import data');
+    }
+
+    const data = await request.file();
+    if (data?.fieldname !== 'file') {
+      return reply.badRequest('No file uploaded');
+    }
+    try {
+      const uploadId = await saveJellystatUpload(data.file);
+      return await reply.status(201).send({ uploadId });
+    } catch (error) {
+      if (!(error instanceof JellystatUploadTooLargeError)) throw error;
+      return reply.payloadTooLarge(error.message);
+    }
+  });
+
+  /**
+   * GET /import/jellystat/uploads/:uploadId - What an uploaded backup holds for a server
+   */
+  app.get<{ Params: { uploadId: string } }>(
+    '/jellystat/uploads/:uploadId',
+    writeImport,
+    async (request, reply) => {
+      if (request.user.role !== 'owner') {
+        return reply.forbidden('Only server owners can import data');
+      }
+
+      const uploadId = uuidSchema.safeParse(request.params.uploadId);
+      const query = jellystatUploadQuerySchema.safeParse(request.query);
+      if (!uploadId.success || !query.success) {
+        return reply.badRequest('Invalid request: an upload and a serverId are required');
+      }
+      const { serverId, ...choices } = query.data;
+
+      const server = await readJellystatServer(serverId, reply);
+      if (!server) return reply;
+
+      try {
+        const path = await waitingJellystatUpload(uploadId.data);
+        return await inspectJellystatBackup(path, server, choices);
+      } catch (error) {
+        return replyToUploadError(error, uploadId.data, reply);
+      }
+    }
+  );
+
+  /**
+   * DELETE /import/jellystat/uploads/:uploadId - Remove an upload whose import was not started
+   */
+  app.delete<{ Params: { uploadId: string } }>(
+    '/jellystat/uploads/:uploadId',
+    writeImport,
+    async (request, reply) => {
+      if (request.user.role !== 'owner') {
+        return reply.forbidden('Only server owners can import data');
+      }
+
+      const uploadId = uuidSchema.safeParse(request.params.uploadId);
+      if (!uploadId.success) {
+        return reply.badRequest('Invalid upload');
+      }
+      await deleteWaitingJellystatUpload(uploadId.data);
+      return reply.status(204).send();
+    }
+  );
+
+  /**
+   * POST /import/jellystat - Start the import of an uploaded Jellystat backup
    */
   app.post('/jellystat', writeImport, async (request, reply) => {
     const authUser = request.user;
@@ -384,75 +498,50 @@ export const importRoutes: FastifyPluginAsync = async (app) => {
       return reply.forbidden('Only server owners can import data');
     }
 
-    // Parse multipart form data
-    const data = await request.file();
-    if (!data) {
-      return reply.badRequest('No file uploaded');
+    // A page from before backups were uploaded first sends the file itself, which is not parsed
+    if (request.isMultipart()) {
+      return reply.badRequest(
+        'This page is from an older version of Tracearr. Reload it and choose the file again.'
+      );
     }
 
-    // Get form fields - handle @fastify/multipart field structure
-    // Fields can be single values or arrays, and have a 'value' property
-    const getFieldValue = (field: unknown): string | undefined => {
-      if (!field) return undefined;
-      // If it's an array, get the first element
-      const f = Array.isArray(field) ? field[0] : field;
-      // Check if it's a field (not a file) with a value property
-      if (f && typeof f === 'object' && 'value' in f) {
-        return String(f.value);
-      }
-      return undefined;
-    };
-
-    const serverId = getFieldValue(data.fields.serverId);
-    const enrichMediaStr = getFieldValue(data.fields.enrichMedia) ?? 'true';
-    const enrichMedia = enrichMediaStr === 'true';
-    const updateStreamDetailsStr = getFieldValue(data.fields.updateStreamDetails) ?? 'false';
-    const updateStreamDetails = updateStreamDetailsStr === 'true';
-    const movedServer = getFieldValue(data.fields.movedServer) === 'true';
-
-    // Validate server ID
-    const parsed = jellystatImportBodySchema.safeParse({
-      serverId,
-      enrichMedia,
-      updateStreamDetails,
-      movedServer,
-    });
+    const parsed = jellystatImportBodySchema.safeParse(request.body);
     if (!parsed.success) {
-      return reply.badRequest('Invalid request: serverId is required');
+      return reply.badRequest('Invalid request: uploadId and serverId are required');
+    }
+    const { uploadId, serverId, enrichMedia, updateStreamDetails } = parsed.data;
+
+    const server = await readJellystatServer(serverId, reply);
+    if (!server) return reply;
+
+    let source: Awaited<ReturnType<typeof chooseJellystatSource>>;
+    let backupPath: string;
+    try {
+      source = await chooseJellystatSource(
+        await waitingJellystatUpload(uploadId),
+        server,
+        parsed.data.sourceServerId
+      );
+      if (source && source.sourceServerId === null) {
+        return await reply.badRequest('Choose which server of the backup to import');
+      }
+      backupPath = await startJellystatUpload(uploadId);
+    } catch (error) {
+      return replyToUploadError(error, uploadId, reply);
     }
 
-    // Verify server exists and is Jellyfin/Emby
-    const [server] = await db
-      .select()
-      .from(servers)
-      .where(eq(servers.id, parsed.data.serverId))
-      .limit(1);
-    if (!server) {
-      return reply.notFound('Server not found');
-    }
-    if (!isJellyfinEmby(server.type)) {
-      return reply.badRequest('Jellystat import only supports Jellyfin/Emby servers');
-    }
-    if (server.historicalAt) {
-      return reply.conflict(HISTORICAL_IMPORT_MESSAGE);
-    }
-
-    const backupPath = await saveJellystatUpload(data.file);
-    if (data.file.truncated) {
-      await removeJellystatUpload(backupPath);
-      return reply.payloadTooLarge('Backup file is larger than 500 MB');
-    }
+    const options = {
+      updateStreamDetails,
+      movedServer: parsed.data.movedServer || (source?.fromAnotherServer ?? false),
+      sourceServerId: source?.sourceServerId ?? undefined,
+    };
 
     // Enqueue import job
     try {
-      const jobId = await enqueueJellystatImport(
-        parsed.data.serverId,
-        authUser.userId,
-        backupPath,
-        parsed.data.enrichMedia,
-        parsed.data.updateStreamDetails,
-        parsed.data.movedServer
-      );
+      const jobId = await enqueueJellystatImport(serverId, authUser.userId, backupPath, {
+        enrichMedia,
+        ...options,
+      });
 
       return {
         status: 'queued',
@@ -462,7 +551,7 @@ export const importRoutes: FastifyPluginAsync = async (app) => {
       };
     } catch (error) {
       if (error instanceof Error && error.message.includes('already in progress')) {
-        await removeJellystatUpload(backupPath);
+        await returnJellystatUpload(backupPath);
         return reply.conflict(error.message);
       }
 
@@ -472,25 +561,13 @@ export const importRoutes: FastifyPluginAsync = async (app) => {
       const pubSubService = getPubSubService();
 
       // Start import in background (non-blocking)
-      readJellystatUpload(backupPath)
-        .then((backupJson) =>
-          importJellystatBackup(
-            parsed.data.serverId,
-            backupJson,
-            enrichMedia,
-            pubSubService ?? undefined,
-            {
-              updateStreamDetails: parsed.data.updateStreamDetails,
-              movedServer: parsed.data.movedServer,
-            }
-          )
-        )
+      importJellystatBackup(serverId, backupPath, enrichMedia, pubSubService ?? undefined, options)
         .then((result) => {
           console.log(`[Import] Jellystat import completed:`, result);
         })
         .catch((err: unknown) => {
           console.error(`[Import] Jellystat import failed:`, err);
-          publishImportFailed('jellystat', parsed.data.serverId, err);
+          publishImportFailed('jellystat', serverId, err);
         })
         .finally(() => {
           void removeJellystatUpload(backupPath);

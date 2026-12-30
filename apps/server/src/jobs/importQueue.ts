@@ -47,7 +47,6 @@ import { importJellystatBackup } from '../services/jellystat.js';
 import {
   JellystatUploadMissingError,
   clearJellystatUploads,
-  readJellystatUpload,
   removeJellystatUpload,
   sweepJellystatUploads,
 } from '../services/import/jellystatUpload.js';
@@ -94,11 +93,11 @@ export interface JellystatImportJobData {
   type: 'jellystat';
   serverId: string;
   userId: string; // Audit trail - who initiated the import
-  backupPath?: string; // Uploaded backup on disk, see services/import/jellystatUpload.ts
-  backupJson?: string; // Jobs queued before 2.4.0 carry the file contents instead of a path
+  backupPath: string; // Uploaded backup on disk, see services/import/jellystatUpload.ts
   enrichMedia: boolean; // Whether to enrich with metadata from Jellyfin/Emby
   updateStreamDetails?: boolean; // Whether to update existing records with stream/transcode data
   movedServer?: boolean; // The backup is this server's from before a move or reinstall
+  sourceServerId?: string; // Which server of a Jellystat 2 backup to import
   heldForFirstSync?: true; // See addImportAfterFirstSync
 }
 
@@ -142,6 +141,7 @@ let connectionOptions: ConnectionOptions | null = null;
 let importQueue: Queue<ImportJobData> | null = null;
 let importWorker: Worker<ImportJobData> | null = null;
 let dlqQueue: Queue<ImportJobData> | null = null;
+let uploadSweep: NodeJS.Timeout | null = null;
 
 // Cached import progress for polling access (in addition to websocket broadcasts)
 interface CachedImportProgress {
@@ -366,6 +366,21 @@ function failsAtOnce(error: unknown): error is Error {
 // Longer than the default lock: the synchronous JSON.parse of a large Jellystat upload blocks the lock renewer.
 export const IMPORT_LOCK_DURATION_MS = 5 * 60_000;
 
+const UPLOAD_SWEEP_MS = 5 * 60_000;
+
+/** Removes the Jellystat uploads nobody started in time, and any an import left behind */
+async function sweepUploads(): Promise<void> {
+  try {
+    const jobs =
+      (await importQueue?.getJobs(['active', 'waiting', 'delayed', 'prioritized'])) ?? [];
+    const inUse = jobs.flatMap(({ data }) => (data.type === 'jellystat' ? [data.backupPath] : []));
+    const removed = await sweepJellystatUploads(new Set(inUse));
+    if (removed > 0) console.log(`[Import] Removed ${removed} unused Jellystat upload(s)`);
+  } catch (err) {
+    console.warn('[Import] Failed to sweep Jellystat uploads:', err);
+  }
+}
+
 /**
  * Start the import worker to process queued jobs
  */
@@ -381,23 +396,11 @@ export function startImportWorker(): void {
 
   const bullPrefix = getBullPrefix();
 
-  if (importQueue) {
-    importQueue
-      .getJobs(['active', 'waiting', 'delayed', 'prioritized'])
-      .then((jobs) =>
-        sweepJellystatUploads(
-          new Set(
-            jobs.flatMap((j) => (j.data.type === 'jellystat' ? [j.data.backupPath ?? ''] : []))
-          )
-        )
-      )
-      .then((removed) => {
-        if (removed > 0) console.log(`[Import] Removed ${removed} orphaned Jellystat upload(s)`);
-      })
-      .catch((err: unknown) => {
-        console.warn('[Import] Failed to sweep Jellystat uploads:', err);
-      });
-  }
+  void sweepUploads();
+  uploadSweep = setInterval(() => {
+    if (!isMaintenance()) void sweepUploads();
+  }, UPLOAD_SWEEP_MS);
+  uploadSweep.unref();
 
   importWorker = new Worker<ImportJobData>(
     QUEUE_NAME,
@@ -719,18 +722,22 @@ async function processTautulliImportJob(
 async function processJellystatImportJob(
   job: Job<JellystatImportJobData>
 ): Promise<JellystatImportResult> {
-  const { serverId, enrichMedia, updateStreamDetails, movedServer } = job.data;
+  const { serverId, backupPath, enrichMedia, updateStreamDetails, movedServer, sourceServerId } =
+    job.data;
   const pubSubService = getPubSubService();
-
-  const backupJson = job.data.backupJson ?? (await readJellystatUpload(job.data.backupPath ?? ''));
 
   // Run the actual import
   const result = await importJellystatBackup(
     serverId,
-    backupJson,
+    backupPath,
     enrichMedia,
     pubSubService ?? undefined,
-    { updateStreamDetails, movedServer, onProgress: (progress) => job.updateProgress(progress) }
+    {
+      updateStreamDetails,
+      movedServer,
+      sourceServerId,
+      onProgress: (progress) => job.updateProgress(progress),
+    }
   );
 
   // Publish final result
@@ -1059,9 +1066,17 @@ export async function enqueueJellystatImport(
   serverId: string,
   userId: string,
   backupPath: string,
-  enrichMedia: boolean = true,
-  updateStreamDetails: boolean = false,
-  movedServer: boolean = false
+  {
+    enrichMedia = true,
+    updateStreamDetails = false,
+    movedServer = false,
+    sourceServerId,
+  }: Partial<
+    Pick<
+      JellystatImportJobData,
+      'enrichMedia' | 'updateStreamDetails' | 'movedServer' | 'sourceServerId'
+    >
+  > = {}
 ): Promise<string> {
   if (!importQueue) {
     throw new Error('Import queue not initialized');
@@ -1079,6 +1094,7 @@ export async function enqueueJellystatImport(
     enrichMedia,
     updateStreamDetails,
     movedServer,
+    sourceServerId,
   });
   console.log(`[Import] Enqueued Jellystat job ${jobId} for server ${serverId}`);
   return jobId;
@@ -1380,6 +1396,11 @@ export async function obliterateImportQueue(): Promise<{ success: boolean }> {
  */
 export async function shutdownImportQueue(): Promise<void> {
   console.log('Shutting down import queue...');
+
+  if (uploadSweep) {
+    clearInterval(uploadSweep);
+    uploadSweep = null;
+  }
 
   if (importWorker) {
     await importWorker.close();

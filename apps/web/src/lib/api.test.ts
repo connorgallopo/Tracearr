@@ -213,3 +213,70 @@ describe('api.sessions history filters', () => {
     expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('api.import.jellystat.upload', () => {
+  class FakeXhr {
+    static last: FakeXhr;
+    upload: { onprogress?: (event: object) => void } = {};
+    onload?: () => void;
+    onerror?: () => void;
+    status = 0;
+    responseText = '';
+    open = vi.fn();
+    send = vi.fn();
+    abort = vi.fn();
+    getResponseHeader = () => 'application/json';
+    constructor() {
+      FakeXhr.last = this;
+    }
+    answer(status: number, body: unknown) {
+      this.status = status;
+      this.responseText = JSON.stringify(body);
+      this.onload?.();
+    }
+  }
+
+  const start = () => {
+    const controller = new AbortController();
+    const onProgress = vi.fn();
+    const answer = api.import.jellystat.upload(new File(['[]'], 'backup.json'), {
+      signal: controller.signal,
+      onProgress,
+    });
+    return { controller, onProgress, answer, xhr: FakeXhr.last };
+  };
+
+  beforeEach(() => vi.stubGlobal('XMLHttpRequest', FakeXhr));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('reports whole percents and answers with the upload id', async () => {
+    const { answer, onProgress, xhr } = start();
+    expect(xhr.open).toHaveBeenCalledWith('POST', expect.stringMatching(/\/jellystat\/uploads$/));
+
+    xhr.upload.onprogress?.({ lengthComputable: true, loaded: 1, total: 3 });
+    xhr.answer(201, { uploadId: 'upload-1' });
+
+    expect(onProgress).toHaveBeenCalledWith(33);
+    await expect(answer).resolves.toEqual({ uploadId: 'upload-1' });
+  });
+
+  it('rejects a refused upload with its status and message', async () => {
+    const { answer, xhr } = start();
+    xhr.answer(413, { message: 'Backup file is larger than 500 MB' });
+
+    await expect(answer).rejects.toMatchObject({
+      name: 'ApiError',
+      status: 413,
+      message: 'Backup file is larger than 500 MB',
+    });
+  });
+
+  it('stops sending when canceled, and rejects when the connection breaks', async () => {
+    const { answer, controller, xhr } = start();
+    controller.abort();
+    expect(xhr.abort).toHaveBeenCalled();
+
+    xhr.onerror?.();
+    await expect(answer).rejects.toBeInstanceOf(TypeError);
+  });
+});

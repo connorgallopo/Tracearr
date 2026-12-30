@@ -60,7 +60,7 @@ Screenshots and the feature tour are at [tracearr.com](https://tracearr.com), th
 
 **Bulk Actions** - Multi-select operations across tables. Acknowledge or dismiss violations in bulk, reset trust scores, delete session history.
 
-**Data Import** - Bring history with you: Tautulli, a Jellystat backup file, or the Playback Reporting plugin read straight from Jellyfin or Emby. tofa and Silo keep watch history of their own, and a new server's history comes in by itself after its first library sync.
+**Data Import** - Bring history with you: Tautulli, a Jellystat 1 or 2 backup file, or the Playback Reporting plugin read straight from Jellyfin or Emby. tofa and Silo keep watch history of their own, and a new server's history comes in by itself after its first library sync.
 
 ## Why Tracearr?
 

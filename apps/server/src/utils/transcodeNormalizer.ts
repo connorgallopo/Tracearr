@@ -24,6 +24,12 @@ export interface StreamDecisions {
   isTranscode: boolean;
 }
 
+interface UnknownStreamDecisions {
+  videoDecision: null;
+  audioDecision: null;
+  isTranscode: false;
+}
+
 /**
  * Normalize a single decision string to lowercase standard format
  */
@@ -122,12 +128,16 @@ export function normalizePlayMethod(
  * Note: Jellystat exports "DirectStream" for sessions that Emby actually shows as "DirectPlay".
  * When TranscodingInfo is absent or shows both streams are direct, treat DirectStream as DirectPlay.
  * This matches the logic in getStreamDecisionsEmby for live sessions. A "Transcode" without
- * codec info is read by the same flags.
+ * codec info is read by the same flags. Jellystat 2 writes "Unknown" for a play without a method.
  */
 export function parseJellystatPlayMethod(
   playMethod: string | null | undefined,
   transcodingInfo?: { IsVideoDirect?: boolean | null; IsAudioDirect?: boolean | null } | null
-): StreamDecisions {
+): StreamDecisions | UnknownStreamDecisions {
+  if (playMethod === 'Unknown') {
+    return { videoDecision: null, audioDecision: null, isTranscode: false };
+  }
+
   if (!playMethod) {
     return {
       videoDecision: 'directplay',

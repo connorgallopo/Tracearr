@@ -56,16 +56,24 @@ async function runActs(pending: PendingAct[]): Promise<ActionResult[]> {
       await appendRunSteps(run.id, results.map(actionStep));
       all.push(...results);
     } catch (error) {
-      await noteRunFailure({
-        run,
-        serverId: context.server?.id ?? null,
-        message: error instanceof Error ? error.message : String(error),
-      });
       automationsLogger.error('Automation actions failed', {
         automation: rule.id,
         run: run.id,
         error,
       });
+      try {
+        await noteRunFailure({
+          run,
+          serverId: context.server?.id ?? null,
+          message: error instanceof Error ? error.message : String(error),
+        });
+      } catch (noteError) {
+        automationsLogger.error('Could not note the failed actions on their run', {
+          automation: rule.id,
+          run: run.id,
+          error: noteError,
+        });
+      }
     }
   }
   return all;

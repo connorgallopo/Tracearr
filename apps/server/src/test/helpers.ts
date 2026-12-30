@@ -76,6 +76,7 @@ export function fakeDepartedAccounts(
   };
   return {
     canAdd: createMock(canAdd),
+    knownIdFor: createMock((externalId: string | number) => userMap.get(String(externalId))),
     get heldBack() {
       return heldBack.size;
     },

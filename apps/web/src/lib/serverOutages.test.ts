@@ -26,6 +26,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.restoreAllMocks();
 });
 
 describe('findRepeat', () => {
@@ -53,6 +54,17 @@ describe('findRepeat', () => {
     });
 
     expect(findRepeat(nights, now())).toMatchObject({ every: 'day', times: 29 });
+  });
+
+  it('gives up at once on a server that dropped out thousands of times', () => {
+    const start = Date.parse('2026-12-01T00:00:00');
+    const outages = Array.from({ length: 5000 }, (_, i) =>
+      outage(new Date(start + i * 8 * MINUTE).toISOString(), 4)
+    );
+    const dates = vi.spyOn(Date.prototype, 'setDate');
+
+    expect(findRepeat(outages, now())).toBeNull();
+    expect(dates).not.toHaveBeenCalled();
   });
 
   it('needs three in a row, so a missing Monday breaks the series', () => {

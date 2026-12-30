@@ -154,7 +154,7 @@
       "programOnly": "",
       "windowAverage": "",
       "notReported": "",
-      "tokenRejected": "Το token απορρίφθηκε",
+      "tokenRejected": "Το διακριτικό απορρίφθηκε",
       "noTraffic": "",
       "needsPlugin": "",
       "pluginProblem": "",
@@ -936,7 +936,7 @@
       "server": {
         "name": "",
         "type": "",
-        "downFor": "Πόση ώρα ήταν εκτός ο διακομιστής"
+        "downFor": "Πόση ώρα ήταν εκτός λειτουργίας ο διακομιστής"
       },
       "device": {
         "name": "",

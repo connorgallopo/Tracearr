@@ -1,38 +1,49 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FileJson, Upload, X } from 'lucide-react';
+import { File as FileIcon, Upload, X } from 'lucide-react';
 import { Button } from '../ui/button';
+import { Progress } from '../ui/progress';
+import { formatBytes, formatPercent } from '@/lib/formatters';
 import { cn } from '@/lib/utils';
 
 interface FileDropzoneProps {
   accept?: string;
   maxSize?: number; // in bytes
   onFileSelect: (file: File | null) => void;
-  /** A file of a type `accept` leaves out was picked; it was not selected */
-  onWrongType?: () => void;
+  /** The picked file is of a type `accept` leaves out, or over `maxSize`; it was not selected */
+  onRejected?: (reason: 'type' | 'size') => void;
   selectedFile: File | null;
+  /** Percent of the selected file sent, while it is being uploaded */
+  uploadPercent?: number | null;
   disabled?: boolean;
   error?: string | null;
-}
-
-function formatFileSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
 export function FileDropzone({
   accept = '.json',
   maxSize = 100 * 1024 * 1024, // 100MB default
   onFileSelect,
-  onWrongType,
+  onRejected,
   selectedFile,
+  uploadPercent = null,
   disabled = false,
   error,
 }: FileDropzoneProps) {
-  const { t } = useTranslation('settings');
+  const { t } = useTranslation(['settings', 'common']);
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+
+  // Picking and removing a file swap one button for the other, and the focus went with the old one
+  const hasFile = selectedFile !== null;
+  const hadFile = useRef(hasFile);
+  useLayoutEffect(() => {
+    if (hadFile.current === hasFile) return;
+    hadFile.current = hasFile;
+    if (document.activeElement === document.body) {
+      buttonRef.current?.focus({ preventScroll: true });
+    }
+  }, [hasFile]);
 
   const handleDragOver = useCallback(
     (e: React.DragEvent) => {
@@ -56,20 +67,19 @@ export function FileDropzone({
       const fileExt = `.${file.name.split('.').pop()?.toLowerCase()}`;
 
       if (!extensions.includes(fileExt) && !extensions.includes('*')) {
-        onFileSelect(null);
-        onWrongType?.();
+        onRejected?.('type');
         return;
       }
 
       // Validate size
       if (file.size > maxSize) {
-        onFileSelect(null);
+        onRejected?.('size');
         return;
       }
 
       onFileSelect(file);
     },
-    [accept, maxSize, onFileSelect, onWrongType]
+    [accept, maxSize, onFileSelect, onRejected]
   );
 
   const handleDrop = useCallback(
@@ -90,19 +100,14 @@ export function FileDropzone({
   const handleFileChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
+      // Left in place, picking the same file again would not count as a change
+      e.target.value = '';
       if (file) {
         validateAndSelect(file);
       }
     },
     [validateAndSelect]
   );
-
-  const handleRemoveFile = useCallback(() => {
-    onFileSelect(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
-  }, [onFileSelect]);
 
   const handleClick = useCallback(() => {
     fileInputRef.current?.click();
@@ -121,6 +126,7 @@ export function FileDropzone({
 
       {!selectedFile ? (
         <button
+          ref={buttonRef}
           type="button"
           onClick={handleClick}
           onDragOver={handleDragOver}
@@ -146,33 +152,66 @@ export function FileDropzone({
               {isDragging ? t('import.dropzone.dropHere') : t('import.dropzone.dragOrClick')}
             </span>
             <span className="text-muted-foreground mt-1 block text-sm">
-              {t('import.dropzone.limit', { accept, size: formatFileSize(maxSize) })}
+              {t('import.dropzone.limit', {
+                accept: accept.split(',').join(', '),
+                size: formatBytes(maxSize),
+              })}
             </span>
           </span>
         </button>
       ) : (
         <div className="bg-muted/30 flex items-center gap-3 rounded-lg border p-3">
           <div className="bg-primary/10 rounded-lg p-2">
-            <FileJson className="text-primary h-5 w-5" />
+            <FileIcon className="text-primary h-5 w-5" />
           </div>
           <div className="min-w-0 flex-1">
             <p className="truncate font-medium">{selectedFile.name}</p>
-            <p className="text-muted-foreground text-sm">{formatFileSize(selectedFile.size)}</p>
+            {uploadPercent === null ? (
+              <p className="text-muted-foreground text-sm">{formatBytes(selectedFile.size)}</p>
+            ) : (
+              <div className="mt-2 flex items-center gap-3">
+                <Progress
+                  value={uploadPercent}
+                  aria-valuenow={uploadPercent}
+                  aria-label={t('import.uploadingBackup')}
+                />
+                <span className="text-muted-foreground w-10 shrink-0 text-right text-sm tabular-nums">
+                  {formatPercent(uploadPercent, 0)}
+                </span>
+              </div>
+            )}
           </div>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={handleRemoveFile}
-            disabled={disabled}
-            className="shrink-0"
-          >
-            <X className="h-4 w-4" />
-            <span className="sr-only">{t('import.dropzone.removeFile')}</span>
-          </Button>
+          {uploadPercent === null ? (
+            <Button
+              ref={buttonRef}
+              variant="ghost"
+              size="icon"
+              onClick={() => onFileSelect(null)}
+              disabled={disabled}
+              className="shrink-0 max-md:size-11"
+            >
+              <X className="h-4 w-4" />
+              <span className="sr-only">{t('import.dropzone.removeFile')}</span>
+            </Button>
+          ) : (
+            <Button
+              ref={buttonRef}
+              variant="outline"
+              size="sm"
+              onClick={() => onFileSelect(null)}
+              className="shrink-0 max-md:h-11"
+            >
+              {t('common:actions.cancel')}
+            </Button>
+          )}
         </div>
       )}
 
-      {error && <p className="text-destructive text-sm">{error}</p>}
+      {error && (
+        <p role="alert" className="text-destructive text-sm">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

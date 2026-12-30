@@ -22,7 +22,13 @@ const {
 vi.mock('../../db/client.js', () => ({ db: {} }));
 vi.mock('bullmq', () => ({
   Queue: vi.fn().mockImplementation(function MockQueue() {
-    return { getJobs: mockGetJobs, getJob: mockGetJob, add: mockAdd, on: vi.fn() };
+    return {
+      getJobs: mockGetJobs,
+      getJob: mockGetJob,
+      add: mockAdd,
+      on: vi.fn(),
+      close: vi.fn(),
+    };
   }),
   Worker: vi.fn().mockImplementation(function MockWorker(
     _name: string,
@@ -33,6 +39,7 @@ vi.mock('bullmq', () => ({
       on: (event: string, handler: (...args: unknown[]) => void) =>
         workerHandlers.set(event, handler),
       once: vi.fn(),
+      close: vi.fn(),
     };
   }),
   DelayedError: class DelayedError extends Error {},
@@ -72,7 +79,10 @@ import { TautulliService } from '../../services/tautulli.js';
 import { importTofaHistory } from '../../services/import/tofaHistory.js';
 import { importSiloHistory } from '../../services/import/siloHistory.js';
 import { HttpClientError } from '../../utils/http.js';
-import { removeJellystatUpload } from '../../services/import/jellystatUpload.js';
+import {
+  removeJellystatUpload,
+  sweepJellystatUploads,
+} from '../../services/import/jellystatUpload.js';
 import { hasPendingFirstSync } from '../librarySyncQueue.js';
 import { ServerHistoricalError } from '../../services/liveServers.js';
 import {
@@ -86,6 +96,7 @@ import {
   holdServerHistoryImport,
   initImportQueue,
   releaseHeldImport,
+  shutdownImportQueue,
   startImportWorker,
 } from '../importQueue.js';
 
@@ -421,7 +432,10 @@ describe('import worker', () => {
       id: opts.jobId,
     }));
     await enqueueImport('srv-1', 'owner', false, false, true);
-    await enqueueJellystatImport('srv-1', 'owner', '/tmp/backup.json', true, false, true);
+    await enqueueJellystatImport('srv-1', 'owner', '/tmp/backup.bac', {
+      movedServer: true,
+      sourceServerId: 'old-id',
+    });
     await enqueueImport('srv-2', 'owner', false);
     const [tautulli, jellystat, unasked] = mockAdd.mock.calls.map(([, data]) => data as object);
     expect(unasked).toMatchObject({ movedServer: false });
@@ -432,12 +446,42 @@ describe('import worker', () => {
       .mockResolvedValue({ success: true } as never);
     vi.mocked(importJellystatBackup).mockResolvedValue({ success: true } as never);
     await worker.processor?.({ id: 'job-1', data: tautulli });
-    await worker.processor?.({ id: 'job-2', data: { ...jellystat, backupJson: '[]' } });
+    await worker.processor?.({ id: 'job-2', data: jellystat });
 
     expect(importHistory.mock.calls[0]?.[3]).toMatchObject({ movedServer: true });
+    expect(vi.mocked(importJellystatBackup).mock.calls[0]?.[1]).toBe('/tmp/backup.bac');
     expect(vi.mocked(importJellystatBackup).mock.calls[0]?.[4]).toMatchObject({
       movedServer: true,
+      sourceServerId: 'old-id',
     });
+  });
+
+  it('sweeps the uploads no job uses, at the start and while it runs', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.mocked(sweepJellystatUploads).mockResolvedValue(0);
+      mockGetJobs.mockResolvedValue([
+        { data: { type: 'jellystat', serverId: 'srv-1', backupPath: '/tmp/queued.backup' } },
+        { data: { type: 'tautulli', serverId: 'srv-2' } },
+      ]);
+      await shutdownImportQueue();
+      initImportQueue('redis://localhost:6379');
+      startImportWorker();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(sweepJellystatUploads).toHaveBeenCalledExactlyOnceWith(
+        new Set(['/tmp/queued.backup'])
+      );
+
+      await vi.advanceTimersByTimeAsync(5 * 60_000);
+      expect(sweepJellystatUploads).toHaveBeenCalledTimes(2);
+
+      await shutdownImportQueue();
+      await vi.advanceTimersByTimeAsync(5 * 60_000);
+      expect(sweepJellystatUploads).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+      initImportQueue('redis://localhost:6379');
+    }
   });
 
   it('completes a tofa import with the result it returned', async () => {

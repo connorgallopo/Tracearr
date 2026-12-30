@@ -55,6 +55,19 @@ afterEach(() => {
 });
 
 describe('ServerOutages', () => {
+  it('looks for a repeat once per list of outages', () => {
+    const outages = mondays();
+    const { rerender } = renderOutages(outages);
+    const dates = vi.spyOn(Date.prototype, 'setDate');
+
+    rerender(<ServerOutages serverId="tofa" outages={outages} servers={servers} />);
+    expect(dates).not.toHaveBeenCalled();
+
+    rerender(<ServerOutages serverId="tofa" outages={[...outages]} servers={servers} />);
+    expect(dates).toHaveBeenCalled();
+    dates.mockRestore();
+  });
+
   it('shows nothing for a server without outages, or with short ones alone', () => {
     const { container, rerender } = renderOutages([
       outage('12-29T08:00:00', 40, { serverId: 'plex' }),

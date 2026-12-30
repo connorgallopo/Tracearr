@@ -1,16 +1,17 @@
 /**
  * Jellystat Backup Import Service
  *
- * Parses Jellystat backup files (legacy JSON or 1.1.12 JSONL) and imports historical watch data
- * into Tracearr's sessions table.
+ * Parses Jellystat backup files (legacy JSON, 1.1.12 JSONL or the SQLite file of Jellystat 2) and
+ * imports historical watch data into Tracearr's sessions table.
  *
  * Key features:
- * - File-based import (JSON or JSONL upload from Jellystat backup)
+ * - File-based import (upload of a Jellystat backup)
  * - Optional media enrichment via Jellyfin /Items API
  * - GeoIP lookup for IP addresses
  * - Progress tracking via WebSocket
  */
 
+import { readFile } from 'node:fs/promises';
 import type {
   JellystatImportProgress,
   JellystatImportResult,
@@ -48,6 +49,30 @@ import {
   enqueueServerLocationSyncIfBehind,
 } from '../jobs/maintenanceQueue.js';
 import { batchGetLibraryItemIdentity, type SessionIdentity } from '../jobs/poller/database.js';
+import {
+  activitySpan,
+  createNewestNames,
+  isAfterCutoff,
+  isPluginOrigin,
+  storedRuntimeMs,
+} from './import/jellystatActivity.js';
+import {
+  createJsonlRecordReader,
+  isSqliteFile,
+  JellystatFileError,
+} from './import/jellystatFile.js';
+import {
+  findStored,
+  findStoredAsRecorded,
+  findStoredFromPlugin,
+  loadStoredPluginPlays,
+  rowidsByHash,
+  storedIdsOf,
+  storedStartBounds,
+  type ActivityContext,
+} from './import/jellystatPluginPlays.js';
+import { startedJellystatUpload } from './import/jellystatUpload.js';
+import { readJellystatV2Activities, scanJellystatV2 } from './import/jellystatV2.js';
 import { importIdentityByKey } from './import/libraryKeyMatch.js';
 import { sanitizeCodec } from '../utils/codecNormalizer.js';
 import { extractIpFromEndpoint } from '../utils/parsing.js';
@@ -69,11 +94,9 @@ import {
   formatDepartedAccounts,
   formatHeldBackAccounts,
   type MediaEnrichment,
-  nonNegativeSeconds,
   queryExistingByExternalIds,
   storedSessionRowById,
   type ExistingSession,
-  type TimeBounds,
   syncImportUsers,
 } from './import/index.js';
 import {
@@ -83,8 +106,10 @@ import {
   isRemapVetoed,
   resolveJellystatItemKey,
 } from './import/jellystatRemapVeto.js';
+import { normalizeTitle } from './library/mediaMatchKey.js';
 import { createJellyfinEmbyClient, isJellyfinEmby } from './mediaServer/index.js';
 import { parseMediaType, parseTranscodeReasons } from './mediaServer/shared/jellyfinEmbyUtils.js';
+import { ensureServerIdentifier } from './serverIdentity.js';
 import { markImportedServerLocations } from './serverLocations.js';
 import { getWatchedThresholds, watchedThresholdFor, type WatchedThresholds } from './settings.js';
 
@@ -93,10 +118,6 @@ const DEDUP_BATCH_SIZE = 5000;
 const ENRICHMENT_BATCH_SIZE = 200;
 const PROGRESS_THROTTLE_MS = 2000;
 const PROGRESS_RECORD_INTERVAL = 500;
-// Plugin-origin rows (imported === true) carry ActivityDateInserted in the
-// plugin's database timezone, so the true UTC start is only known to within
-// this margin around it. A play is stored at that value as it is.
-const PLUGIN_ORIGIN_UNCERTAINTY_MS = 27 * 60 * 60 * 1000;
 
 // parsePlayMethod moved to utils/transcodeNormalizer.ts as parseJellystatPlayMethod
 
@@ -328,56 +349,26 @@ function projectBackupTable<Schema extends z.ZodType>(
 
 const READ_TABLES: ReadonlySet<string> = new Set(Object.keys(jellystatBackupSchema.element.shape));
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 /**
- * Tables of a JSONL backup, keyed by table name. Jellystat's own restore
- * refuses a row whose table is not the last header, so this does too. The
- * text is walked in place: a split into lines would hold a second copy of
- * an upload that can be 500 MB. Rows are kept as JSON.parse built them, and
- * only for the tables the import reads; every other table keeps its header
- * and an empty list, since a backup's largest tables are ones Tracearr never
- * reads and the whole result stays on the heap for the length of the import.
+ * Tables of a JSONL backup, keyed by table name. The text is walked in place:
+ * a split into lines would hold a second copy of an upload that can be 500 MB.
+ * Rows are kept as JSON.parse built them, and only for the tables the import
+ * reads; every other table keeps its header and an empty list, since a backup's
+ * largest tables are ones Tracearr never reads and the whole result stays on the
+ * heap for the length of the import.
  */
 export function readJsonlTables(text: string): Map<string, unknown[]> {
   const tables = new Map<string, unknown[]>();
-  let currentTable: string | null = null;
-  let lineNumber = 0;
+  const readRecord = createJsonlRecordReader();
   let offset = 0;
   while (offset < text.length) {
     const newline = text.indexOf('\n', offset);
     const end = newline === -1 ? text.length : newline;
-    const line = text.slice(offset, end).trim();
+    const record = readRecord(text.slice(offset, end));
     offset = end + 1;
-    lineNumber++;
-    if (!line) continue;
-
-    let record: unknown;
-    try {
-      record = JSON.parse(line);
-    } catch {
-      throw new Error(`Invalid Jellystat backup: line ${lineNumber} is not valid JSON`);
-    }
-    const isHeader = isPlainObject(record) && record.type === 'table';
-    const isRow = isPlainObject(record) && record.type === 'row' && isPlainObject(record.data);
-    if (!isPlainObject(record) || typeof record.table !== 'string' || !(isHeader || isRow)) {
-      throw new Error(`Invalid Jellystat backup: line ${lineNumber} is not a table or row record`);
-    }
-
-    if (isHeader) {
-      currentTable = record.table;
-      tables.getOrInsertComputed(currentTable, () => []);
-      continue;
-    }
-    const rows = currentTable === null ? undefined : tables.get(currentTable);
-    if (!rows || record.table !== currentTable) {
-      throw new Error(
-        `Invalid Jellystat backup: line ${lineNumber} holds a ${record.table} row before that table's header`
-      );
-    }
-    if (READ_TABLES.has(currentTable)) rows.push(record.data);
+    if (!record) continue;
+    const rows = tables.getOrInsertComputed(record.table, () => []);
+    if (record.row && READ_TABLES.has(record.table)) rows.push(record.row);
   }
   return tables;
 }
@@ -423,64 +414,67 @@ export function parseJellystatBackup(text: string): ParsedJellystatBackup {
   };
 }
 
-/** Jellystat copied the row from the Playback Reporting plugin, whose rowid is its Id */
-function isPluginOrigin(activity: JellystatPlaybackActivity): boolean {
-  return activity.imported === true;
+interface UploadedBackup extends ParsedJellystatBackup {
+  isVersion2: boolean;
+  /** Plugin rows of a version 2 file that are no plays of their own, see JellystatV2Server */
+  recordedTwice: number;
+  storedTwice: number;
 }
 
-/**
- * When a play ran. ActivityDateInserted is the end of a play Jellystat recorded itself and the
- * start of one it copied from the Playback Reporting plugin.
- */
-function activitySpan(activity: JellystatPlaybackActivity): {
-  startedAt: Date;
-  stoppedAt: Date;
-  durationMs: number;
-} {
-  const durationMs = nonNegativeSeconds(activity.PlaybackDuration) * 1000;
-  const recordedAt = new Date(activity.ActivityDateInserted);
-  return isPluginOrigin(activity)
-    ? {
-        startedAt: recordedAt,
-        stoppedAt: new Date(recordedAt.getTime() + durationMs),
-        durationMs,
-      }
-    : {
-        startedAt: new Date(recordedAt.getTime() - durationMs),
-        stoppedAt: recordedAt,
-        durationMs,
+/** An uploaded backup of either version. A version 2 file has no library tables. */
+async function readBackup(
+  path: string,
+  sourceServerId: string | undefined
+): Promise<UploadedBackup> {
+  await startedJellystatUpload(path);
+  if (!(await isSqliteFile(path))) {
+    const text = await readFile(path, 'utf-8');
+    try {
+      return {
+        ...parseJellystatBackup(text),
+        isVersion2: false,
+        recordedTwice: 0,
+        storedTwice: 0,
       };
+    } catch (error) {
+      throw new UnrecoverableError(
+        error instanceof Error ? error.message : 'Invalid Jellystat backup'
+      );
+    }
+  }
+
+  if (!sourceServerId) {
+    throw new UnrecoverableError('No server of the Jellystat 2 backup was chosen');
+  }
+  const activities: unknown[] = [];
+  let scan: Awaited<ReturnType<typeof scanJellystatV2>>;
+  try {
+    scan = await scanJellystatV2(path);
+    for await (const activity of readJellystatV2Activities(path, sourceServerId, scan)) {
+      activities.push(activity);
+    }
+  } catch (error) {
+    if (error instanceof JellystatFileError) throw new UnrecoverableError(error.message);
+    throw error;
+  }
+  const source = scan.servers.find(({ id }) => id === sourceServerId);
+  return {
+    activities,
+    libraryItems: null,
+    libraryEpisodes: null,
+    pluginRows: null,
+    isVersion2: true,
+    recordedTwice: source?.recordedTwice ?? 0,
+    storedTwice: source?.storedTwice ?? 0,
+  };
 }
 
-/**
- * The span the stored rows of these activities start in. Earlier imports took every
- * ActivityDateInserted for the end, so a plugin row can sit its duration before its start; one
- * read from the plugin itself sits at the start in the plugin's own time zone.
- */
-function storedStartBounds(activities: JellystatPlaybackActivity[]): TimeBounds | undefined {
-  let min = Infinity;
-  let max = -Infinity;
-  for (const activity of activities) {
-    const recordedAt = new Date(activity.ActivityDateInserted).getTime();
-    if (Number.isNaN(recordedAt)) continue;
-    const margin = isPluginOrigin(activity) ? PLUGIN_ORIGIN_UNCERTAINTY_MS : 0;
-    const { durationMs } = activitySpan(activity);
-    min = Math.min(min, recordedAt - Math.max(durationMs, margin));
-    max = Math.max(max, recordedAt + margin);
-  }
-  return min <= max ? { minTime: new Date(min), maxTime: new Date(max) } : undefined;
-}
-
-/** The name each account last played under. Plugin rows can lack the name other rows have. */
-function namesByUserId(activities: JellystatPlaybackActivity[]): Map<string, string> {
-  const latest = new Map<string, { name: string; at: number }>();
-  for (const { UserId, UserName, ActivityDateInserted } of activities) {
-    if (!UserName?.trim()) continue;
-    const at = Date.parse(ActivityDateInserted);
-    const known = latest.get(UserId);
-    if (!known || at > known.at) latest.set(UserId, { name: UserName, at });
-  }
-  return new Map([...latest].map(([userId, { name }]) => [userId, name]));
+/** The runtime from the media server, else the one Jellystat 2 stored with the play */
+function playRuntimeMs(
+  activity: JellystatPlaybackActivity,
+  enrichment: MediaEnrichment | undefined
+): number | null {
+  return enrichment?.runtimeMs ?? storedRuntimeMs(activity);
 }
 
 /** What was sent when it was transcoded, else the source, in kbps */
@@ -506,7 +500,7 @@ export function transformActivityToSession(
 ): typeof sessions.$inferInsert {
   const { startedAt, stoppedAt, durationMs } = activitySpan(activity);
 
-  const totalDurationMs = enrichment?.runtimeMs ?? null;
+  const totalDurationMs = playRuntimeMs(activity, enrichment);
 
   // Detect media type - prefer enrichment data from media server API when available
   // Uses shared parseMediaType for consistency with live session polling
@@ -643,21 +637,14 @@ export function transformActivityToSession(
   };
 }
 
-/**
- * Import Jellystat backup into Tracearr
- *
- * @param serverId - Target Tracearr server ID
- * @param backupJson - Raw JSON string from Jellystat backup file
- * @param enrichMedia - Whether to fetch metadata from Jellyfin API
- * @param pubSubService - Optional pub/sub service for progress updates
- * @param options - Additional import options
- */
 interface ActivityLink {
   keyChoice: ReturnType<typeof chooseJellystatItemKey>;
   ratingKey: string;
   identity: SessionIdentity | undefined;
   rewrittenPluginRow: boolean;
   isVetoed: boolean;
+  /** The library item the id names has the play's title */
+  titleAgrees: boolean;
 }
 
 function resolveActivityLink(
@@ -673,7 +660,10 @@ function resolveActivityLink(
     (keyChoice.source === 'native' &&
       keyChoice.checked &&
       isRemapVetoed(activity, ratingKey, Boolean(activity.EpisodeId), remapIndex));
-  return { keyChoice, ratingKey, identity, rewrittenPluginRow, isVetoed };
+  const titleAgrees =
+    identity !== undefined &&
+    normalizeTitle(identity.itemTitle ?? '') === normalizeTitle(activity.NowPlayingItemName);
+  return { keyChoice, ratingKey, identity, rewrittenPluginRow, isVetoed, titleAgrees };
 }
 
 /**
@@ -688,6 +678,8 @@ function episodeRelink(
 ): Partial<typeof sessions.$inferInsert> | null {
   if (existing.mediaType !== 'episode' || existing.showMediaId !== null) return null;
   const { identity } = link;
+  // Without the library tables only the title tells that the id still names this episode
+  if (!link.keyChoice.checked && !link.titleAgrees) return null;
   if (link.isVetoed || !identity || identity.itemMediaType !== 'episode') return null;
   if (identity.mediaId === null || identity.mediaId === existing.mediaId) return null;
   return {
@@ -723,15 +715,26 @@ function missingStreamDetails(
   return { transcodeInfo: { ...existing.transcodeInfo, reasons } };
 }
 
+/**
+ * Import Jellystat backup into Tracearr
+ *
+ * @param serverId - Target Tracearr server ID
+ * @param backupPath - The started upload, see import/jellystatUpload.ts
+ * @param enrichMedia - Whether to fetch metadata from Jellyfin API
+ * @param pubSubService - Optional pub/sub service for progress updates
+ * @param options - Additional import options
+ */
 export async function importJellystatBackup(
   serverId: string,
-  backupJson: string,
+  backupPath: string,
   enrichMedia: boolean = true,
   pubSubService?: PubSubService,
   options?: {
     updateStreamDetails?: boolean;
     /** The owner says the backup is this server's from before a move or reinstall */
     movedServer?: boolean;
+    /** Which server of a Jellystat 2 backup to import, by the media server's own id */
+    sourceServerId?: string;
     onProgress?: (progress: JellystatImportProgress) => Promise<void>;
   }
 ): Promise<JellystatImportResult> {
@@ -765,15 +768,15 @@ export async function importJellystatBackup(
   progress.message = 'Parsing Jellystat backup file...';
   publishProgress(progress);
 
-  let backup: ParsedJellystatBackup;
-  try {
-    backup = parseJellystatBackup(backupJson);
-  } catch (error) {
-    throw new UnrecoverableError(
-      error instanceof Error ? error.message : 'Invalid Jellystat backup'
-    );
-  }
-  const { activities: rawActivities, libraryItems, libraryEpisodes, pluginRows } = backup;
+  const {
+    activities: rawActivities,
+    libraryItems,
+    libraryEpisodes,
+    pluginRows,
+    isVersion2,
+    storedTwice,
+    ...uploaded
+  } = await readBackup(backupPath, options?.sourceServerId);
   const remapIndex = buildJellystatRemapIndex(libraryItems, libraryEpisodes, pluginRows);
   progress.totalRecords = rawActivities.length;
   progress.message = `Parsed ${rawActivities.length} records from backup`;
@@ -844,17 +847,27 @@ export async function importJellystatBackup(
   // Rows Jellystat took from the Playback Reporting plugin can write an id another way
   const spelling = accountIdSpelling([...listedIds, ...userMap.keys()]);
   for (const activity of activities) activity.UserId = spelling(activity.UserId);
+  const serverIdentifier =
+    isVersion2 || activities.some(isPluginOrigin) ? await ensureServerIdentifier(server) : null;
+  const hasKnownPeople = activities.some(
+    ({ UserId }) => userMap.has(UserId) || listedIds.has(UserId)
+  );
+  // Choosing a server of a version 2 file with another id says that this one was moved. Where the
+  // server's own id cannot be read, its people tell whether it is another. Compared here too,
+  // since the id can have been out of reach when the import was started
+  const isAnotherServer =
+    serverIdentifier === null ? !hasKnownPeople : serverIdentifier !== options?.sourceServerId;
+  const movedServer = options?.movedServer || (isVersion2 && isAnotherServer);
   // Every account in another server's backup is unknown here, which is not the same as departed
-  const movedServer = options?.movedServer ?? false;
-  const sameServer =
-    movedServer || activities.some(({ UserId }) => userMap.has(UserId) || listedIds.has(UserId));
+  const sameServer = isVersion2 || movedServer || hasKnownPeople;
   const departed = departedAccounts(serverId, userMap, {
     listedIds,
     sameServer,
     byUsername: await accountsByUsername(serverId),
     matchUsernames: movedServer,
   });
-  const userNames = namesByUserId(activities);
+  const userNames = createNewestNames();
+  for (const activity of activities) userNames.add(activity);
   const thresholds = await getWatchedThresholds();
   const enrichmentMap = new Map<string, MediaEnrichment>();
 
@@ -896,6 +909,18 @@ export async function importJellystatBackup(
   progress.message = 'Processing records...';
   publishProgress(progress);
 
+  const storedPluginPlays = await loadStoredPluginPlays(serverId, activities);
+  const storedRowids = rowidsByHash(storedPluginPlays, options?.sourceServerId ?? '');
+  const context: ActivityContext = {
+    accountOf: ({ UserId }) => departed.knownIdFor(UserId, userNames.get(UserId)),
+    // On a server that was moved the id can name another episode
+    numbersOf: (itemId) => (movedServer ? undefined : enrichmentMap.get(itemId)),
+    storedIdsOf: (activity) => storedIdsOf(activity, serverIdentifier, storedRowids),
+  };
+  const storedFromPlugin = await findStoredFromPlugin(activities, storedPluginPlays, context);
+  // Jellystat 1 took only plugin rows from outside its own history
+  const storedAsRecorded = isVersion2 ? await findStoredAsRecorded(activities, context) : null;
+
   const geoCache = new Map<string, ReturnType<typeof geoipService.lookup>>();
   const insertedInThisImport = new Set<string>();
   const updateStreamDetails = options?.updateStreamDetails ?? false;
@@ -909,30 +934,34 @@ export async function importJellystatBackup(
 
   let imported = 0;
   let updated = 0;
-  let skipped = 0;
+  // Plays both Jellystat and the plugin have, of which one is left out
+  let recordedTwice = uploaded.recordedTwice;
+  let skipped = recordedTwice + storedTwice;
   let filtered = 0;
-  let errors = 0;
+  let errors = parseErrors;
   let unchecked = 0;
   let unlinkedEpisodes = 0;
   let relinked = 0;
   let vetoed = 0;
   let pluginUnchecked = 0;
   let overlong = 0;
+  let unconfirmed = 0;
+
+  progress.totalRecords += skipped;
+  progress.processedRecords += skipped;
+  progress.skippedRecords += skipped;
 
   const skippedUserTracker = createSkippedUserTracker();
 
   for (let chunkStart = 0; chunkStart < activities.length; chunkStart += DEDUP_BATCH_SIZE) {
     const chunk = activities.slice(chunkStart, chunkStart + DEDUP_BATCH_SIZE);
 
-    // A Playback Reporting import stores the row under pr-<rowid>
-    const chunkIds = chunk
-      .filter((a) => a.Id)
-      .flatMap((a) => (isPluginOrigin(a) ? [a.Id, `pr-${a.Id}`] : [a.Id]));
+    const chunkIds = chunk.filter((a) => a.Id).flatMap(context.storedIdsOf);
 
     const existingMap =
       chunkIds.length > 0
         ? await queryExistingByExternalIds(serverId, chunkIds, storedStartBounds(chunk))
-        : new Map<string, ExistingSession>();
+        : new Map<string, ExistingSession[]>();
 
     const chunkRatingKeys = [
       ...new Set(chunk.flatMap((a) => chooseJellystatItemKey(a, remapIndex).candidates)),
@@ -951,11 +980,9 @@ export async function importJellystatBackup(
 
       try {
         const userName = userNames.get(activity.UserId);
+        const existingSession = findStored(activity, context.storedIdsOf(activity), existingMap);
         // Another server's file can hold the same ids for other plays
-        const isStored =
-          sameServer &&
-          (existingMap.has(activity.Id) ||
-            (isPluginOrigin(activity) && existingMap.has(`pr-${activity.Id}`)));
+        const isStored = sameServer && existingSession !== undefined;
         if (
           !isStored &&
           !userMap.has(activity.UserId) &&
@@ -974,26 +1001,19 @@ export async function importJellystatBackup(
           continue;
         }
 
-        // Tracearr already tracks anything at or after the server's cutoff.
-        // Plugin-origin rows store ActivityDateInserted in the plugin's own database
-        // timezone, so their real start is only known to within PLUGIN_ORIGIN_UNCERTAINTY_MS.
         const { startedAt, stoppedAt, durationMs } = activitySpan(activity);
-        const cutoffCheckTime =
-          startedAt.getTime() + (isPluginOrigin(activity) ? PLUGIN_ORIGIN_UNCERTAINTY_MS : 0);
-        if (cutoffCheckTime >= cutoff.getTime()) {
+        if (isAfterCutoff(activity, startedAt, cutoff)) {
           skipped++;
           progress.skippedRecords++;
           continue;
         }
 
-        if (isPluginOrigin(activity) && existingMap.has(`pr-${activity.Id}`)) {
+        if (existingSession?.externalSessionId?.startsWith('pr-')) {
           skipped++;
           progress.skippedRecords++;
           continue;
         }
 
-        // Check if record exists in database
-        const existingSession = existingMap.get(activity.Id);
         if (existingSession) {
           const data: Partial<typeof sessions.$inferInsert> = {};
           const relink = episodeRelink(
@@ -1023,6 +1043,13 @@ export async function importJellystatBackup(
           continue;
         }
 
+        if (storedFromPlugin.has(activity.Id) || storedAsRecorded?.has(activity.Id)) {
+          recordedTwice++;
+          skipped++;
+          progress.skippedRecords++;
+          continue;
+        }
+
         const ipAddress = extractIpFromEndpoint(activity.RemoteEndPoint);
         let geo = geoCache.get(ipAddress);
         if (!geo) {
@@ -1036,9 +1063,12 @@ export async function importJellystatBackup(
           geoCache.set(ipAddress, geo);
         }
 
-        const { keyChoice, ratingKey, identity, rewrittenPluginRow, isVetoed } =
-          resolveActivityLink(activity, remapIndex, identityByRatingKey);
-        const enrichment = isVetoed ? undefined : enrichmentMap.get(ratingKey);
+        const link = resolveActivityLink(activity, remapIndex, identityByRatingKey);
+        const { keyChoice, ratingKey, identity, rewrittenPluginRow, isVetoed } = link;
+        // A reinstalled server can give the id a play has in the backup to another item
+        const isUnconfirmed = movedServer && !isVetoed && !link.titleAgrees;
+        const isUnlinked = isVetoed || isUnconfirmed;
+        const enrichment = isUnlinked ? undefined : enrichmentMap.get(ratingKey);
 
         // Skip theme songs, theme videos, trailers, etc.
         if (enrichment?.filtered) {
@@ -1049,7 +1079,7 @@ export async function importJellystatBackup(
           continue;
         }
 
-        if (exceedsRuntime(durationMs, enrichment?.runtimeMs)) {
+        if (exceedsRuntime(durationMs, playRuntimeMs(activity, enrichment))) {
           overlong++;
           progress.overlongRecords = overlong;
           progress.skippedRecords++;
@@ -1066,8 +1096,8 @@ export async function importJellystatBackup(
           serverUserId,
           geo,
           enrichment,
-          isVetoed ? undefined : identity,
-          isVetoed ? null : ratingKey,
+          isUnlinked ? undefined : identity,
+          isUnlinked ? null : ratingKey,
           thresholds,
           SERVER_PROFILES[server.type].reusesItemKeys
         );
@@ -1082,6 +1112,8 @@ export async function importJellystatBackup(
         } else if (keyChoice.episodeIdDropped && !identity) {
           unlinkedEpisodes++;
           progress.unlinkedEpisodeRecords = unlinkedEpisodes;
+        } else if (isUnconfirmed) {
+          unconfirmed++;
         } else if (!keyChoice.checked) {
           unchecked++;
           progress.uncheckedRecords = unchecked;
@@ -1192,13 +1224,22 @@ export async function importJellystatBackup(
     message += `. ${unlinkedEpisodes} episode ${plays(unlinkedEpisodes)} not linked because the backup left out jf_library_episodes; importing ${unlinkedEpisodes === 1 ? 'it' : 'them'} again will not link ${unlinkedEpisodes === 1 ? 'it' : 'them'}`;
   }
   if (unchecked > 0) {
-    message += `. ${unchecked} ${plays(unchecked)} could not be checked for moves to a different title because the backup left out library tables`;
+    message += `. ${unchecked} ${plays(unchecked)} could not be checked for moves to a different title because ${isVersion2 ? 'a Jellystat 2 backup holds no library tables' : 'the backup left out library tables'}`;
   }
   if (pluginUnchecked > 0) {
     message += `. ${pluginUnchecked} episode ${plays(pluginUnchecked)} from the Playback Reporting plugin not linked because the backup left out jf_playback_reporting_plugin_data`;
   }
   if (vetoed > 0) {
     message += `. ${vetoed} ${plays(vetoed)} not linked because Jellystat may have moved ${vetoed === 1 ? 'it' : 'them'} to a different title`;
+  }
+  if (unconfirmed > 0) {
+    message += `. ${unconfirmed} ${plays(unconfirmed)} not linked because the server has no title of that name under ${unconfirmed === 1 ? 'its id' : 'their ids'}`;
+  }
+  if (recordedTwice > 0) {
+    message += `. ${recordedTwice} ${plays(recordedTwice)} left out because Jellystat and the Playback Reporting plugin both had ${recordedTwice === 1 ? 'it' : 'them'}`;
+  }
+  if (storedTwice > 0) {
+    message += `. ${storedTwice} ${plays(storedTwice)} left out because the backup holds ${storedTwice === 1 ? 'it' : 'them'} twice`;
   }
   if (overlong > 0) {
     message += `. ${overlong} ${plays(overlong)} skipped because the recorded play time runs past the media runtime`;

@@ -11,6 +11,10 @@
  * - Progress tracking
  */
 
+import '../../test/ownTmpdir.js';
+import { randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { UnrecoverableError } from 'bullmq';
 import { HttpClientError } from '../../utils/http.js';
@@ -20,11 +24,18 @@ import {
   parseJellystatBackup,
   readJsonlTables,
   transformActivityToSession,
-  importJellystatBackup,
+  importJellystatBackup as importBackupFile,
 } from '../jellystat.js';
 import { syncServer } from '../sync.js';
 import { departedAccounts } from '../import/userMapping.js';
 import { fakeDepartedAccounts, queryChain, renderCall } from '../../test/helpers.js';
+import {
+  BAC_SERVER_ID,
+  startedBackup,
+  writeBac,
+  type BacActivity,
+} from '../../test/jellystatBackups.js';
+import { jellystatPluginRowId } from '../import/jellystatV2.js';
 import { ServerHistoricalError } from '../liveServers.js';
 
 // Import schemas for validation tests
@@ -35,7 +46,7 @@ import {
   jellystatTranscodingInfoSchema,
 } from '@tracearr/shared';
 import type { JellystatPlaybackActivity } from '@tracearr/shared';
-import type { SessionIdentity } from '../../jobs/poller/database.js';
+import { batchGetLibraryItemIdentity, type SessionIdentity } from '../../jobs/poller/database.js';
 
 // ============================================================================
 // TEST DATA - Jellystat backup structure
@@ -1782,6 +1793,16 @@ function configureMockJellyfinClientError(error: Error) {
   mockJellyfinGetItems = vi.fn().mockRejectedValue(error);
 }
 
+async function importJellystatBackup(
+  serverId: string,
+  backup: string,
+  ...options: Parameters<typeof importBackupFile> extends [string, string, ...infer Rest]
+    ? Rest
+    : never
+) {
+  return importBackupFile(serverId, await startedBackup(backup), ...options);
+}
+
 describe('importJellystatBackup', () => {
   const serverId = 'server-uuid-1234';
   // Later than every activity date the tests below use, so the cutoff itself
@@ -1794,6 +1815,7 @@ describe('importJellystatBackup', () => {
     type: 'jellyfin' as const,
     url: 'http://jellyfin.local:8096',
     token: 'test-token',
+    machineIdentifier: 'server-own-id',
     createdAt: SERVER_CREATED_AT,
   };
   const _mockEmbyServer = {
@@ -2596,7 +2618,7 @@ describe('importJellystatBackup', () => {
 
       expect(result.message).toContain('Warning');
       expect(result.message).toContain('users not found in Tracearr');
-      expect(result.message).toContain('Sync your server');
+      expect(result.message).not.toContain('Sync');
     });
 
     it('should handle large batch and trigger batch flush', async () => {
@@ -2839,7 +2861,7 @@ describe('importJellystatBackup', () => {
 
     async function importOver(existing: Record<string, unknown>, activity: object, update = false) {
       const { db } = await import('../../db/client.js');
-      const results: unknown[] = [[mockServer], [mockServerUser], [], [existing]];
+      const results: unknown[] = [[mockServer], [mockServerUser], [], [], [existing]];
       const chains: ReturnType<typeof queryChain>[] = [];
       (db.select as ReturnType<typeof vi.fn>).mockImplementation(() => {
         const chain = queryChain(vi.fn, results.shift() ?? []);
@@ -2855,7 +2877,7 @@ describe('importJellystatBackup', () => {
         undefined,
         { updateStreamDetails: update }
       );
-      return { result, set, lookup: renderCall(chains[3]) };
+      return { result, set, lookup: renderCall(chains[4]) };
     }
 
     it('looks for a plugin row back to where earlier imports put it, and for its own import', async () => {
@@ -2871,14 +2893,37 @@ describe('importJellystatBackup', () => {
       expect(lookup.params).toEqual(expect.arrayContaining(['42', 'pr-42']));
     });
 
-    it.each(['42', 'pr-42'])(
-      'imports a plugin row stored as %s once',
-      async (externalSessionId) => {
-        const { result } = await importOver({ id: 'stored', externalSessionId }, PLUGIN_ROW);
+    const startedAt = new Date(PLUGIN_ROW.ActivityDateInserted);
 
-        expect(result).toMatchObject({ imported: 0, updated: 0, skipped: 1 });
-      }
-    );
+    it.each([
+      ['its rowid', '42'],
+      ['the id of a plugin import', 'pr-42'],
+      ['the id of a version 2 backup', jellystatPluginRowId('server-own-id', '42')],
+      [
+        'the id of a version 2 backup from before a move',
+        jellystatPluginRowId('id-before-the-move', '42'),
+      ],
+    ])('imports a plugin row stored under %s once', async (_name, externalSessionId) => {
+      const { result } = await importOver(
+        { id: 'stored', externalSessionId, startedAt },
+        { ...PLUGIN_ROW, ServerId: 'id-before-the-move' }
+      );
+
+      expect(result).toMatchObject({ imported: 0, updated: 0, skipped: 1 });
+    });
+
+    it('imports a plugin row whose rowid a new plugin database used again', async () => {
+      const { result } = await importOver(
+        {
+          id: 'stored',
+          externalSessionId: 'pr-42',
+          startedAt: new Date(startedAt.getTime() + 28 * 3_600_000),
+        },
+        PLUGIN_ROW
+      );
+
+      expect(result).toMatchObject({ imported: 1, skipped: 0 });
+    });
 
     it('fills in stream details with the source bitrate in kbps', async () => {
       const { result, set } = await importOver(
@@ -2918,6 +2963,207 @@ describe('importJellystatBackup', () => {
       );
 
       expect(again.result).toMatchObject({ updated: 0, skipped: 1 });
+    });
+  });
+
+  describe('version 2 backups', () => {
+    const PLAY: BacActivity = {
+      Id: 'play-1',
+      UserId: mockServerUser.externalId,
+      Duration: 5400,
+      RuntimeTicks: 60_000_000_000,
+    };
+    const EPISODE: BacActivity = {
+      ...PLAY,
+      Name: 'Pilot',
+      SeriesName: 'Code Black',
+      ItemId: 'episode-pilot',
+      SeriesId: 'series-code-black',
+    };
+    const PILOT = {
+      mediaId: 'media-pilot',
+      showMediaId: 'media-show',
+      itemMediaType: 'episode',
+      itemTitle: 'Pilot',
+    } as SessionIdentity;
+
+    async function importBac(
+      plays: BacActivity[],
+      stored: Record<string, unknown>[] = [],
+      movedServer = false
+    ) {
+      const { db } = await import('../../db/client.js');
+      const pluginPlays = stored.filter((play) =>
+        /^(pr-)?\d+$/.test(String(play.externalSessionId))
+      );
+      const recordedPlays = plays.some(({ Imported }) => Imported === 1) ? [[]] : [];
+      const results: unknown[] = [
+        [{ ...mockServer, machineIdentifier: BAC_SERVER_ID }],
+        [mockServerUser],
+        [],
+        pluginPlays,
+        ...recordedPlays,
+        stored,
+      ];
+      (db.select as ReturnType<typeof vi.fn>).mockImplementation(() =>
+        queryChain(vi.fn, results.shift() ?? [])
+      );
+      const file = writeBac(join(process.env.TMPDIR!, `${randomUUID()}.bac`), plays);
+      return importBackupFile(
+        serverId,
+        await startedBackup(await readFile(file)),
+        false,
+        undefined,
+        {
+          sourceServerId: BAC_SERVER_ID,
+          movedServer,
+        }
+      );
+    }
+
+    const inserted = () =>
+      mockDbInsert.mock.results.flatMap(({ value }) => value.values.mock.calls);
+
+    it('stores the runtime Jellystat kept, so the play counts as watched', async () => {
+      const result = await importBac([PLAY, { ...PLAY, Id: 'play-2', RuntimeTicks: 0 }]);
+
+      expect(result).toMatchObject({ imported: 2, unchecked: 2 });
+      expect(result.message).toContain('a Jellystat 2 backup holds no library tables');
+      expect(inserted()[0][0]).toMatchObject([
+        { externalSessionId: 'play-1', totalDurationMs: 6_000_000, watched: true },
+        { externalSessionId: 'play-2', totalDurationMs: null, watched: false },
+      ]);
+    });
+
+    it('links an episode the library has, and keeps the show name of one it does not', async () => {
+      vi.mocked(batchGetLibraryItemIdentity).mockResolvedValueOnce(
+        new Map([['episode-pilot', PILOT]])
+      );
+
+      const result = await importBac([
+        EPISODE,
+        { ...EPISODE, Id: 'play-2', Name: 'Deleted', ItemId: 'episode-deleted' },
+      ]);
+
+      expect(result).toMatchObject({ imported: 2, unchecked: 2, unlinkedEpisodes: 0 });
+      expect(inserted()[0][0]).toMatchObject([
+        {
+          ratingKey: 'episode-pilot',
+          mediaType: 'episode',
+          mediaId: 'media-pilot',
+          showMediaId: 'media-show',
+          grandparentTitle: 'Code Black',
+        },
+        {
+          ratingKey: 'episode-deleted',
+          mediaType: 'episode',
+          mediaId: null,
+          grandparentTitle: 'Code Black',
+          mediaTitle: 'Deleted',
+        },
+      ]);
+    });
+
+    it('links a play from before a move only when its id still names the same title', async () => {
+      vi.mocked(batchGetLibraryItemIdentity).mockResolvedValueOnce(
+        new Map([
+          ['episode-pilot', PILOT],
+          ['reused', { ...PILOT, itemTitle: 'Something else' }],
+        ])
+      );
+
+      const result = await importBac(
+        [EPISODE, { ...EPISODE, Id: 'play-2', ItemId: 'reused' }],
+        [],
+        true
+      );
+
+      expect(inserted()[0][0]).toMatchObject([
+        { ratingKey: 'episode-pilot', mediaId: 'media-pilot' },
+        { ratingKey: null, mediaId: null, mediaTitle: 'Pilot' },
+      ]);
+      expect(result.message).toContain(
+        '1 play not linked because the server has no title of that name under its id'
+      );
+    });
+
+    it.each([
+      ['moves', 'Pilot', 1],
+      ['leaves', 'Something else', 0],
+    ])(
+      '%s a play stored under its show when the episode is called %s',
+      async (_name, itemTitle, updated) => {
+        vi.mocked(batchGetLibraryItemIdentity).mockResolvedValueOnce(
+          new Map([['episode-pilot', { ...PILOT, itemTitle }]])
+        );
+        const { db } = await import('../../db/client.js');
+        const set = vi.fn().mockReturnValue({ where: vi.fn().mockResolvedValue(undefined) });
+        (db as unknown as { update: unknown }).update = vi.fn().mockReturnValue({ set });
+
+        const result = await importBac(
+          [EPISODE],
+          [
+            {
+              id: 'stored',
+              externalSessionId: 'play-1',
+              startedAt: new Date('2025-02-01T02:00:00Z'),
+              mediaType: 'episode',
+              mediaId: null,
+              showMediaId: null,
+            },
+          ]
+        );
+
+        expect(result.updated).toBe(updated);
+      }
+    );
+
+    it('stores an unknown play method as not known', async () => {
+      await importBac([{ ...PLAY, PlayMethod: 'Unknown' }]);
+
+      expect(inserted()[0][0]).toMatchObject([
+        { videoDecision: null, audioDecision: null, isTranscode: false },
+      ]);
+    });
+
+    it('counts a plugin row without a readable date as an error', async () => {
+      const result = await importBac([
+        PLAY,
+        { ...PLAY, Id: 'undated', Imported: 1, DateCreated: '1970-01-01 00:00:00' },
+      ]);
+
+      expect(result).toMatchObject({ imported: 1, errors: 1 });
+    });
+
+    it.each(['42', 'pr-42'])('imports a plugin row stored as %s once', async (id) => {
+      const result = await importBac(
+        [{ ...PLAY, Id: jellystatPluginRowId(BAC_SERVER_ID, '42'), Imported: 1 }],
+        [
+          {
+            id: 'stored',
+            externalSessionId: id,
+            ratingKey: 'film-1',
+            startedAt: new Date('2025-01-31T22:30:00Z'),
+          },
+        ]
+      );
+
+      expect(result).toMatchObject({ imported: 0, skipped: 1 });
+    });
+
+    it('stops for good when no server was chosen, and on a damaged file', async () => {
+      const file = writeBac(join(process.env.TMPDIR!, `${randomUUID()}.bac`), [PLAY]);
+      const unchosen = importBackupFile(serverId, await startedBackup(await readFile(file)), false);
+      await expect(unchosen).rejects.toBeInstanceOf(UnrecoverableError);
+
+      const damaged = importBackupFile(
+        serverId,
+        await startedBackup('SQLite format 3\0damaged'),
+        false,
+        undefined,
+        { sourceServerId: BAC_SERVER_ID }
+      );
+      await expect(damaged).rejects.toBeInstanceOf(UnrecoverableError);
     });
   });
 

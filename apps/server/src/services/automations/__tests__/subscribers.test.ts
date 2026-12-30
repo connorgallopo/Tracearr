@@ -1817,7 +1817,11 @@ describe('runRulePipeline', () => {
     ]);
   });
 
-  it('notes a bookkeeping failure and still acts on the sibling runs', async () => {
+  it.each([
+    ['notes a bookkeeping failure', undefined],
+    ['survives a failure that cannot be noted', new Error('database gone')],
+  ])('%s and still acts on the sibling runs', async (_name, noteError) => {
+    if (noteError) mockNoteRunFailure.mockRejectedValueOnce(noteError);
     mockEvaluateRulesAsync.mockResolvedValue([
       {
         ruleId: 'r1',

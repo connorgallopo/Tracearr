@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import type { Server, ServerOutage } from '@tracearr/shared';
@@ -86,11 +86,20 @@ function lastText(outage: ServerOutage, t: Translate): string {
     : t('servers.outages.lastAtMost', options);
 }
 
-function pastText(past: ServerOutage[], t: Translate): string | null {
-  const [last] = past;
-  if (!last) return null;
-  const repeat = findRepeat(past, new Date());
-  return repeat ? repeatText(repeat, t) : lastText(last, t);
+function pastText(
+  last: ServerOutage | undefined,
+  repeat: OutageRepeat | null,
+  t: Translate
+): string | null {
+  if (repeat) return repeatText(repeat, t);
+  return last ? lastText(last, t) : null;
+}
+
+function outagesOf(serverId: string, outages: ServerOutage[]) {
+  const own = outages.filter((outage) => outage.serverId === serverId);
+  const past = own.filter((outage) => outage.endedAt !== null);
+  const last = past.find((outage) => !isShortOutage(outage));
+  return { own, past, last, repeat: findRepeat(past, new Date()) };
 }
 
 /** One line about a server's outages, and the list of the last 30 days behind a button. */
@@ -109,14 +118,11 @@ export function ServerOutages({
   const { t } = useTranslation(['settings', 'pages', 'common']);
   const [open, setOpen] = useState(false);
 
-  const own = outages.filter((outage) => outage.serverId === serverId);
-  const past = own.filter((outage) => outage.endedAt !== null);
-  const line = down
-    ? downText(down, t)
-    : pastText(
-        past.filter((outage) => !isShortOutage(outage)),
-        t
-      );
+  const { own, past, last, repeat } = useMemo(
+    () => outagesOf(serverId, outages),
+    [serverId, outages]
+  );
+  const line = down ? downText(down, t) : pastText(last, repeat, t);
   // Without a start the line only repeats the badge, so it is there for the button's sake
   if (!line || (down && !down.since && past.length === 0)) return null;
 

@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import {
@@ -67,6 +67,44 @@ export function latestImport<S extends ImportSource>(
   serverId: string
 ): LatestOf<S> | null {
   return imports.byServer.get(serverId)?.data?.latest ?? null;
+}
+
+const tautulliServerKey = (serverId: string, url: string, apiKey: string) =>
+  ['tautulliWatchesServer', serverId, url, apiKey] as const;
+
+/** Whether the saved Tautulli says it watches the server */
+export function useTautulliWatchesServer(
+  serverId: string,
+  settings: { tautulliUrl?: string | null; tautulliApiKey?: string | null } | undefined
+) {
+  const queryClient = useQueryClient();
+  const { tautulliUrl: url, tautulliApiKey: apiKey } = settings ?? {};
+  const { data, isLoading } = useQuery({
+    queryKey: tautulliServerKey(serverId, url ?? '', apiKey ?? ''),
+    queryFn:
+      serverId && url && apiKey
+        ? async () => {
+            const { sameServer, message } = await api.import.tautulli.test(url, apiKey, serverId, {
+              onlySameServer: true,
+            });
+            if (sameServer === undefined) throw new Error(message);
+            return sameServer;
+          }
+        : skipToken,
+    staleTime: Infinity,
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+
+  return {
+    /** Undefined until Tautulli has answered */
+    watchesServer: data,
+    isAsking: isLoading,
+    /** Takes the answer of a connection test, which may be about settings not saved yet */
+    remember: (testedUrl: string, testedApiKey: string, sameServer: boolean) =>
+      queryClient.setQueryData(tautulliServerKey(serverId, testedUrl, testedApiKey), sameServer),
+  };
 }
 
 /** Held, queued, running or retrying: the import goes ahead without the owner. */
@@ -176,7 +214,7 @@ export function useImportStatus<S extends ImportSource>(
   serverId: string,
   latest: LatestOf<S> | null,
   shape: ImportProgressShape<ProgressOf<S>, ImportShapes[S]['result']>,
-  events: { onStarted?: () => void; onSettled?: () => void } = {}
+  events: { onStarted?: () => void } = {}
 ) {
   const { t } = useTranslation('settings');
   const { socket } = useSocket();
@@ -201,7 +239,6 @@ export function useImportStatus<S extends ImportSource>(
     if (next.serverId !== serverId) return;
     // Progress means the import left the queue; ask now rather than wait for useSocket's refresh
     if (waitsInQueue) void queryClient.invalidateQueries({ queryKey: ['import', source] });
-    if (next.status === 'complete' || next.status === 'error') events.onSettled?.();
   });
 
   useEffect(() => {

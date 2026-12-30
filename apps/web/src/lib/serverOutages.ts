@@ -4,6 +4,7 @@ import type { ServerOutage } from '@tracearr/shared';
 export const SHORT_OUTAGE_MS = 120_000;
 const TOGETHER_MS = 120_000;
 const SAME_TIME_MS = 30 * 60_000;
+const DAY_MS = 24 * 60 * 60_000;
 const FEWEST_REPEATS = 3;
 const PERIOD_DAYS = { day: 1, week: 7 } as const;
 
@@ -53,12 +54,17 @@ export function findRepeat(outages: ServerOutage[], now: Date): OutageRepeat | n
     .filter((outage) => outage.reason === 'unreachable' && !isShortOutage(outage))
     .map((outage) => new Date(outage.startedAt));
 
+  // A series has one start a day at most, so among more others than that none counts
+  const times = starts.map((start) => start.getTime());
+  const days = (Math.max(...times) - Math.min(...times)) / DAY_MS;
+  if (starts.length > 2 * (Math.floor(days) + 2)) return null;
+
   let longest: OutageRepeat | null = null;
   for (const every of ['day', 'week'] as const) {
-    const days = PERIOD_DAYS[every];
-    const oldest = plusDays(now, -(days + 1));
+    const period = PERIOD_DAYS[every];
+    const oldest = plusDays(now, -(period + 1));
     for (const newest of starts.filter((start) => start >= oldest)) {
-      const offsets = seriesOffsets(newest, starts, days);
+      const offsets = seriesOffsets(newest, starts, period);
       if (offsets.length < FEWEST_REPEATS || offsets.length <= (longest?.times ?? 0)) continue;
       const middle = (Math.min(...offsets) + Math.max(...offsets)) / 2;
       longest = {

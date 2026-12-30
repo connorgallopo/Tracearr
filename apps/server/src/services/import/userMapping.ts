@@ -100,6 +100,11 @@ export function lookupUser(
  * Accounts for the people a source has plays of but the server no longer has.
  */
 export interface DepartedAccounts {
+  /** The account idFor would find without adding one */
+  knownIdFor(
+    externalId: string | number | null | undefined,
+    name: string | null | undefined
+  ): string | undefined;
   /** Whether idFor finds or adds an account the mapping lacks: the source names it and is this server's own. */
   canAdd(externalId: string | number | null | undefined, name: string | null | undefined): boolean;
   /**
@@ -164,7 +169,8 @@ async function addDepartedAccount(
   });
 }
 
-const accountIdKey = (id: string) => id.replaceAll('-', '').toLowerCase();
+/** An id of a media server without the dashes and capitals some sources write it with */
+export const accountIdKey = (id: string) => id.replaceAll('-', '').toLowerCase();
 
 /**
  * How the server spells an account id a source may write with dashes or in capitals: the known
@@ -227,20 +233,25 @@ export function departedAccounts(
     return false;
   };
 
+  const knownIdFor: DepartedAccounts['knownIdFor'] = (externalId, name) => {
+    const id = String(externalId ?? '');
+    const known = userMap.get(id);
+    if (known || !matchUsernames || !canAdd(externalId, name)) return known;
+    return namesakeOf(name);
+  };
+
   return {
     canAdd,
+    knownIdFor,
 
     async idFor(externalId, name, playedAt) {
       const id = String(externalId ?? '');
-      const known = userMap.get(id);
-      if (known) return known;
-      if (!canAdd(externalId, name)) return null;
-
-      const namesake = namesakeOf(name);
-      if (namesake) {
-        userMap.set(id, namesake);
-        return namesake;
+      const known = knownIdFor(externalId, name);
+      if (known) {
+        userMap.set(id, known);
+        return known;
       }
+      if (!canAdd(externalId, name)) return null;
 
       if (!serverType) {
         const [server] = await db
@@ -385,7 +396,7 @@ export function createSkippedUserTracker() {
 
       const moreUsers = skippedUsers.size > 5 ? ` and ${skippedUsers.size - 5} more` : '';
 
-      return `${skippedUsers.size} users not found in Tracearr: ${top5}${moreUsers}. Sync your server first to import their history.`;
+      return `${skippedUsers.size} users not found in Tracearr: ${top5}${moreUsers}.`;
     },
   };
 }

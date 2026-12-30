@@ -1552,6 +1552,33 @@ export interface JellystatImportResult {
   }[];
 }
 
+export type JellystatBackupKind = 'jellystat1' | 'jellystat2';
+export type JellystatFileProblem = 'streamystats' | 'notJellystat' | 'unreadable';
+
+/** What an uploaded Jellystat backup holds for a server, before anything is imported */
+export interface JellystatBackupSummary {
+  kind: JellystatBackupKind;
+  /** Of the chosen server in the file */
+  plays: number;
+  /** Version 2: the server in the file the plays are of, null while the owner has to choose */
+  sourceServerId: string | null;
+  firstPlayAt: string | null;
+  lastPlayAt: string | null;
+  /** Version 2 only, else empty. samePicked: it has the picked server's own id */
+  servers: { id: string; name: string; plays: number; samePicked: boolean }[];
+  /** People the import adds as removed accounts */
+  departedPeople: number;
+  departedPlays: number;
+  /** Plays Jellystat took from the Playback Reporting plugin */
+  pluginPlays: number;
+  /** Plays since the server was added, which Tracearr has already and the import leaves out */
+  playsAfterServerAdded: number;
+  /** Version 1: no play is by an account the server knows. Version 2: the chosen server has another id. */
+  fromAnotherServer: boolean;
+  /** Unknown people whose username exactly one account of the server has, as after a reinstall */
+  sameNamePeople: number;
+}
+
 // Playback Reporting plugin import types
 export interface PlaybackReportingImportProgress {
   serverId: string;

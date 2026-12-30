@@ -641,8 +641,10 @@ export class TautulliService {
    */
   async getPmsIdentifier(): Promise<string | null> {
     const result = await this.request('get_server_info', {}, TautulliServerInfoResponseSchema);
-    const identifier = result.response.data?.pms_identifier;
-    return result.response.result === 'success' && identifier ? identifier : null;
+    if (result.response.result !== 'success') {
+      throw new Error('Tautulli did not answer which server it watches');
+    }
+    return result.response.data?.pms_identifier || null;
   }
 
   /**
@@ -732,22 +734,26 @@ export class TautulliService {
     }
   }
 
+  /** Whether Tautulli names the server with this identifier as its own. Throws when it gives no answer. */
+  async reportsServer(machineIdentifier: string | null): Promise<boolean> {
+    const pmsIdentifier = await this.getPmsIdentifier();
+    return pmsIdentifier !== null && pmsIdentifier === machineIdentifier;
+  }
+
   /**
    * Whether Tautulli reports the same Plex machine identifier as the server row. The guid
    * fallback resolves against this server's library, so it applies only then. People only
    * Tautulli knows have left this server only when it watched it, now or before a move.
    */
   async watchesServer(machineIdentifier: string | null): Promise<boolean> {
-    let pmsIdentifier: string | null = null;
+    let matches = false;
     try {
-      pmsIdentifier = await this.getPmsIdentifier();
+      matches = await this.reportsServer(machineIdentifier);
     } catch (err) {
       console.warn(
         `[Import] Tautulli server info failed: ${err instanceof Error ? err.message : String(err)}`
       );
     }
-    const matches =
-      pmsIdentifier !== null && !!machineIdentifier && pmsIdentifier === machineIdentifier;
     if (!matches) {
       console.log(
         '[Import] Tautulli reports a different or unknown Plex server; skipping the Plex guid fallback'
@@ -1157,7 +1163,10 @@ export class TautulliService {
           }
 
           // Check if exists in database (per-page query result)
-          const existingByRef = sessionByExternalId.get(referenceIdStr);
+          const sameRef = sessionByExternalId.get(referenceIdStr) ?? [];
+          const existingByRef =
+            sameRef.find(({ startedAt }) => startedAt.getTime() === record.started * 1000) ??
+            sameRef.at(-1);
           if (existingByRef) {
             // A reference_id match whose recorded start has drifted isn't the same
             // play Tracearr stored; leave it alone rather than overwrite it.

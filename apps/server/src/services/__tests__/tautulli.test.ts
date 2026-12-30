@@ -2611,19 +2611,23 @@ describe('TautulliService.importHistory cutoff and safe updates', () => {
       new Map([
         [
           '2',
-          makeExisting({
-            id: 'existing-2',
-            externalSessionId: '2',
-            startedAt: new Date(at.started * 1000),
-          }),
+          [
+            makeExisting({
+              id: 'existing-2',
+              externalSessionId: '2',
+              startedAt: new Date(at.started * 1000),
+            }),
+          ],
         ],
         [
           '3',
-          makeExisting({
-            id: 'existing-3',
-            externalSessionId: '3',
-            startedAt: new Date(after.started * 1000),
-          }),
+          [
+            makeExisting({
+              id: 'existing-3',
+              externalSessionId: '3',
+              startedAt: new Date(after.started * 1000),
+            }),
+          ],
         ],
       ])
     );
@@ -2686,11 +2690,13 @@ describe('TautulliService.importHistory cutoff and safe updates', () => {
       new Map([
         [
           '42',
-          makeExisting({
-            id: 'existing-42',
-            externalSessionId: '42',
-            startedAt: new Date((record.started - 999) * 1000),
-          }),
+          [
+            makeExisting({
+              id: 'existing-42',
+              externalSessionId: '42',
+              startedAt: new Date((record.started - 999) * 1000),
+            }),
+          ],
         ],
       ])
     );
@@ -2718,11 +2724,13 @@ describe('TautulliService.importHistory cutoff and safe updates', () => {
       new Map([
         [
           '7',
-          makeExisting({
-            id: 'existing-7',
-            externalSessionId: '7',
-            startedAt: new Date(record.started * 1000),
-          }),
+          [
+            makeExisting({
+              id: 'existing-7',
+              externalSessionId: '7',
+              startedAt: new Date(record.started * 1000),
+            }),
+          ],
         ],
       ])
     );
@@ -2826,11 +2834,13 @@ describe('TautulliService.importHistory cutoff and safe updates', () => {
         new Map([
           [
             '1',
-            makeExisting({
-              id: 'root-session',
-              externalSessionId: '1',
-              startedAt: new Date(startedSec * 1000),
-            }),
+            [
+              makeExisting({
+                id: 'root-session',
+                externalSessionId: '1',
+                startedAt: new Date(startedSec * 1000),
+              }),
+            ],
           ],
         ])
       );

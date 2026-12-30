@@ -6,6 +6,7 @@
  * Run with: pnpm --filter @tracearr/server test:integration departedAccounts
  */
 
+import '../../src/test/ownTmpdir.js';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { asc, eq } from 'drizzle-orm';
 import { Redis } from 'ioredis';
@@ -25,6 +26,7 @@ import { initializePoller, stopPoller, triggerPoll } from '../../src/jobs/poller
 import { createCacheService, createPubSubService } from '../../src/services/cache.js';
 import { createUserMapping, departedAccounts } from '../../src/services/import/index.js';
 import { importJellystatBackup } from '../../src/services/jellystat.js';
+import { startedBackup } from '../../src/test/jellystatBackups.js';
 import { fakeJellyfinClient } from '../../src/test/mediaServerFakes.js';
 import { syncServer } from '../../src/services/sync.js';
 import { compressSessionChunks } from '../../src/test/compressChunks.js';
@@ -93,14 +95,14 @@ const DEPARTED_PLUGIN_PLAY = {
   imported: true,
 };
 
-function importBackup(
+async function importBackup(
   serverId: string,
   plays: object[],
   options: { updateStreamDetails?: boolean; movedServer?: boolean } = {}
 ) {
   return importJellystatBackup(
     serverId,
-    JSON.stringify([{ jf_playback_activity: plays }]),
+    await startedBackup(JSON.stringify([{ jf_playback_activity: plays }])),
     false,
     undefined,
     options

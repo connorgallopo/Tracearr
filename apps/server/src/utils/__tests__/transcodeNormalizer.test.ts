@@ -341,9 +341,17 @@ describe('transcodeNormalizer', () => {
     });
 
     it('should handle unknown formats gracefully', () => {
-      expect(parseJellystatPlayMethod('Unknown')).toEqual({
+      expect(parseJellystatPlayMethod('Something')).toEqual({
         videoDecision: 'directplay',
         audioDecision: 'directplay',
+        isTranscode: false,
+      });
+    });
+
+    it('takes the "Unknown" of Jellystat 2 as not known', () => {
+      expect(parseJellystatPlayMethod('Unknown')).toEqual({
+        videoDecision: null,
+        audioDecision: null,
         isTranscode: false,
       });
     });

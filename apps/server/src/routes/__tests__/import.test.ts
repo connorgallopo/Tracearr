@@ -6,13 +6,15 @@
  * - POST /import/tautulli/test - Test Tautulli connection
  */
 
+import '../../test/ownTmpdir.js';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import Fastify, { type FastifyInstance } from 'fastify';
 import sensible from '@fastify/sensible';
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { readFile, rm } from 'node:fs/promises';
-import type { AuthUser } from '@tracearr/shared';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import type { AuthUser, JellystatBackupSummary } from '@tracearr/shared';
 
 // Mock class for TautulliService
 let mockTautulliInstance: {
@@ -20,6 +22,7 @@ let mockTautulliInstance: {
   getUsers: ReturnType<typeof vi.fn>;
   getHistory: ReturnType<typeof vi.fn>;
   watchesServer: ReturnType<typeof vi.fn>;
+  reportsServer: ReturnType<typeof vi.fn>;
 };
 
 // Mock external services
@@ -32,6 +35,7 @@ vi.mock('../../services/tautulli.js', () => {
     this.getUsers = mockTautulliInstance.getUsers;
     this.getHistory = mockTautulliInstance.getHistory;
     this.watchesServer = mockTautulliInstance.watchesServer;
+    this.reportsServer = mockTautulliInstance.reportsServer;
   });
   // Add static method
   (MockTautulliService as unknown as { importHistory: ReturnType<typeof vi.fn> }).importHistory =
@@ -53,6 +57,11 @@ vi.mock('../../services/playbackReporting.js', () => ({
 
 vi.mock('../../services/jellystat.js', () => ({
   importJellystatBackup: vi.fn().mockResolvedValue({ imported: 0 }),
+}));
+
+vi.mock('../../services/import/jellystatInspect.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../services/import/jellystatInspect.js')>()),
+  inspectJellystatBackup: vi.fn(),
 }));
 
 vi.mock('../../db/client.js', () => ({
@@ -97,6 +106,13 @@ vi.mock('../../jobs/librarySyncQueue.js', () => ({
 // Import mocked services and routes
 import { TautulliService } from '../../services/tautulli.js';
 import { importJellystatBackup } from '../../services/jellystat.js';
+import { JellystatFileError } from '../../services/import/jellystatFile.js';
+import { inspectJellystatBackup } from '../../services/import/jellystatInspect.js';
+import {
+  clearJellystatUploads,
+  waitingJellystatUpload,
+} from '../../services/import/jellystatUpload.js';
+import { BAC_SERVER_ID, writeBac } from '../../test/jellystatBackups.js';
 import { syncServer } from '../../services/sync.js';
 import { db } from '../../db/client.js';
 import {
@@ -178,6 +194,7 @@ describe('Import Routes', () => {
       getUsers: vi.fn().mockResolvedValue([]),
       getHistory: vi.fn().mockResolvedValue({ total: 0 }),
       watchesServer: vi.fn().mockResolvedValue(false),
+      reportsServer: vi.fn().mockResolvedValue(false),
     };
     mockPlaybackReportingClient = {
       getPlaybackReportingInfo: vi.fn().mockResolvedValue({ installed: false }),
@@ -351,6 +368,38 @@ describe('Import Routes', () => {
         expect(mockTautulliInstance.watchesServer).toHaveBeenCalledWith('pms-1');
       }
     );
+
+    it('asks Tautulli nothing else when only that is wanted, and says when it gave no answer', async () => {
+      const ask = async () => {
+        mockDbSelectLimit([{ machineIdentifier: 'pms-1' }]);
+        const response = await app.inject({
+          method: 'POST',
+          url: '/import/tautulli/test',
+          payload: {
+            url: validUrl,
+            apiKey: validApiKey,
+            serverId: randomUUID(),
+            onlySameServer: true,
+          },
+        });
+        return response.json();
+      };
+      app = await buildTestApp(ownerUser);
+      mockTautulliInstance.reportsServer
+        .mockResolvedValueOnce(true)
+        .mockRejectedValueOnce(new Error('connect ECONNREFUSED'));
+
+      expect(await ask()).toEqual({
+        success: true,
+        message: 'Connection successful',
+        sameServer: true,
+      });
+      expect(mockTautulliInstance.reportsServer).toHaveBeenCalledWith('pms-1');
+      expect(await ask()).toEqual({ success: false, message: 'connect ECONNREFUSED' });
+      expect(mockTautulliInstance.testConnection).not.toHaveBeenCalled();
+      expect(mockTautulliInstance.getUsers).not.toHaveBeenCalled();
+      expect(mockTautulliInstance.getHistory).not.toHaveBeenCalled();
+    });
 
     it('refuses a server Tracearr does not have', async () => {
       mockDbSelectLimit([]);
@@ -1098,107 +1147,247 @@ describe('Import Routes', () => {
     });
   });
 
-  describe('POST /import/jellystat', () => {
-    const validServerId = randomUUID();
+  describe('Jellystat uploads', () => {
+    const serverId = randomUUID();
+    const SERVER = { id: serverId, type: 'jellyfin', machineIdentifier: BAC_SERVER_ID };
     const backup = '[{"jf_playback_activity":[]}]';
+    const CABIN_ID = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb2';
 
-    function multipartUpload(fields: Record<string, string> = {}) {
+    async function bac() {
+      const path = writeBac(
+        join(process.env.TMPDIR!, `${randomUUID()}.bac`),
+        [{ Id: 'home' }, { Id: 'cabin', ServerId: CABIN_ID }],
+        [
+          { id: BAC_SERVER_ID, name: 'Home' },
+          { id: CABIN_ID, name: 'Cabin' },
+        ]
+      );
+      return readFile(path);
+    }
+
+    function uploadRequest(content: string | Buffer, field = 'file') {
       const boundary = 'tracearr-test-boundary';
-      const payload = [
+      const head = [
         `--${boundary}`,
-        'Content-Disposition: form-data; name="serverId"',
+        `Content-Disposition: form-data; name="${field}"; filename="backup"`,
+        'Content-Type: application/octet-stream',
         '',
-        validServerId,
-        ...Object.entries(fields).flatMap(([name, value]) => [
-          `--${boundary}`,
-          `Content-Disposition: form-data; name="${name}"`,
-          '',
-          value,
-        ]),
-        `--${boundary}`,
-        'Content-Disposition: form-data; name="file"; filename="backup.json"',
-        'Content-Type: application/json',
-        '',
-        backup,
-        `--${boundary}--`,
         '',
       ].join('\r\n');
       return {
         method: 'POST' as const,
-        url: '/import/jellystat',
+        url: '/import/jellystat/uploads',
         headers: { 'content-type': `multipart/form-data; boundary=${boundary}` },
-        payload,
+        payload: Buffer.concat([
+          Buffer.from(head),
+          Buffer.from(content),
+          Buffer.from(`\r\n--${boundary}--\r\n`),
+        ]),
       };
     }
 
-    it('queues the path of the saved upload, not its contents', async () => {
+    async function upload(content: string | Buffer = backup): Promise<string> {
+      const response = await app.inject(uploadRequest(content));
+      expect(response.statusCode).toBe(201);
+      return response.json<{ uploadId: string }>().uploadId;
+    }
+
+    const start = (body: Record<string, unknown>) =>
+      app.inject({ method: 'POST', url: '/import/jellystat', payload: { serverId, ...body } });
+
+    const look = (uploadId: string, query: Record<string, string> = {}) =>
+      app.inject({
+        url: `/import/jellystat/uploads/${uploadId}`,
+        query: { serverId, ...query },
+      });
+
+    beforeEach(() => {
+      mockDbSelectLimit([SERVER]);
+    });
+
+    afterEach(async () => {
+      await clearJellystatUploads();
+    });
+
+    it('is the owner’s alone', async () => {
+      app = await buildTestApp(viewerUser);
+      const uploadId = randomUUID();
+
+      const answers = await Promise.all([
+        app.inject(uploadRequest(backup)),
+        look(uploadId),
+        app.inject({ method: 'DELETE', url: `/import/jellystat/uploads/${uploadId}` }),
+        start({ uploadId }),
+      ]);
+
+      expect(answers.map(({ statusCode }) => statusCode)).toEqual([403, 403, 403, 403]);
+    });
+
+    it('answers 400 to a request without a file', async () => {
       app = await buildTestApp(ownerUser);
-      mockDbSelectLimit([{ id: validServerId, type: 'jellyfin' }]);
-      vi.mocked(enqueueJellystatImport).mockResolvedValueOnce('job-js-1');
+      const response = await app.inject({
+        ...uploadRequest(''),
+        payload: '--tracearr-test-boundary--\r\n',
+      });
 
-      const response = await app.inject(multipartUpload());
+      expect(response.statusCode).toBe(400);
+    });
 
+    it('looks at the upload with the owner’s choices', async () => {
+      app = await buildTestApp(ownerUser);
+      const summary = { kind: 'jellystat1', plays: 3 } as JellystatBackupSummary;
+      vi.mocked(inspectJellystatBackup).mockResolvedValue(summary);
+      const uploadId = await upload();
+
+      const response = await look(uploadId);
       expect(response.statusCode).toBe(200);
-      expect(response.json()).toMatchObject({ status: 'queued', jobId: 'job-js-1' });
-      const backupPath = vi.mocked(enqueueJellystatImport).mock.calls[0]?.[2] ?? '';
-      expect(await readFile(backupPath, 'utf-8')).toBe(backup);
-      expect(syncServer).not.toHaveBeenCalled();
-      await rm(backupPath);
+      expect(response.json()).toEqual(summary);
+      await look(uploadId, { sourceServerId: CABIN_ID, movedServer: 'true' });
+      await look(uploadId, { movedServer: 'false' });
+
+      const calls = vi.mocked(inspectJellystatBackup).mock.calls;
+      expect(calls[0]?.[0]).toContain(uploadId);
+      expect(calls[0]?.[1]).toBe(SERVER);
+      expect(calls.map(([, , choices]) => choices)).toEqual([
+        { sourceServerId: undefined, movedServer: false },
+        { sourceServerId: CABIN_ID, movedServer: true },
+        { sourceServerId: undefined, movedServer: false },
+      ]);
+    });
+
+    it('says what a file is that is no Jellystat backup', async () => {
+      app = await buildTestApp(ownerUser);
+      vi.mocked(inspectJellystatBackup).mockRejectedValueOnce(
+        new JellystatFileError('streamystats', 'This is a Streamystats export')
+      );
+
+      const response = await look(await upload());
+
+      expect(response.statusCode).toBe(422);
+      expect(response.json()).toEqual({ problem: 'streamystats' });
+    });
+
+    it('answers 404 when a new upload takes its place during the look', async () => {
+      app = await buildTestApp(ownerUser);
+      const uploadId = await upload();
+      vi.mocked(inspectJellystatBackup).mockImplementationOnce(async () => {
+        await upload();
+        throw new JellystatFileError('unreadable', 'damaged');
+      });
+
+      expect((await look(uploadId)).statusCode).toBe(404);
+    });
+
+    it('answers 404 for an upload that is gone or was deleted', async () => {
+      app = await buildTestApp(ownerUser);
+      const uploadId = await upload();
+      const deleted = await app.inject({
+        method: 'DELETE',
+        url: `/import/jellystat/uploads/${uploadId}`,
+      });
+
+      expect(deleted.statusCode).toBe(204);
+      expect((await look(uploadId)).statusCode).toBe(404);
+      expect((await start({ uploadId })).statusCode).toBe(404);
+      expect((await look('..%2F..%2Fetc%2Fhosts')).statusCode).toBe(400);
+      expect(inspectJellystatBackup).not.toHaveBeenCalled();
     });
 
     it.each([
-      [{ movedServer: 'true' }, true],
-      [{ movedServer: 'false' }, false],
-      [{}, false],
-    ])('reads whether the server was moved from the form (%j)', async (fields, movedServer) => {
+      ['a server of another type', { type: 'plex' }, 400],
+      ['a historical server', { historicalAt: new Date('2026-09-01T00:00:00Z') }, 409],
+    ])('refuses %s, and keeps the upload', async (_name, more, statusCode) => {
       app = await buildTestApp(ownerUser);
-      mockDbSelectLimit([{ id: validServerId, type: 'jellyfin' }]);
-      vi.mocked(enqueueJellystatImport).mockResolvedValueOnce('job-js-1');
+      const uploadId = await upload();
+      mockDbSelectLimit([{ ...SERVER, ...more }]);
 
-      await app.inject(multipartUpload(fields));
-
-      const call = vi.mocked(enqueueJellystatImport).mock.calls[0];
-      expect(call?.[5]).toBe(movedServer);
-      await rm(call?.[2] ?? '');
+      expect((await look(uploadId)).statusCode).toBe(statusCode);
+      expect((await start({ uploadId })).statusCode).toBe(statusCode);
+      expect(enqueueJellystatImport).not.toHaveBeenCalled();
+      expect(await waitingJellystatUpload(uploadId)).toContain(uploadId);
     });
 
-    it('passes on that the server was moved when there is no queue', async () => {
+    it('asks for a reload when a page from before an update sends the file itself', async () => {
       app = await buildTestApp(ownerUser);
-      mockDbSelectLimit([{ id: validServerId, type: 'jellyfin' }]);
 
-      const response = await app.inject(multipartUpload({ movedServer: 'true' }));
+      const response = await app.inject({ ...uploadRequest(backup), url: '/import/jellystat' });
 
-      expect(response.json()).toMatchObject({ status: 'started' });
-      await vi.waitFor(() => expect(importJellystatBackup).toHaveBeenCalled());
-      expect(vi.mocked(importJellystatBackup).mock.calls[0]?.[4]).toMatchObject({
+      expect(response.statusCode).toBe(400);
+      expect(response.json<{ message: string }>().message).toContain('Reload');
+      expect(enqueueJellystatImport).not.toHaveBeenCalled();
+    });
+
+    it('queues the path of the upload with the owner’s choices', async () => {
+      app = await buildTestApp(ownerUser);
+      vi.mocked(enqueueJellystatImport).mockResolvedValueOnce('job-js-1');
+
+      const response = await start({
+        uploadId: await upload(),
         movedServer: true,
+        enrichMedia: false,
+        updateStreamDetails: true,
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toMatchObject({ status: 'queued', jobId: 'job-js-1' });
+      const [, , path, choices] = vi.mocked(enqueueJellystatImport).mock.calls[0]!;
+      expect(await readFile(path, 'utf-8')).toBe(backup);
+      expect(choices).toEqual({
+        movedServer: true,
+        enrichMedia: false,
+        updateStreamDetails: true,
+        sourceServerId: undefined,
+      });
+      expect(syncServer).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['its own server', undefined, BAC_SERVER_ID, false],
+      ['another server, which was this one before a move', CABIN_ID, CABIN_ID, true],
+    ])('takes from a version 2 backup %s', async (_name, asked, sourceServerId, movedServer) => {
+      app = await buildTestApp(ownerUser);
+      vi.mocked(enqueueJellystatImport).mockResolvedValueOnce('job-js-1');
+
+      await start({ uploadId: await upload(await bac()), sourceServerId: asked });
+
+      expect(vi.mocked(enqueueJellystatImport).mock.calls[0]?.[3]).toMatchObject({
+        sourceServerId,
+        movedServer,
       });
     });
 
-    it('removes the upload when an import is already running', async () => {
+    it('does not start a version 2 backup until the owner chose one of its servers', async () => {
       app = await buildTestApp(ownerUser);
-      mockDbSelectLimit([{ id: validServerId, type: 'jellyfin' }]);
-      vi.mocked(enqueueJellystatImport).mockRejectedValueOnce(
-        new Error(`Import already in progress for server ${validServerId} (job job-js-1)`)
-      );
+      mockDbSelectLimit([{ ...SERVER, machineIdentifier: 'not-in-the-file' }]);
+      const uploadId = await upload(await bac());
 
-      const response = await app.inject(multipartUpload());
-
-      expect(response.statusCode).toBe(409);
-      const backupPath = vi.mocked(enqueueJellystatImport).mock.calls[0]?.[2] ?? '';
-      expect(existsSync(backupPath)).toBe(false);
+      expect((await start({ uploadId })).statusCode).toBe(400);
+      expect((await start({ uploadId, sourceServerId: 'nor-this' })).statusCode).toBe(400);
+      expect(enqueueJellystatImport).not.toHaveBeenCalled();
+      expect(await waitingJellystatUpload(uploadId)).toContain(uploadId);
     });
 
-    it('refuses a historical server without queuing the upload', async () => {
+    it('imports at once and removes the upload when there is no queue', async () => {
       app = await buildTestApp(ownerUser);
-      mockDbSelectLimit([
-        { id: validServerId, type: 'jellyfin', historicalAt: new Date('2026-09-01T00:00:00Z') },
-      ]);
 
-      const response = await app.inject(multipartUpload());
+      const response = await start({ uploadId: await upload(), movedServer: true });
 
-      expect(response.statusCode).toBe(409);
-      expect(enqueueJellystatImport).not.toHaveBeenCalled();
+      expect(response.json()).toMatchObject({ status: 'started' });
+      await vi.waitFor(() => expect(importJellystatBackup).toHaveBeenCalled());
+      const [, path, , , options] = vi.mocked(importJellystatBackup).mock.calls[0]!;
+      expect(options).toMatchObject({ movedServer: true });
+      await vi.waitFor(() => expect(existsSync(path)).toBe(false));
+    });
+
+    it('keeps the upload when an import is already running', async () => {
+      app = await buildTestApp(ownerUser);
+      vi.mocked(enqueueJellystatImport).mockRejectedValueOnce(
+        new Error(`Import already in progress for server ${serverId} (job job-js-1)`)
+      );
+      const uploadId = await upload();
+
+      expect((await start({ uploadId })).statusCode).toBe(409);
+      expect(await waitingJellystatUpload(uploadId)).toContain(uploadId);
     });
   });
 

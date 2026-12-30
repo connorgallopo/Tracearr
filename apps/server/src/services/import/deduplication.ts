@@ -9,7 +9,7 @@
  */
 
 import type { TranscodeInfo } from '@tracearr/shared';
-import { eq, and, inArray, gte, lte } from 'drizzle-orm';
+import { eq, and, inArray, gte, lte, sql } from 'drizzle-orm';
 import { db } from '../../db/client.js';
 import { sessions } from '../../db/schema.js';
 
@@ -75,7 +75,8 @@ export interface TimeBounds {
 const TIME_BOUNDS_BUFFER_MS = 24 * 60 * 60 * 1000;
 
 /**
- * Query existing sessions by external IDs
+ * Query existing sessions by external IDs. An id can stand for several plays: a plugin that was
+ * reinstalled counts its rows from 1 again.
  *
  * Chunks the query to avoid PostgreSQL lock exhaustion with large IN clauses.
  * Each chunk runs in a separate query to minimize lock contention on TimescaleDB.
@@ -87,10 +88,10 @@ export async function queryExistingByExternalIds(
   serverId: string,
   externalIds: string[],
   timeBounds?: TimeBounds
-): Promise<Map<string, ExistingSession>> {
+): Promise<Map<string, ExistingSession[]>> {
   if (externalIds.length === 0) return new Map();
 
-  const map = new Map<string, ExistingSession>();
+  const map = new Map<string, ExistingSession[]>();
 
   // Add buffer to time bounds for safety
   const minTime = timeBounds
@@ -123,12 +124,75 @@ export async function queryExistingByExternalIds(
 
     for (const s of existing) {
       if (s.externalSessionId) {
-        map.set(s.externalSessionId, s);
+        map.getOrInsertComputed(s.externalSessionId, () => []).push(s);
       }
     }
   }
 
   return map;
+}
+
+/**
+ * Ids of plays that came from the Playback Reporting plugin: pr-<rowid> from the plugin itself,
+ * the rowid from a Jellystat 1 backup, and a version 5 UUID from a Jellystat 2 backup. Jellystat
+ * gives the plays it records version 4.
+ */
+export const PLUGIN_PLAY_ID_PATTERN =
+  '^((pr-)?[0-9]+|[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[0-9a-f]{4}-[0-9a-f]{12})$';
+
+const startedWithin = ({ minTime, maxTime }: TimeBounds) =>
+  and(
+    gte(sessions.startedAt, new Date(minTime.getTime() - TIME_BOUNDS_BUFFER_MS)),
+    lte(sessions.startedAt, new Date(maxTime.getTime() + TIME_BOUNDS_BUFFER_MS))
+  );
+
+const STORED_PLAY_COLUMNS = {
+  id: sessions.id,
+  externalSessionId: sessions.externalSessionId,
+  serverUserId: sessions.serverUserId,
+  ratingKey: sessions.ratingKey,
+  mediaTitle: sessions.mediaTitle,
+  grandparentTitle: sessions.grandparentTitle,
+  seasonNumber: sessions.seasonNumber,
+  episodeNumber: sessions.episodeNumber,
+  startedAt: sessions.startedAt,
+  durationMs: sessions.durationMs,
+};
+
+export type StoredPlay = Pick<typeof sessions.$inferSelect, keyof typeof STORED_PLAY_COLUMNS>;
+
+/** The plays of the server that came from the Playback Reporting plugin, whichever way */
+export async function queryStoredPluginPlays(
+  serverId: string,
+  timeBounds: TimeBounds
+): Promise<StoredPlay[]> {
+  return db
+    .select(STORED_PLAY_COLUMNS)
+    .from(sessions)
+    .where(
+      and(
+        eq(sessions.serverId, serverId),
+        sql`${sessions.externalSessionId} ~ ${PLUGIN_PLAY_ID_PATTERN}`,
+        startedWithin(timeBounds)
+      )
+    );
+}
+
+/** The plays of these accounts that did not come from the Playback Reporting plugin */
+export async function queryRecordedPlays(
+  serverUserIds: string[],
+  timeBounds: TimeBounds
+): Promise<StoredPlay[]> {
+  return db
+    .select(STORED_PLAY_COLUMNS)
+    .from(sessions)
+    .where(
+      and(
+        inArray(sessions.serverUserId, serverUserIds),
+        sql`(${sessions.externalSessionId} IS NULL OR ${sessions.externalSessionId} !~ ${PLUGIN_PLAY_ID_PATTERN})`,
+        startedWithin(timeBounds)
+      )
+    );
 }
 
 /**

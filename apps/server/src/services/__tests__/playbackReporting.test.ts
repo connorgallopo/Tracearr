@@ -5,12 +5,13 @@ import {
   BASE_COLUMNS,
   buildSelectColumns,
   importPlaybackReporting,
-  parseEpisodeItemName,
   parsePlaybackReportingRows,
   transformPlaybackReportingRow,
   type PlaybackReportingRow,
   type TransformContext,
 } from '../playbackReporting.js';
+import { parseEpisodeItemName } from '../import/jellystatActivity.js';
+import { jellystatPluginRowId } from '../import/jellystatV2.js';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import type { SQL } from 'drizzle-orm';
 import { db } from '../../db/client.js';
@@ -102,6 +103,11 @@ vi.mock('../import/index.js', async (importActual) => {
     queryExistingByExternalIds: vi.fn(),
   };
 });
+
+vi.mock('../import/jellystatPluginPlays.js', () => ({
+  loadBackupPlays: vi.fn().mockResolvedValue(null),
+  findRowsFromBackup: vi.fn(),
+}));
 
 vi.mock('../mediaServer/jellyfin/client.js', () => ({
   JellyfinClient: class {
@@ -365,6 +371,7 @@ describe('importPlaybackReporting', () => {
     type: 'jellyfin',
     url: 'http://jellyfin.local:8096',
     token: 'test-token',
+    machineIdentifier: 'server-own-id',
     createdAt: SERVER_CREATED_AT,
   };
 
@@ -374,6 +381,7 @@ describe('importPlaybackReporting', () => {
     type: 'emby',
     url: 'http://emby.local:8096',
     token: 'test-token',
+    machineIdentifier: 'server-own-id',
     createdAt: SERVER_CREATED_AT,
   };
 
@@ -589,32 +597,36 @@ describe('importPlaybackReporting', () => {
     });
   });
 
-  it('skips rows already present under either the pr- or raw rowid namespace', async () => {
+  it('skips rows present under the pr-, raw rowid or Jellystat 2 id', async () => {
+    const hashed = (rowid: number) => jellystatPluginRowId('server-own-id', String(rowid));
     mockQueryPlaybackReporting = vi
       .fn()
       .mockResolvedValueOnce([
         pluginRow(1, '2023-05-01 20:00:00'),
         pluginRow(2, '2023-05-02 20:00:00'),
+        pluginRow(3, '2023-05-02 20:00:00'),
       ])
       .mockResolvedValue([]);
     vi.mocked(queryExistingByExternalIds).mockResolvedValue(
       new Map([
-        ['pr-1', { id: 'existing-1' }],
-        ['2', { id: 'existing-2' }],
+        ['pr-1', [{ startedAt: new Date('2023-05-01T20:00:00Z') }]],
+        ['2', [{ startedAt: new Date('2023-05-02T20:00:00Z') }]],
+        [hashed(3), [{ startedAt: new Date('2023-05-02T20:00:00Z') }]],
       ]) as unknown as Awaited<ReturnType<typeof queryExistingByExternalIds>>
     );
 
     const result = await importPlaybackReporting(SERVER_ID, defaultOptions);
 
     expect(result.success).toBe(true);
-    expect(result.duplicates).toBe(2);
+    expect(result.duplicates).toBe(3);
     expect(result.imported).toBe(0);
     expect(flushInsertBatch).not.toHaveBeenCalled();
 
     const [lookupServerId, ids, timeBounds] = vi.mocked(queryExistingByExternalIds).mock.calls[0]!;
     expect(lookupServerId).toBe(SERVER_ID);
-    expect(ids).toHaveLength(4);
-    expect(ids).toEqual(expect.arrayContaining(['pr-1', '1', 'pr-2', '2']));
+    expect(ids).toEqual(
+      [1, 2, 3].flatMap((rowid) => [`pr-${rowid}`, String(rowid), hashed(rowid)])
+    );
     expect(timeBounds?.minTime.toISOString()).toBe('2023-05-01T19:00:00.000Z');
     expect(timeBounds?.maxTime.toISOString()).toBe('2023-05-02T20:00:00.000Z');
 
@@ -642,7 +654,7 @@ describe('importPlaybackReporting', () => {
     expect(batch[0]?.externalSessionId).toBe('pr-1');
   });
 
-  it('scopes the watermark to the server and excludes both import namespaces', async () => {
+  it('scopes the watermark to the server and leaves out every id a plugin row can have', async () => {
     mockDbSelects([JF_SERVER], [{ min: new Date('2024-01-01T00:00:00Z') }]);
 
     await importPlaybackReporting(SERVER_ID, defaultOptions);
@@ -651,8 +663,12 @@ describe('importPlaybackReporting', () => {
     const watermarkQuery = new PgDialect().sqlToQuery(whereConditions[1]!);
     expect(watermarkQuery.sql).toContain('"sessions"."server_id" = $1');
     expect(watermarkQuery.sql).toContain('"sessions"."external_session_id" IS NULL');
-    expect(watermarkQuery.sql).toContain(`"sessions"."external_session_id" !~ '^(pr-)?[0-9]+$'`);
-    expect(watermarkQuery.params).toEqual([SERVER_ID]);
+    expect(watermarkQuery.sql).toContain('"sessions"."external_session_id" !~ $2');
+    const pluginId = new RegExp(String(watermarkQuery.params[1]));
+    expect(
+      ['pr-7', '7', jellystatPluginRowId('server-own-id', '7')].every((id) => pluginId.test(id))
+    ).toBe(true);
+    expect(pluginId.test(crypto.randomUUID())).toBe(false);
   });
 
   it('imports the full range without querying the watermark when importFullRange is set', async () => {
@@ -777,7 +793,7 @@ describe('importPlaybackReporting', () => {
     expect(result.message).toContain('1 errors');
 
     const [, ids, timeBounds] = vi.mocked(queryExistingByExternalIds).mock.calls[0]!;
-    expect(ids).toEqual(['pr-2', '2']);
+    expect(ids).toEqual(['pr-2', '2', jellystatPluginRowId('server-own-id', '2')]);
     expect(timeBounds?.minTime.toISOString()).toBe('2023-05-02T19:00:00.000Z');
     expect(timeBounds?.maxTime.toISOString()).toBe('2023-05-02T20:00:00.000Z');
 

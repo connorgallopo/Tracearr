@@ -36,6 +36,8 @@ import { cn } from '@/lib/utils';
 import {
   ImportProgressCard,
   FileDropzone,
+  JellystatBackupSummary,
+  MovedServerCheckbox,
   PlaybackReportingImportSection,
   StartImportButton,
   HISTORY_IMPORT_COPY,
@@ -60,12 +62,17 @@ import {
   serverWithImport,
   useActiveImports,
   useImportStatus,
+  useTautulliWatchesServer,
   type CardProgress,
   type ImportPhase,
 } from '@/hooks/queries/useImports';
+import { useJellystatBackup, type JellystatBackup } from '@/hooks/queries/useJellystatBackup';
+import { formatBytes } from '@/lib/formatters';
 import { SettingsSection } from '@/components/settings/shell/SettingsSection';
 import { StepBadge } from '@/components/settings/shared/StepBadge';
 import { BetaBadge } from '@/components/settings/shared/BetaBadge';
+
+const MAX_BACKUP_BYTES = 500 * 1024 * 1024;
 
 const TAB_COLUMNS: Record<number, string> = {
   2: 'grid-cols-2',
@@ -186,13 +193,7 @@ function onlyServerId(servers: Server[]): string {
 }
 
 /** Both importers warn about skipped records; only the reasons differ. */
-function RecordsSkippedNotice({
-  reasonKeys,
-  hintKey,
-}: {
-  reasonKeys: ParseKeys<'settings'>[];
-  hintKey?: ParseKeys<'settings'>;
-}) {
+function RecordsSkippedNotice({ reasonKeys }: { reasonKeys: ParseKeys<'settings'>[] }) {
   const { t } = useTranslation('settings');
 
   return (
@@ -205,7 +206,6 @@ function RecordsSkippedNotice({
             <li key={key}>{t(key)}</li>
           ))}
         </ul>
-        {hintKey && <span className="text-muted-foreground">{t(hintKey)}</span>}
       </AlertDescription>
     </Alert>
   );
@@ -241,6 +241,10 @@ interface TautulliImportSectionProps {
   setOverwriteFriendlyNames: (overwrite: boolean) => void;
   includeStreamDetails: boolean;
   setIncludeStreamDetails: (include: boolean) => void;
+  watchesOtherServer: boolean;
+  movedServer: boolean;
+  setMovedServer: (moved: boolean) => void;
+  isAskingTautulli: boolean;
   handleStartTautulliImport: () => Promise<void>;
   tautulliProgressData: ImportProgressData | null;
 }
@@ -261,6 +265,10 @@ function TautulliImportSection({
   setOverwriteFriendlyNames,
   includeStreamDetails,
   setIncludeStreamDetails,
+  watchesOtherServer,
+  movedServer,
+  setMovedServer,
+  isAskingTautulli,
   handleStartTautulliImport,
   tautulliProgressData,
 }: TautulliImportSectionProps) {
@@ -305,7 +313,8 @@ function TautulliImportSection({
               disabled={connectionStatus === 'testing' || !tautulliUrl || !tautulliApiKey}
               variant={connectionStatus === 'success' ? 'outline' : 'default'}
             >
-              {connectionStatus === 'testing' ? (
+              {connectionStatus === 'testing' ||
+              (connectionStatus === 'success' && isAskingTautulli) ? (
                 <>
                   <Loader2 className="animate-spin" />
                   {t('import.testing')}
@@ -365,6 +374,17 @@ function TautulliImportSection({
                 </Field>
               )}
 
+              {watchesOtherServer && (
+                <MovedServerCheckbox
+                  checked={movedServer}
+                  onChange={setMovedServer}
+                  disabled={busy}
+                  help={t('import.movedServer.tautulli', {
+                    server: plexServers.find(({ id }) => id === selectedPlexServerId)?.name,
+                  })}
+                />
+              )}
+
               <div className="flex items-start space-x-3">
                 <Checkbox
                   id="overwriteFriendlyNames"
@@ -414,7 +434,7 @@ function TautulliImportSection({
                 <StartImportButton
                   phase={tautulliPhase}
                   onClick={() => void handleStartTautulliImport()}
-                  disabled={!selectedPlexServerId}
+                  disabled={!selectedPlexServerId || isAskingTautulli}
                   icon={Download}
                   label={t('import.startImport')}
                 />
@@ -431,13 +451,7 @@ function TautulliImportSection({
           <div className="space-y-3">
             <HowItWorksNotice />
 
-            <RecordsSkippedNotice
-              reasonKeys={[
-                'import.skipUserNotFoundPlex',
-                'import.skipDuplicate',
-                'import.skipInProgress',
-              ]}
-            />
+            <RecordsSkippedNotice reasonKeys={['import.skipDuplicate', 'import.skipInProgress']} />
           </div>
         </>
       )}
@@ -450,10 +464,8 @@ interface JellystatImportSectionProps {
   jellyfinEmbyServers: Server[];
   selectedJellyfinServerId: string;
   setSelectedJellyfinServerId: (id: string) => void;
-  selectedFile: File | null;
-  fileError: string | null;
+  backup: JellystatBackup;
   handleFileSelect: (file: File | null) => void;
-  handleWrongFileType: () => void;
   enrichMedia: boolean;
   setEnrichMedia: (enrich: boolean) => void;
   updateStreamDetails: boolean;
@@ -467,10 +479,8 @@ function JellystatImportSection({
   jellyfinEmbyServers,
   selectedJellyfinServerId,
   setSelectedJellyfinServerId,
-  selectedFile,
-  fileError,
+  backup,
   handleFileSelect,
-  handleWrongFileType,
   enrichMedia,
   setEnrichMedia,
   updateStreamDetails,
@@ -483,6 +493,7 @@ function JellystatImportSection({
   const busy = jellystatPhase === 'pending' || jellystatPhase === 'importing';
 
   const pickServer = jellyfinEmbyServers.length > 1;
+  const selectedServer = jellyfinEmbyServers.find(({ id }) => id === selectedJellyfinServerId);
 
   return (
     <div className="space-y-6">
@@ -522,19 +533,38 @@ function JellystatImportSection({
 
         <div className="ml-8 space-y-4">
           <FileDropzone
-            accept=".json,.jsonl"
-            maxSize={500 * 1024 * 1024}
+            accept=".json,.jsonl,.bac"
+            maxSize={MAX_BACKUP_BYTES}
             onFileSelect={handleFileSelect}
-            onWrongType={handleWrongFileType}
-            selectedFile={selectedFile}
+            onRejected={(reason) =>
+              backup.reject(
+                reason === 'type'
+                  ? t('import.pleaseSelectBackupFile')
+                  : t('import.backup.tooLarge', { size: formatBytes(MAX_BACKUP_BYTES) })
+              )
+            }
+            selectedFile={backup.file}
+            uploadPercent={backup.uploadPercent}
             disabled={busy}
-            error={fileError}
+            error={backup.error}
           />
-          <Alert>
-            <Info />
-            <AlertTitle>{t('import.exportFullBackupHint')}</AlertTitle>
-            <AlertDescription>{t('import.exportFullBackupHelp')}</AlertDescription>
-          </Alert>
+          {backup.isUploaded && selectedServer && (
+            <JellystatBackupSummary
+              backup={backup}
+              serverName={selectedServer.name}
+              disabled={busy}
+            />
+          )}
+          {!backup.file && (
+            <Alert>
+              <Info />
+              <AlertTitle>{t('import.exportFullBackupHint')}</AlertTitle>
+              <AlertDescription>
+                <p>{t('import.exportFullBackupHelp')}</p>
+                <p>{t('import.exportBackup2Help')}</p>
+              </AlertDescription>
+            </Alert>
+          )}
         </div>
       </div>
 
@@ -588,7 +618,7 @@ function JellystatImportSection({
         <StartImportButton
           phase={jellystatPhase}
           onClick={() => void handleStartJellystatImport()}
-          disabled={!selectedJellyfinServerId || !selectedFile}
+          disabled={!backup.canStart}
           icon={Upload}
           label={t('import.startImport')}
         />
@@ -603,10 +633,7 @@ function JellystatImportSection({
       <div className="space-y-3">
         <HowItWorksNotice />
 
-        <RecordsSkippedNotice
-          reasonKeys={['import.skipUserNotFoundJellyfin', 'import.skipDuplicate']}
-          hintKey="import.skipSyncHint"
-        />
+        <RecordsSkippedNotice reasonKeys={['import.skipDuplicate']} />
       </div>
     </div>
   );
@@ -637,11 +664,10 @@ export function ImportSources({
   const [connectionMessage, setConnectionMessage] = useState('');
   const [overwriteFriendlyNames, setOverwriteFriendlyNames] = useState(false);
   const [includeStreamDetails, setIncludeStreamDetails] = useState(false);
+  const [movedFor, setMovedFor] = useState<string | null>(null);
 
   // Jellystat state
   const [pickedJellyfinServerId, setSelectedJellyfinServerId] = useState<string>('');
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [fileError, setFileError] = useState<string | null>(null);
   const [enrichMedia, setEnrichMedia] = useState(true);
   const [updateStreamDetails, setUpdateStreamDetails] = useState(false);
 
@@ -685,13 +711,13 @@ export function ImportSources({
     { blank: blankTautulliProgress, fromResult: tautulliResultProgress },
     { onStarted }
   );
+  const backup = useJellystatBackup(selectedJellyfinServerId);
   const jellystat = useImportStatus(
     'jellystat',
     selectedJellyfinServerId,
     latestImport(jellystatImports, selectedJellyfinServerId),
     { blank: blankJellystatProgress, fromResult: jellystatResultProgress },
-    // The server drops the uploaded backup once the import ends, so another one needs it again
-    { onStarted, onSettled: () => setSelectedFile(null) }
+    { onStarted }
   );
   const playbackReporting = useImportStatus(
     'playbackReporting',
@@ -700,6 +726,12 @@ export function ImportSources({
     { blank: blankPlaybackReportingProgress, fromResult: playbackReportingResultProgress },
     { onStarted }
   );
+
+  const tautulliServer = useTautulliWatchesServer(selectedPlexServerId, settings);
+  const watchesOtherServer = tautulliServer.watchesServer === false;
+  // An answer about a move holds for one Tautulli and one Plex server
+  const movedKey = `${settings?.tautulliUrl}/${selectedPlexServerId}`;
+  const movedPlexServer = watchesOtherServer && movedFor === movedKey;
 
   // Initialize form with saved settings
   useEffect(() => {
@@ -731,8 +763,15 @@ export function ImportSources({
     setConnectionMessage(t('import.testingConnection'));
 
     try {
-      const result = await api.import.tautulli.test(tautulliUrl, tautulliApiKey);
+      const result = await api.import.tautulli.test(
+        tautulliUrl,
+        tautulliApiKey,
+        selectedPlexServerId || undefined
+      );
       if (result.success) {
+        if (result.sameServer !== undefined) {
+          tautulliServer.remember(tautulliUrl, tautulliApiKey, result.sameServer);
+        }
         setConnectionStatus('success');
         setConnectionMessage(
           t('import.connectedFound', {
@@ -756,27 +795,27 @@ export function ImportSources({
   const handleStartTautulliImport = async () => {
     if (!selectedPlexServerId) return;
     await tautulli.start(blankTautulliProgress('fetching', t('import.startingImport')), () =>
-      api.import.tautulli.start(selectedPlexServerId, overwriteFriendlyNames, includeStreamDetails)
+      api.import.tautulli.start(
+        selectedPlexServerId,
+        overwriteFriendlyNames,
+        includeStreamDetails,
+        movedPlexServer
+      )
     );
   };
 
   const handleFileSelect = (file: File | null) => {
-    setSelectedFile(file);
-    setFileError(null);
     if (file) {
       jellystat.show(null);
+      void backup.upload(file);
+    } else {
+      backup.remove();
     }
   };
 
   const handleStartJellystatImport = async () => {
-    if (!selectedJellyfinServerId || !selectedFile) return;
-    await jellystat.start(blankJellystatProgress('processing', t('import.uploadingBackup')), () =>
-      api.import.jellystat.start(
-        selectedJellyfinServerId,
-        selectedFile,
-        enrichMedia,
-        updateStreamDetails
-      )
+    await jellystat.start(blankJellystatProgress('processing', t('import.startingImport')), () =>
+      backup.start({ enrichMedia, updateStreamDetails })
     );
   };
 
@@ -849,6 +888,10 @@ export function ImportSources({
       setOverwriteFriendlyNames={setOverwriteFriendlyNames}
       includeStreamDetails={includeStreamDetails}
       setIncludeStreamDetails={setIncludeStreamDetails}
+      watchesOtherServer={watchesOtherServer}
+      movedServer={movedPlexServer}
+      setMovedServer={(moved) => setMovedFor(moved ? movedKey : null)}
+      isAskingTautulli={tautulliServer.isAsking}
       handleStartTautulliImport={handleStartTautulliImport}
       tautulliProgressData={tautulliProgressData}
     />
@@ -870,10 +913,8 @@ export function ImportSources({
           jellyfinEmbyServers={jellyfinEmbyServers}
           selectedJellyfinServerId={selectedJellyfinServerId}
           setSelectedJellyfinServerId={setSelectedJellyfinServerId}
-          selectedFile={selectedFile}
-          fileError={fileError}
+          backup={backup}
           handleFileSelect={handleFileSelect}
-          handleWrongFileType={() => setFileError(t('import.pleaseSelectBackupFile'))}
           enrichMedia={enrichMedia}
           setEnrichMedia={setEnrichMedia}
           updateStreamDetails={updateStreamDetails}

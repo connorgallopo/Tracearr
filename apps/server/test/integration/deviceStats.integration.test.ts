@@ -946,17 +946,17 @@ describe('a transcode that does not say whether it was the video', () => {
   });
 
   it.each([
-    ['only the sound', false],
-    ['a remux', true],
-  ])('is in the hours and nowhere else when Jellystat had %s', async (_, IsAudioDirect) => {
+    ['in the hours of sound when Jellystat converted only that', false, 1, 1_800_000, 0],
+    ['in no hours of transcoding when Jellystat had a remux', true, 0, 0, 1_800_000],
+  ])('is a direct video, %s', async (_, IsAudioDirect, audioOnly, audioOnlyMs, otherMs) => {
     const copied = { VideoCodec: 'hevc', Width: 3840, Height: 2160, IsVideoDirect: true };
     await importFromJellystat(await account(), { ...copied, IsAudioDirect });
 
     expect(await everyCard()).toMatchObject({
-      cells: [],
+      cells: [{ plays: 1, videoTranscoded: 0, audioOnly }],
       list: [],
       inCell: [],
-      hours: [{ videoMs: 0, audioOnlyMs: 0, eitherMs: 1_800_000, otherMs: 0 }],
+      hours: [{ videoMs: 0, audioOnlyMs, eitherMs: 0, otherMs }],
     });
   });
 

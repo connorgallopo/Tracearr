@@ -42,13 +42,14 @@ vi.mock('@/hooks/useAuth', () => ({
   useAuth: () => ({ user: { role: 'owner' }, refetch: vi.fn() }),
 }));
 
-vi.mock('@/lib/api', () => {
+vi.mock('@/lib/api', async (importOriginal) => {
   const importer = () => ({
     test: vi.fn(),
     start: vi.fn(),
     getActive: vi.fn().mockResolvedValue({ active: false, latest: null }),
   });
   return {
+    ApiError: (await importOriginal<typeof import('@/lib/api')>()).ApiError,
     api: {
       servers: { create: vi.fn() },
       import: {

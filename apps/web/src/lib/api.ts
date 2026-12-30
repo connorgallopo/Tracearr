@@ -2,6 +2,7 @@ import type {
   ImportWaitingForLibrarySync,
   Server,
   ServerDownReason,
+  JellystatBackupSummary,
   JellystatImportProgress,
   JellystatImportResult,
   LatestImportStatus,
@@ -639,6 +640,12 @@ export class ApiError extends Error {
   }
 }
 
+interface UploadOptions {
+  signal: AbortSignal;
+  /** Whole percents of the file sent so far */
+  onProgress: (percent: number) => void;
+}
+
 class ApiClient {
   private baseUrl: string;
 
@@ -662,7 +669,35 @@ class ApiClient {
       credentials: 'include',
       headers,
     });
+    return this.readResponse<T>(path, response);
+  }
 
+  /** Posts a file through XMLHttpRequest, since fetch does not tell how much of a body was sent. */
+  private uploadFile<T>(path: string, file: File, options: UploadOptions): Promise<T> {
+    return new Promise((resolve, reject) => {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', `${this.baseUrl}${path}`);
+      xhr.upload.onprogress = ({ lengthComputable, loaded, total }) => {
+        if (lengthComputable) options.onProgress(Math.floor((loaded / total) * 100));
+      };
+      xhr.onload = () => {
+        const response = new Response(xhr.responseText || null, {
+          status: xhr.status,
+          headers: { 'content-type': xhr.getResponseHeader('content-type') ?? '' },
+        });
+        this.readResponse<T>(path, response).then(resolve, reject);
+      };
+      xhr.onerror = () => reject(new TypeError('The connection was lost during the upload'));
+      xhr.onabort = () => reject(new DOMException('The upload was canceled', 'AbortError'));
+      options.signal.addEventListener('abort', () => xhr.abort());
+      xhr.send(formData);
+    });
+  }
+
+  private async readResponse<T>(path: string, response: Response): Promise<T> {
     // A 401 means the session cookie is missing or expired - there's no token to
     // refresh anymore, so just clear the cached auth state and let the auth
     // context redirect to login. Skip this for auth endpoints where a 401/403
@@ -2126,21 +2161,38 @@ class ApiClient {
   // Import
   import = {
     tautulli: {
-      test: (url: string, apiKey: string) =>
+      test: (
+        url: string,
+        apiKey: string,
+        serverId?: string,
+        /** Asks Tautulli for sameServer alone */
+        { onlySameServer }: { onlySameServer?: boolean } = {}
+      ) =>
         this.request<{
           success: boolean;
           message: string;
           users?: number;
           historyRecords?: number;
-        }>('/import/tautulli/test', { method: 'POST', body: JSON.stringify({ url, apiKey }) }),
+          /** With a serverId: whether Tautulli says it watches that server */
+          sameServer?: boolean;
+        }>('/import/tautulli/test', {
+          method: 'POST',
+          body: JSON.stringify({ url, apiKey, serverId, onlySameServer }),
+        }),
       start: (
         serverId: string,
         overwriteFriendlyNames: boolean = false,
-        includeStreamDetails: boolean = false
+        includeStreamDetails: boolean = false,
+        movedServer: boolean = false
       ) =>
         this.request<{ status: string; jobId?: string; message: string }>('/import/tautulli', {
           method: 'POST',
-          body: JSON.stringify({ serverId, overwriteFriendlyNames, includeStreamDetails }),
+          body: JSON.stringify({
+            serverId,
+            overwriteFriendlyNames,
+            includeStreamDetails,
+            movedServer,
+          }),
         }),
       getActive: (serverId: string) =>
         this.request<{
@@ -2169,35 +2221,37 @@ class ApiClient {
         }>(`/import/tautulli/${jobId}`),
     },
     jellystat: {
-      /**
-       * Start Jellystat import from backup file
-       * @param serverId - Target Jellyfin/Emby server
-       * @param file - Jellystat backup JSON file
-       * @param enrichMedia - Whether to enrich with metadata (default: true)
-       * @param updateStreamDetails - Whether to update existing records with stream data (default: false)
-       */
-      start: async (
-        serverId: string,
-        file: File,
-        enrichMedia: boolean = true,
-        updateStreamDetails: boolean = false
+      upload: (file: File, options: UploadOptions) =>
+        this.uploadFile<{ uploadId: string }>('/import/jellystat/uploads', file, options),
+      /** What an uploaded backup holds for a server; a file that is no backup is a 422 with its `problem` */
+      getUpload: (
+        uploadId: string,
+        {
+          serverId,
+          sourceServerId,
+          movedServer,
+        }: { serverId: string; sourceServerId?: string; movedServer: boolean }
       ) => {
-        const formData = new FormData();
-        // Fields must come BEFORE file - @fastify/multipart stops parsing after file
-        formData.append('serverId', serverId);
-        formData.append('enrichMedia', String(enrichMedia));
-        formData.append('updateStreamDetails', String(updateStreamDetails));
-        formData.append('file', file);
-
-        return this.request<{ status: string; jobId?: string; message: string }>(
-          '/import/jellystat',
-          {
-            method: 'POST',
-            body: formData,
-            headers: {}, // Let browser set Content-Type with boundary for multipart
-          }
+        const query = new URLSearchParams({ serverId, movedServer: String(movedServer) });
+        if (sourceServerId) query.set('sourceServerId', sourceServerId);
+        return this.request<JellystatBackupSummary>(
+          `/import/jellystat/uploads/${uploadId}?${query.toString()}`
         );
       },
+      deleteUpload: (uploadId: string) =>
+        this.request<void>(`/import/jellystat/uploads/${uploadId}`, { method: 'DELETE' }),
+      start: (body: {
+        uploadId: string;
+        serverId: string;
+        sourceServerId?: string;
+        movedServer: boolean;
+        enrichMedia: boolean;
+        updateStreamDetails: boolean;
+      }) =>
+        this.request<{ status: string; jobId?: string; message: string }>('/import/jellystat', {
+          method: 'POST',
+          body: JSON.stringify(body),
+        }),
       getActive: (serverId: string) =>
         this.request<{
           active: boolean;

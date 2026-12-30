@@ -936,7 +936,7 @@
       "server": {
         "name": "",
         "type": "",
-        "downFor": "Sunucunun ne kadar süre kapalı kaldığı"
+        "downFor": "Sunucuya ne kadar süre ulaşılamadığı"
       },
       "device": {
         "name": "",

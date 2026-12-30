@@ -2,9 +2,15 @@ import { describe, it, expect, vi, beforeAll, afterAll, beforeEach } from 'vites
 import { act, configure, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  focusManager,
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import type {
+  JellystatBackupSummary,
   LatestImportStatus,
   ServerHistoryImportProgress,
   ServerHistoryImportResult,
@@ -32,7 +38,8 @@ vi.mock('@/hooks/useSocket', () => ({ useSocket: () => socketState }));
 
 // Import.tsx's mount effects reach into api.import.tautulli/jellystat/playbackReporting,
 // not flat api.import.* names; a missing nested key throws when they call it, not at import time.
-vi.mock('@/lib/api', () => ({
+vi.mock('@/lib/api', async (importOriginal) => ({
+  ApiError: (await importOriginal<typeof import('@/lib/api')>()).ApiError,
   api: {
     import: {
       tautulli: {
@@ -41,6 +48,9 @@ vi.mock('@/lib/api', () => ({
         getActive: vi.fn().mockResolvedValue({ active: false, latest: null }),
       },
       jellystat: {
+        upload: vi.fn(),
+        getUpload: vi.fn(),
+        deleteUpload: vi.fn().mockResolvedValue(undefined),
         start: vi.fn(),
         getActive: vi.fn().mockResolvedValue({ active: false, latest: null }),
       },
@@ -57,8 +67,8 @@ vi.mock('@/lib/api', () => ({
   },
 }));
 
-import { api } from '@/lib/api';
-import { useServers } from '@/hooks/queries';
+import { api, ApiError } from '@/lib/api';
+import { useServers, useSettings } from '@/hooks/queries';
 
 function Providers({ children }: { children: ReactNode }) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -92,6 +102,38 @@ function heldImport(percent: number) {
 }
 
 const running = { state: 'running' as const, progress: null };
+
+const version1Backup: JellystatBackupSummary = {
+  kind: 'jellystat1',
+  plays: 1200,
+  sourceServerId: null,
+  firstPlayAt: '2023-03-04T12:00:00.000Z',
+  lastPlayAt: '2026-10-05T12:00:00.000Z',
+  servers: [],
+  departedPeople: 0,
+  departedPlays: 0,
+  pluginPlays: 0,
+  playsAfterServerAdded: 0,
+  fromAnotherServer: false,
+  sameNamePeople: 0,
+};
+
+/** An answer that arrives when the test says so */
+function heldAnswer<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
+const backupFile = new File(['[]'], 'backup.json', { type: 'application/json' });
+
+async function pickBackup(file = backupFile) {
+  const picker = document.querySelector<HTMLInputElement>('input[type="file"]');
+  if (!picker) throw new Error('no file picker');
+  await userEvent.upload(picker, file);
+}
 
 describe('Import', () => {
   // The card's live region repeats its message for screen readers; text queries look at the card
@@ -171,7 +213,7 @@ describe('Import', () => {
     expect(jellystatNotice).toHaveAttribute('data-variant', 'warning');
   });
 
-  it('accepts a Jellystat .jsonl backup as well as .json and asks for a full backup', () => {
+  it('accepts the files of both Jellystat versions and says how to make each', () => {
     vi.mocked(useServers).mockReturnValue({
       data: [{ id: 'jf-1', name: 'Jelly', type: 'jellyfin' }],
       isLoading: false,
@@ -180,9 +222,10 @@ describe('Import', () => {
     const { container } = renderImport();
 
     const input = container.querySelector('input[type="file"][accept]');
-    expect(input).toHaveAttribute('accept', '.json,.jsonl');
+    expect(input).toHaveAttribute('accept', '.json,.jsonl,.bac');
     expect(screen.getByText('import.exportFullBackupHint')).toBeInTheDocument();
     expect(screen.getByText('import.exportFullBackupHelp')).toBeInTheDocument();
+    expect(screen.getByText('import.exportBackup2Help')).toBeInTheDocument();
   });
 
   it('offers a tofa server its own history import and no Tautulli or Jellystat', async () => {
@@ -518,16 +561,25 @@ describe('Import', () => {
       if (entry.source === 'jellystat') {
         // The backup went with the failed import, so it is asked for again
         expect(again).toBeDisabled();
-        const backup = new File(['[]'], 'backup.json', { type: 'application/json' });
-        const picker = document.querySelector<HTMLInputElement>('input[type="file"]');
-        if (!picker) throw new Error('no file picker');
-        await userEvent.upload(picker, backup);
+        vi.mocked(api.import.jellystat.upload).mockResolvedValue({ uploadId: 'upload-1' });
+        vi.mocked(api.import.jellystat.getUpload).mockResolvedValue(version1Backup);
+        await pickBackup();
+        await waitFor(() => expect(again).toBeEnabled());
       }
       await userEvent.click(again);
 
       const start = {
-        tautulli: ['plex-1', false, false],
-        jellystat: ['jf-1', expect.any(File), true, false],
+        tautulli: ['plex-1', false, false, false],
+        jellystat: [
+          {
+            uploadId: 'upload-1',
+            serverId: 'jf-1',
+            sourceServerId: undefined,
+            movedServer: false,
+            enrichMedia: true,
+            updateStreamDetails: false,
+          },
+        ],
         playbackReporting: ['jf-1', expect.any(String), true, false],
         serverHistory: ['tofa-1'],
       }[entry.source];
@@ -640,6 +692,504 @@ describe('Import', () => {
     expect(screen.getByText('import.pleaseSelectBackupFile')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'import.startAgain' })).toBeNull();
     expect(screen.getAllByRole('button', { name: 'import.startImport' })).toHaveLength(2);
+  });
+
+  describe('a Jellystat backup', () => {
+    const { upload, getUpload, deleteUpload, start } = api.import.jellystat;
+    // Playback Reporting has the first start button on the page
+    const startButton = () => screen.getAllByRole('button', { name: 'import.startImport' })[1];
+
+    beforeEach(() => {
+      vi.mocked(useServers).mockReturnValue({
+        data: [{ id: 'jf-1', name: 'Attic', type: 'jellyfin' }],
+        isLoading: false,
+      } as unknown as ReturnType<typeof useServers>);
+      vi.mocked(upload).mockResolvedValue({ uploadId: 'upload-1' });
+      vi.mocked(getUpload).mockResolvedValue(version1Backup);
+      vi.mocked(start).mockResolvedValue({ status: 'queued', message: '' });
+    });
+
+    it('uploads at once, shows what is in the file, and starts with that upload', async () => {
+      renderImport();
+      expect(startButton()).toBeDisabled();
+
+      await pickBackup();
+
+      expect(upload).toHaveBeenCalledWith(backupFile, expect.anything());
+      expect(await screen.findByText('Jellystat 1')).toBeInTheDocument();
+      expect(screen.getByText('1,200')).toBeInTheDocument();
+      expect(getUpload).toHaveBeenCalledExactlyOnceWith('upload-1', {
+        serverId: 'jf-1',
+        sourceServerId: undefined,
+        movedServer: false,
+      });
+      expect(screen.queryByRole('checkbox', { name: 'import.movedServer.label' })).toBeNull();
+
+      await userEvent.click(startButton()!);
+      expect(start).toHaveBeenCalledWith(
+        expect.objectContaining({ uploadId: 'upload-1', serverId: 'jf-1', movedServer: false })
+      );
+    });
+
+    it('shows how far the upload is and lets the owner cancel it', async () => {
+      let signal: AbortSignal | undefined;
+      vi.mocked(upload).mockImplementation((_file, options) => {
+        signal = options.signal;
+        options.onProgress(42);
+        return new Promise(() => {});
+      });
+      renderImport();
+      await pickBackup();
+
+      expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '42');
+      await userEvent.click(screen.getByRole('button', { name: 'common:actions.cancel' }));
+
+      expect(signal?.aborted).toBe(true);
+      expect(screen.queryByRole('progressbar')).toBeNull();
+      expect(screen.getByRole('button', { name: /dropzone\.dragOrClick/ })).toBeEnabled();
+      expect(getUpload).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      [
+        'the server refused it',
+        new ApiError('Disk full', 500),
+        'import.backup.uploadFailed Disk full',
+      ],
+      ['a proxy refused its size', new ApiError('', 413), 'import.backup.proxyLimit'],
+      ['the connection broke', new TypeError('gone'), 'import.backup.connectionLost'],
+    ])('says so when %s, and takes another file', async (_case, error, sentence) => {
+      vi.mocked(upload).mockRejectedValue(error);
+      renderImport();
+      await pickBackup();
+
+      expect(await screen.findByText(sentence)).toBeInTheDocument();
+      expect(startButton()).toBeDisabled();
+      expect(screen.getByRole('button', { name: /dropzone\.dragOrClick/ })).toBeEnabled();
+    });
+
+    it.each(['streamystats', 'notJellystat', 'unreadable'] as const)(
+      'names the problem of a %s file and leaves nothing to start',
+      async (problem) => {
+        vi.mocked(getUpload).mockRejectedValue(new ApiError('', 422, { problem }));
+        renderImport();
+        await pickBackup();
+
+        expect(await screen.findByText(`import.backup.${problem}`)).toBeInTheDocument();
+        expect(startButton()).toBeDisabled();
+      }
+    );
+
+    it('says a backup has no plays and leaves nothing to start', async () => {
+      vi.mocked(getUpload).mockResolvedValue({ ...version1Backup, plays: 0 });
+      renderImport();
+      await pickBackup();
+
+      expect(await screen.findByText('import.backup.noPlays')).toBeInTheDocument();
+      expect(startButton()).toBeDisabled();
+    });
+
+    it('asks again for another server of the file, without a new upload', async () => {
+      const servers = [
+        { id: 'old', name: 'Old box', plays: 900, samePicked: false },
+        { id: 'other', name: 'Cabin', plays: 30, samePicked: false },
+      ];
+      vi.mocked(getUpload).mockImplementation((_id, { sourceServerId }) =>
+        Promise.resolve({
+          ...version1Backup,
+          kind: 'jellystat2',
+          servers,
+          sourceServerId: sourceServerId ?? null,
+          plays: servers.find(({ id }) => id === sourceServerId)?.plays ?? 0,
+          fromAnotherServer: sourceServerId !== undefined,
+        })
+      );
+      renderImport();
+      await pickBackup();
+
+      expect(
+        await screen.findByRole('radiogroup', { name: 'import.backup.whichServer Attic' })
+      ).toBeInTheDocument();
+      expect(screen.queryByText('import.backup.noPlays')).toBeNull();
+      expect(startButton()).toBeDisabled();
+
+      await userEvent.click(screen.getByRole('radio', { name: /Old box/ }));
+      await waitFor(() => expect(startButton()).toBeEnabled());
+      expect(screen.queryByRole('checkbox', { name: 'import.movedServer.label' })).toBeNull();
+      expect(upload).toHaveBeenCalledTimes(1);
+
+      await userEvent.click(startButton()!);
+      expect(start).toHaveBeenCalledWith(expect.objectContaining({ sourceServerId: 'old' }));
+    });
+
+    it('starts a file of another server only once the owner says it is this one', async () => {
+      vi.mocked(getUpload).mockImplementation((_id, { movedServer }) =>
+        Promise.resolve({
+          ...version1Backup,
+          fromAnotherServer: true,
+          departedPeople: movedServer ? 4 : 0,
+          departedPlays: movedServer ? 77 : 0,
+        })
+      );
+      renderImport();
+      await pickBackup();
+
+      const moved = await screen.findByRole('checkbox', { name: 'import.movedServer.label' });
+      expect(moved).toHaveAccessibleDescription('import.movedServer.noneKnown Attic');
+      expect(startButton()).toBeDisabled();
+
+      await userEvent.click(moved);
+      expect(await screen.findByText('77')).toBeInTheDocument();
+      expect(startButton()).toBeEnabled();
+      await userEvent.click(startButton()!);
+      expect(start).toHaveBeenCalledWith(expect.objectContaining({ movedServer: true }));
+    });
+
+    it('asks about people with a known username, and starts without an answer', async () => {
+      vi.mocked(getUpload).mockResolvedValue({ ...version1Backup, sameNamePeople: 2 });
+      renderImport();
+      await pickBackup();
+
+      expect(
+        await screen.findByRole('checkbox', { name: 'import.movedServer.label' })
+      ).toHaveAccessibleDescription('import.movedServer.sameNames 2 Attic');
+      expect(startButton()).toBeEnabled();
+    });
+
+    it('asks for the file again when the server no longer has it', async () => {
+      vi.mocked(getUpload).mockRejectedValue(new ApiError('Gone', 404));
+      renderImport();
+      await pickBackup();
+
+      expect(await screen.findByText('import.backup.uploadMissing')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /dropzone\.dragOrClick/ })).toBeEnabled();
+      expect(startButton()).toBeDisabled();
+    });
+
+    it.each([
+      ['is gone', new ApiError('Gone', 404), 'import.backup.uploadMissing', false],
+      [
+        'cannot be read',
+        new ApiError('', 422, { problem: 'unreadable' }),
+        'import.backup.unreadable',
+        true,
+      ],
+      ['has to wait for another import', new ApiError('Running', 409), 'Running', true],
+    ])('says why a start was refused when the file %s', async (_case, error, reason, keepsFile) => {
+      vi.mocked(start).mockRejectedValue(error);
+      renderImport();
+      await pickBackup();
+      await waitFor(() => expect(startButton()).toBeEnabled());
+      await userEvent.click(startButton()!);
+
+      expect(await screen.findByText(`import.importFailedReason ${reason}`)).toBeInTheDocument();
+      expect(screen.queryAllByText('backup.json')).toHaveLength(keepsFile ? 1 : 0);
+    });
+
+    describe('with two servers', () => {
+      const pickServer = async (name: RegExp) => {
+        await userEvent.click(screen.getAllByRole('combobox').slice(-1)[0]!);
+        await userEvent.click(await screen.findByRole('option', { name }));
+      };
+
+      beforeEach(() => {
+        vi.mocked(useServers).mockReturnValue({
+          data: [
+            { id: 'jf-1', name: 'Attic', type: 'jellyfin' },
+            { id: 'jf-2', name: 'Cabin', type: 'jellyfin' },
+          ],
+          isLoading: false,
+        } as unknown as ReturnType<typeof useServers>);
+      });
+
+      it('lets go of a file once its import started, and keeps the next one through its end', async () => {
+        const handlers = new Map<string, (progress: unknown) => void>();
+        socketState.socket = {
+          on: (name: string, handler: (progress: unknown) => void) => handlers.set(name, handler),
+          off: vi.fn(),
+        };
+        renderImport();
+        await pickServer(/Attic/);
+        await pickBackup();
+        await waitFor(() => expect(startButton()).toBeEnabled());
+        await userEvent.click(startButton()!);
+        await waitFor(() => expect(screen.queryByText('backup.json')).toBeNull());
+
+        await pickServer(/Cabin/);
+        expect(getUpload).toHaveBeenCalledTimes(1);
+        vi.mocked(upload).mockResolvedValue({ uploadId: 'upload-2' });
+        await pickBackup(new File(['[]'], 'second.json', { type: 'application/json' }));
+        await pickServer(/Attic/);
+        act(() =>
+          handlers.get('import:jellystat:progress')?.({
+            serverId: 'jf-1',
+            status: 'complete',
+            message: 'done',
+          })
+        );
+
+        expect(await screen.findByText('done')).toBeInTheDocument();
+        expect(screen.getByText('second.json')).toBeInTheDocument();
+        expect(startButton()).toBeEnabled();
+      });
+
+      it('forgets the answer about a move for another target server, without a new upload', async () => {
+        vi.mocked(getUpload).mockResolvedValue({ ...version1Backup, sameNamePeople: 2 });
+        renderImport();
+        await pickServer(/Attic/);
+        await pickBackup();
+        const moved = { name: 'import.movedServer.label' };
+        await userEvent.click(await screen.findByRole('checkbox', moved));
+        expect(screen.getByRole('checkbox', moved)).toBeChecked();
+
+        await pickServer(/Cabin/);
+
+        expect(await screen.findByRole('checkbox', moved)).not.toBeChecked();
+        expect(getUpload).toHaveBeenLastCalledWith('upload-1', {
+          serverId: 'jf-2',
+          sourceServerId: undefined,
+          movedServer: false,
+        });
+        expect(upload).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    it('shows a choice at once and holds Start until its numbers are there', async () => {
+      const summary = (sourceServerId: string, plays: number): JellystatBackupSummary => ({
+        ...version1Backup,
+        kind: 'jellystat2',
+        servers: [
+          { id: 'own', name: 'Attic', plays: 500, samePicked: true },
+          { id: 'old', name: 'Old box', plays: 900, samePicked: false },
+        ],
+        sourceServerId,
+        plays,
+      });
+      const old = heldAnswer<JellystatBackupSummary>();
+      vi.mocked(getUpload).mockImplementation((_id, { sourceServerId }) =>
+        sourceServerId === 'old' ? old.promise : Promise.resolve(summary('own', 500))
+      );
+      renderImport();
+      await pickBackup();
+      await waitFor(() => expect(startButton()).toBeEnabled());
+
+      await userEvent.click(screen.getByRole('radio', { name: /Old box/ }));
+
+      expect(screen.getByRole('radio', { name: /Old box/ })).toBeChecked();
+      expect(startButton()).toBeDisabled();
+
+      old.resolve(summary('old', 900));
+      await waitFor(() => expect(startButton()).toBeEnabled());
+      expect(screen.getByText('900')).toBeInTheDocument();
+    });
+
+    it('keeps the questions when the look for another answer fails', async () => {
+      vi.mocked(getUpload)
+        .mockResolvedValueOnce({ ...version1Backup, sameNamePeople: 2 })
+        .mockRejectedValue(new ApiError('Timed out', 500));
+      renderImport();
+      await pickBackup();
+      const moved = { name: 'import.movedServer.label' };
+      await userEvent.click(await screen.findByRole('checkbox', moved));
+
+      expect(await screen.findByText('import.backup.readFailed Timed out')).toBeInTheDocument();
+      expect(startButton()).toBeDisabled();
+      await userEvent.click(screen.getByRole('checkbox', moved));
+      expect(screen.queryByText('import.backup.readFailed Timed out')).toBeNull();
+      expect(startButton()).toBeEnabled();
+    });
+
+    it('says how many people are matched by username once they are', async () => {
+      vi.mocked(getUpload).mockResolvedValue({ ...version1Backup, sameNamePeople: 5 });
+      renderImport();
+      await pickBackup();
+      const moved = await screen.findByRole('checkbox', { name: 'import.movedServer.label' });
+      expect(screen.queryByText('import.backup.matched')).toBeNull();
+
+      await userEvent.click(moved);
+
+      expect(await screen.findByText('import.backup.matched')).toBeInTheDocument();
+      expect(screen.getByText('import.backup.people 5')).toBeInTheDocument();
+    });
+
+    it('treats a problem it does not know as an ordinary failure', async () => {
+      vi.mocked(getUpload).mockRejectedValue(new ApiError('Refused', 422, { problem: 'new' }));
+      renderImport();
+      await pickBackup();
+
+      expect(await screen.findByText('import.backup.readFailed Refused')).toBeInTheDocument();
+    });
+
+    it('says so when something else answered the upload', async () => {
+      vi.mocked(upload).mockResolvedValue(undefined as unknown as { uploadId: string });
+      renderImport();
+      await pickBackup();
+
+      expect(await screen.findByText('import.backup.foreignAnswer')).toBeInTheDocument();
+    });
+
+    it('deletes an upload that was canceled after the server had it', async () => {
+      const answer = heldAnswer<{ uploadId: string }>();
+      vi.mocked(upload).mockReturnValue(answer.promise);
+      renderImport();
+      await pickBackup();
+      await userEvent.click(screen.getByRole('button', { name: 'common:actions.cancel' }));
+      answer.resolve({ uploadId: 'upload-1' });
+
+      await waitFor(() => expect(deleteUpload).toHaveBeenCalledExactlyOnceWith('upload-1'));
+    });
+
+    it('announces the question while no server of the file is chosen', async () => {
+      vi.mocked(getUpload).mockResolvedValue({
+        ...version1Backup,
+        kind: 'jellystat2',
+        plays: 0,
+        servers: [{ id: 'old', name: 'Old box', plays: 900, samePicked: false }],
+      });
+      renderImport();
+      await pickBackup();
+      await screen.findByRole('radiogroup');
+
+      const announced = screen.getAllByRole('status').map((region) => region.textContent);
+      expect(announced).toContain('import.backup.whichServer Attic');
+      expect(announced).not.toContain('import.backup.serverPlays 0');
+    });
+
+    it('says it is reading while the look waits for the network', async () => {
+      renderImport();
+      onlineManager.setOnline(false);
+      try {
+        await pickBackup();
+        expect(await screen.findByText('import.backup.reading')).toBeInTheDocument();
+        expect(getUpload).not.toHaveBeenCalled();
+      } finally {
+        onlineManager.setOnline(true);
+      }
+    });
+
+    it('announces the plays once the look is done', async () => {
+      renderImport();
+      await pickBackup();
+
+      await waitFor(() =>
+        expect(screen.getAllByRole('status').map((region) => region.textContent)).toContain(
+          'import.backup.serverPlays 1200'
+        )
+      );
+    });
+
+    it('deletes the upload when the file is removed', async () => {
+      renderImport();
+      await pickBackup();
+      await screen.findByText('Jellystat 1');
+
+      await userEvent.click(screen.getByRole('button', { name: 'import.dropzone.removeFile' }));
+
+      expect(deleteUpload).toHaveBeenCalledExactlyOnceWith('upload-1');
+      expect(screen.queryByText('Jellystat 1')).toBeNull();
+      expect(startButton()).toBeDisabled();
+    });
+  });
+
+  it('asks about a move when Tautulli watches another server, and starts without an answer', async () => {
+    vi.mocked(useServers).mockReturnValue({
+      data: [{ id: 'plex-1', name: 'Den', type: 'plex' }],
+      isLoading: false,
+    } as unknown as ReturnType<typeof useServers>);
+    vi.mocked(api.import.tautulli.test).mockResolvedValue({
+      success: true,
+      message: '',
+      sameServer: false,
+    });
+    renderImport();
+
+    const moved = await screen.findByRole('checkbox', { name: 'import.movedServer.label' });
+    expect(moved).toHaveAccessibleDescription('import.movedServer.tautulli Den');
+    expect(api.import.tautulli.test).toHaveBeenCalledExactlyOnceWith(
+      'http://tautulli:8181',
+      'key',
+      'plex-1',
+      { onlySameServer: true }
+    );
+    expect(screen.getByRole('button', { name: 'import.startImport' })).toBeEnabled();
+
+    await userEvent.click(moved);
+    await userEvent.click(screen.getByRole('button', { name: 'import.startImport' }));
+    expect(api.import.tautulli.start).toHaveBeenCalledWith('plex-1', false, false, true);
+  });
+
+  describe('the question whether Tautulli watches the server', () => {
+    const { test, start } = api.import.tautulli;
+    const startButton = () => screen.getByRole('button', { name: 'import.startImport' });
+    const moved = { name: 'import.movedServer.label' };
+
+    beforeEach(() => {
+      vi.mocked(useServers).mockReturnValue({
+        data: [{ id: 'plex-1', name: 'Den', type: 'plex' }],
+        isLoading: false,
+      } as unknown as ReturnType<typeof useServers>);
+    });
+
+    it('is asked again by a connection test, after Tautulli was down when the page opened', async () => {
+      vi.mocked(test).mockResolvedValueOnce({ success: false, message: 'down' });
+      renderImport();
+      await waitFor(() => expect(startButton()).toBeEnabled());
+      expect(screen.queryByRole('checkbox', moved)).toBeNull();
+
+      vi.mocked(test).mockResolvedValue({ success: true, message: '', sameServer: false });
+      await userEvent.click(screen.getByRole('button', { name: 'common:states.connected' }));
+
+      expect(await screen.findByRole('checkbox', moved)).toBeInTheDocument();
+    });
+
+    it('is asked once, not again when the page gets the focus back', async () => {
+      vi.mocked(test)
+        .mockClear()
+        .mockResolvedValue({ success: true, message: '', sameServer: true });
+      renderImport();
+      await waitFor(() => expect(startButton()).toBeEnabled());
+
+      act(() => focusManager.setFocused(false));
+      await act(async () => {
+        focusManager.setFocused(true);
+        await Promise.resolve();
+      });
+      focusManager.setFocused(undefined);
+
+      expect(test).toHaveBeenCalledTimes(1);
+    });
+
+    it('is open again once another Tautulli is saved', async () => {
+      vi.mocked(test).mockResolvedValue({ success: true, message: '', sameServer: false });
+      const saved = vi.mocked(useSettings).getMockImplementation()!;
+      const { rerender } = render(<ImportSources />, { wrapper: Providers });
+      await userEvent.click(await screen.findByRole('checkbox', moved));
+      expect(screen.getByRole('checkbox', moved)).toBeChecked();
+
+      vi.mocked(useSettings).mockReturnValue({
+        data: { tautulliUrl: 'http://other:8181', tautulliApiKey: 'key' },
+        isLoading: false,
+      } as unknown as ReturnType<typeof useSettings>);
+      try {
+        rerender(<ImportSources />);
+        expect(await screen.findByRole('checkbox', moved)).not.toBeChecked();
+      } finally {
+        vi.mocked(useSettings).mockImplementation(saved);
+      }
+    });
+
+    it('holds Start until the first answer, and says it is testing meanwhile', async () => {
+      const answer = heldAnswer<Awaited<ReturnType<typeof test>>>();
+      vi.mocked(test).mockReturnValue(answer.promise);
+      renderImport();
+      expect(startButton()).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'import.testing' })).toBeEnabled();
+
+      answer.resolve({ success: true, message: '', sameServer: true });
+      await waitFor(() => expect(startButton()).toBeEnabled());
+      expect(screen.getByRole('button', { name: 'common:states.connected' })).toBeInTheDocument();
+      expect(start).not.toHaveBeenCalled();
+    });
   });
 
   it('shows only the importer for the server type it is given', () => {

@@ -9,27 +9,7 @@
     },
     {
       "type": "improved",
-      "text": "Shows open faster in Browse, most of all on large libraries"
-    },
-    {
-      "type": "improved",
-      "text": "Library Genres opens faster for movies and shows"
-    },
-    {
-      "type": "improved",
-      "text": "Browse no longer waits an extra half second when parts of the page load at the same time"
-    },
-    {
-      "type": "improved",
-      "text": "history from the public API v2 loads several times faster on long histories"
-    },
-    {
-      "type": "improved",
-      "text": "the automation editor loads its lists faster"
-    },
-    {
-      "type": "fix",
-      "text": "an automation that messages a viewer no longer holds up live updates while the server answers"
+      "text": "Browse and Library Genres open faster, most of all on large libraries"
     },
     {
       "type": "fix",
@@ -37,13 +17,45 @@
       "refs": ["#1612"]
     },
     {
-      "type": "fix",
-      "text": "plays from addresses Plex GeoIP can't place no longer land at 0,0 on the map or trip travel and country rules"
-    },
-    {
       "type": "improved",
       "text": "new plays over Tailscale show Tailscale / CGNAT as their location, and count as remote",
       "refs": ["#1608"]
+    },
+    {
+      "type": "new",
+      "text": "import a Jellystat 2 backup (.bac), and see what a Jellystat backup holds before the import starts",
+      "docs": "https://docs.tracearr.com/getting-started/import"
+    },
+    {
+      "type": "improved",
+      "text": "Tautulli, Jellystat, tofa and Silo imports keep plays of people who left, under removed accounts",
+      "docs": "https://docs.tracearr.com/getting-started/import#people-who-left-the-server"
+    },
+    {
+      "type": "new",
+      "text": "import history from before a server was moved or reinstalled",
+      "docs": "https://docs.tracearr.com/getting-started/import#a-server-you-moved-or-reinstalled"
+    },
+    {
+      "type": "new",
+      "text": "Connections shows when each server was unreachable in the last 30 days, recorded from this version on",
+      "docs": "https://docs.tracearr.com/configuration/servers#when-a-server-was-unreachable"
+    },
+    {
+      "type": "improved",
+      "text": "the server down banner says since when, and the back online message says for how long"
+    },
+    {
+      "type": "new",
+      "text": "Session Details and a person's device list show the app's version for new plays"
+    },
+    {
+      "type": "improved",
+      "text": "Stats → Devices shows hours transcoded, whose devices they are and what changed, and opens those plays in History"
+    },
+    {
+      "type": "note",
+      "text": "direct play rates on Stats → Devices can shift: short plays no longer count and a resumed play counts once"
     }
   ]
 }

@@ -16,6 +16,10 @@ import { UnrecoverableError } from 'bullmq';
 import { and, eq, sql } from 'drizzle-orm';
 import { db } from '../db/client.js';
 import { batchGetLibraryItemIdentity, type SessionIdentity } from '../jobs/poller/database.js';
+import { PLUGIN_PLAY_ID_PATTERN } from './import/deduplication.js';
+import { isNearPluginPlay, parseEpisodeItemName } from './import/jellystatActivity.js';
+import { findRowsFromBackup, loadBackupPlays } from './import/jellystatPluginPlays.js';
+import { jellystatPluginRowId } from './import/jellystatV2.js';
 import { importIdentityByKey } from './import/libraryKeyMatch.js';
 import { extractIpFromEndpoint } from '../utils/parsing.js';
 import { normalizeClient } from '../utils/platformNormalizer.js';
@@ -48,6 +52,7 @@ import {
   type JellyfinClient,
 } from './mediaServer/index.js';
 import { parseMediaType } from './mediaServer/shared/jellyfinEmbyUtils.js';
+import { ensureServerIdentifier } from './serverIdentity.js';
 import { markImportedServerLocations } from './serverLocations.js';
 import { getWatchedThresholds, watchedThresholdFor, type WatchedThresholds } from './settings.js';
 
@@ -146,21 +151,6 @@ export function parsePlaybackReportingRows(
   }
 
   return rows;
-}
-
-const EPISODE_NAME_RE = /^(.+?) - s(\d{1,3})e(\d{1,4}) - (.+)$/i;
-
-export function parseEpisodeItemName(
-  name: string
-): { series: string; season: number; episode: number; title: string } | null {
-  const match = EPISODE_NAME_RE.exec(name);
-  if (!match) return null;
-  return {
-    series: match[1] ?? '',
-    season: Number(match[2]),
-    episode: Number(match[3]),
-    title: match[4] ?? '',
-  };
 }
 
 export interface TransformContext {
@@ -284,6 +274,22 @@ function buildPageQuery(selectColumns: string[], lastRowid: number): string {
   return `SELECT ${selectColumns.join(', ')} FROM PlaybackActivity WHERE rowid > ${lastRowid} ORDER BY rowid LIMIT ${PAGE_SIZE}`;
 }
 
+async function* readPages(
+  client: PluginClient,
+  selectColumns: string[]
+): AsyncGenerator<PlaybackReportingRow[]> {
+  let lastRowid = 0;
+  for (;;) {
+    const results = await client.queryPlaybackReporting(buildPageQuery(selectColumns, lastRowid));
+    const rows = parsePlaybackReportingRows(selectColumns, results);
+    const lastRow = rows.at(-1);
+    if (!lastRow) return;
+    lastRowid = lastRow.rowid;
+    yield rows;
+    if (results.length < PAGE_SIZE) return;
+  }
+}
+
 /**
  * Earliest session this server tracks outside the Playback Reporting namespaces.
  * Rows at or after it are already covered by live tracking or a Jellystat import.
@@ -295,7 +301,7 @@ async function loadTrackedHistoryWatermark(serverId: string): Promise<Date | nul
     .where(
       and(
         eq(sessions.serverId, serverId),
-        sql`(${sessions.externalSessionId} IS NULL OR ${sessions.externalSessionId} !~ '^(pr-)?[0-9]+$')`
+        sql`(${sessions.externalSessionId} IS NULL OR ${sessions.externalSessionId} !~ ${PLUGIN_PLAY_ID_PATTERN})`
       )
     );
 
@@ -395,6 +401,14 @@ export async function importPlaybackReporting(
   progress.message = `Found ${info.totalRecords} records in the plugin database`;
   publishProgress(progress);
 
+  const serverIdentifier = await ensureServerIdentifier(server);
+  // The ids a row is stored under: from the plugin, from a Jellystat 1 and a Jellystat 2 backup
+  const storedIdsOf = ({ rowid }: PlaybackReportingRow): string[] => [
+    `pr-${rowid}`,
+    String(rowid),
+    ...(serverIdentifier ? [jellystatPluginRowId(serverIdentifier, String(rowid))] : []),
+  ];
+
   const userMap = await createUserMapping(serverId);
   const thresholds = await getWatchedThresholds();
   // importFullRange only disables the tracked-history watermark; tracking starts
@@ -408,20 +422,45 @@ export async function importPlaybackReporting(
   let minImportDate: Date | null = null;
   let maxImportDate: Date | null = null;
   let lastProgressTime = Date.now();
-  let lastRowid = 0;
 
-  for (;;) {
+  progress.status = 'fetching';
+  const backupPlays = await loadBackupPlays(serverId, [...new Set(userMap.values())], cutoff);
+  let rowsFromBackup: ReadonlySet<number> = new Set();
+  if (backupPlays) {
+    progress.message = 'Comparing with the plays from a Jellystat backup...';
+    publishProgress(progress);
+    // Read through once before the import, since a play stands for one row of all of them
+    const pages = async function* () {
+      for await (const rows of readPages(client, selectColumns)) {
+        yield rows.flatMap((row) => {
+          const person = userMap.get(row.userId);
+          const startedAt = wallTimeToUtc(row.dateCreated, options.timezone);
+          if (!person || !(startedAt < cutoff)) return [];
+          return {
+            rowid: row.rowid,
+            storedIds: storedIdsOf(row),
+            person,
+            itemId: row.itemId,
+            title: row.itemName,
+            seriesTitle: null,
+            startedAt,
+            durationMs: row.playDurationSec * 1000,
+          };
+        });
+      }
+    };
+    rowsFromBackup = await findRowsFromBackup(pages(), backupPlays);
+  }
+  let leftOut = 0;
+
+  const publishFetching = () => {
     progress.status = 'fetching';
     progress.message = `Fetching records: ${progress.fetchedRecords}/${progress.totalRecords}`;
     publishProgress(progress);
+  };
 
-    const results = await client.queryPlaybackReporting(buildPageQuery(selectColumns, lastRowid));
-    if (results.length === 0) break;
-
-    const rows = parsePlaybackReportingRows(selectColumns, results);
-    const lastRow = rows.at(-1);
-    if (!lastRow) break;
-    lastRowid = lastRow.rowid;
+  publishFetching();
+  for await (const rows of readPages(client, selectColumns)) {
     progress.fetchedRecords += rows.length;
 
     const pageRows: { row: PlaybackReportingRow; startedAt: Date }[] = [];
@@ -453,7 +492,7 @@ export async function importPlaybackReporting(
 
       const identityByItemId = await batchGetLibraryItemIdentity(serverId, itemIds);
 
-      const dedupIds = pageRows.flatMap(({ row }) => [`pr-${row.rowid}`, String(row.rowid)]);
+      const dedupIds = pageRows.flatMap(({ row }) => storedIdsOf(row));
       const startTimes = pageRows.map(({ startedAt }) => startedAt.getTime());
       const maxDurationMs = Math.max(...pageRows.map(({ row }) => row.playDurationSec)) * 1000;
       // Earlier Jellystat imports stored these rows at playback start minus their duration, so
@@ -480,7 +519,10 @@ export async function importPlaybackReporting(
             continue;
           }
 
-          if (existing.has(`pr-${row.rowid}`) || existing.has(String(row.rowid))) {
+          // A reinstalled plugin counts its rows from 1 again, so the id alone does not tell
+          const play = { startedAt, durationMs: row.playDurationSec * 1000 };
+          const stored = storedIdsOf(row).flatMap((id) => existing.get(id) ?? []);
+          if (stored.some((session) => isNearPluginPlay(play, session.startedAt))) {
             progress.duplicateRecords++;
             progress.skippedRecords++;
             continue;
@@ -488,6 +530,12 @@ export async function importPlaybackReporting(
 
           if (startedAt >= watermark) {
             progress.overlapRecords++;
+            progress.skippedRecords++;
+            continue;
+          }
+
+          if (rowsFromBackup.has(row.rowid)) {
+            leftOut++;
             progress.skippedRecords++;
             continue;
           }
@@ -547,7 +595,7 @@ export async function importPlaybackReporting(
       }
     }
 
-    if (results.length < PAGE_SIZE) break;
+    publishFetching();
   }
 
   progress.status = 'processing';
@@ -568,6 +616,10 @@ export async function importPlaybackReporting(
     `${progress.unknownUserRecords} unknown user, ` +
     `${progress.filteredRecords} filtered, ` +
     `${progress.overlongRecords} longer than the media runtime, ${progress.errorRecords} errors`;
+
+  if (leftOut > 0) {
+    message += `. ${leftOut} ${leftOut === 1 ? 'play' : 'plays'} left out because a Jellystat backup already brought ${leftOut === 1 ? 'it' : 'them'} in`;
+  }
 
   const skippedUsersWarning = skippedUserTracker.formatWarning();
   if (skippedUsersWarning) {
