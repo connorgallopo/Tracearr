@@ -1,4 +1,4 @@
-import { and, inArray, sql, type SQL } from 'drizzle-orm';
+import { and, inArray, sql } from 'drizzle-orm';
 import countries from 'i18n-iso-countries';
 import countriesEn from 'i18n-iso-countries/langs/en.json' with { type: 'json' };
 import {
@@ -20,18 +20,14 @@ import { scopeSessionsRaw, type Scope } from '../../lib/scope.js';
 
 countries.registerLocale(countriesEn);
 
+// No screen lists these, and counting each one reads every play in the window.
+const UNREAD_LISTS = { products: [], devices: [], cities: [] };
+
 /** The answer for a caller with no accessible server. */
 export function emptyFilterOptions(
   includeAllCountries: boolean | undefined
 ): HistoryFilterOptions | AutomationFilterOptions {
-  const empty = {
-    platforms: [],
-    products: [],
-    devices: [],
-    countries: [],
-    cities: [],
-    users: [],
-  };
+  const empty = { ...UNREAD_LISTS, platforms: [], countries: [], users: [] };
   return includeAllCountries ? { ...empty, servers: [] } : { ...empty, profiles: [] };
 }
 
@@ -55,12 +51,6 @@ export async function queryFilterOptions(params: {
     ...startedAtRange(startDate, endDate),
   ].filter((condition) => condition !== undefined);
 
-  // Helper to build WHERE clause with additional conditions
-  const buildWhereWithCondition = (extraCondition: SQL) => {
-    const allConditions = [...serverConditions, extraCondition];
-    return sql`WHERE ${sql.join(allConditions, sql` AND `)}`;
-  };
-
   const serverList = db
     .select({ id: servers.id, name: servers.name, type: servers.type })
     .from(servers)
@@ -68,18 +58,12 @@ export async function queryFilterOptions(params: {
     .execute();
 
   // Query all filter options in parallel
-  const [
-    platformsResult,
-    productsResult,
-    devicesResult,
-    countriesResult,
-    citiesResult,
-    usersResult,
-    serversResult,
-    profiles,
-  ] = await Promise.all([
-    // Platforms, a missing one under the name the filter finds it by
-    db.execute(sql`
+  const [platformsResult, countriesResult, usersResult, serversResult, profiles] =
+    await Promise.all([
+      // Platforms, a missing one under the name the filter finds it by. The rules builder lists none.
+      includeAllCountries
+        ? { rows: [] }
+        : db.execute(sql`
           SELECT COALESCE(platform, 'Unknown') as value, COUNT(DISTINCT COALESCE(reference_id, id))::int as count
           FROM sessions s
           ${whereClause(serverConditions)}
@@ -87,45 +71,18 @@ export async function queryFilterOptions(params: {
           ORDER BY count DESC
           LIMIT 50
         `),
-    // Products
-    db.execute(sql`
-          SELECT product as value, COUNT(DISTINCT COALESCE(reference_id, id))::int as count
-          FROM sessions s
-          ${buildWhereWithCondition(sql`product IS NOT NULL`)}
-          GROUP BY product
-          ORDER BY count DESC
-          LIMIT 50
-        `),
-    // Devices
-    db.execute(sql`
-          SELECT device as value, COUNT(DISTINCT COALESCE(reference_id, id))::int as count
-          FROM sessions s
-          ${buildWhereWithCondition(sql`device IS NOT NULL`)}
-          GROUP BY device
-          ORDER BY count DESC
-          LIMIT 50
-        `),
-    // Countries (codes with session count)
-    db.execute(sql`
+      // Countries (codes with session count)
+      db.execute(sql`
           SELECT geo_country as value, COUNT(DISTINCT COALESCE(reference_id, id))::int as count
           FROM sessions s
-          ${buildWhereWithCondition(sql`geo_country IS NOT NULL`)}
+          ${whereClause([...serverConditions, sql`geo_country IS NOT NULL`])}
           GROUP BY geo_country
           ORDER BY count DESC
           LIMIT 250
         `),
-    // Cities
-    db.execute(sql`
-          SELECT geo_city as value, COUNT(DISTINCT COALESCE(reference_id, id))::int as count
-          FROM sessions s
-          ${buildWhereWithCondition(sql`geo_city IS NOT NULL`)}
-          GROUP BY geo_city
-          ORDER BY count DESC
-          LIMIT 100
-        `),
-    // Users - one row per identity (merged accounts collapse to a representative),
-    // filtered to identities with sessions matching current filter context.
-    db.execute(sql`
+      // Users - one row per identity (merged accounts collapse to a representative),
+      // filtered to identities with sessions matching current filter context.
+      db.execute(sql`
       WITH representative AS (
         SELECT DISTINCT ON (su.user_id) su.id, su.user_id
         FROM server_users su
@@ -159,25 +116,25 @@ export async function queryFilterOptions(params: {
       JOIN server_users su ON su.id = rep.id
       LEFT JOIN users u ON u.id = su.user_id
     `),
-    // Servers (for rules builder)
-    serverList,
-    // The cheapest read here, so waiting on it adds no time to the slowest. The rules builder
-    // targets no profile, so it reads none.
-    serverList.then((rows) =>
-      !includeAllCountries &&
-      someServerHasProfiles(
-        rows.filter((row) => !resolvedIds || resolvedIds.includes(row.id)).map((row) => row.type)
-      )
-        ? profileOptions(
-            db,
-            and(
-              resolvedIds && inArray(serverProfiles.serverId, resolvedIds),
-              scopeSessionsRaw(scope, sql`${serverProfiles.serverUserId}`)
+      // Servers (for rules builder)
+      serverList,
+      // The cheapest read here, so waiting on it adds no time to the slowest. The rules builder
+      // targets no profile, so it reads none.
+      serverList.then((rows) =>
+        !includeAllCountries &&
+        someServerHasProfiles(
+          rows.filter((row) => !resolvedIds || resolvedIds.includes(row.id)).map((row) => row.type)
+        )
+          ? profileOptions(
+              db,
+              and(
+                resolvedIds && inArray(serverProfiles.serverId, resolvedIds),
+                scopeSessionsRaw(scope, sql`${serverProfiles.serverUserId}`)
+              )
             )
-          )
-        : []
-    ),
-  ]);
+          : []
+      ),
+    ]);
 
   // Transform users result
   const usersData = (
@@ -235,11 +192,9 @@ export async function queryFilterOptions(params: {
       });
 
     const rulesResponse: AutomationFilterOptions = {
-      platforms: platformsResult.rows as unknown as HistoryFilterOptions['platforms'],
-      products: productsResult.rows as unknown as HistoryFilterOptions['products'],
-      devices: devicesResult.rows as unknown as HistoryFilterOptions['devices'],
+      ...UNREAD_LISTS,
+      platforms: [],
       countries: allCountries,
-      cities: citiesResult.rows as unknown as HistoryFilterOptions['cities'],
       users: usersData,
       servers: serversData,
     };
@@ -249,11 +204,9 @@ export async function queryFilterOptions(params: {
 
   // Default response for history page (only countries with sessions)
   const response: HistoryFilterOptions = {
+    ...UNREAD_LISTS,
     platforms: platformsResult.rows as unknown as HistoryFilterOptions['platforms'],
-    products: productsResult.rows as unknown as HistoryFilterOptions['products'],
-    devices: devicesResult.rows as unknown as HistoryFilterOptions['devices'],
     countries: countriesResult.rows as unknown as HistoryFilterOptions['countries'],
-    cities: citiesResult.rows as unknown as HistoryFilterOptions['cities'],
     users: usersData,
     profiles,
     servers: serversData,

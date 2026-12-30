@@ -1360,6 +1360,27 @@ describe('Session Routes', () => {
       expect(second).toEqual(first);
     });
 
+    it.each([
+      ['History', '', ['platform', 'geo_country']],
+      ['the rules builder', '?includeAllCountries=true', ['geo_country']],
+    ])('counts plays only for the lists %s shows', async (_screen, query, counted) => {
+      mockGetFilterOptions.mockResolvedValue(null);
+      mockDb.execute.mockResolvedValue({ rows: [] });
+      mockDb.select.mockImplementation(() => queryChain(vi.fn, []));
+      app = await buildTestApp(createOwnerUser());
+
+      const response = await app.inject({ method: 'GET', url: `/sessions/filter-options${query}` });
+
+      expect(response.json()).toMatchObject({ products: [], devices: [], cities: [] });
+      const text = mockDb.execute.mock.calls
+        .map((call: unknown[]) => renderSql(call[0] as SQL).sql)
+        .join('\n');
+      const read = ['platform', 'product', 'device', 'geo_country', 'geo_city'].filter((column) =>
+        new RegExp(`\\b${column}\\b`).test(text)
+      );
+      expect(read).toEqual(counted);
+    });
+
     it('reads profiles only when a selected server has profiles', async () => {
       const plex = { id: randomUUID(), name: 'Plex', type: 'plex' };
       const tofa = { id: randomUUID(), name: 'tofa', type: 'tofa' };

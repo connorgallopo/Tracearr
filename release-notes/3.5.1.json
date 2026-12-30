@@ -22,6 +22,10 @@
     {
       "type": "improved",
       "text": "history from the public API v2 loads several times faster on long histories"
+    },
+    {
+      "type": "improved",
+      "text": "the automation editor loads its lists faster"
     }
   ]
 }

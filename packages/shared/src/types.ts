@@ -1913,13 +1913,13 @@ export interface CountryOption {
 export interface HistoryFilterOptions {
   /** Available platforms (Windows, macOS, iOS, etc.) */
   platforms: FilterOptionItem[];
-  /** Available products/apps (Plex for Windows, etc.) */
+  /** Always empty: no screen lists apps, and the field stays for released mobile apps */
   products: FilterOptionItem[];
-  /** Available device types (iPhone, Android TV, etc.) */
+  /** Always empty, like products */
   devices: FilterOptionItem[];
   /** Available countries (codes with session count) */
   countries: FilterOptionItem[];
-  /** Available cities */
+  /** Always empty, like products */
   cities: FilterOptionItem[];
   /** Available users (with avatar info) */
   users: UserFilterOption[];
