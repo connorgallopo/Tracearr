@@ -146,6 +146,8 @@ export {
   useRetryMapDownload,
   useStorageWarning,
   useDismissStorageWarning,
+  useDatabaseMove,
+  useDismissDatabaseMove,
 } from './useSettings';
 
 // Destination hooks

@@ -1405,6 +1405,18 @@ export interface StorageWarning {
   dismissed: boolean;
 }
 
+/** Whether the all-in-one image moved its database to PostgreSQL 18 or stayed on 15, and why. */
+export type DatabaseMove =
+  | { state: 'done' }
+  | { state: 'stayed'; reason: 'failed' }
+  | { state: 'stayed'; reason: 'space'; neededBytes: number; freeBytes: number };
+
+/** GET /settings/database-move. No move outside the all-in-one image and on its new installs. */
+export interface DatabaseMoveNotice {
+  move: DatabaseMove | null;
+  dismissed: boolean;
+}
+
 // Tailscale integration
 export type TailscaleStatus =
   'disabled' | 'starting' | 'awaiting_auth' | 'connected' | 'error' | 'stopping';

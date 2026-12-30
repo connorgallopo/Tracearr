@@ -57,6 +57,10 @@ vi.mock('../../db/timescale.js', async (importOriginal) => ({
   refreshLibraryAggregates: vi.fn(async () => []),
 }));
 
+vi.mock('../../services/databaseMove.js', () => ({
+  readDatabaseMove: vi.fn(),
+}));
+
 // Import mocked db and routes
 import { db } from '../../db/client.js';
 import { refreshLibraryAggregates } from '../../db/timescale.js';
@@ -65,6 +69,7 @@ import { getAuth } from '../../lib/auth.js';
 import { revokeMobileDeviceSession } from '../mobile.js';
 import { seedBuiltinDestinations } from '../../services/notifications/destinationsMigration.js';
 import { clearHistoryCursor } from '../../services/import/siloHistory.js';
+import { readDatabaseMove } from '../../services/databaseMove.js';
 import { debugRoutes } from '../debug.js';
 import { permissionGuard } from '../../lib/scope.js';
 
@@ -758,6 +763,15 @@ describe('Debug Routes', () => {
       // Check memory usage format (formatBytes output e.g. "123.4 MB")
       expect(body.memoryUsage.heapUsed).toMatch(/^[\d.]+ \w+$/);
       expect(body.memoryUsage.rss).toMatch(/^[\d.]+ \w+$/);
+    });
+
+    it('says how the move to a newer PostgreSQL went', async () => {
+      vi.mocked(readDatabaseMove).mockResolvedValue({ state: 'stayed', reason: 'failed' });
+      app = await buildTestApp(ownerUser);
+
+      const response = await app.inject({ method: 'GET', url: '/debug/env' });
+
+      expect(response.json().database.move).toEqual({ state: 'stayed', reason: 'failed' });
     });
 
     it('masks sensitive environment variables', async () => {

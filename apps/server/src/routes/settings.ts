@@ -23,6 +23,7 @@ import {
   getMapDetailStatus,
   retryMapDownload,
 } from '../services/basemapDownload.js';
+import { dismissDatabaseMove, getDatabaseMove } from '../services/databaseMove.js';
 import { getImageCacheStatus } from '../services/imageCacheSweep.js';
 import {
   getAllSettings,
@@ -311,6 +312,23 @@ export const settingsRoutes: FastifyPluginAsync = async (app) => {
       return reply.forbidden('Only server owners can update settings');
     }
     dismissStorageWarning();
+    return reply.code(204).send();
+  });
+
+  /** GET /settings/database-move - how the all-in-one image's move to a newer PostgreSQL went */
+  app.get('/database-move', readSettings, async (request, reply) => {
+    if (request.user.role !== 'owner') {
+      return reply.forbidden('Only server owners can view settings');
+    }
+    return getDatabaseMove();
+  });
+
+  /** POST /settings/database-move/dismiss - hide the notice until the next boot */
+  app.post('/database-move/dismiss', writeSettings, async (request, reply) => {
+    if (request.user.role !== 'owner') {
+      return reply.forbidden('Only server owners can update settings');
+    }
+    dismissDatabaseMove();
     return reply.code(204).send();
   });
 };

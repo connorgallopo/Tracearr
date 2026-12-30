@@ -1,15 +1,8 @@
 #!/bin/bash
 set -e
 
-# Colors for output
-RED='\033[0;31m'
-GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
-NC='\033[0m' # No Color
-
-log() { echo -e "${GREEN}[Tracearr]${NC} $1"; }
-warn() { echo -e "${YELLOW}[Tracearr]${NC} $1"; }
-error() { echo -e "${RED}[Tracearr]${NC} $1"; }
+# shellcheck source=docker/database-common.sh
+. /database-common.sh
 
 # Create log directory
 mkdir -p /var/log/supervisor
@@ -105,132 +98,214 @@ if [ -z "$ENCRYPTION_KEY" ] && [ -f /data/tracearr/.encryption_key ]; then
 fi
 
 # =============================================================================
+# Which PostgreSQL runs, and where its database is
+# =============================================================================
+# Everything below, supervisord.conf and start-tracearr.sh go by these two
+use_postgres() {
+    export PG_BIN="/usr/lib/postgresql/$1/bin"
+    export PG_DATA="$2"
+}
+
+# What PG_VERSION in $1 says, or nothing
+version_in() { tr -d '[:space:]' 2>/dev/null < "$1/PG_VERSION" || true; }
+
+# Apart from what an earlier start left or put aside in here
+has_files() {
+    [ -n "$(find "$1" -mindepth 1 -maxdepth 1 ! -name 18.new ! -name '18.found-*' -print -quit 2>/dev/null)" ]
+}
+
+# Whether $1 holds a database that PostgreSQL $2 made. PG_VERSION can get lost or end up empty.
+find_database() {
+    [ -n "$(version_in "$1")" ] && return 0
+    [ -f "$1/global/pg_control" ] || return 1
+    warn "PG_VERSION missing in $1 but database files exist - attempting recovery"
+    warn "This can happen after filesystem issues or interrupted shutdowns"
+    write_file "$1/PG_VERSION" postgres "$2" || warn "Could not write $1/PG_VERSION"
+    log "Created PG_VERSION file, will attempt to start existing database"
+}
+
+# =============================================================================
 # Initialize PostgreSQL if needed
 # =============================================================================
-init_postgres_db() {
-    # Configure PostgreSQL
-    cat >> /data/postgres/postgresql.conf <<EOF
-shared_preload_libraries = 'timescaledb'
-listen_addresses = '127.0.0.1'
-port = 5432
-log_timezone = 'UTC'
-timezone = 'UTC'
-# Enable Timescale License
-timescaledb.license = timescale
-# Disable TimescaleDB telemetry
-timescaledb.telemetry_level = off
-# Cap tuple decompression per DML transaction (TimescaleDB's default, set
-# explicitly because earlier releases wrote 0 = unlimited here, which let one
-# UPDATE decompress unbounded history into memory and OOM the container).
-# Migrations and imports that need more grant it per-session/per-transaction.
-timescaledb.max_tuples_decompressed_per_dml_transaction = 100000
-# Increase lock table size for TimescaleDB hypertables with many chunks
-# Default (64) is far too low - hypertables with 1000+ chunks need locks on each chunk + indexes
-# Memory cost: 4096 * max_connections * ~256 bytes = ~100MB at 100 connections (trivial)
-max_locks_per_transaction = 4096
-EOF
+# Made under another name and renamed last: a first start that is cut off leaves nothing that looks
+# like a database, and the next one begins again.
+create_database() {
+    local new="$PG_ROOT/18.new"
+    use_postgres 18 "$PG_ROOT/18"
+    rm -rf "$new"
+    chown postgres:postgres "$PG_ROOT"
+    install -d -m 700 -o postgres -g postgres "$new"
+    gosu postgres "$PG_BIN/initdb" -D "$new" -E UTF8 --locale=C.UTF-8 --no-data-checksums
+
+    write_settings "$new"
 
     # Allow local connections
-    cat > /data/postgres/pg_hba.conf <<EOF
+    cat > "$new/pg_hba.conf" <<EOF
 local all all trust
 host all all 127.0.0.1/32 md5
 EOF
 
     # Start PostgreSQL temporarily to create database and user
-    gosu postgres /usr/lib/postgresql/15/bin/pg_ctl -D /data/postgres -w start
+    gosu postgres "$PG_BIN/pg_ctl" -D "$new" -w start
 
     log "Creating tracearr database and user..."
-    gosu postgres psql -c "CREATE USER tracearr WITH PASSWORD 'tracearr' SUPERUSER;" 2>/dev/null || true
-    gosu postgres psql -c "CREATE DATABASE tracearr OWNER tracearr;" 2>/dev/null || true
-    gosu postgres psql -d tracearr -c "CREATE EXTENSION IF NOT EXISTS timescaledb;"
-    gosu postgres psql -d tracearr -c "CREATE EXTENSION IF NOT EXISTS timescaledb_toolkit;"
-    gosu postgres psql -d tracearr -c "GRANT ALL PRIVILEGES ON DATABASE tracearr TO tracearr;"
-    gosu postgres psql -d tracearr -c "GRANT ALL ON SCHEMA public TO tracearr;"
+    gosu postgres psql -X -c "CREATE USER tracearr WITH PASSWORD 'tracearr' SUPERUSER;"
+    gosu postgres psql -X -c "CREATE DATABASE tracearr OWNER tracearr;"
+    gosu postgres psql -X -d tracearr -c "CREATE EXTENSION IF NOT EXISTS timescaledb;"
+    gosu postgres psql -X -d tracearr -c "GRANT ALL PRIVILEGES ON DATABASE tracearr TO tracearr;"
+    gosu postgres psql -X -d tracearr -c "GRANT ALL ON SCHEMA public TO tracearr;"
 
     # Stop PostgreSQL (supervisord will start it)
-    gosu postgres /usr/lib/postgresql/15/bin/pg_ctl -D /data/postgres -w stop
+    gosu postgres "$PG_BIN/pg_ctl" -D "$new" -w stop
 
+    put_in_place "$new"
+    rm -f "$MOVE_STATE" "$MOVE_REASON" "$MOVE_TRIES"
     log "PostgreSQL initialized successfully"
 }
 
-if [ ! -f /data/postgres/PG_VERSION ]; then
+# Ensure data directory exists (may not if bind mount path is new)
+mkdir -p "$PG_ROOT"
+
+# A second container on the same volume would delete the files a move is making, and run the database
+# it is reading. A file system without locks answers with something other than 1, and goes on.
+exec 9< "$PG_ROOT"
+locked=0
+flock -n 9 || locked=$?
+if [ "$locked" = 1 ]; then
+    error "Another container is preparing the database in $PG_ROOT right now. Two can't use the same"
+    error "volume. This one ends, and nothing was changed."
+    exit 1
+fi
+
+data_loss_banner() {
+    error "=========================================================="
+    error "DATA LOSS PREVENTION: Database appears corrupt or missing"
+    error "=========================================================="
+    error ""
+}
+
+undo_half_a_rename
+PG_FOUND=$(version_in "$PG_ROOT")
+MOUNTED=$(mount_in_18)
+if holds_database_parts "$PG_ROOT/18" && holds_database_parts "$PG_ROOT/18.new" &&
+    ! readable_database "$PG_ROOT/18" 18; then
+    data_loss_banner
+    error "$PG_ROOT/18 is not complete, and $PG_ROOT/18.new has a part of a database"
+    error "as well. A start that was cut off can leave that. Nothing was changed."
+    error ""
+    if [ -f "$PG_ROOT/global/pg_control" ]; then
+        error "$PG_ROOT itself still has the database from before the move to PostgreSQL 18."
+        error "To go back to it, rename or delete both folders and restart the container."
+    else
+        error "If this is a new install, delete both folders and restart the container."
+    fi
+    error "=========================================================="
+    exit 1
+elif find_database "$PG_ROOT/18" 18; then
+    use_postgres 18 "$PG_ROOT/18"
+    log "PostgreSQL data directory exists, skipping initialization"
+elif holds_database_parts "$PG_ROOT/18"; then
+    # The folder gets its name when everything is in it, so something was lost since. What lies at the
+    # top is older, and running that would pass for the database.
+    data_loss_banner
+    error "The database is in $PG_ROOT/18, but PG_VERSION and global/pg_control are missing there."
+    error "Nothing was changed. Check your disk, and restore the folder if you have a copy of it."
+    error ""
+    if [ -f "$PG_ROOT/global/pg_control" ]; then
+        error "$PG_ROOT itself still has the database from before the move to PostgreSQL 18."
+        error "To go back to it, without anything recorded since, rename or delete the folder"
+        error "$PG_ROOT/18 and restart the container."
+    else
+        error "To start over with an empty database, delete the folder $PG_ROOT/18 and the file"
+        error "$PG_ROOT/PG_VERSION and restart the container. You can then restore a backup."
+    fi
+    error "=========================================================="
+    exit 1
+elif [ -n "$MOUNTED" ] && { [ "$PG_FOUND" = 18 ] || grep -qF '"state":"done"' "$MOVE_STATE" 2>/dev/null; }; then
+    # What is at the top would run instead, and it is from before the move
+    data_loss_banner
+    error "The database has moved to $PG_ROOT/18, but it is not there, and"
+    error "$MOUNTED is a mount of its own, which can hide it."
+    error "Nothing was changed. Remove this mount and start the container again."
+    error "=========================================================="
+    exit 1
+elif [ "$PG_FOUND" = 18 ] && [ "$FORCE_DB_REINIT" != "true" ]; then
+    data_loss_banner
+    error "The file PG_VERSION in $PG_ROOT says that the database is in the folder 18, and there is"
+    error "none in it. Nothing was changed. Check your volume mounts and your disk."
+    error ""
+    error "To start over with an empty database, delete the file $PG_ROOT/PG_VERSION"
+    error "and restart the container. You can then restore a backup."
+    error "=========================================================="
+    exit 1
+elif [ "$PG_FOUND" != 18 ] && find_database "$PG_ROOT" 15; then
+    PG_FOUND=$(version_in "$PG_ROOT")
+    if [ "$PG_FOUND" != 15 ]; then
+        error "The database in $PG_ROOT belongs to PostgreSQL $PG_FOUND. This image runs databases that"
+        error "Tracearr's all-in-one image made, and nothing was changed. Check your volume mounts."
+        exit 1
+    fi
+    use_postgres 15 "$PG_ROOT"
+    log "PostgreSQL 15 data directory exists, skipping initialization"
+elif [ -n "$MOUNTED" ]; then
+    error "$MOUNTED is a mount of its own, and a new database can't be put where"
+    error "something is mounted. Remove this mount and start the container again. A file with settings"
+    error "can be mounted there again once the database exists."
+    exit 1
+else
     log "Initializing PostgreSQL database..."
+    make_room_for_18
 
-    # Ensure data directory exists (may not if bind mount path is new)
-    mkdir -p /data/postgres
-
-    # Check if this looks like an existing installation (secrets exist)
+    # Check if this looks like an existing installation (secrets or tables exist)
     # If secrets exist but postgres is empty, volumes may have been disconnected
+    # Secrets that come from the environment are not in the volume
     EXISTING_INSTALL=false
-    if [ -f /data/tracearr/.jwt_secret ] || [ -f /data/tracearr/.cookie_secret ]; then
+    if [ -f /data/tracearr/.jwt_secret ] || [ -f /data/tracearr/.cookie_secret ] || has_files "$PG_ROOT/base"; then
         EXISTING_INSTALL=true
     fi
 
-    # Handle corrupt/partial initialization (has files but no PG_VERSION)
-    if [ "$(ls -A /data/postgres 2>/dev/null)" ]; then
-        # Check if this looks like a real database (has pg_control)
-        if [ -f /data/postgres/global/pg_control ]; then
-            # Database files exist but PG_VERSION is missing - try to recover
-            warn "PG_VERSION missing but database files exist - attempting recovery"
-            warn "This can happen after filesystem issues or interrupted shutdowns"
-            echo "15" > /data/postgres/PG_VERSION
-            chown postgres:postgres /data/postgres/PG_VERSION
-            log "Created PG_VERSION file, will attempt to start existing database"
-        else
-            # No pg_control - could be corrupt or volume mount issue
-            if [ "$EXISTING_INSTALL" = true ] && [ "$FORCE_DB_REINIT" != "true" ]; then
-                error "=========================================================="
-                error "DATA LOSS PREVENTION: Database appears corrupt or missing"
-                error "=========================================================="
-                error ""
-                error "Found existing secrets but PostgreSQL data is invalid."
-                error "This usually means:"
-                error "  1. Volume was not properly mounted after container update"
-                error "  2. Database was corrupted"
-                error ""
-                error "If this is a FRESH INSTALL, set: FORCE_DB_REINIT=true"
-                error "If this is an UPDATE, check your volume mounts!"
-                error ""
-                error "Your data may still exist in a Docker volume."
-                error "Run: docker volume ls | grep tracearr"
-                error "=========================================================="
-                exit 1
-            fi
-            warn "Data directory has no valid database (missing global/pg_control)"
-            warn "Initializing fresh database..."
-            rm -rf /data/postgres/*
-            chown -R postgres:postgres /data/postgres
-            gosu postgres /usr/lib/postgresql/15/bin/initdb -D /data/postgres -E UTF8 --locale=C.UTF-8
-            init_postgres_db
+    # Files but no database: could be corrupt or a volume mount issue. 18.new is what a first start
+    # leaves when it is cut off, and says nothing about either.
+    if has_files "$PG_ROOT"; then
+        if [ "$EXISTING_INSTALL" = true ] && [ "$FORCE_DB_REINIT" != "true" ]; then
+            data_loss_banner
+            error "Found an existing installation but PostgreSQL data is invalid."
+            error "This usually means:"
+            error "  1. Volume was not properly mounted after container update"
+            error "  2. Database was corrupted"
+            error ""
+            error "If this is a FRESH INSTALL, set: FORCE_DB_REINIT=true"
+            error "If this is an UPDATE, check your volume mounts!"
+            error ""
+            error "Your data may still exist in a Docker volume."
+            error "Run: docker volume ls | grep tracearr"
+            error "=========================================================="
+            exit 1
         fi
-    else
-        # Empty directory - initialize fresh
-        # Note: Existing secrets (JWT/cookie) don't indicate data loss risk since
-        # they only affect auth sessions, not actual data. If postgres is empty,
-        # there's no user data to protect anyway.
-        if [ "$EXISTING_INSTALL" = true ]; then
-            warn "Found existing secrets but empty database - initializing fresh"
-            warn "Previous sessions will be invalidated (users will need to log in again)"
-        fi
-        chown -R postgres:postgres /data/postgres
-        gosu postgres /usr/lib/postgresql/15/bin/initdb -D /data/postgres -E UTF8 --locale=C.UTF-8
-        init_postgres_db
+        warn "Data directory has no valid database (missing global/pg_control)"
+        warn "Initializing fresh database..."
+        find "$PG_ROOT" -mindepth 1 -maxdepth 1 ! -name '18.found-*' -exec rm -rf {} +
+    # Note: Existing secrets (JWT/cookie) don't indicate data loss risk since
+    # they only affect auth sessions, not actual data. If postgres is empty,
+    # there's no user data to protect anyway.
+    elif [ "$EXISTING_INSTALL" = true ]; then
+        warn "Found existing secrets but empty database - initializing fresh"
+        warn "Previous sessions will be invalidated (users will need to log in again)"
     fi
-else
-    log "PostgreSQL data directory exists, skipping initialization"
+    create_database
 fi
 
 # Ensure data directories exist and have correct ownership and permissions
 # This handles fresh installs, upgrades, and bind mounts to new paths
-mkdir -p /data/postgres /data/redis /data/tracearr
+mkdir -p /data/redis /data/tracearr
 # Only recurse if ownership is wrong (avoids slow walk on large data dirs)
-if [ "$(stat -c %U /data/postgres 2>/dev/null)" != "postgres" ]; then
+if [ "$(stat -c %U "$PG_ROOT" 2>/dev/null)" != "postgres" ] || [ "$(stat -c %U "$PG_DATA" 2>/dev/null)" != "postgres" ]; then
     log "Fixing PostgreSQL data directory ownership..."
-    chown -R postgres:postgres /data/postgres
+    chown -R postgres:postgres "$PG_ROOT" || warn "Could not change the owner of everything in $PG_ROOT"
 fi
 # PostgreSQL requires data directory to be 0700 or 0750 - some filesystems
 # (especially Unraid's FUSE-based mounts) may not preserve these permissions
-chmod 700 /data/postgres
+chmod 700 "$PG_ROOT" "$PG_DATA"
 
 # =============================================================================
 # Clean up stale PostgreSQL lock files from unclean shutdowns
@@ -239,18 +314,76 @@ chmod 700 /data/postgres
 # be left behind, preventing PostgreSQL from starting. This is safe in containers
 # due to PID namespace isolation - old PIDs from previous container runs cannot
 # match real processes in the new container.
-if [ -f /data/postgres/postmaster.pid ]; then
-    PG_PID=$(head -1 /data/postgres/postmaster.pid 2>/dev/null || echo "")
+remove_stale_lock() {
+    [ -f "$PG_DATA/postmaster.pid" ] || return 0
+    PG_PID=$(head -1 "$PG_DATA/postmaster.pid" 2>/dev/null || echo "")
     if [ -z "$PG_PID" ]; then
         # Empty or corrupted pid file - safe to remove
         warn "Removing empty/corrupted postmaster.pid file"
-        rm -f /data/postgres/postmaster.pid
+        rm -f "$PG_DATA/postmaster.pid"
     elif ! kill -0 "$PG_PID" 2>/dev/null; then
         # PID doesn't exist - stale from previous container run
         warn "Removing stale postmaster.pid (PID $PG_PID not running)"
-        rm -f /data/postgres/postmaster.pid
+        rm -f "$PG_DATA/postmaster.pid"
+    fi
+}
+remove_stale_lock
+
+# =============================================================================
+# A database of PostgreSQL 15 moves to 18 here
+# =============================================================================
+# Its files belong to postgres by now, no lock file is in the way and nothing runs yet. Whatever
+# happens in there, what is on disk afterwards decides.
+if [ "$PG_DATA" = "$PG_ROOT" ]; then
+    /move-database.sh || true
+    if [ -s "$PG_ROOT/18/PG_VERSION" ]; then
+        use_postgres 18 "$PG_ROOT/18"
+    fi
+    # Only if the script was killed, and what it had started was not
+    [ ! -f "$PG_DATA/postmaster.pid" ] || gosu postgres "$PG_BIN/pg_ctl" -D "$PG_DATA" -w -m fast stop || true
+    remove_stale_lock
+elif [ -f "$PG_DATA/$MOVED_MARK" ]; then
+    # The last start can have ended between the move and its note
+    MARK_MOVING=
+    if read_mark && [ -n "$MARK_MOVING" ]; then
+        write_file "$PG_DATA/$MOVED_MARK" postgres "$MARK_CONTROL 0" || warn "Could not write $PG_DATA/$MOVED_MARK"
+    fi
+    grep -qF '"state":"done"' "$MOVE_STATE" 2>/dev/null || write_move_state "done"
+    rm -f "$MOVE_REASON" "$MOVE_TRIES"
+elif grep -qF '"state":"stayed"' "$MOVE_STATE" 2>/dev/null; then
+    rm -f "$MOVE_STATE"
+fi
+
+exec 9<&-
+
+# Images that only know PostgreSQL 15 look for this file at the top. Without it they take the volume
+# for an empty one and clear it. With it they refuse to run, or run the old database if that is there.
+if [ "$PG_DATA" = "$PG_ROOT/18" ] && [ -z "$(version_in "$PG_ROOT")" ]; then
+    version=18
+    [ ! -f "$PG_ROOT/global/pg_control" ] || version=15
+    write_file "$PG_ROOT/PG_VERSION" postgres "$version" || warn "Could not write $PG_ROOT/PG_VERSION"
+fi
+
+# A full disk stops PostgreSQL. Nothing is deleted here, because 18 has not shown yet that it runs:
+# remove-old-database.sh does it once it is up, start-postgres.sh when it ends for lack of space.
+rm -f "$ERRORS_SEEN" "$ERRORS_SEEN.told"
+if [ "$PG_DATA" = "$PG_ROOT/18" ] && old_database_is_there && disk_is_nearly_full; then
+    missing=0
+    may_delete_old_database answers "$WORKED_SECONDS" || missing=$?
+    if [ "$missing" = 2 ]; then
+        warn "Less than 1 GB is free where $PG_ROOT is. The old database of PostgreSQL 15 is deleted as soon as PostgreSQL 18 is up."
+    else
+        say_disk_is_full "PostgreSQL stops when nothing is left." "$KEPT"
     fi
 fi
+
+# Below, programs write into the settings file. On a full disk they would leave half of it.
+SETTINGS_FIT=true
+if ! space_for_a_file; then
+    SETTINGS_FIT=false
+    warn "There is no room for a new file in $PG_DATA, so the settings of PostgreSQL stay as they are."
+fi
+
 if [ "$(stat -c %U /data/redis 2>/dev/null)" != "redis" ]; then
     log "Fixing Redis data directory ownership..."
     chown -R redis:redis /data/redis || warn "Could not change the owner of everything in /data/redis"
@@ -294,7 +427,7 @@ fi
 #
 # IMPORTANT: timescaledb-tune reads /proc/meminfo which shows HOST memory,
 # not container limits. We detect container memory limits and pass them explicitly.
-if command -v timescaledb-tune &> /dev/null; then
+if [ "$SETTINGS_FIT" = true ] && command -v timescaledb-tune &> /dev/null; then
     TUNE_MEMORY=""
     MEMORY_SOURCE=""
     CGROUP_MB=""
@@ -341,8 +474,8 @@ if command -v timescaledb-tune &> /dev/null; then
 
     if [ -n "$TUNE_MEMORY" ]; then
         log "Tuning PostgreSQL for $TUNE_MEMORY ($MEMORY_SOURCE)..."
-        timescaledb-tune --pg-config=/usr/lib/postgresql/15/bin/pg_config \
-            --conf-path=/data/postgres/postgresql.conf \
+        timescaledb-tune --pg-config="$PG_BIN/pg_config" \
+            --conf-path="$PG_DATA/postgresql.conf" \
             --memory="$TUNE_MEMORY" \
             --yes --quiet 2>/dev/null || warn "timescaledb-tune failed (non-fatal)"
     else
@@ -350,8 +483,8 @@ if command -v timescaledb-tune &> /dev/null; then
         # This may over-allocate if container has mem_limit set but cgroup detection failed
         warn "No container memory limit detected - tuning for host memory"
         warn "If using mem_limit in compose, set PG_MAX_MEMORY to about three-quarters of it (e.g. PG_MAX_MEMORY=3GB for a 4g limit)"
-        timescaledb-tune --pg-config=/usr/lib/postgresql/15/bin/pg_config \
-            --conf-path=/data/postgres/postgresql.conf \
+        timescaledb-tune --pg-config="$PG_BIN/pg_config" \
+            --conf-path="$PG_DATA/postgresql.conf" \
             --yes --quiet 2>/dev/null || warn "timescaledb-tune failed (non-fatal)"
     fi
 fi
@@ -374,11 +507,12 @@ elif [ -n "${PG_MAX_MEMORY:-}" ]; then
     esac
 fi
 
-if [ -n "$PG_BUDGET_MB" ] && [ "$PG_BUDGET_MB" -ge 2048 ] 2>/dev/null && [ -f /data/postgres/postgresql.conf ]; then
-    TUNED_MAX_CONN=$(grep -E "^max_connections\s*=" /data/postgres/postgresql.conf | tail -1 | grep -oE '[0-9]+' | head -1 || echo "")
+if [ -n "$PG_BUDGET_MB" ] && [ "$PG_BUDGET_MB" -ge 2048 ] 2>/dev/null && [ -f "$PG_DATA/postgresql.conf" ]; then
+    TUNED_MAX_CONN=$(grep -E "^max_connections\s*=" "$PG_DATA/postgresql.conf" | tail -1 | grep -oE '[0-9]+' | head -1 || echo "")
     if [ -n "$TUNED_MAX_CONN" ] && [ "$TUNED_MAX_CONN" -lt 100 ] 2>/dev/null; then
         log "Raising max_connections from $TUNED_MAX_CONN to 100 (postgres budget ${PG_BUDGET_MB}MB affords it)"
-        sed -i "s/^max_connections\s*=.*/max_connections = 100/" /data/postgres/postgresql.conf
+        sed -i "s/^max_connections\s*=.*/max_connections = 100/" "$PG_DATA/postgresql.conf" ||
+            warn "Could not rewrite postgresql.conf (read-only?) - max_connections stays at $TUNED_MAX_CONN"
     fi
 fi
 
@@ -391,8 +525,8 @@ fi
 PG_MAX_CONN=""
 
 # Try to read max_connections from postgresql.conf
-if [ -f /data/postgres/postgresql.conf ]; then
-    PG_MAX_CONN=$(grep -E "^max_connections\s*=" /data/postgres/postgresql.conf 2>/dev/null | grep -oE '[0-9]+' | head -1 || echo "")
+if [ -f "$PG_DATA/postgresql.conf" ]; then
+    PG_MAX_CONN=$(grep -E "^max_connections\s*=" "$PG_DATA/postgresql.conf" 2>/dev/null | grep -oE '[0-9]+' | head -1 || echo "")
 fi
 
 # Reserve connections for superuser, maintenance, and replication
@@ -429,11 +563,6 @@ else
     log "Using user-specified DATABASE_POOL_MAX=$DATABASE_POOL_MAX"
 fi
 
-# The supervised image bundles its own postgres, so the extension owner is the
-# app user and updates always match the bundled binaries: safe to auto-update.
-# Image bumps would otherwise leave the extension version behind silently.
-export TIMESCALEDB_AUTO_UPDATE="${TIMESCALEDB_AUTO_UPDATE:-true}"
-
 # =============================================================================
 # Ensure the TimescaleDB decompression cap is at its default (existing installs)
 # =============================================================================
@@ -442,11 +571,11 @@ export TIMESCALEDB_AUTO_UPDATE="${TIMESCALEDB_AUTO_UPDATE:-true}"
 # session identity backfill OOM postgres. Rewrite those installs back to the
 # default; migrations and imports grant themselves unlimited per-session
 # (migrations) or per-transaction (imports).
-if [ -f /data/postgres/postgresql.conf ]; then
-    if grep -q "^timescaledb\.max_tuples_decompressed_per_dml_transaction" /data/postgres/postgresql.conf; then
+if [ "$SETTINGS_FIT" = true ] && [ -f "$PG_DATA/postgresql.conf" ]; then
+    if grep -q "^timescaledb\.max_tuples_decompressed_per_dml_transaction" "$PG_DATA/postgresql.conf"; then
         # Postgres applies the LAST occurrence in the file, so read that one -
         # a stale "= 0" below a newer "= 100000" is the case that needs repair.
-        current_value=$(grep "^timescaledb\.max_tuples_decompressed_per_dml_transaction" /data/postgres/postgresql.conf | grep -oE '[0-9]+' | tail -1)
+        current_value=$(grep "^timescaledb\.max_tuples_decompressed_per_dml_transaction" "$PG_DATA/postgresql.conf" | grep -oE '[0-9]+' | tail -1)
         # Only rewrite the dangerous value. 0 means unlimited (the setting that
         # OOM-crashed postgres) and empty means malformed; an operator who
         # deliberately raised the cap to e.g. 1000000 keeps it.
@@ -455,7 +584,7 @@ if [ -f /data/postgres/postgresql.conf ]; then
             # set -e is on and this runs as PID 1: a bind-mounted or :ro conf
             # makes sed fail, which would kill the container before postgres
             # ever starts. Warn and carry on instead.
-            if ! sed -i "s/^timescaledb\.max_tuples_decompressed_per_dml_transaction.*/timescaledb.max_tuples_decompressed_per_dml_transaction = 100000/" /data/postgres/postgresql.conf; then
+            if ! sed -i "s/^timescaledb\.max_tuples_decompressed_per_dml_transaction.*/timescaledb.max_tuples_decompressed_per_dml_transaction = 100000/" "$PG_DATA/postgresql.conf"; then
                 warn "Could not rewrite postgresql.conf (read-only?) - set timescaledb.max_tuples_decompressed_per_dml_transaction = 100000 manually"
             fi
         fi
@@ -465,7 +594,7 @@ if [ -f /data/postgres/postgresql.conf ]; then
             echo ""
             echo "# Cap tuple decompression per DML transaction (TimescaleDB default)"
             echo "timescaledb.max_tuples_decompressed_per_dml_transaction = 100000"
-        } >> /data/postgres/postgresql.conf || warn "Could not append to postgresql.conf (read-only?)"
+        } >> "$PG_DATA/postgresql.conf" || warn "Could not append to postgresql.conf (read-only?)"
     fi
 fi
 
@@ -476,25 +605,25 @@ fi
 # Default (64) is far too low - hypertables with 1000+ chunks need locks on each chunk + indexes.
 # Without sufficient locks, queries fail with "out of shared memory" errors
 # Memory cost: 4096 * max_connections * ~256 bytes = ~100MB at 100 connections (trivial)
-if [ -f /data/postgres/postgresql.conf ]; then
-    if grep -q "^max_locks_per_transaction" /data/postgres/postgresql.conf; then
+if [ "$SETTINGS_FIT" = true ] && [ -f "$PG_DATA/postgresql.conf" ]; then
+    if grep -q "^max_locks_per_transaction" "$PG_DATA/postgresql.conf"; then
         # Setting exists (uncommented) - update if below 4096. Postgres applies
         # the LAST occurrence in the file, so read that one.
-        current_value=$(grep "^max_locks_per_transaction" /data/postgres/postgresql.conf | grep -oE '[0-9]+' | tail -1)
+        current_value=$(grep "^max_locks_per_transaction" "$PG_DATA/postgresql.conf" | grep -oE '[0-9]+' | tail -1)
         if [ -n "$current_value" ] && [ "$current_value" -lt 4096 ]; then
             log "Updating max_locks_per_transaction from $current_value to 4096..."
-            if ! sed -i "s/^max_locks_per_transaction.*/max_locks_per_transaction = 4096/" /data/postgres/postgresql.conf; then
+            if ! sed -i "s/^max_locks_per_transaction.*/max_locks_per_transaction = 4096/" "$PG_DATA/postgresql.conf"; then
                 warn "Could not rewrite postgresql.conf (read-only?) - set max_locks_per_transaction = 4096 manually"
             fi
         fi
-    elif ! grep -q "^max_locks_per_transaction" /data/postgres/postgresql.conf; then
+    elif ! grep -q "^max_locks_per_transaction" "$PG_DATA/postgresql.conf"; then
         # Setting doesn't exist or is commented out - add active setting
         log "Adding max_locks_per_transaction setting for TimescaleDB..."
         {
             echo ""
             echo "# Increase lock table size for TimescaleDB hypertables with many chunks"
             echo "max_locks_per_transaction = 4096"
-        } >> /data/postgres/postgresql.conf || warn "Could not append to postgresql.conf (read-only?)"
+        } >> "$PG_DATA/postgresql.conf" || warn "Could not append to postgresql.conf (read-only?)"
     fi
 fi
 
@@ -527,7 +656,7 @@ fi
 # Start supervisord
 # =============================================================================
 log "Starting Tracearr services..."
-log "  - PostgreSQL 15 with TimescaleDB"
+log "  - PostgreSQL $(cat "$PG_DATA/PG_VERSION") with TimescaleDB"
 log "  - Redis"
 log "  - Tracearr application"
 exec "$@"

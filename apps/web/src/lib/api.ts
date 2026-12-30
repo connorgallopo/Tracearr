@@ -180,6 +180,7 @@ import type {
   PeopleResponse,
   PeopleRank,
   StorageWarning,
+  DatabaseMoveNotice,
 } from '@tracearr/shared';
 
 // Re-export shared types needed by frontend components
@@ -2016,6 +2017,9 @@ class ApiClient {
     getStorageWarning: () => this.request<StorageWarning>('/settings/storage-warning'),
     dismissStorageWarning: () =>
       this.request<void>('/settings/storage-warning/dismiss', { method: 'POST' }),
+    getDatabaseMove: () => this.request<DatabaseMoveNotice>('/settings/database-move'),
+    dismissDatabaseMove: () =>
+      this.request<void>('/settings/database-move/dismiss', { method: 'POST' }),
     getImageCache: () => this.request<ImageCacheStatus>('/settings/image-cache'),
     getMapDetail: () => this.request<MapDetailStatus>('/settings/map-detail'),
     retryMap: () => this.request<void>('/settings/map-detail/retry', { method: 'POST' }),

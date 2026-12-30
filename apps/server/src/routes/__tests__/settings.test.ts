@@ -12,6 +12,7 @@ import sensible from '@fastify/sensible';
 import { randomUUID } from 'node:crypto';
 import type {
   AuthUser,
+  DatabaseMoveNotice,
   ImageCacheStatus,
   MapDetailStatus,
   Settings,
@@ -45,6 +46,11 @@ vi.mock('../../services/imageCacheSweep.js', () => ({
 vi.mock('../../services/storageCheck.js', () => ({
   getStorageWarning: vi.fn(),
   dismissStorageWarning: vi.fn(),
+}));
+
+vi.mock('../../services/databaseMove.js', () => ({
+  getDatabaseMove: vi.fn(),
+  dismissDatabaseMove: vi.fn(),
 }));
 
 // Mock the database module (still needed for api-key and ip-warning routes)
@@ -100,6 +106,7 @@ import {
   retryMapDownload,
 } from '../../services/basemapDownload.js';
 import { getImageCacheStatus } from '../../services/imageCacheSweep.js';
+import { dismissDatabaseMove, getDatabaseMove } from '../../services/databaseMove.js';
 import { dismissStorageWarning, getStorageWarning } from '../../services/storageCheck.js';
 import { geoipService } from '../../services/geoip.js';
 import { settingsRoutes } from '../settings.js';
@@ -820,6 +827,36 @@ describe('Settings Routes', () => {
 
       expect(dismiss.statusCode).toBe(204);
       expect(next.json()).toMatchObject({ dismissed: true, bootId: bootResult.bootId });
+    });
+  });
+
+  describe('database move', () => {
+    it.each([
+      ['an admin', adminUser, 403],
+      ['a member', memberUser, 404],
+    ])('is not for %s', async (_, user, status) => {
+      app = await buildTestApp(user);
+      const get = await app.inject({ method: 'GET', url: '/settings/database-move' });
+      const dismiss = await app.inject({ method: 'POST', url: '/settings/database-move/dismiss' });
+
+      expect([get.statusCode, dismiss.statusCode]).toEqual([status, status]);
+      expect(getDatabaseMove).not.toHaveBeenCalled();
+      expect(dismissDatabaseMove).not.toHaveBeenCalled();
+    });
+
+    it('tells the owner how the move went and takes the dismissal', async () => {
+      const notice: DatabaseMoveNotice = {
+        move: { state: 'stayed', reason: 'space', neededBytes: 4_500_000_000, freeBytes: 0 },
+        dismissed: false,
+      };
+      vi.mocked(getDatabaseMove).mockResolvedValue(notice);
+      app = await buildTestApp(ownerUser);
+      const get = await app.inject({ method: 'GET', url: '/settings/database-move' });
+      const dismiss = await app.inject({ method: 'POST', url: '/settings/database-move/dismiss' });
+
+      expect(get.json()).toEqual(notice);
+      expect(dismiss.statusCode).toBe(204);
+      expect(dismissDatabaseMove).toHaveBeenCalledTimes(1);
     });
   });
 

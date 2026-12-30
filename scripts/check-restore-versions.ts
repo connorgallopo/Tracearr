@@ -16,7 +16,8 @@ const DOCKERFILE = 'docker/Dockerfile.supervised';
 const COMPOSE = 'docker/examples/docker-compose.pg18.yml';
 const CHART = 'docker/helm/tracearr/values.yaml';
 const REPOSITORY = 'https://packagecloud.io/timescale/timescaledb/debian';
-const PACKAGE = 'timescaledb-2-postgresql-15';
+const POSTGRESQL = 18;
+const PACKAGE = `timescaledb-2-postgresql-${POSTGRESQL}`;
 
 function find(file: string, pattern: RegExp): string {
   const text = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
@@ -86,30 +87,40 @@ if (!pick.ok) {
 }
 console.log(`loads at:   ${pick.loadAt}`);
 
-const installScript = (sql: string, of: string) => sql.replaceAll(of, 'VERSION').split('\n');
-const theirs = installScript(
+/**
+ * What a backup fills or leans on when it loads: the tables, sequences and types of an install
+ * script, and which of them a dump carries. Functions and views come with the server.
+ */
+const internalTables = (sql: string) =>
+  sql.match(
+    /^(?:CREATE (?:TABLE|TYPE|SEQUENCE|(?:UNIQUE )?INDEX)|ALTER (?:TABLE|TYPE|SEQUENCE)|SELECT pg_catalog\.pg_extension_config_dump)\b[^;]*;/gm
+  ) ?? [];
+
+const theirs = internalTables(
   inImage(
     image,
-    `dpkg-deb --fsys-tarfile - | tar -xO ./usr/share/postgresql/15/extension/timescaledb--${version}.sql`,
+    `dpkg-deb --fsys-tarfile - | tar -xO ./usr/share/postgresql/${POSTGRESQL}/extension/timescaledb--${version}.sql`,
     await supervisedPackage(packageVersion)
-  ),
-  version
+  ).replaceAll(version, 'VERSION')
 );
-const ours = installScript(
-  inImage(image, `cat "$(pg_config --sharedir)/extension/timescaledb--${pick.loadAt}.sql"`),
-  pick.loadAt
+const ours = internalTables(
+  inImage(
+    image,
+    `cat "$(pg_config --sharedir)/extension/timescaledb--${pick.loadAt}.sql"`
+  ).replaceAll(pick.loadAt, 'VERSION')
 );
-const line = theirs.findIndex((text, i) => text !== ours[i]);
-if (line !== -1 || theirs.length !== ours.length) {
-  const at = line === -1 ? Math.min(theirs.length, ours.length) : line;
-  console.error(`line ${at + 1}\n  ${version}: ${theirs[at]}\n  ${pick.loadAt}: ${ours[at]}`);
+if (theirs.length === 0) throw new Error(`Found no tables in the install script of ${version}`);
+const differs = theirs.findIndex((statement, i) => statement !== ours[i]);
+if (differs !== -1 || theirs.length !== ours.length) {
+  const at = differs === -1 ? Math.min(theirs.length, ours.length) : differs;
+  console.error(`${version}: ${theirs[at]}\n${pick.loadAt}: ${ours[at]}`);
   fail(
-    `the install scripts of ${version} and ${pick.loadAt} differ, so one may not load the other`
+    `the internal tables of ${version} and ${pick.loadAt} differ, so one may not load the other`
   );
 }
-console.log(`the install scripts are identical apart from the version, ${theirs.length} lines`);
+console.log(`the internal tables are identical, ${theirs.length} statements`);
 
-if (image === composeImage) {
+if (image === composeImage || image === PUBLISHED_DATABASE_IMAGE.name) {
   const named = [PUBLISHED_DATABASE_IMAGE.name, ...PUBLISHED_DATABASE_IMAGE.timescaleVersions];
   const byName = (a: string, b: string) => a.localeCompare(b);
   if ([image, ...available].sort(byName).join() !== [...named].sort(byName).join()) {

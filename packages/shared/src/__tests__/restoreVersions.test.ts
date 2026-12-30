@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { pickRestoreVersion } from '../restoreVersions.js';
 
@@ -57,5 +58,38 @@ describe('pickRestoreVersion', () => {
       reason: 'not_loadable',
       newest: null,
     });
+  });
+});
+
+describe('the all-in-one image', () => {
+  const dockerfile = readFileSync(
+    new URL('../../../../docker/Dockerfile.supervised', import.meta.url),
+    'utf8'
+  );
+  const shipped = /^ARG TIMESCALEDB_VERSION=([\d.]+)/m.exec(dockerfile)?.[1] ?? '';
+  const kept = /^ARG KEEP_TIMESCALEDB="(.*)"$/m.exec(dockerfile)?.[1]?.split(' ') ?? [];
+
+  // Every version the image has had since Tracearr makes backups
+  const everShipped = (
+    '2.25.2 2.26.0 2.26.1 2.26.2 2.26.3 2.26.4 2.27.0 2.27.1 2.27.2 ' +
+    '2.28.0 2.28.1 2.28.2 2.28.3 2.28.5 2.32.3'
+  ).split(' ');
+
+  it.each(everShipped)('loads a backup made at %s', (backup) => {
+    expect(pickRestoreVersion(backup, [...kept, shipped])).toMatchObject({ ok: true });
+  });
+
+  it.each(['2.29.0', '2.29.1', '2.29.2', '2.29.3'])(
+    'loads a backup that a Compose install made at %s',
+    (backup) => {
+      expect(pickRestoreVersion(backup, [...kept, shipped])).toEqual({
+        ok: true,
+        loadAt: '2.29.3',
+      });
+    }
+  );
+
+  it('ships a version that is in this list, so that its backups still load after the next one', () => {
+    expect(everShipped).toContain(shipped);
   });
 });

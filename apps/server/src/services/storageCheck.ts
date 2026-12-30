@@ -32,13 +32,21 @@ export interface StorageCheckDeps {
   getLocations: (dir: string) => Promise<string>;
 }
 
+const isDirectory = (path: string) =>
+  stat(path).then(
+    (stats) => stats.isDirectory(),
+    () => false
+  );
+
+/**
+ * Only the supervised image creates /data/postgres. PG_VERSION inside it is unreadable
+ * here: the directory is 0700 postgres and Node runs as tracearr.
+ */
+export const isSupervisedImage = (check = isDirectory) => check('/data/postgres');
+
 const defaultDeps: StorageCheckDeps = {
   readFile: (path) => readFile(path, 'utf8'),
-  isDirectory: (path) =>
-    stat(path).then(
-      (stats) => stats.isDirectory(),
-      () => false
-    ),
+  isDirectory,
   getLocations: async (dir) =>
     (
       await execFileAsync('getfattr', ['-n', 'system.LOCATIONS', '--only-values', dir], {
@@ -132,9 +140,7 @@ async function checkTarget(
 
 export async function runStorageCheck(deps: StorageCheckDeps = defaultDeps): Promise<void> {
   try {
-    // Only the supervised image creates /data/postgres. PG_VERSION inside it is unreadable
-    // here: the directory is 0700 postgres and Node runs as tracearr.
-    if (!(await deps.isDirectory('/data/postgres'))) {
+    if (!(await isSupervisedImage(deps.isDirectory))) {
       result = { applicable: false, issues: [] };
       return;
     }

@@ -120,6 +120,8 @@ export type {
   StorageMountKey,
   StorageMountIssue,
   StorageWarning,
+  DatabaseMove,
+  DatabaseMoveNotice,
   // Tailscale
   TailscaleStatus,
   TailscaleExitNode,
@@ -964,6 +966,7 @@ export { LOCATION_LIST_PEOPLE } from './types.js';
 // Backup constants
 export { RESTORE_PHASES } from './types.js';
 export { pickRestoreVersion } from './restoreVersions.js';
+export { imageForOldBackup, runsHaImageOn18 } from './oldBackupImage.js';
 
 // Violation utilities
 export {

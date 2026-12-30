@@ -52,6 +52,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import type { DatabaseMove } from '@tracearr/shared';
 import { ClientErrors } from '@/components/debug/ClientErrors';
 import { useVersion } from '@/hooks/queries';
 import { tokenStorage, api, BASE_URL } from '@/lib/api';
@@ -95,6 +96,7 @@ interface EnvInfo {
   database: {
     postgresVersion: string;
     timescaleVersion: string;
+    move: DatabaseMove | null;
   };
   redis: {
     version: string;
@@ -590,6 +592,16 @@ export function Debug() {
                       <div className="font-mono">{envInfo.data.redis.version}</div>
                       <div className="text-muted-foreground">PostgreSQL Version</div>
                       <div className="font-mono">{envInfo.data.database.postgresVersion}</div>
+                      {envInfo.data.database.move && (
+                        <>
+                          <div className="text-muted-foreground">Move to PostgreSQL 18</div>
+                          <div className="font-mono">
+                            {envInfo.data.database.move.state === 'stayed'
+                              ? `stayed on 15 (${envInfo.data.database.move.reason})`
+                              : 'done'}
+                          </div>
+                        </>
+                      )}
                       <div className="text-muted-foreground">TimescaleDB Version</div>
                       <div className="font-mono">{envInfo.data.database.timescaleVersion}</div>
                     </div>

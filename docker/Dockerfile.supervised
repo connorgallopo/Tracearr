@@ -46,12 +46,9 @@ COPY packages/shared/package.json ./packages/shared/
 COPY packages/emails/package.json ./packages/emails/
 RUN pnpm install --prod --frozen-lockfile --ignore-scripts --filter @tracearr/server...
 
-# =============================================================================
-# Production All-in-One Image
-# =============================================================================
 # Same image and digest as the builder, so the runtime Node is the pinned one and every
 # layer below rebuilds when that pin moves instead of staying in the build cache.
-FROM node:26-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214
+FROM node:26-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS runtime
 
 # Install dependencies
 RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
@@ -65,30 +62,96 @@ RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-reco
     tzdata \
     && rm -rf /var/lib/apt/lists/*
 
-# Install PostgreSQL 15 + TimescaleDB
-# TimescaleDB 2.28.x is the last line PG15 supports (2.29+ requires PG16+), and
-# .github/renovate.json holds this pin to it. Bumping past 2.28.x means a PG major
-# upgrade (dump/restore) first. Dockerfile.timescale carries the same pin.
-# renovate: datasource=deb depName=timescaledb-2-postgresql-15
-ARG TIMESCALEDB_VERSION=2.28.5~debian12-1520
-# A PostgreSQL minor can break the TimescaleDB build beside it: 15.20 fails every
-# scheduled job on anything before 2.28.5. Move the two together.
-# renovate: datasource=deb depName=postgresql-15
-ARG POSTGRESQL_VERSION=15.20-1.pgdg12+1
+# PostgreSQL and TimescaleDB packages. The entrypoint makes the database, so none is made on install.
 RUN curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | gpg --dearmor -o /usr/share/keyrings/postgresql-keyring.gpg \
     && echo "deb [signed-by=/usr/share/keyrings/postgresql-keyring.gpg] http://apt.postgresql.org/pub/repos/apt bookworm-pgdg main" > /etc/apt/sources.list.d/pgdg.list \
     && curl -fsSL https://packagecloud.io/timescale/timescaledb/gpgkey | gpg --dearmor -o /usr/share/keyrings/timescaledb-keyring.gpg \
     && echo "deb [signed-by=/usr/share/keyrings/timescaledb-keyring.gpg] https://packagecloud.io/timescale/timescaledb/debian/ bookworm main" > /etc/apt/sources.list.d/timescaledb.list \
     && apt-get update \
-    && apt-get install -y --no-install-recommends \
-        "postgresql-15=${POSTGRESQL_VERSION}" \
-        "postgresql-client-15=${POSTGRESQL_VERSION}" \
-        "timescaledb-2-postgresql-15=${TIMESCALEDB_VERSION}" \
-        "timescaledb-2-loader-postgresql-15=${TIMESCALEDB_VERSION}" \
-        timescaledb-tools \
-        timescaledb-toolkit-postgresql-15 \
-        attr \
+    && apt-get install -y --no-install-recommends postgresql-common \
+    && sed -ri 's/^#?(create_main_cluster) .*$/\1 = false/' /etc/postgresql-common/createcluster.conf \
     && rm -rf /var/lib/apt/lists/*
+
+# =============================================================================
+# PostgreSQL 15, for databases that earlier images made
+# =============================================================================
+# What it takes to run such a database and for pg_upgrade to read it. A stage of its own, because
+# the package brings LLVM along, which is larger than everything copied out of here.
+FROM runtime AS postgres15
+
+# apt.postgresql.org lists only the last few minors of a version, and the archive keeps them all
+RUN echo "deb [signed-by=/usr/share/keyrings/postgresql-keyring.gpg] https://apt-archive.postgresql.org/pub/repos/apt bookworm-pgdg-archive main" > /etc/apt/sources.list.d/pgdg.list
+
+# The last versions there are: TimescaleDB 2.29 needs PostgreSQL 16. A PostgreSQL minor can break
+# the TimescaleDB build beside it, as 15.20 did with everything before 2.28.5, so both stay.
+# Dockerfile.timescale has the same TimescaleDB.
+ARG TIMESCALEDB_15_VERSION=2.28.5~debian12-1520
+ARG POSTGRESQL_15_VERSION=15.20-1.pgdg12+1
+# Every update script to the one version whose library is here stays: a database can be of any age.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        "postgresql-15=${POSTGRESQL_15_VERSION}" \
+        "postgresql-client-15=${POSTGRESQL_15_VERSION}" \
+        "timescaledb-2-postgresql-15=${TIMESCALEDB_15_VERSION}" \
+        "timescaledb-2-loader-postgresql-15=${TIMESCALEDB_15_VERSION}" \
+    && version="${TIMESCALEDB_15_VERSION%%~*}" \
+    && cd /usr/lib/postgresql/15 \
+    && rm -rf lib/bitcode lib/pgxs lib/llvmjit* \
+    && find lib -name 'timescaledb-*.so' ! -name "timescaledb-${version}.so" ! -name "timescaledb-tsl-${version}.so" -delete \
+    && find bin -type f ! -name postgres ! -name pg_ctl ! -name pg_controldata ! -name pg_resetwal ! -name pg_config -delete \
+    && rm -rf /usr/share/postgresql/15/man \
+    && find /usr/share/postgresql/15/extension -name 'timescaledb--*.sql' ! -name "timescaledb--*--${version}.sql" ! -name "timescaledb--${version}.sql" -delete \
+    && test -f "lib/timescaledb-${version}.so"
+
+# =============================================================================
+# Production All-in-One Image
+# =============================================================================
+FROM runtime
+
+# Install PostgreSQL 18 + TimescaleDB
+# renovate: datasource=deb depName=timescaledb-2-postgresql-18
+ARG TIMESCALEDB_VERSION=2.32.3~debian12-1807
+# A PostgreSQL minor can break the TimescaleDB build beside it. Move the two together.
+# renovate: datasource=deb depName=postgresql-18
+ARG POSTGRESQL_VERSION=18.7-1.pgdg12+5
+# TimescaleDB versions that stay beside the one above, each about 12 MB. A backup loads at the
+# version it was made with, or at one with the same internal tables, which are the groups in
+# packages/shared/src/restoreVersions.ts. Here is one of each group that earlier images made backups
+# with, and of the one that Compose installs since August 2026 have. 2.28.5 is also the version at
+# which a database comes from PostgreSQL 15. When the version above moves on, the one it leaves joins
+# this list, unless both are in one group.
+ARG KEEP_TIMESCALEDB="2.25.2 2.26.2 2.26.4 2.27.3 2.28.5 2.29.3"
+# The install script of a version without its library goes too, and so do the scripts to go back to
+# one, so that the server does not offer it. Every update script to the shipped version stays.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        "postgresql-18=${POSTGRESQL_VERSION}" \
+        "postgresql-client-18=${POSTGRESQL_VERSION}" \
+        "timescaledb-2-postgresql-18=${TIMESCALEDB_VERSION}" \
+        "timescaledb-2-loader-postgresql-18=${TIMESCALEDB_VERSION}" \
+        timescaledb-tools \
+        attr \
+    && shipped="${TIMESCALEDB_VERSION%%~*}" \
+    && keep=" ${shipped} ${KEEP_TIMESCALEDB} " \
+    && cd /usr/share/postgresql/18/extension \
+    && for script in timescaledb--*.sql; do \
+        version="${script#timescaledb--}"; version="${version%.sql}"; \
+        case "$version" in *--"$shipped") continue ;; *--*) rm "$script"; continue ;; esac; \
+        case "$keep" in *" $version "*) continue ;; esac; \
+        rm "$script" /usr/lib/postgresql/18/lib/timescaledb*-"$version".so || exit 1; \
+    done \
+    && for version in $keep; do \
+        test -f "timescaledb--$version.sql" -a -f "/usr/lib/postgresql/18/lib/timescaledb-$version.so" \
+            || { echo "TimescaleDB $version is not in the package" >&2; exit 1; }; \
+    done \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=postgres15 /usr/lib/postgresql/15 /usr/lib/postgresql/15
+COPY --from=postgres15 /usr/share/postgresql/15 /usr/share/postgresql/15
+
+# psql, pg_dump and pg_restore of 18, which also work with a server of 15. The ones in /usr/bin are
+# wrappers that look for a cluster of Debian's own.
+ENV PATH=/usr/lib/postgresql/18/bin:$PATH
 
 # Install Tailscale VPN binary (userspace networking, no root required)
 # renovate: datasource=deb depName=tailscale
@@ -109,9 +172,6 @@ RUN curl -fsSL https://packages.redis.io/keys/deb | gpg --dearmor -o /usr/share/
     && apt-get update \
     && apt-get install -y --no-install-recommends "redis-server=${REDIS_VERSION}" "redis-tools=${REDIS_VERSION}" \
     && rm -rf /var/lib/apt/lists/*
-
-# Note: PostgreSQL config is applied during initdb in entrypoint-supervised.sh
-# The /etc/postgresql/15/main/ config is not used since we use a custom data directory
 
 # Configure Redis to listen only on localhost
 RUN sed -i 's/^bind .*/bind 127.0.0.1/' /etc/redis/redis.conf \
@@ -156,8 +216,11 @@ COPY docker/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
 
 # Startup scripts
 COPY docker/entrypoint-supervised.sh /entrypoint.sh
-COPY docker/start-tracearr.sh /start-tracearr.sh
-RUN chmod 755 /entrypoint.sh /start-tracearr.sh
+COPY docker/start-tracearr.sh docker/update-timescaledb.sh docker/database-common.sh \
+    docker/move-database.sh docker/moving-page.mjs docker/start-postgres.sh docker/remove-old-database.sh /
+RUN chmod 755 /entrypoint.sh /start-tracearr.sh /update-timescaledb.sh /move-database.sh \
+        /start-postgres.sh /remove-old-database.sh \
+    && chmod 644 /database-common.sh /moving-page.mjs
 
 # Build arguments for version info (must redeclare in each stage)
 ARG APP_VERSION=0.0.0
