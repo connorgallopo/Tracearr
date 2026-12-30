@@ -527,6 +527,30 @@ describe('GeoIPService', () => {
       expect(result.country).toBe('Local Network');
     });
 
+    it.each([
+      '100.64.0.0',
+      '100.127.255.255',
+      '::ffff:100.100.1.2',
+      'fd7a:115c:a1e0::1',
+      'FD7A:115C:A1E0:ab12:4843:cd96:6264:102',
+    ])('labels %s as Tailscale / CGNAT, not local and with no place', (ip) => {
+      expect(service.isPrivateIP(ip)).toBe(false);
+      expect(service.lookup(ip)).toMatchObject({
+        city: null,
+        country: 'Tailscale / CGNAT',
+        countryCode: null,
+        lat: null,
+        lon: null,
+      });
+    });
+
+    it.each(['100.63.255.255', '100.128.0.0', 'fd7a:115c:a1e1::1'])(
+      'does not label %s, just outside the ranges',
+      (ip) => {
+        expect(service.lookup(ip).country).not.toBe('Tailscale / CGNAT');
+      }
+    );
+
     it('should return null location for public IPs when no database loaded', () => {
       // No database initialized
       const result = service.lookup('8.8.8.8');

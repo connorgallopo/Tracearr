@@ -44,6 +44,15 @@ const LOCAL_LOCATION: GeoLocation = {
   asnOrganization: null,
 };
 
+/**
+ * An address on a tailnet: the client can be anywhere, so it is remote with no place. Internet
+ * providers use the same IPv4 range for carrier-grade NAT, hence both names.
+ */
+const TAILSCALE_LOCATION: GeoLocation = {
+  ...NULL_LOCATION,
+  country: 'Tailscale / CGNAT',
+};
+
 export class GeoIPService {
   private reader: Reader<CityResponse> | null = null;
   private initialized = false;
@@ -74,6 +83,10 @@ export class GeoIPService {
     // Return "Local" for private/local network IPs
     if (this.isPrivateIP(ip)) {
       return LOCAL_LOCATION;
+    }
+
+    if (this.isTailscaleIP(ip)) {
+      return TAILSCALE_LOCATION;
     }
 
     // Return null location if no database loaded
@@ -111,7 +124,21 @@ export class GeoIPService {
     }
   }
 
+  /** 100.64.0.0/10 or fd7a:115c:a1e0::/48, the ranges Tailscale assigns addresses from */
+  isTailscaleIP(ip: string): boolean {
+    const address = ip.toLowerCase().replace(/^::ffff:/, '');
+    return (
+      /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(address) ||
+      address.startsWith('fd7a:115c:a1e0:')
+    );
+  }
+
   isPrivateIP(ip: string): boolean {
+    // Tailscale's IPv6 range is inside the private fc00::/7
+    if (this.isTailscaleIP(ip)) {
+      return false;
+    }
+
     // Handle IPv6 localhost
     if (ip === '::1' || ip === '::ffff:127.0.0.1') {
       return true;

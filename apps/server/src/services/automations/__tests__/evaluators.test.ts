@@ -3053,6 +3053,31 @@ describe('Network/Location Evaluators', () => {
       ).toBe(true);
     });
 
+    it('never matches a Tailscale play, which is remote but has no country', () => {
+      const session = createMockSession({
+        ipAddress: '100.100.1.2',
+        geoCountry: 'Tailscale / CGNAT',
+      });
+      const ctx = createTestContext({ session });
+
+      expect(
+        matched(
+          evaluatorRegistry.country(
+            ctx,
+            createCondition({ field: 'country', operator: 'neq', value: 'US' })
+          )
+        )
+      ).toBe(false);
+      expect(
+        matched(
+          evaluatorRegistry.is_local_network(
+            ctx,
+            createCondition({ field: 'is_local_network', operator: 'eq', value: false })
+          )
+        )
+      ).toBe(true);
+    });
+
     it('normalizes full country names before comparing', () => {
       // geoCountry stores geo.countryCode ?? geo.country, so a missing code
       // lands as "United States" and must still equal a 'US' rule value

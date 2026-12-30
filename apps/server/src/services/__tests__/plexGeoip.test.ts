@@ -18,6 +18,7 @@ vi.mock('../cache.js', () => ({
 vi.mock('../geoip.js', () => ({
   geoipService: {
     isPrivateIP: vi.fn().mockReturnValue(false),
+    isTailscaleIP: vi.fn((ip: string) => ip === '100.100.1.2'),
     lookup: vi.fn().mockReturnValue({
       city: 'MaxMind City',
       region: null,
@@ -123,14 +124,22 @@ describe('lookupGeoIP Plex caching', () => {
     vi.mocked(getCacheService).mockReturnValue(cache as never);
     vi.mocked(fetch).mockResolvedValue(new Response(PLEX_UNKNOWN_RESPONSE, { status: 200 }));
 
-    const result = await lookupGeoIP('100.100.100.100', true);
+    const result = await lookupGeoIP('192.0.2.1', true);
 
     expect(result).toMatchObject({ city: 'MaxMind City', countryCode: null, lat: null, lon: null });
     expect(cache.setPlexGeoipCache).toHaveBeenCalledWith(
-      '100.100.100.100',
+      '192.0.2.1',
       'null',
       CACHE_TTL.PLEX_GEOIP_NEGATIVE
     );
+  });
+
+  it('never sends a Tailscale address to Plex', async () => {
+    vi.mocked(getCacheService).mockReturnValue(null);
+
+    await lookupGeoIP('100.100.1.2', true);
+
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it('falls back to an uncached fetch when Redis is unavailable', async () => {

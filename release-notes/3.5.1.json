@@ -39,6 +39,11 @@
     {
       "type": "fix",
       "text": "plays from addresses Plex GeoIP can't place no longer land at 0,0 on the map or trip travel and country rules"
+    },
+    {
+      "type": "improved",
+      "text": "new plays over Tailscale show Tailscale / CGNAT as their location, and count as remote",
+      "refs": ["#1608"]
     }
   ]
 }

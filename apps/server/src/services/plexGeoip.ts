@@ -142,8 +142,8 @@ function attachAsn(ip: string, location: GeoLocation): GeoLocation {
  * When disabled, uses MaxMind only.
  */
 export async function lookupGeoIP(ip: string, usePlexGeoip: boolean): Promise<GeoLocation> {
-  // Always delegate private IP check to geoipService (returns LOCAL_LOCATION)
-  if (geoipService.isPrivateIP(ip)) {
+  // Private and Tailscale addresses are labeled by geoipService, never sent to Plex
+  if (geoipService.isPrivateIP(ip) || geoipService.isTailscaleIP(ip)) {
     return attachAsn(ip, geoipService.lookup(ip));
   }
 
