@@ -35,6 +35,10 @@
       "type": "fix",
       "text": "Silo channels made from your library count as live TV, not as plays of the movie or episode on air",
       "refs": ["#1612"]
+    },
+    {
+      "type": "fix",
+      "text": "plays from addresses Plex GeoIP can't place no longer land at 0,0 on the map or trip travel and country rules"
     }
   ]
 }

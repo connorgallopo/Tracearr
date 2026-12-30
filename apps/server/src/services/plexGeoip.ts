@@ -34,7 +34,7 @@ function parseCoordinates(coordStr: string): { lat: number; lon: number } | null
 
 /**
  * Lookup GeoIP using Plex's API
- * Returns null on any error (network, timeout, parse, rate limit)
+ * Returns null on any error (network, timeout, parse, rate limit) and for an address Plex does not know
  */
 async function lookupPlex(ip: string): Promise<GeoLocation | null> {
   try {
@@ -60,6 +60,8 @@ async function lookupPlex(ip: string): Promise<GeoLocation | null> {
     // Parse the XML response
     // Example: <location code="US" country="United States" city="New York" subdivisions="New York" coordinates="40.7, -74.0" .../>
     const countryCode = extractXmlAttribute(xml, 'code') || null;
+    // An address Plex does not know comes back as country ZZ, city "Unknown", at 0,0
+    if (countryCode === 'ZZ') return null;
     const country = extractXmlAttribute(xml, 'country') || null;
     const city = extractXmlAttribute(xml, 'city') || null;
     const region = extractXmlAttribute(xml, 'subdivisions') || null;

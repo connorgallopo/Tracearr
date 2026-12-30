@@ -4,7 +4,7 @@
  * Tests the Redis caching layer added around the Plex GeoIP fetch in plexGeoip.ts:
  * - Cache hit skips the plex.tv fetch
  * - Cache miss fetches, then stores a positive entry with the 24h TTL
- * - A fetch failure stores a negative entry with the 10 minute TTL
+ * - A fetch failure, or an address Plex does not know, stores a negative entry with the 10 minute TTL
  * - Redis being unavailable degrades to the uncached fetch behavior
  */
 
@@ -44,6 +44,9 @@ import { lookupGeoIP } from '../plexGeoip.js';
 
 const PLEX_XML_RESPONSE =
   '<location code="US" country="United States" city="New York" subdivisions="New York" coordinates="40.7, -74.0"/>';
+
+const PLEX_UNKNOWN_RESPONSE =
+  '<location code="ZZ" country="Unknown" city="Unknown" subdivisions="Unknown" coordinates="0.0, 0.0"/>';
 
 function mockCacheService(overrides: Record<string, unknown> = {}) {
   return {
@@ -110,6 +113,21 @@ describe('lookupGeoIP Plex caching', () => {
     expect(result.city).toBe('MaxMind City');
     expect(cache.setPlexGeoipCache).toHaveBeenCalledWith(
       '1.2.3.4',
+      'null',
+      CACHE_TTL.PLEX_GEOIP_NEGATIVE
+    );
+  });
+
+  it('asks MaxMind for an address Plex does not know, never placing it at 0,0 in country ZZ', async () => {
+    const cache = mockCacheService();
+    vi.mocked(getCacheService).mockReturnValue(cache as never);
+    vi.mocked(fetch).mockResolvedValue(new Response(PLEX_UNKNOWN_RESPONSE, { status: 200 }));
+
+    const result = await lookupGeoIP('100.100.100.100', true);
+
+    expect(result).toMatchObject({ city: 'MaxMind City', countryCode: null, lat: null, lon: null });
+    expect(cache.setPlexGeoipCache).toHaveBeenCalledWith(
+      '100.100.100.100',
       'null',
       CACHE_TTL.PLEX_GEOIP_NEGATIVE
     );

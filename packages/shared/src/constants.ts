@@ -396,8 +396,8 @@ export const REDIS_KEYS = {
   },
   // A member's non-removed server account ids and their servers
   USER_SCOPE: (userId: string) => `${_redisPrefix}tracearr:scope:${userId}`,
-  // v1 segment invalidates cached entries if the GeoLocation shape ever changes
-  PLEX_GEOIP: (ip: string) => `${_redisPrefix}tracearr:geoip:plex:v1:${ip}`,
+  // Raise the version segment to drop cached entries when what is stored changes
+  PLEX_GEOIP: (ip: string) => `${_redisPrefix}tracearr:geoip:plex:v2:${ip}`,
   // Public API v2 per-media stats/watchers responses
   PUBLIC_MEDIA_STATS: (cacheKey: string) =>
     `${_redisPrefix}tracearr:public:media-stats:${cacheKey}`,
