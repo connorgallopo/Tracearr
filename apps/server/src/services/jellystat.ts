@@ -57,12 +57,17 @@ import type { PubSubService } from './cache.js';
 import { geoasnService } from './geoasn.js';
 import { geoipService } from './geoip.js';
 import {
+  accountIdSpelling,
+  accountsByUsername,
   createSimpleProgressPublisher,
   createSkippedUserTracker,
   createUserMapping,
+  departedAccounts,
   exceedsRuntime,
   fetchMediaEnrichment,
   flushInsertBatch,
+  formatDepartedAccounts,
+  formatHeldBackAccounts,
   type MediaEnrichment,
   nonNegativeSeconds,
   queryExistingByExternalIds,
@@ -79,7 +84,7 @@ import {
   resolveJellystatItemKey,
 } from './import/jellystatRemapVeto.js';
 import { createJellyfinEmbyClient, isJellyfinEmby } from './mediaServer/index.js';
-import { parseMediaType } from './mediaServer/shared/jellyfinEmbyUtils.js';
+import { parseMediaType, parseTranscodeReasons } from './mediaServer/shared/jellyfinEmbyUtils.js';
 import { markImportedServerLocations } from './serverLocations.js';
 import { getWatchedThresholds, watchedThresholdFor, type WatchedThresholds } from './settings.js';
 
@@ -90,7 +95,7 @@ const PROGRESS_THROTTLE_MS = 2000;
 const PROGRESS_RECORD_INTERVAL = 500;
 // Plugin-origin rows (imported === true) carry ActivityDateInserted in the
 // plugin's database timezone, so the true UTC start is only known to within
-// this margin around it.
+// this margin around it. A play is stored at that value as it is.
 const PLUGIN_ORIGIN_UNCERTAINTY_MS = 27 * 60 * 60 * 1000;
 
 // parsePlayMethod moved to utils/transcodeNormalizer.ts as parseJellystatPlayMethod
@@ -280,6 +285,8 @@ export function extractJellystatStreamDetails(
     if (transcodingInfo.HardwareAccelerationType) {
       transcodeDetails.hwEncoding = transcodingInfo.HardwareAccelerationType;
     }
+    const reasons = parseTranscodeReasons(transcodingInfo.TranscodeReasons);
+    if (reasons.length > 0) transcodeDetails.reasons = reasons;
 
     if (Object.keys(transcodeDetails).length > 0) {
       result.transcodeInfo = transcodeDetails;
@@ -416,12 +423,71 @@ export function parseJellystatBackup(text: string): ParsedJellystatBackup {
   };
 }
 
+/** Jellystat copied the row from the Playback Reporting plugin, whose rowid is its Id */
+function isPluginOrigin(activity: JellystatPlaybackActivity): boolean {
+  return activity.imported === true;
+}
+
 /**
- * Compute the playback start from ActivityDateInserted (the end time) and duration.
+ * When a play ran. ActivityDateInserted is the end of a play Jellystat recorded itself and the
+ * start of one it copied from the Playback Reporting plugin.
  */
-function computeActivityStartedAt(activity: JellystatPlaybackActivity): Date {
+function activitySpan(activity: JellystatPlaybackActivity): {
+  startedAt: Date;
+  stoppedAt: Date;
+  durationMs: number;
+} {
   const durationMs = nonNegativeSeconds(activity.PlaybackDuration) * 1000;
-  return new Date(new Date(activity.ActivityDateInserted).getTime() - durationMs);
+  const recordedAt = new Date(activity.ActivityDateInserted);
+  return isPluginOrigin(activity)
+    ? {
+        startedAt: recordedAt,
+        stoppedAt: new Date(recordedAt.getTime() + durationMs),
+        durationMs,
+      }
+    : {
+        startedAt: new Date(recordedAt.getTime() - durationMs),
+        stoppedAt: recordedAt,
+        durationMs,
+      };
+}
+
+/**
+ * The span the stored rows of these activities start in. Earlier imports took every
+ * ActivityDateInserted for the end, so a plugin row can sit its duration before its start; one
+ * read from the plugin itself sits at the start in the plugin's own time zone.
+ */
+function storedStartBounds(activities: JellystatPlaybackActivity[]): TimeBounds | undefined {
+  let min = Infinity;
+  let max = -Infinity;
+  for (const activity of activities) {
+    const recordedAt = new Date(activity.ActivityDateInserted).getTime();
+    if (Number.isNaN(recordedAt)) continue;
+    const margin = isPluginOrigin(activity) ? PLUGIN_ORIGIN_UNCERTAINTY_MS : 0;
+    const { durationMs } = activitySpan(activity);
+    min = Math.min(min, recordedAt - Math.max(durationMs, margin));
+    max = Math.max(max, recordedAt + margin);
+  }
+  return min <= max ? { minTime: new Date(min), maxTime: new Date(max) } : undefined;
+}
+
+/** The name each account last played under. Plugin rows can lack the name other rows have. */
+function namesByUserId(activities: JellystatPlaybackActivity[]): Map<string, string> {
+  const latest = new Map<string, { name: string; at: number }>();
+  for (const { UserId, UserName, ActivityDateInserted } of activities) {
+    if (!UserName?.trim()) continue;
+    const at = Date.parse(ActivityDateInserted);
+    const known = latest.get(UserId);
+    if (!known || at > known.at) latest.set(UserId, { name: UserName, at });
+  }
+  return new Map([...latest].map(([userId, { name }]) => [userId, name]));
+}
+
+/** What was sent when it was transcoded, else the source, in kbps */
+function playBitrate(streamDetails: JellystatStreamDetails): number | null {
+  return (
+    streamDetails.streamVideoDetails?.bitrate ?? streamDetails.sourceVideoDetails?.bitrate ?? null
+  );
 }
 
 /**
@@ -438,9 +504,7 @@ export function transformActivityToSession(
   thresholds?: WatchedThresholds,
   reusesItemKeys = false
 ): typeof sessions.$inferInsert {
-  const stoppedAt = new Date(activity.ActivityDateInserted);
-  const startedAt = computeActivityStartedAt(activity);
-  const durationMs = stoppedAt.getTime() - startedAt.getTime();
+  const { startedAt, stoppedAt, durationMs } = activitySpan(activity);
 
   const totalDurationMs = enrichment?.runtimeMs ?? null;
 
@@ -488,8 +552,6 @@ export function transformActivityToSession(
     JellystatTranscodingInfoFull | null | undefined;
   const streamDetails = extractJellystatStreamDetails(mediaStreams, transcodingInfoFull);
 
-  const bitrate =
-    streamDetails.streamVideoDetails?.bitrate ?? streamDetails.sourceVideoDetails?.bitrate ?? null;
   // The type is evidence only when the source stated it; the SeriesName and stream
   // heuristics above are guesses that must not refuse a key the library still holds.
   identity = importIdentityByKey(
@@ -564,6 +626,10 @@ export function transformActivityToSession(
         device: normalized.device.substring(0, 255),
         deviceId: activity.DeviceId?.substring(0, 255) ?? null,
         product: clientName.substring(0, 255) || null,
+        playerVersion:
+          typeof activity.ApplicationVersion === 'string'
+            ? activity.ApplicationVersion.slice(0, 100) || null
+            : null,
         platform: normalized.platform.substring(0, 100), // platform is varchar(100)
       };
     })(),
@@ -571,7 +637,7 @@ export function transformActivityToSession(
     isTranscode,
     videoDecision,
     audioDecision,
-    bitrate,
+    bitrate: playBitrate(streamDetails),
     // Stream details from MediaStreams and TranscodingInfo
     ...streamDetails,
   };
@@ -636,6 +702,27 @@ function episodeRelink(
   };
 }
 
+/** The stream details "Update existing records" adds to a stored play: only ones it lacks. */
+function missingStreamDetails(
+  existing: ExistingSession,
+  activity: JellystatPlaybackActivity
+): Partial<typeof sessions.$inferInsert> {
+  const mediaStreams = activity.MediaStreams as JellystatMediaStream[] | null | undefined;
+  const transcodingInfo = activity.TranscodingInfo as
+    JellystatTranscodingInfoFull | null | undefined;
+  const streamDetails = extractJellystatStreamDetails(mediaStreams, transcodingInfo);
+
+  if (
+    !existing.sourceVideoCodec &&
+    (streamDetails.sourceVideoCodec || streamDetails.sourceAudioCodec)
+  ) {
+    return { ...streamDetails, bitrate: playBitrate(streamDetails) };
+  }
+  const reasons = streamDetails.transcodeInfo?.reasons;
+  if (!reasons || existing.transcodeInfo?.reasons?.length) return {};
+  return { transcodeInfo: { ...existing.transcodeInfo, reasons } };
+}
+
 export async function importJellystatBackup(
   serverId: string,
   backupJson: string,
@@ -643,6 +730,8 @@ export async function importJellystatBackup(
   pubSubService?: PubSubService,
   options?: {
     updateStreamDetails?: boolean;
+    /** The owner says the backup is this server's from before a move or reinstall */
+    movedServer?: boolean;
     onProgress?: (progress: JellystatImportProgress) => Promise<void>;
   }
 ): Promise<JellystatImportResult> {
@@ -670,7 +759,7 @@ export async function importJellystatBackup(
 
   progress.message = 'Syncing server users...';
   publishProgress(progress);
-  await syncImportUsers(serverId);
+  const listedIds = await syncImportUsers(serverId);
 
   progress.status = 'parsing';
   progress.message = 'Parsing Jellystat backup file...';
@@ -707,6 +796,7 @@ export async function importJellystatBackup(
       vetoed: 0,
       pluginUnchecked: 0,
       overlong: 0,
+      departedAccounts: 0,
       message: 'No playback activity records found in backup',
     };
   }
@@ -751,6 +841,20 @@ export async function importJellystatBackup(
   const cutoff = server.createdAt;
 
   const userMap = await createUserMapping(serverId);
+  // Rows Jellystat took from the Playback Reporting plugin can write an id another way
+  const spelling = accountIdSpelling([...listedIds, ...userMap.keys()]);
+  for (const activity of activities) activity.UserId = spelling(activity.UserId);
+  // Every account in another server's backup is unknown here, which is not the same as departed
+  const movedServer = options?.movedServer ?? false;
+  const sameServer =
+    movedServer || activities.some(({ UserId }) => userMap.has(UserId) || listedIds.has(UserId));
+  const departed = departedAccounts(serverId, userMap, {
+    listedIds,
+    sameServer,
+    byUsername: await accountsByUsername(serverId),
+    matchUsernames: movedServer,
+  });
+  const userNames = namesByUserId(activities);
   const thresholds = await getWatchedThresholds();
   const enrichmentMap = new Map<string, MediaEnrichment>();
 
@@ -820,24 +924,14 @@ export async function importJellystatBackup(
   for (let chunkStart = 0; chunkStart < activities.length; chunkStart += DEDUP_BATCH_SIZE) {
     const chunk = activities.slice(chunkStart, chunkStart + DEDUP_BATCH_SIZE);
 
-    const chunkIds = chunk.map((a) => a.Id).filter(Boolean);
-
-    // Compute time bounds for this chunk to enable TimescaleDB chunk exclusion
-    // ActivityDateInserted is the end time; we use it directly for bounds
-    const chunkTimestamps = chunk
-      .map((a) => new Date(a.ActivityDateInserted).getTime())
-      .filter((t) => !isNaN(t));
-    const chunkTimeBounds: TimeBounds | undefined =
-      chunkTimestamps.length > 0
-        ? {
-            minTime: new Date(Math.min(...chunkTimestamps)),
-            maxTime: new Date(Math.max(...chunkTimestamps)),
-          }
-        : undefined;
+    // A Playback Reporting import stores the row under pr-<rowid>
+    const chunkIds = chunk
+      .filter((a) => a.Id)
+      .flatMap((a) => (isPluginOrigin(a) ? [a.Id, `pr-${a.Id}`] : [a.Id]));
 
     const existingMap =
       chunkIds.length > 0
-        ? await queryExistingByExternalIds(serverId, chunkIds, chunkTimeBounds)
+        ? await queryExistingByExternalIds(serverId, chunkIds, storedStartBounds(chunk))
         : new Map<string, ExistingSession>();
 
     const chunkRatingKeys = [
@@ -856,8 +950,17 @@ export async function importJellystatBackup(
       progress.processedRecords++;
 
       try {
-        const serverUserId = userMap.get(activity.UserId);
-        if (!serverUserId) {
+        const userName = userNames.get(activity.UserId);
+        // Another server's file can hold the same ids for other plays
+        const isStored =
+          sameServer &&
+          (existingMap.has(activity.Id) ||
+            (isPluginOrigin(activity) && existingMap.has(`pr-${activity.Id}`)));
+        if (
+          !isStored &&
+          !userMap.has(activity.UserId) &&
+          !departed.canAdd(activity.UserId, userName)
+        ) {
           skippedUserTracker.track(activity.UserId, activity.UserName ?? null);
           skipped++;
           progress.skippedRecords++;
@@ -874,11 +977,16 @@ export async function importJellystatBackup(
         // Tracearr already tracks anything at or after the server's cutoff.
         // Plugin-origin rows store ActivityDateInserted in the plugin's own database
         // timezone, so their real start is only known to within PLUGIN_ORIGIN_UNCERTAINTY_MS.
-        const isPluginOrigin = (activity as Record<string, unknown>).imported === true;
-        const cutoffCheckTime = isPluginOrigin
-          ? new Date(activity.ActivityDateInserted).getTime() + PLUGIN_ORIGIN_UNCERTAINTY_MS
-          : computeActivityStartedAt(activity).getTime();
+        const { startedAt, stoppedAt, durationMs } = activitySpan(activity);
+        const cutoffCheckTime =
+          startedAt.getTime() + (isPluginOrigin(activity) ? PLUGIN_ORIGIN_UNCERTAINTY_MS : 0);
         if (cutoffCheckTime >= cutoff.getTime()) {
+          skipped++;
+          progress.skippedRecords++;
+          continue;
+        }
+
+        if (isPluginOrigin(activity) && existingMap.has(`pr-${activity.Id}`)) {
           skipped++;
           progress.skippedRecords++;
           continue;
@@ -897,31 +1005,8 @@ export async function importJellystatBackup(
             relinked++;
             if (existingSession.startedAt) trackImportDate(existingSession.startedAt);
           }
-          if (updateStreamDetails && !existingSession.sourceVideoCodec) {
-            // Extract stream details from this activity
-            const activityAny = activity as Record<string, unknown>;
-            const mediaStreams = activityAny.MediaStreams as JellystatMediaStream[] | null;
-            const transcodingInfoFull =
-              activityAny.TranscodingInfo as JellystatTranscodingInfoFull | null;
-
-            // Only update if backup has stream data
-            if (mediaStreams && mediaStreams.length > 0) {
-              const streamDetails = extractJellystatStreamDetails(
-                mediaStreams,
-                transcodingInfoFull
-              );
-
-              // Only queue update if we got meaningful data
-              if (streamDetails.sourceVideoCodec || streamDetails.sourceAudioCodec) {
-                // Calculate bitrate if available
-                const bitrate = transcodingInfoFull?.Bitrate
-                  ? Math.floor(transcodingInfoFull.Bitrate / 1000)
-                  : streamDetails.sourceVideoDetails?.bitrate
-                    ? Math.floor(streamDetails.sourceVideoDetails.bitrate / 1000)
-                    : null;
-                Object.assign(data, streamDetails, { bitrate });
-              }
-            }
+          if (updateStreamDetails) {
+            Object.assign(data, missingStreamDetails(existingSession, activity));
           }
           if (Object.keys(data).length > 0) {
             updateBatch.push({
@@ -964,16 +1049,16 @@ export async function importJellystatBackup(
           continue;
         }
 
-        const playedMs =
-          new Date(activity.ActivityDateInserted).getTime() -
-          computeActivityStartedAt(activity).getTime();
-        if (exceedsRuntime(playedMs, enrichment?.runtimeMs)) {
+        if (exceedsRuntime(durationMs, enrichment?.runtimeMs)) {
           overlong++;
           progress.overlongRecords = overlong;
           progress.skippedRecords++;
           skipped++;
           continue;
         }
+
+        const serverUserId = await departed.idFor(activity.UserId, userName, stoppedAt);
+        if (!serverUserId) throw new Error(`No account for user ${activity.UserId}`);
 
         const sessionData = transformActivityToSession(
           activity,
@@ -1082,6 +1167,7 @@ export async function importJellystatBackup(
   } catch (err) {
     console.warn('[Jellystat] Failed to refresh aggregates after import:', err);
   }
+  await departed.finish();
   try {
     await markImportedServerLocations(serverId);
     await enqueueServerLocationSyncIfBehind();
@@ -1097,6 +1183,8 @@ export async function importJellystatBackup(
     message += `, ${enrichmentMap.size} media items enriched`;
   }
   const plays = (count: number) => (count === 1 ? 'play' : 'plays');
+  const departedMessage = formatDepartedAccounts(departed.added);
+  if (departedMessage) message += `, ${departedMessage}`;
   if (relinked > 0) {
     message += `, ${relinked} episode ${plays(relinked)} relinked to the episode`;
   }
@@ -1115,6 +1203,13 @@ export async function importJellystatBackup(
   if (overlong > 0) {
     message += `. ${overlong} ${plays(overlong)} skipped because the recorded play time runs past the media runtime`;
   }
+  const heldBackMessage = formatHeldBackAccounts(
+    departed.heldBack,
+    sameServer
+      ? 'this server has an account with the same username'
+      : 'no play in the backup is by an account on this server'
+  );
+  if (heldBackMessage) message += `. ${heldBackMessage}`;
 
   const skippedUsersWarning = skippedUserTracker.formatWarning();
   if (skippedUsersWarning) {
@@ -1144,6 +1239,7 @@ export async function importJellystatBackup(
     vetoed,
     pluginUnchecked,
     overlong,
+    departedAccounts: departed.added,
     message,
     skippedUsers:
       skippedUserTracker.size > 0

@@ -456,8 +456,8 @@ export async function importPlaybackReporting(
       const dedupIds = pageRows.flatMap(({ row }) => [`pr-${row.rowid}`, String(row.rowid)]);
       const startTimes = pageRows.map(({ startedAt }) => startedAt.getTime());
       const maxDurationMs = Math.max(...pageRows.map(({ row }) => row.playDurationSec)) * 1000;
-      // Rows that reached us through Jellystat are stamped at playback start minus their
-      // duration, so the lower bound has to clear the page's longest play.
+      // Earlier Jellystat imports stored these rows at playback start minus their duration, so
+      // the lower bound has to clear the page's longest play.
       const timeBounds: TimeBounds = {
         minTime: new Date(Math.min(...startTimes) - maxDurationMs),
         maxTime: new Date(Math.max(...startTimes)),
@@ -594,6 +594,8 @@ export async function importPlaybackReporting(
     overlong: progress.overlongRecords,
     errors: progress.errorRecords,
     enriched: progress.enrichedRecords,
+    // The plugin stores no names, so its unknown accounts are skipped
+    departedAccounts: 0,
     message,
     skippedUsers:
       skippedUserTracker.size > 0

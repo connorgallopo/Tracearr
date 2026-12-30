@@ -4,7 +4,7 @@ import { UnrecoverableError } from 'bullmq';
 import type { Redis } from 'ioredis';
 import { REDIS_KEYS, type ServerHistoryImportProgress } from '@tracearr/shared';
 import silo from '../../../test/mediaServerResponses/silo.json' with { type: 'json' };
-import { queryChain } from '../../../test/helpers.js';
+import { fakeDepartedAccounts, queryChain } from '../../../test/helpers.js';
 
 const { getPlaybackHistoryPage, getDeviceNames, redis } = vi.hoisted(() => ({
   getPlaybackHistoryPage: vi.fn(),
@@ -53,6 +53,9 @@ vi.mock('../../../jobs/poller/database.js', () => ({
 vi.mock('../userMapping.js', async (importActual) => ({
   ...(await importActual<typeof import('../userMapping.js')>()),
   createUserMapping: vi.fn(),
+  departedAccounts: vi.fn((_serverId: string, userMap: Map<string, string>, options: object) =>
+    fakeDepartedAccounts(vi.fn, userMap, options)
+  ),
 }));
 vi.mock('../batchProcessor.js', async (importActual) => ({
   ...(await importActual<typeof import('../batchProcessor.js')>()),
@@ -135,6 +138,7 @@ beforeEach(() => {
     usersRestored: 0,
     librariesSynced: 0,
     usersRead: true,
+    listedUserIds: ['1', '34'],
     errors: [],
   });
   getDeviceNames.mockResolvedValue(parseSiloDeviceNames(silo.devices.items));
@@ -393,8 +397,53 @@ describe('importSiloHistory', () => {
     expect(insertOf('unnamed-unstored')).toMatchObject({ profileId: null });
   });
 
-  it('skips the plays of an account Tracearr does not know, and names the account', async () => {
+  it('keeps the plays of an account the server no longer has, with their profiles', async () => {
     rows([]);
+    vi.mocked(createUserMapping).mockResolvedValue(new Map([['1', OWNER]]));
+    vi.mocked(syncServer).mockResolvedValue({ usersRead: true, listedUserIds: ['1'] } as never);
+    vi.mocked(resolveProfiles).mockImplementation(async (_serverId, sightings) =>
+      sightings.some((sighting) => sighting.externalId === KID_PROFILE)
+        ? new Map([[KID_PROFILE, { id: 'profile-kid' }]])
+        : new Map([[OWNER_PROFILE, { id: 'profile-owner' }]])
+    );
+
+    const result = await importSiloHistory(SERVER.id);
+
+    expect(result).toMatchObject({ imported: 7, departedAccounts: 1, skippedUsers: undefined });
+    expect(result.message).toContain('1 account added for people no longer on the server');
+    expect(insertOf(ZOOTOPIA.session_id)).toMatchObject({
+      serverUserId: 'departed-34',
+      profileId: 'profile-kid',
+    });
+    // The server no longer lists the profiles of an account it no longer lists
+    const modes = vi.mocked(resolveProfiles).mock.calls.map(([, sightings, mode]) => ({
+      mode,
+      accounts: [...new Set(sightings.map((sighting) => sighting.serverUserId))],
+    }));
+    expect(modes).toEqual([
+      { mode: 'insertMissing', accounts: [OWNER] },
+      { mode: 'insertRemoved', accounts: ['departed-34'] },
+    ]);
+    expect(redis.set).toHaveBeenCalled();
+  });
+
+  it('adds no account for plays it does not import', async () => {
+    rows(
+      silo.history.items.map((row) => ({
+        sessionKey: `silo-${row.session_id}`,
+        externalSessionId: row.session_id,
+      }))
+    );
+    vi.mocked(createUserMapping).mockResolvedValue(new Map([['1', OWNER]]));
+
+    const result = await importSiloHistory(SERVER.id);
+
+    expect(result).toMatchObject({ imported: 0, departedAccounts: 0 });
+  });
+
+  it('skips the plays of an unknown account Silo gives no name for', async () => {
+    rows([]);
+    onePage(silo.history.items.map((row) => ({ ...row, username: '' })));
     vi.mocked(createUserMapping).mockResolvedValue(new Map([['1', OWNER]]));
     const progress: ServerHistoryImportProgress[] = [];
 
@@ -403,7 +452,7 @@ describe('importSiloHistory', () => {
     });
 
     expect(progress.at(-1)).toMatchObject({ unknownUserRecords: 4 });
-    expect(result.skippedUsers).toEqual([{ userId: '34', username: 'viewer', recordCount: 4 }]);
+    expect(result.skippedUsers).toEqual([{ userId: '34', username: null, recordCount: 4 }]);
   });
 
   it("reads every page by Silo's cursor, repeating the same bound", async () => {
@@ -451,6 +500,7 @@ describe('importSiloHistory', () => {
 
   it('keeps the cursor after a run that skipped an unknown account, or read nothing', async () => {
     rows([]);
+    onePage(silo.history.items.map((row) => ({ ...row, username: '' })));
     vi.mocked(createUserMapping).mockResolvedValue(new Map([['1', OWNER]]));
 
     await importSiloHistory(SERVER.id);

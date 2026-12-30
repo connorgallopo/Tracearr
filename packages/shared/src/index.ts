@@ -614,6 +614,7 @@ export {
   tailscaleExitNodeSchema,
   // Tautulli import
   tautulliImportSchema,
+  tautulliTestSchema,
   // Jellystat import
   jellystatPlayStateSchema,
   jellystatTranscodingInfoSchema,

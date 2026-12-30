@@ -114,6 +114,98 @@ describe('userService integration tests', () => {
       }
     );
 
+    describe.each([
+      {
+        lookup: 'one user',
+        sync: (user: MediaUser) =>
+          syncUserFromMediaServer(testServerId, user, { isPlexServer: true }),
+      },
+      {
+        lookup: 'the whole server',
+        sync: (user: MediaUser) => syncServerUsers(testServerId, [user], { isPlexServer: true }),
+      },
+    ])('a stored Plex account, syncing $lookup', ({ sync }) => {
+      const kids: MediaUser = { id: '900', username: 'Kids', isAdmin: false };
+
+      async function storeAccount(values: {
+        externalId: string;
+        plexAccountId: string | null;
+        username?: string;
+      }) {
+        const [person] = await db.insert(users).values({ username: 'Kids' }).returning();
+        const [account] = await db
+          .insert(serverUsers)
+          .values({ userId: person!.id, serverId: testServerId, username: 'Kids', ...values })
+          .returning();
+        return account!;
+      }
+
+      const accounts = () =>
+        db
+          .select({
+            id: serverUsers.id,
+            externalId: serverUsers.externalId,
+            plexAccountId: serverUsers.plexAccountId,
+          })
+          .from(serverUsers)
+          .where(eq(serverUsers.serverId, testServerId))
+          .orderBy(serverUsers.externalId);
+
+      it("links the server's owner to its account 1 before a namesake", async () => {
+        const owner = await storeAccount({
+          externalId: '1',
+          plexAccountId: null,
+          username: 'local-name',
+        });
+        const namesake = await storeAccount({
+          externalId: '7',
+          plexAccountId: null,
+          username: 'plex-name',
+        });
+
+        await sync({ id: '150', username: 'plex-name', isAdmin: true });
+
+        expect(await accounts()).toEqual([
+          { id: owner.id, externalId: '1', plexAccountId: '150' },
+          { id: namesake.id, externalId: '7', plexAccountId: null },
+        ]);
+      });
+
+      it('leaves account 1 to the owner whose plex.tv id it holds when another owns the server', async () => {
+        const former = await storeAccount({ externalId: '1', plexAccountId: '149' });
+
+        // A second account 1 cannot be stored, which the whole-server sync reports as an error
+        await Promise.allSettled([sync({ id: '150', username: 'new-owner', isAdmin: true })]);
+
+        expect(await accounts()).toEqual([
+          { id: former.id, externalId: '1', plexAccountId: '149' },
+        ]);
+      });
+
+      it('adds a second account when another plex.tv id has the username', async () => {
+        const old = await storeAccount({ externalId: '500', plexAccountId: '500' });
+
+        await sync(kids);
+
+        expect(await accounts()).toEqual([
+          { id: old.id, externalId: '500', plexAccountId: '500' },
+          { id: expect.any(String), externalId: '900', plexAccountId: '900' },
+        ]);
+      });
+
+      it('links one without a plex.tv id by username, past another that has one', async () => {
+        await storeAccount({ externalId: '500', plexAccountId: '500' });
+        const unlinked = await storeAccount({ externalId: '7', plexAccountId: null });
+
+        await sync(kids);
+
+        expect(await accounts()).toEqual([
+          { id: expect.any(String), externalId: '500', plexAccountId: '500' },
+          { id: unlinked.id, externalId: '7', plexAccountId: '900' },
+        ]);
+      });
+    });
+
     it('stores a Jellyfin or Emby username that is an email as the account email only', async () => {
       const [jellyfin] = await db
         .insert(servers)

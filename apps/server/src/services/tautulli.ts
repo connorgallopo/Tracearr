@@ -42,9 +42,13 @@ import {
   createSkippedUserTracker,
   createTimeKey,
   createUserMapping,
+  departedAccounts,
   flushInsertBatch,
   flushUpdateBatch,
+  formatDepartedAccounts,
+  formatHeldBackAccounts,
   getServerTrackingStart,
+  lookupUser,
   nonNegativeSeconds,
   queryExistingByExternalIds,
   queryExistingByTimeKeys,
@@ -120,6 +124,8 @@ export interface ImportResumeState {
 
 interface ImportHistoryOptions {
   overwriteFriendlyNames?: boolean;
+  /** The owner says Tautulli watched this server before a move or reinstall */
+  movedServer?: boolean;
   startPage?: number;
   resumeState?: ImportResumeState;
   signal?: AbortSignal;
@@ -727,16 +733,14 @@ export class TautulliService {
   }
 
   /**
-   * The guid fallback resolves against this server's library, so it applies
-   * only when Tautulli reports the same Plex machine identifier as the server row.
+   * Whether Tautulli reports the same Plex machine identifier as the server row. The guid
+   * fallback resolves against this server's library, so it applies only then. People only
+   * Tautulli knows have left this server only when it watched it, now or before a move.
    */
-  private static async monitorsServer(
-    tautulli: TautulliService,
-    machineIdentifier: string | null
-  ): Promise<boolean> {
+  async watchesServer(machineIdentifier: string | null): Promise<boolean> {
     let pmsIdentifier: string | null = null;
     try {
-      pmsIdentifier = await tautulli.getPmsIdentifier();
+      pmsIdentifier = await this.getPmsIdentifier();
     } catch (err) {
       console.warn(
         `[Import] Tautulli server info failed: ${err instanceof Error ? err.message : String(err)}`
@@ -825,7 +829,12 @@ export class TautulliService {
     if (!server) {
       throw new UnrecoverableError(`Server not found: ${serverId}`);
     }
-    const guidFallback = await TautulliService.monitorsServer(tautulli, server.machineIdentifier);
+    if (!SERVER_PROFILES[server.type].importsTautulliHistory) {
+      throw new UnrecoverableError(
+        `Tautulli import only supports Plex servers, got: ${server.type}`
+      );
+    }
+    const guidFallback = await tautulli.watchesServer(server.machineIdentifier);
     const { reusesItemKeys } = SERVER_PROFILES[server.type];
 
     // Initialize progress with detailed tracking
@@ -858,35 +867,34 @@ export class TautulliService {
 
     progress.message = 'Syncing server users...';
     publishProgress(progress);
-    await syncImportUsers(serverId);
+    const listedIds = await syncImportUsers(serverId);
 
     // Sync friendly/custom names from Tautulli before importing history
     progress.message = 'Syncing user display names from Tautulli...';
     publishProgress(progress);
 
-    try {
-      const updatedNames = await TautulliService.syncFriendlyNamesFromTautulli(
-        serverId,
-        tautulli,
-        overwriteFriendlyNames
-      );
-      if (updatedNames > 0) {
-        console.log(`[Import] Updated ${updatedNames} user display names from Tautulli`);
+    const syncFriendlyNames = async (overwriteAll: boolean) => {
+      try {
+        const updatedNames = await TautulliService.syncFriendlyNamesFromTautulli(
+          serverId,
+          tautulli,
+          overwriteAll
+        );
+        if (updatedNames > 0) {
+          console.log(`[Import] Updated ${updatedNames} user display names from Tautulli`);
+        }
+      } catch (err) {
+        console.warn('[Import] Failed to sync Tautulli friendly names:', err);
       }
-    } catch (err) {
-      console.warn('[Import] Failed to sync Tautulli friendly names:', err);
-    }
+    };
+    await syncFriendlyNames(overwriteFriendlyNames);
 
     // Get user mapping using shared module
-    const userMapRaw = await createUserMapping(serverId);
-    // Convert to number keys for Tautulli (Plex uses numeric user IDs)
-    const userMap = new Map<number, string>();
-    for (const [externalId, userId] of userMapRaw) {
-      // Strict numeric validation to prevent parseInt('123abc') -> 123
-      if (/^\d+$/.test(externalId)) {
-        userMap.set(parseInt(externalId, 10), userId);
-      }
-    }
+    const userMap = await createUserMapping(serverId);
+    const departed = departedAccounts(serverId, userMap, {
+      listedIds,
+      sameServer: guidFallback || (options?.movedServer ?? false),
+    });
 
     // Get total count
     const { total } = await tautulli.getHistory(0, 1);
@@ -1019,7 +1027,7 @@ export class TautulliService {
         // Collect timestamps for time bounds
         pageTimestamps.push(record.started * 1000);
 
-        const serverUserId = userMap.get(record.user_id);
+        const serverUserId = lookupUser(userMap, record.user_id);
         const ratingKey = typeof record.rating_key === 'number' ? String(record.rating_key) : null;
         if (serverUserId && ratingKey) {
           pageTimeKeys.push({
@@ -1086,9 +1094,9 @@ export class TautulliService {
         progress.processedRecords++;
 
         try {
-          // Find Tracearr server user by Plex user ID
-          const serverUserId = userMap.get(record.user_id);
-          if (!serverUserId) {
+          const userName = record.user || record.friendly_name;
+          const knownUserId = lookupUser(userMap, record.user_id);
+          if (!knownUserId && !departed.canAdd(record.user_id, userName)) {
             skippedUserTracker.track(
               record.user_id,
               record.friendly_name || record.user || 'Unknown'
@@ -1186,9 +1194,13 @@ export class TautulliService {
               progress.duplicateRecords++;
             }
 
-            if (startsMatch) collectAbsorbed(record, serverUserId);
+            if (startsMatch && knownUserId) collectAbsorbed(record, knownUserId);
             continue;
           }
+
+          const stoppedAt = new Date((record.started + record.duration) * 1000);
+          const serverUserId = await departed.idFor(record.user_id, userName, stoppedAt);
+          if (!serverUserId) throw new Error(`No account for user ${record.user_id}`);
 
           // Fallback dedup check by time-based key
           const startedAt = new Date(record.started * 1000);
@@ -1204,14 +1216,12 @@ export class TautulliService {
             const existingByTime = sessionByTimeKey.get(timeKeyStr);
 
             if (existingByTime) {
-              const newStoppedAt = new Date((record.started + record.duration) * 1000);
               const newDurationMs = record.duration * 1000;
               const newPausedDurationMs = record.paused_counter * 1000;
               const newWatched = record.watched_status === 1;
 
               const needsExternalId = !existingByTime.externalSessionId;
-              const stoppedAtChanged =
-                existingByTime.stoppedAt?.getTime() !== newStoppedAt.getTime();
+              const stoppedAtChanged = existingByTime.stoppedAt?.getTime() !== stoppedAt.getTime();
               const durationChanged = existingByTime.durationMs !== newDurationMs;
               const pausedChanged = existingByTime.pausedDurationMs !== newPausedDurationMs;
               const watchedChanged = existingByTime.watched !== newWatched;
@@ -1227,7 +1237,7 @@ export class TautulliService {
                   id: existingByTime.id,
                   startedAt: existingByTime.startedAt,
                   externalSessionId: referenceIdStr,
-                  stoppedAt: newStoppedAt,
+                  stoppedAt,
                   durationMs: newDurationMs,
                   pausedDurationMs: newPausedDurationMs,
                   watched: newWatched,
@@ -1320,7 +1330,7 @@ export class TautulliService {
             thumbPath: record.thumb || null,
             startedAt,
             lastSeenAt: startedAt,
-            stoppedAt: new Date((record.started + record.duration) * 1000),
+            stoppedAt,
             durationMs: record.duration * 1000,
             // Calculate totalDurationMs from duration and percent_complete
             // e.g., if 441s watched = 44%, total = 441/0.44 = 1002s
@@ -1512,6 +1522,9 @@ export class TautulliService {
       console.warn('Failed to update user join dates:', err);
     }
 
+    await departed.finish();
+    if (departed.added > 0) await syncFriendlyNames(false);
+
     changes.complete = true;
 
     // Build final message with detailed breakdown
@@ -1542,6 +1555,13 @@ export class TautulliService {
     }
 
     let message = `Import complete: ${parts.join(', ')}`;
+    const departedMessage = formatDepartedAccounts(departed.added);
+    if (departedMessage) message += `. ${departedMessage}`;
+    const heldBackMessage = formatHeldBackAccounts(
+      departed.heldBack,
+      'Tautulli did not confirm that it watches this server'
+    );
+    if (heldBackMessage) message += `. ${heldBackMessage}`;
 
     // Add skipped users warning using shared module
     const skippedUserWarning = skippedUserTracker.formatWarning();
@@ -1566,6 +1586,7 @@ export class TautulliService {
       updated: changes.updated,
       skipped,
       errors,
+      departedAccounts: departed.added,
       message,
       skippedUsers:
         skippedUserTracker.size > 0

@@ -61,11 +61,14 @@ vi.mock('../../db/timescale.js', () => ({
   withSessionsCompressionPaused: (run: () => Promise<unknown>) => run(),
 }));
 vi.mock('../../services/playbackReporting.js', () => ({ importPlaybackReporting: vi.fn() }));
+vi.mock('../../services/jellystat.js', () => ({ importJellystatBackup: vi.fn() }));
 vi.mock('../../services/import/tofaHistory.js', () => ({ importTofaHistory: vi.fn() }));
 vi.mock('../../services/import/siloHistory.js', () => ({ importSiloHistory: vi.fn() }));
 
 import { UnrecoverableError } from 'bullmq';
 import { importPlaybackReporting } from '../../services/playbackReporting.js';
+import { importJellystatBackup } from '../../services/jellystat.js';
+import { TautulliService } from '../../services/tautulli.js';
 import { importTofaHistory } from '../../services/import/tofaHistory.js';
 import { importSiloHistory } from '../../services/import/siloHistory.js';
 import { HttpClientError } from '../../utils/http.js';
@@ -411,6 +414,30 @@ describe('import worker', () => {
     vi.mocked(importPlaybackReporting).mockRejectedValueOnce(unreachable);
 
     await expect(worker.processor?.(playbackJob)).rejects.toBe(unreachable);
+  });
+
+  it("carries the owner's word that the server was moved from the queue to the importer", async () => {
+    mockAdd.mockImplementation(async (_name: string, _data: unknown, opts: { jobId: string }) => ({
+      id: opts.jobId,
+    }));
+    await enqueueImport('srv-1', 'owner', false, false, true);
+    await enqueueJellystatImport('srv-1', 'owner', '/tmp/backup.json', true, false, true);
+    await enqueueImport('srv-2', 'owner', false);
+    const [tautulli, jellystat, unasked] = mockAdd.mock.calls.map(([, data]) => data as object);
+    expect(unasked).toMatchObject({ movedServer: false });
+
+    startImportWorker();
+    const importHistory = vi
+      .spyOn(TautulliService, 'importHistory')
+      .mockResolvedValue({ success: true } as never);
+    vi.mocked(importJellystatBackup).mockResolvedValue({ success: true } as never);
+    await worker.processor?.({ id: 'job-1', data: tautulli });
+    await worker.processor?.({ id: 'job-2', data: { ...jellystat, backupJson: '[]' } });
+
+    expect(importHistory.mock.calls[0]?.[3]).toMatchObject({ movedServer: true });
+    expect(vi.mocked(importJellystatBackup).mock.calls[0]?.[4]).toMatchObject({
+      movedServer: true,
+    });
   });
 
   it('completes a tofa import with the result it returned', async () => {

@@ -734,6 +734,7 @@ describe('importPlaybackReporting', () => {
       { userId: 'unknown-user-id', username: null, recordCount: 2 },
     ]);
     expect(result.message).toContain('2 unknown user');
+    expect(result.departedAccounts).toBe(0);
   });
 
   it('pages by rowid cursor, carrying the last rowid of the previous page', async () => {

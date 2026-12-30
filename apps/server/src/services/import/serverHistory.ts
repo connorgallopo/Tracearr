@@ -35,7 +35,13 @@ import { markImportedServerLocations } from '../serverLocations.js';
 import { refreshImportAggregates } from './aggregates.js';
 import { flushInsertBatch } from './batchProcessor.js';
 import { createSimpleProgressPublisher } from './progressTracker.js';
-import { createSkippedUserTracker, createUserMapping, syncImportUsers } from './userMapping.js';
+import {
+  createSkippedUserTracker,
+  createUserMapping,
+  departedAccounts,
+  formatDepartedAccounts,
+  syncImportUsers,
+} from './userMapping.js';
 
 // A play Tracearr captured starts within moments of the server's record of it
 export const CAPTURED_START_SLACK_MS = 24 * 60 * 60 * 1000;
@@ -168,9 +174,10 @@ export async function importServerHistory<Row>(
   const history = await open();
   const { server } = history;
 
-  await syncImportUsers(serverId);
+  const listedIds = await syncImportUsers(serverId);
 
   const userMap = await createUserMapping(serverId);
+  const departed = departedAccounts(serverId, userMap, { listedIds });
   const thresholds = new Map<string, Promise<number>>();
   const geoCache = new Map<string, ImportGeo>();
   let minImportDate: Date | null = null;
@@ -188,18 +195,30 @@ export async function importServerHistory<Row>(
     const entries = items.map((row) => ({ row, play: history.play(row) }));
     const plays = entries.map((entry) => entry.play);
     const known = await knownPlays(serverId, plays);
+    const inTracearr = (play: HistoryPlay) =>
+      known.has(play.historyId) || (play.sessionId !== null && known.has(play.sessionId));
+    // Before the profiles are resolved, which need the account each one belongs to
+    for (const play of plays) {
+      if (play.endedAt === null || inTracearr(play)) continue;
+      await departed.idFor(play.accountId, play.username, play.endedAt);
+    }
     const identityByKey = await batchGetLibraryItemIdentity(
       serverId,
       plays.flatMap((play) => play.ratingKey ?? [])
     );
-    const profiles = await resolveProfiles(
-      serverId,
+    const sightingsOf = (listed: boolean) =>
       profileSightings(
         plays.map((play) => play.profile),
-        (accountId) => userMap.get(accountId)
-      ),
-      'insertMissing'
-    );
+        (accountId) => (listedIds.has(accountId) === listed ? userMap.get(accountId) : undefined)
+      );
+    // An account the server no longer lists has no profile it lists either
+    const departedSightings = sightingsOf(false);
+    const profiles = new Map([
+      ...(await resolveProfiles(serverId, sightingsOf(true), 'insertMissing')),
+      ...(departedSightings.length > 0
+        ? await resolveProfiles(serverId, departedSightings, 'insertRemoved')
+        : []),
+    ]);
     // A profile the row names by id alone is linked to the profile stored under that id, never inserted under it
     const stored = await storedProfileIds(serverId, [
       ...new Set(
@@ -224,7 +243,7 @@ export async function importServerHistory<Row>(
           progress.skippedRecords++;
           continue;
         }
-        if (known.has(play.historyId) || (play.sessionId !== null && known.has(play.sessionId))) {
+        if (inTracearr(play)) {
           progress.duplicateRecords++;
           progress.skippedRecords++;
           continue;
@@ -280,6 +299,7 @@ export async function importServerHistory<Row>(
   progress.message = 'Refreshing aggregates...';
   publishProgress(progress);
   await refreshImportAggregates(history.label, minImportDate, maxImportDate);
+  await departed.finish();
   try {
     await markImportedServerLocations(serverId);
     await enqueueServerLocationSyncIfBehind();
@@ -292,6 +312,8 @@ export async function importServerHistory<Row>(
     `${progress.duplicateRecords} already in Tracearr, ` +
     `${progress.unknownUserRecords} unknown user, ` +
     `${progress.activeRecords} still playing, ${progress.errorRecords} errors`;
+  const departedMessage = formatDepartedAccounts(departed.added);
+  if (departedMessage) message += `. ${departedMessage}`;
   const skippedUsersWarning = skippedUserTracker.formatWarning();
   if (skippedUsersWarning) message += `. Warning: ${skippedUsersWarning}`;
 
@@ -305,6 +327,7 @@ export async function importServerHistory<Row>(
     skipped: progress.skippedRecords,
     duplicates: progress.duplicateRecords,
     errors: progress.errorRecords,
+    departedAccounts: departed.added,
     message,
     skippedUsers:
       skippedUserTracker.size > 0

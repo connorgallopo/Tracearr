@@ -50,6 +50,7 @@ import {
 } from '../../jobs/poller/database.js';
 import {
   createUserMapping,
+  departedAccounts,
   flushInsertBatch,
   flushUpdateBatch,
   getServerTrackingStart,
@@ -57,7 +58,7 @@ import {
   queryExistingByTimeKeys,
   type ExistingSession,
 } from '../import/index.js';
-import { queryChain, renderSql } from '../../test/helpers.js';
+import { fakeDepartedAccounts, queryChain, renderSql } from '../../test/helpers.js';
 import type * as ImportModule from '../import/index.js';
 import type { SQL } from 'drizzle-orm';
 import type * as TimescaleModule from '../../db/timescale.js';
@@ -129,6 +130,10 @@ vi.mock('../import/index.js', async (importActual) => {
   return {
     ...actual,
     createUserMapping: vi.fn(),
+    departedAccounts: vi.fn(
+      (_serverId: string, userMap: Map<string, string>, options: { sameServer?: boolean }) =>
+        fakeDepartedAccounts(vi.fn, userMap, options)
+    ),
     queryExistingByExternalIds: vi.fn(),
     queryExistingByTimeKeys: vi.fn(),
     flushInsertBatch: vi.fn(),
@@ -2318,6 +2323,7 @@ describe('TautulliService.importHistory cutoff and safe updates', () => {
       pausedDurationMs: 0,
       watched: false,
       sourceVideoCodec: null,
+      transcodeInfo: null,
       mediaType: 'movie',
       mediaId: null,
       showMediaId: null,
@@ -2377,6 +2383,94 @@ describe('TautulliService.importHistory cutoff and safe updates', () => {
     expect(vi.mocked(syncServer).mock.invocationCallOrder[0]).toBeLessThan(
       vi.mocked(createUserMapping).mock.invocationCallOrder[0] ?? 0
     );
+  });
+
+  it('keeps the plays of people no longer on the server and skips the Local user', async () => {
+    const gone = makeRecord({ user_id: 555, user: 'ann', friendly_name: 'Aunt Ann' });
+    const local = makeRecord({ user_id: 0, user: 'Local', friendly_name: null, reference_id: 2 });
+    const late = makeRecord({ user_id: 777, user: 'late', reference_id: 3 });
+    mockFetch = mockTautulliFetch([gone, local, late], 3);
+    global.fetch = mockFetch as typeof global.fetch;
+    let inserted: { serverUserId: string }[] = [];
+    vi.mocked(flushInsertBatch).mockImplementation(async (batch) => {
+      inserted = [...batch];
+      return batch.length;
+    });
+    vi.mocked(getServerTrackingStart).mockResolvedValue(new Date('2026-01-01T00:00:00Z'));
+    late.started = Date.parse('2026-01-02T00:00:00Z') / 1000;
+
+    const result = await TautulliService.importHistory(SERVER_ID);
+
+    expect(result).toMatchObject({ imported: 1, departedAccounts: 1 });
+    expect(result.message).toContain('1 account added for people no longer on the server');
+    expect(inserted.map((row) => row.serverUserId)).toEqual(['departed-555']);
+    const departed = vi.mocked(departedAccounts).mock.results[0]?.value;
+    expect(departed.idFor).toHaveBeenCalledWith(555, 'ann', new Date(1764494418 * 1000));
+    expect(departed.finish).toHaveBeenCalledOnce();
+    // Once before the plays and once after, so the added accounts take their Tautulli names too
+    const nameReads = mockFetch.mock.calls.filter((call: unknown[]) =>
+      String(call[0]).includes('cmd=get_users')
+    );
+    expect(nameReads).toHaveLength(2);
+  });
+
+  it('refuses a server that is not Plex, whatever the owner says about a move', async () => {
+    mockFetch = mockTautulliFetch([makeRecord()], 1);
+    global.fetch = mockFetch as typeof global.fetch;
+    vi.mocked(db.select).mockReturnValue(
+      queryChain(vi.fn, [{ type: 'jellyfin', machineIdentifier: 'jf-1' }])
+    );
+
+    const run = TautulliService.importHistory(SERVER_ID, undefined, undefined, {
+      movedServer: true,
+    });
+
+    await expect(run).rejects.toBeInstanceOf(UnrecoverableError);
+    await expect(run).rejects.toThrow('Tautulli import only supports Plex servers, got: jellyfin');
+    expect(syncServer).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['watches another Plex server', { result: 'success', data: { pms_identifier: 'other' } }],
+    ['does not say which server it watches', { result: 'error', data: null }],
+  ])('adds nobody when Tautulli %s', async (_why, response) => {
+    const gone = makeRecord({ user_id: 555, user: 'ann', friendly_name: 'Aunt Ann' });
+    const history = mockTautulliFetch([makeRecord(), { ...gone, reference_id: 2 }], 2);
+    mockFetch = vi.fn(async (url: string) =>
+      url.includes('cmd=get_server_info') ? jsonResponse({ response }) : history(url)
+    );
+    global.fetch = mockFetch as typeof global.fetch;
+    vi.mocked(getServerTrackingStart).mockResolvedValue(new Date('2026-01-01T00:00:00Z'));
+
+    const result = await TautulliService.importHistory(SERVER_ID);
+
+    expect(result).toMatchObject({ imported: 1, skipped: 1, departedAccounts: 0 });
+    expect(result.skippedUsers).toEqual([
+      { tautulliUserId: 555, username: 'Aunt Ann', recordCount: 1 },
+    ]);
+    expect(result.message).toContain(
+      '. 1 account was not added because Tautulli did not confirm that it watches this server'
+    );
+  });
+
+  it('adds them when the owner says it is this server before a move, and still reads no guids', async () => {
+    const gone = makeRecord({ user_id: 555, user: 'ann', reference_id: 2 });
+    const history = mockTautulliFetch([gone], 1);
+    mockFetch = vi.fn(async (url: string) =>
+      url.includes('cmd=get_server_info')
+        ? jsonResponse({ response: { result: 'success', data: { pms_identifier: 'old-server' } } })
+        : history(url)
+    );
+    global.fetch = mockFetch as typeof global.fetch;
+    vi.mocked(getServerTrackingStart).mockResolvedValue(new Date('2026-01-01T00:00:00Z'));
+
+    const result = await TautulliService.importHistory(SERVER_ID, undefined, undefined, {
+      movedServer: true,
+    });
+
+    expect(result).toMatchObject({ imported: 1, departedAccounts: 1, skippedUsers: undefined });
+    expect(result.message).not.toContain('not added');
+    expect(batchResolveMediaByPlexGuid).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -3240,66 +3334,60 @@ describe('TautulliService.importHistory Plex guid fallback', () => {
     expect(inserted?.[0]).toMatchObject({ mediaId: 'media-by-key', imdbId: 'tt555' });
   });
 
-  it.each([
-    { type: 'plex', mediaId: null },
-    { type: 'jellyfin', mediaId: 'media-blacklist-s7e9' },
-  ] as const)(
-    'links an episode by a key whose item only the provably-reused rule accepts on $type: $mediaId',
-    async ({ type, mediaId }) => {
-      const record = {
-        ...REAL_EPISODE_RECORD,
-        user_id: REAL_MOVIE_RECORD.user_id,
-        full_title: 'Forged in Fire - The Zweihander',
-        title: 'The Zweihander',
-        grandparent_title: 'Forged in Fire',
-        year: 2020,
-        media_index: 17,
-        parent_media_index: 7,
-        guid: null,
-        group_count: 1,
-        group_ids: String(REAL_EPISODE_RECORD.reference_id),
-        started: Math.floor(CUTOFF.getTime() / 1000) - 3600,
-      };
-      global.fetch = mockTautulliFetch([record]) as typeof global.fetch;
-      vi.mocked(db.select).mockReturnValue(
-        queryChain(vi.fn, [{ type, machineIdentifier: 'pms-other' }])
-      );
-      vi.mocked(batchGetImportKeyIdentity).mockResolvedValueOnce(
-        new Map([
-          [
-            String(record.rating_key),
-            {
-              mediaId: 'media-blacklist-s7e9',
-              showMediaId: 'media-blacklist',
-              imdbId: null,
-              tmdbId: null,
-              tvdbId: null,
-              parentRatingKey: null,
-              grandparentRatingKey: null,
-              itemMediaType: 'episode',
-              itemTitle: 'Les Fleurs du Mal',
-              itemYear: 2019,
-              itemGuid: null,
-              itemShowTitle: 'The Blacklist',
-              itemSeason: 7,
-              itemEpisode: 9,
-              showTvdbId: null,
-              showTmdbId: null,
-            },
-          ],
-        ])
-      );
-      let inserted: Array<Record<string, unknown>> | undefined;
-      vi.mocked(flushInsertBatch).mockImplementation(async (batch) => {
-        inserted = [...(batch as Array<Record<string, unknown>>)];
-        return batch.length;
-      });
+  it('never links an episode by a key whose item only the provably-reused rule accepts', async () => {
+    const record = {
+      ...REAL_EPISODE_RECORD,
+      user_id: REAL_MOVIE_RECORD.user_id,
+      full_title: 'Forged in Fire - The Zweihander',
+      title: 'The Zweihander',
+      grandparent_title: 'Forged in Fire',
+      year: 2020,
+      media_index: 17,
+      parent_media_index: 7,
+      guid: null,
+      group_count: 1,
+      group_ids: String(REAL_EPISODE_RECORD.reference_id),
+      started: Math.floor(CUTOFF.getTime() / 1000) - 3600,
+    };
+    global.fetch = mockTautulliFetch([record]) as typeof global.fetch;
+    vi.mocked(db.select).mockReturnValue(
+      queryChain(vi.fn, [{ type: 'plex', machineIdentifier: 'pms-other' }])
+    );
+    vi.mocked(batchGetImportKeyIdentity).mockResolvedValueOnce(
+      new Map([
+        [
+          String(record.rating_key),
+          {
+            mediaId: 'media-blacklist-s7e9',
+            showMediaId: 'media-blacklist',
+            imdbId: null,
+            tmdbId: null,
+            tvdbId: null,
+            parentRatingKey: null,
+            grandparentRatingKey: null,
+            itemMediaType: 'episode',
+            itemTitle: 'Les Fleurs du Mal',
+            itemYear: 2019,
+            itemGuid: null,
+            itemShowTitle: 'The Blacklist',
+            itemSeason: 7,
+            itemEpisode: 9,
+            showTvdbId: null,
+            showTmdbId: null,
+          },
+        ],
+      ])
+    );
+    let inserted: Array<Record<string, unknown>> | undefined;
+    vi.mocked(flushInsertBatch).mockImplementation(async (batch) => {
+      inserted = [...(batch as Array<Record<string, unknown>>)];
+      return batch.length;
+    });
 
-      await TautulliService.importHistory(SERVER_ID);
+    await TautulliService.importHistory(SERVER_ID);
 
-      expect(inserted?.[0]).toMatchObject({ mediaId });
-    }
-  );
+    expect(inserted?.[0]).toMatchObject({ mediaId: null });
+  });
 
   it('does not fall back to guid when the rating key resolved a row with no mediaId yet', async () => {
     const ratingKeyStr = String(REAL_MOVIE_RECORD.rating_key);

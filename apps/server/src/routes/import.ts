@@ -8,6 +8,7 @@ import { eq } from 'drizzle-orm';
 import {
   SERVER_PROFILES,
   tautulliImportSchema,
+  tautulliTestSchema,
   jellystatImportBodySchema,
   playbackReportingImportSchema,
   playbackReportingTestSchema,
@@ -136,15 +137,23 @@ export const importRoutes: FastifyPluginAsync = async (app) => {
       return reply.forbidden('Only server owners can import data');
     }
 
-    const { serverId, overwriteFriendlyNames = false, includeStreamDetails = false } = body.data;
+    const {
+      serverId,
+      overwriteFriendlyNames = false,
+      includeStreamDetails = false,
+      movedServer,
+    } = body.data;
 
     const [server] = await db
-      .select({ historicalAt: servers.historicalAt })
+      .select({ type: servers.type, historicalAt: servers.historicalAt })
       .from(servers)
       .where(eq(servers.id, serverId))
       .limit(1);
     if (!server) {
       return reply.notFound('Server not found');
+    }
+    if (!SERVER_PROFILES[server.type].importsTautulliHistory) {
+      return reply.badRequest('Tautulli import only supports Plex servers');
     }
     if (server.historicalAt) {
       return reply.conflict(HISTORICAL_IMPORT_MESSAGE);
@@ -156,7 +165,8 @@ export const importRoutes: FastifyPluginAsync = async (app) => {
         serverId,
         authUser.userId,
         overwriteFriendlyNames,
-        includeStreamDetails
+        includeStreamDetails,
+        movedServer
       );
 
       return {
@@ -178,6 +188,7 @@ export const importRoutes: FastifyPluginAsync = async (app) => {
       // Start import in background (non-blocking)
       TautulliService.importHistory(serverId, pubSubService ?? undefined, undefined, {
         overwriteFriendlyNames,
+        movedServer,
       })
         .then(async (result) => {
           console.log(`[Import] Tautulli import completed:`, result);
@@ -293,7 +304,8 @@ export const importRoutes: FastifyPluginAsync = async (app) => {
   });
 
   /**
-   * POST /import/tautulli/test - Test Tautulli connection
+   * POST /import/tautulli/test - Test Tautulli connection, and with a serverId whether it
+   * watches that server
    */
   app.post('/tautulli/test', writeImport, async (request, reply) => {
     const authUser = request.user;
@@ -303,14 +315,26 @@ export const importRoutes: FastifyPluginAsync = async (app) => {
       return reply.forbidden('Only server owners can test Tautulli connection');
     }
 
-    const body = request.body as { url?: string; apiKey?: string } | undefined;
+    const body = tautulliTestSchema.safeParse(request.body);
+    if (!body.success) {
+      return reply.badRequest('Invalid request body: URL and API key are required');
+    }
+    const { url, apiKey, serverId } = body.data;
 
-    if (!body?.url || !body?.apiKey) {
-      return reply.badRequest('URL and API key are required');
+    let server: { machineIdentifier: string | null } | undefined;
+    if (serverId) {
+      [server] = await db
+        .select({ machineIdentifier: servers.machineIdentifier })
+        .from(servers)
+        .where(eq(servers.id, serverId))
+        .limit(1);
+      if (!server) {
+        return reply.notFound('Server not found');
+      }
     }
 
     try {
-      const tautulli = new TautulliService(body.url, body.apiKey);
+      const tautulli = new TautulliService(url, apiKey);
       const connected = await tautulli.testConnection();
 
       if (connected) {
@@ -323,6 +347,7 @@ export const importRoutes: FastifyPluginAsync = async (app) => {
           message: 'Connection successful',
           users: users.length,
           historyRecords: total,
+          ...(server && { sameServer: await tautulli.watchesServer(server.machineIdentifier) }),
         };
       } else {
         return {
@@ -349,6 +374,7 @@ export const importRoutes: FastifyPluginAsync = async (app) => {
    * - file: Jellystat backup JSON file
    * - serverId: Target server UUID
    * - enrichMedia: Whether to enrich with metadata (default: true)
+   * - movedServer: Whether the backup is this server's from before a move (default: false)
    */
   app.post('/jellystat', writeImport, async (request, reply) => {
     const authUser = request.user;
@@ -382,12 +408,14 @@ export const importRoutes: FastifyPluginAsync = async (app) => {
     const enrichMedia = enrichMediaStr === 'true';
     const updateStreamDetailsStr = getFieldValue(data.fields.updateStreamDetails) ?? 'false';
     const updateStreamDetails = updateStreamDetailsStr === 'true';
+    const movedServer = getFieldValue(data.fields.movedServer) === 'true';
 
     // Validate server ID
     const parsed = jellystatImportBodySchema.safeParse({
       serverId,
       enrichMedia,
       updateStreamDetails,
+      movedServer,
     });
     if (!parsed.success) {
       return reply.badRequest('Invalid request: serverId is required');
@@ -422,7 +450,8 @@ export const importRoutes: FastifyPluginAsync = async (app) => {
         authUser.userId,
         backupPath,
         parsed.data.enrichMedia,
-        parsed.data.updateStreamDetails
+        parsed.data.updateStreamDetails,
+        parsed.data.movedServer
       );
 
       return {
@@ -450,7 +479,10 @@ export const importRoutes: FastifyPluginAsync = async (app) => {
             backupJson,
             enrichMedia,
             pubSubService ?? undefined,
-            { updateStreamDetails: parsed.data.updateStreamDetails }
+            {
+              updateStreamDetails: parsed.data.updateStreamDetails,
+              movedServer: parsed.data.movedServer,
+            }
           )
         )
         .then((result) => {

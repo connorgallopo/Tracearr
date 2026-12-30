@@ -166,17 +166,23 @@ export async function getServerUserByPlexAccountId(
 }
 
 /**
- * Get server user by server ID and username
- * Used as fallback for linking Plex sync users to existing serverUsers
+ * Get the server user with this username that holds no plex.tv id yet. Used as fallback for
+ * linking Plex sync users to existing serverUsers: one that holds another id is another account.
  */
-export async function getServerUserByUsername(
+async function getUnlinkedServerUserByUsername(
   serverId: string,
   username: string
 ): Promise<ServerUser | null> {
   const rows = await db
     .select()
     .from(serverUsers)
-    .where(and(eq(serverUsers.serverId, serverId), eq(serverUsers.username, username)))
+    .where(
+      and(
+        eq(serverUsers.serverId, serverId),
+        eq(serverUsers.username, username),
+        isNull(serverUsers.plexAccountId)
+      )
+    )
     .limit(1);
   return rows[0] ?? null;
 }
@@ -283,6 +289,9 @@ export async function applyTrustChange(
 // Sync Operations (Creates both user identity and server user)
 // ============================================================================
 
+/** A Plex server knows its owner as account 1, whatever their plex.tv id */
+const PLEX_OWNER_EXTERNAL_ID = '1';
+
 export interface SyncUserOptions {
   /** Set to true when syncing from Plex (uses plex.tv IDs) */
   isPlexServer?: boolean;
@@ -304,7 +313,8 @@ function advancedActivityAt(reported: Date | undefined, current: Date | null): D
 export interface ServerAccounts {
   byExternalId: Map<string, ServerUser>;
   byPlexAccountId: Map<string, ServerUser>;
-  byUsername: Map<string, ServerUser>;
+  /** Only accounts without a plex.tv id: a username never matches one that has another id */
+  unlinkedByUsername: Map<string, ServerUser>;
   usersById: Map<string, User>;
 }
 
@@ -319,13 +329,13 @@ function indexAccount(accounts: ServerAccounts, row: ServerUser, replaced?: Serv
     ) {
       accounts.byPlexAccountId.delete(replaced.plexAccountId);
     }
-    if (accounts.byUsername.get(replaced.username)?.id === row.id) {
-      accounts.byUsername.delete(replaced.username);
+    if (accounts.unlinkedByUsername.get(replaced.username)?.id === row.id) {
+      accounts.unlinkedByUsername.delete(replaced.username);
     }
   }
   accounts.byExternalId.set(row.externalId, row);
   if (row.plexAccountId) accounts.byPlexAccountId.set(row.plexAccountId, row);
-  accounts.byUsername.set(row.username, row);
+  else accounts.unlinkedByUsername.set(row.username, row);
 }
 
 export async function loadServerAccounts(serverId: string): Promise<ServerAccounts> {
@@ -336,7 +346,7 @@ export async function loadServerAccounts(serverId: string): Promise<ServerAccoun
   const accounts: ServerAccounts = {
     byExternalId: new Map(),
     byPlexAccountId: new Map(),
-    byUsername: new Map(),
+    unlinkedByUsername: new Map(),
     usersById: new Map(identities.map((user) => [user.id, user])),
   };
   // A username or plex id shared by several rows keeps one of them, as the LIMIT 1 lookups did.
@@ -345,7 +355,7 @@ export async function loadServerAccounts(serverId: string): Promise<ServerAccoun
     if (row.plexAccountId && !accounts.byPlexAccountId.has(row.plexAccountId)) {
       accounts.byPlexAccountId.set(row.plexAccountId, row);
     }
-    accounts.byUsername.getOrInsert(row.username, row);
+    if (!row.plexAccountId) accounts.unlinkedByUsername.getOrInsert(row.username, row);
   }
   return accounts;
 }
@@ -390,7 +400,7 @@ function changesNothing(existing: ServerUser, changes: ServerUserChanges): boole
  *
  * Flow for Plex (isPlexServer=true):
  * 1. mediaUser.id is a plex.tv ID, NOT a local PMS ID
- * 2. Check if server_user exists by plexAccountId
+ * 2. Check if server_user exists by plexAccountId, then by externalId, the owner's being '1'
  * 3. If not found, try to match by username (link existing users created by poller)
  * 4. If found: update metadata and set plexAccountId
  * 5. If new: skip creation (let poller create when user streams)
@@ -462,16 +472,21 @@ export async function syncUserFromMediaServer(
     // For Plex: mediaUser.id is plex.tv ID
     // Shared users: plex.tv ID = local PMS ID (same!)
     // Owner: plex.tv ID ≠ local PMS ID (owner is always "1" locally)
-    // plexAccountId first (already synced users), then externalId (for shared users plex.tv ID
-    // = local PMS ID), then username (display name vs login name may differ).
+    // plexAccountId first (already synced users), then externalId (the owner's local '1', then
+    // the plex.tv ID), then username (display name vs login name may differ). An account 1 that
+    // holds another plex.tv ID is a former owner's: matching it would sign the new one in as them.
+    const externalId = mediaUser.isAdmin ? PLEX_OWNER_EXTERNAL_ID : mediaUser.id;
+    const unlinked = (row: ServerUser | null | undefined) => (row?.plexAccountId ? null : row);
     const existing = known
       ? (known.byPlexAccountId.get(mediaUser.id) ??
+        unlinked(known.byExternalId.get(externalId)) ??
         known.byExternalId.get(mediaUser.id) ??
-        known.byUsername.get(mediaUser.username) ??
+        known.unlinkedByUsername.get(mediaUser.username) ??
         null)
       : ((await getServerUserByPlexAccountId(serverId, mediaUser.id)) ??
+        unlinked(await getServerUserByExternalId(serverId, externalId)) ??
         (await getServerUserByExternalId(serverId, mediaUser.id)) ??
-        (await getServerUserByUsername(serverId, mediaUser.username)));
+        (await getUnlinkedServerUserByUsername(serverId, mediaUser.username)));
 
     if (existing) {
       const nextJoinedAt = mediaUser.joinedAt ?? existing.joinedAt;
@@ -514,11 +529,7 @@ export async function syncUserFromMediaServer(
       return null;
     }
 
-    // Create new Plex user
-    // For shared users: plex.tv ID = local PMS ID, so use mediaUser.id for both
-    // For owner (isAdmin): should already exist from OAuth, but handle edge case
-    const externalId = mediaUser.isAdmin ? '1' : mediaUser.id;
-
+    // Create new Plex user; the owner should already exist from OAuth
     const result = await inTransaction(async (tx) => {
       let user: User | undefined;
 

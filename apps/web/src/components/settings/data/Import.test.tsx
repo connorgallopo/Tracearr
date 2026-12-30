@@ -427,6 +427,7 @@ describe('Import', () => {
         skipped: 30,
         duplicates: 25,
         errors: 0,
+        departedAccounts: 0,
         message: 'Import complete: 120 imported',
       },
       finishedAt: 1_700_000_000_000,

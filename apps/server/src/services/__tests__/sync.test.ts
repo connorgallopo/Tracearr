@@ -95,6 +95,18 @@ describe('syncServer revocation', () => {
     expect(clearScope).toHaveBeenCalledExactlyOnceWith('u-back');
   });
 
+  it('names every account the server listed, one it could not store included', async () => {
+    vi.mocked(syncUserFromMediaServer)
+      .mockRejectedValueOnce(new Error('duplicate key'))
+      .mockResolvedValueOnce(synced('su-2', false));
+    mockReturning.mockResolvedValue([]);
+
+    const result = await syncServer('srv-1', { syncUsers: true, syncLibraries: false });
+
+    expect(result).toMatchObject({ usersRead: true, listedUserIds: ['ext-1', 'ext-2'] });
+    expect(result.errors).toHaveLength(1);
+  });
+
   it('reports a failed user write as a sync error instead of rejecting', async () => {
     vi.mocked(syncUserFromMediaServer).mockResolvedValue(synced('su-1', false));
     mockReturning.mockRejectedValueOnce(new Error('connection terminated'));

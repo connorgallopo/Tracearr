@@ -659,6 +659,12 @@ function getStreamFrameRate(stream: Record<string, unknown>): number | undefined
   return parseOptionalNumber(stream.RealFrameRate) ?? parseOptionalNumber(stream.AverageFrameRate);
 }
 
+/** The distinct TranscodeReasons of a TranscodingInfo object; empty when it gives none */
+export function parseTranscodeReasons(raw: unknown): string[] {
+  const reasons = parseArray(raw, (reason) => parseString(reason).trim());
+  return [...new Set(reasons.filter((reason) => reason.length > 0))];
+}
+
 /**
  * Extract transcode info from TranscodingInfo object
  */
@@ -684,13 +690,8 @@ function extractTranscodeInfo(
         sourceContainer.toLowerCase() === streamContainer.toLowerCase() ? 'direct' : 'transcode';
     }
 
-    // Parse Jellyfin/Emby transcode reasons (if provided)
-    const reasons = parseArray(transcodingInfo.TranscodeReasons, (reason) =>
-      parseString(reason).trim()
-    ).filter((reason) => reason.length > 0);
-    if (reasons.length > 0) {
-      info.reasons = Array.from(new Set(reasons));
-    }
+    const reasons = parseTranscodeReasons(transcodingInfo.TranscodeReasons);
+    if (reasons.length > 0) info.reasons = reasons;
 
     const progress = parseOptionalNumber(transcodingInfo.CompletionPercentage);
     if (progress !== undefined) info.progress = progress;

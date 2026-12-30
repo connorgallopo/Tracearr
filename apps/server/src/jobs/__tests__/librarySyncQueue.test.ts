@@ -871,6 +871,7 @@ describe('library sync worker - user sync', () => {
       usersRestored: 0,
       librariesSynced: 0,
       usersRead: true,
+      listedUserIds: [],
       errors: [],
     });
   });

@@ -86,6 +86,7 @@ export interface TautulliImportJobData {
   resumeState?: ImportResumeState; // written with checkpoint; the finished pages' date range and failed pages
   overwriteFriendlyNames?: boolean; // Whether to overwrite existing friendly names
   includeStreamDetails?: boolean; // (BETA) Fetch detailed codec/bitrate info via additional API calls
+  movedServer?: boolean; // The history is this server's from before a move or reinstall
   heldForFirstSync?: true; // See addImportAfterFirstSync
 }
 
@@ -97,6 +98,7 @@ export interface JellystatImportJobData {
   backupJson?: string; // Jobs queued before 2.4.0 carry the file contents instead of a path
   enrichMedia: boolean; // Whether to enrich with metadata from Jellyfin/Emby
   updateStreamDetails?: boolean; // Whether to update existing records with stream/transcode data
+  movedServer?: boolean; // The backup is this server's from before a move or reinstall
   heldForFirstSync?: true; // See addImportAfterFirstSync
 }
 
@@ -594,7 +596,12 @@ async function processTautulliImportJob(
   job: Job<TautulliImportJobData>,
   signal: AbortSignal | undefined
 ): Promise<TautulliImportResult> {
-  const { serverId, overwriteFriendlyNames = false, includeStreamDetails = false } = job.data;
+  const {
+    serverId,
+    overwriteFriendlyNames = false,
+    includeStreamDetails = false,
+    movedServer,
+  } = job.data;
   const pubSubService = getPubSubService();
 
   // Progress callback to update job and publish to WebSocket
@@ -628,6 +635,7 @@ async function processTautulliImportJob(
   try {
     result = await TautulliService.importHistory(serverId, pubSubService ?? undefined, onProgress, {
       overwriteFriendlyNames,
+      movedServer,
       startPage: job.data.checkpoint ?? 0,
       resumeState: job.data.resumeState,
       signal,
@@ -711,7 +719,7 @@ async function processTautulliImportJob(
 async function processJellystatImportJob(
   job: Job<JellystatImportJobData>
 ): Promise<JellystatImportResult> {
-  const { serverId, enrichMedia, updateStreamDetails } = job.data;
+  const { serverId, enrichMedia, updateStreamDetails, movedServer } = job.data;
   const pubSubService = getPubSubService();
 
   const backupJson = job.data.backupJson ?? (await readJellystatUpload(job.data.backupPath ?? ''));
@@ -722,7 +730,7 @@ async function processJellystatImportJob(
     backupJson,
     enrichMedia,
     pubSubService ?? undefined,
-    { updateStreamDetails, onProgress: (progress) => job.updateProgress(progress) }
+    { updateStreamDetails, movedServer, onProgress: (progress) => job.updateProgress(progress) }
   );
 
   // Publish final result
@@ -904,7 +912,8 @@ export async function enqueueImport(
   serverId: string,
   userId: string,
   overwriteFriendlyNames: boolean,
-  includeStreamDetails: boolean = false
+  includeStreamDetails: boolean = false,
+  movedServer: boolean = false
 ): Promise<string> {
   if (!importQueue) {
     throw new Error('Import queue not initialized');
@@ -920,6 +929,7 @@ export async function enqueueImport(
     userId,
     overwriteFriendlyNames,
     includeStreamDetails,
+    movedServer,
   });
   console.log(`[Import] Enqueued job ${jobId} for server ${serverId}`);
   return jobId;
@@ -1050,7 +1060,8 @@ export async function enqueueJellystatImport(
   userId: string,
   backupPath: string,
   enrichMedia: boolean = true,
-  updateStreamDetails: boolean = false
+  updateStreamDetails: boolean = false,
+  movedServer: boolean = false
 ): Promise<string> {
   if (!importQueue) {
     throw new Error('Import queue not initialized');
@@ -1067,6 +1078,7 @@ export async function enqueueJellystatImport(
     backupPath,
     enrichMedia,
     updateStreamDetails,
+    movedServer,
   });
   console.log(`[Import] Enqueued Jellystat job ${jobId} for server ${serverId}`);
   return jobId;

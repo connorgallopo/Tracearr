@@ -16,6 +16,21 @@ export function emailForSessionUser(type: ServerType, username: string): string 
   }
 }
 
+/** The plex.tv id of an account a history names by `externalId`; null on servers that are not Plex */
+export function plexAccountIdOf(type: ServerType, externalId: string): string | null {
+  switch (type) {
+    case 'plex':
+      return externalId;
+    case 'jellyfin':
+    case 'emby':
+    case 'tofa':
+    case 'silo':
+      return null;
+    default:
+      return assertNever(type);
+  }
+}
+
 /**
  * What the server row keeps about the server's own settings, read whenever its address or key
  * is set. Only tofa reports any: whether the API key may stop streams, and its watched rule.

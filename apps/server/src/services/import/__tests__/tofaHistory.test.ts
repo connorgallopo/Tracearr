@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UnrecoverableError } from 'bullmq';
 import tofa from '../../../test/mediaServerResponses/tofa.json' with { type: 'json' };
-import { queryChain } from '../../../test/helpers.js';
+import { fakeDepartedAccounts, queryChain } from '../../../test/helpers.js';
 
 const { getWatchHistoryPage } = vi.hoisted(() => ({ getWatchHistoryPage: vi.fn() }));
 
@@ -40,6 +40,9 @@ vi.mock('../../../jobs/poller/database.js', () => ({
 vi.mock('../userMapping.js', async (importActual) => ({
   ...(await importActual<typeof import('../userMapping.js')>()),
   createUserMapping: vi.fn(),
+  departedAccounts: vi.fn((_serverId: string, userMap: Map<string, string>, options: object) =>
+    fakeDepartedAccounts(vi.fn, userMap, options)
+  ),
 }));
 vi.mock('../batchProcessor.js', () => ({ flushInsertBatch: vi.fn() }));
 vi.mock('../../sync.js', () => ({ syncServer: vi.fn() }));
@@ -51,7 +54,7 @@ vi.mock('../../profiles.js', async (importOriginal) => ({
 import { db } from '../../../db/client.js';
 import { flushInsertBatch } from '../batchProcessor.js';
 import { syncServer } from '../../sync.js';
-import { createUserMapping } from '../userMapping.js';
+import { createUserMapping, departedAccounts } from '../userMapping.js';
 import { resolveProfiles } from '../../profiles.js';
 import { HttpClientError } from '../../../utils/http.js';
 import { importTofaHistory } from '../tofaHistory.js';
@@ -85,6 +88,7 @@ beforeEach(() => {
     usersRestored: 0,
     librariesSynced: 0,
     usersRead: true,
+    listedUserIds: [tofa.users[0]?.id ?? ''],
     errors: [],
   });
   getWatchHistoryPage.mockResolvedValueOnce(newer).mockResolvedValueOnce(older);
@@ -117,6 +121,7 @@ describe('importTofaHistory', () => {
       usersRestored: 0,
       librariesSynced: 0,
       usersRead: false,
+      listedUserIds: [],
       errors: ['tofa user sync failed: unreachable'],
     });
 
@@ -137,6 +142,7 @@ describe('importTofaHistory', () => {
       usersRestored: 0,
       librariesSynced: 0,
       usersRead: false,
+      listedUserIds: [],
       usersError: new HttpClientError({
         service: 'tofa',
         statusCode: 401,
@@ -217,6 +223,24 @@ describe('importTofaHistory', () => {
       deviceId: movie?.device_id,
     });
     expect(inserted[1]).toMatchObject({ durationMs: 10 * 60 * 1000, watched: false });
+  });
+
+  it('keeps the plays of an account the server no longer has, under the name tofa gives', async () => {
+    rows([], []);
+    vi.mocked(createUserMapping).mockResolvedValue(new Map());
+    const [latest] = newer?.items ?? [];
+
+    const result = await importTofaHistory(SERVER.id);
+
+    const departed = vi.mocked(departedAccounts).mock.results[0]?.value;
+    expect(departed.idFor).toHaveBeenCalledWith(
+      latest?.user_id,
+      latest?.username,
+      new Date(latest?.ended_at ?? '')
+    );
+    expect(departed.finish).toHaveBeenCalledOnce();
+    expect(result).toMatchObject({ imported: 3, skippedUsers: undefined });
+    expect(result.departedAccounts).toBeGreaterThan(0);
   });
 
   it('keeps the version of the app where tofa sends one', async () => {

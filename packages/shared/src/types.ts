@@ -1488,6 +1488,8 @@ export interface TautulliImportResult {
   linked?: number;
   skipped: number;
   errors: number;
+  /** Accounts added, marked as removed, for people the server no longer has */
+  departedAccounts: number;
   message: string;
   /** Details about users that were skipped (not found in Tracearr) */
   skippedUsers?: {
@@ -1539,6 +1541,8 @@ export interface JellystatImportResult {
   vetoed: number;
   pluginUnchecked: number;
   overlong: number;
+  /** Accounts added, marked as removed, for people the server no longer has */
+  departedAccounts: number;
   message: string;
   /** Details about users that were skipped (not found in Tracearr) */
   skippedUsers?: {
@@ -1596,6 +1600,8 @@ export interface PlaybackReportingImportResult {
   overlong: number;
   errors: number;
   enriched: number;
+  /** Accounts added, marked as removed, for people the server no longer has */
+  departedAccounts: number;
   message: string;
   skippedUsers?: {
     userId: string;
@@ -1633,6 +1639,8 @@ export interface ServerHistoryImportResult {
   skipped: number;
   duplicates: number;
   errors: number;
+  /** Accounts added, marked as removed, for people the server no longer has */
+  departedAccounts: number;
   message: string;
   skippedUsers?: {
     userId: string;

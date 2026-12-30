@@ -19,6 +19,12 @@ export {
   createUserMapping,
   syncImportUsers,
   lookupUser,
+  type DepartedAccounts,
+  accountIdSpelling,
+  accountsByUsername,
+  departedAccounts,
+  formatDepartedAccounts,
+  formatHeldBackAccounts,
   type SkippedUser,
   createSkippedUserTracker,
 } from './userMapping.js';

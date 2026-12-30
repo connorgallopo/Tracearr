@@ -19,6 +19,7 @@ let mockTautulliInstance: {
   testConnection: ReturnType<typeof vi.fn>;
   getUsers: ReturnType<typeof vi.fn>;
   getHistory: ReturnType<typeof vi.fn>;
+  watchesServer: ReturnType<typeof vi.fn>;
 };
 
 // Mock external services
@@ -30,6 +31,7 @@ vi.mock('../../services/tautulli.js', () => {
     this.testConnection = mockTautulliInstance.testConnection;
     this.getUsers = mockTautulliInstance.getUsers;
     this.getHistory = mockTautulliInstance.getHistory;
+    this.watchesServer = mockTautulliInstance.watchesServer;
   });
   // Add static method
   (MockTautulliService as unknown as { importHistory: ReturnType<typeof vi.fn> }).importHistory =
@@ -47,6 +49,10 @@ vi.mock('../../services/sync.js', () => ({
 
 vi.mock('../../services/playbackReporting.js', () => ({
   importPlaybackReporting: vi.fn().mockResolvedValue({ imported: 0 }),
+}));
+
+vi.mock('../../services/jellystat.js', () => ({
+  importJellystatBackup: vi.fn().mockResolvedValue({ imported: 0 }),
 }));
 
 vi.mock('../../db/client.js', () => ({
@@ -90,6 +96,7 @@ vi.mock('../../jobs/librarySyncQueue.js', () => ({
 
 // Import mocked services and routes
 import { TautulliService } from '../../services/tautulli.js';
+import { importJellystatBackup } from '../../services/jellystat.js';
 import { syncServer } from '../../services/sync.js';
 import { db } from '../../db/client.js';
 import {
@@ -170,6 +177,7 @@ describe('Import Routes', () => {
       testConnection: vi.fn().mockResolvedValue(false),
       getUsers: vi.fn().mockResolvedValue([]),
       getHistory: vi.fn().mockResolvedValue({ total: 0 }),
+      watchesServer: vi.fn().mockResolvedValue(false),
     };
     mockPlaybackReportingClient = {
       getPlaybackReportingInfo: vi.fn().mockResolvedValue({ installed: false }),
@@ -197,12 +205,14 @@ describe('Import Routes', () => {
     const validServerId = randomUUID();
 
     beforeEach(() => {
-      mockDbSelectLimit([{ id: validServerId, historicalAt: null }]);
+      mockDbSelectLimit([{ id: validServerId, type: 'plex', historicalAt: null }]);
     });
 
     it('refuses to import into a historical server', async () => {
       app = await buildTestApp(ownerUser);
-      mockDbSelectLimit([{ id: validServerId, historicalAt: new Date('2026-09-01T00:00:00Z') }]);
+      mockDbSelectLimit([
+        { id: validServerId, type: 'plex', historicalAt: new Date('2026-09-01T00:00:00Z') },
+      ]);
 
       const response = await app.inject({
         method: 'POST',
@@ -213,6 +223,21 @@ describe('Import Routes', () => {
       expect(response.statusCode).toBe(409);
       expect(response.json().message).toBe('Resume this server to import into it');
       expect(syncServer).not.toHaveBeenCalled();
+    });
+
+    it('refuses a server that is not Plex', async () => {
+      app = await buildTestApp(ownerUser);
+      mockDbSelectLimit([{ id: validServerId, type: 'jellyfin', historicalAt: null }]);
+
+      const response = await app.inject({
+        method: 'POST',
+        url: '/import/tautulli',
+        payload: { serverId: validServerId, movedServer: true },
+      });
+
+      expect(response.statusCode).toBe(400);
+      expect(response.json().message).toBe('Tautulli import only supports Plex servers');
+      expect(enqueueImport).not.toHaveBeenCalled();
     });
 
     it('starts import for owner user', async () => {
@@ -229,6 +254,7 @@ describe('Import Routes', () => {
         payload: { serverId: validServerId },
       });
 
+      expect(mockImportHistory.mock.calls[0]?.[3]).toMatchObject({ movedServer: false });
       expect(response.statusCode).toBe(200);
       const body = response.json();
       // When queue is not available (no Redis in tests), falls back to direct execution
@@ -305,6 +331,38 @@ describe('Import Routes', () => {
         users: 2,
         historyRecords: 1500,
       });
+    });
+
+    it.each([true, false])(
+      'says whether Tautulli watches the picked server (%s)',
+      async (sameServer) => {
+        mockTautulliInstance.testConnection.mockResolvedValue(true);
+        mockTautulliInstance.watchesServer.mockResolvedValue(sameServer);
+        mockDbSelectLimit([{ machineIdentifier: 'pms-1' }]);
+        app = await buildTestApp(ownerUser);
+
+        const response = await app.inject({
+          method: 'POST',
+          url: '/import/tautulli/test',
+          payload: { url: validUrl, apiKey: validApiKey, serverId: randomUUID() },
+        });
+
+        expect(response.json()).toMatchObject({ success: true, sameServer });
+        expect(mockTautulliInstance.watchesServer).toHaveBeenCalledWith('pms-1');
+      }
+    );
+
+    it('refuses a server Tracearr does not have', async () => {
+      mockDbSelectLimit([]);
+      app = await buildTestApp(ownerUser);
+
+      const response = await app.inject({
+        method: 'POST',
+        url: '/import/tautulli/test',
+        payload: { url: validUrl, apiKey: validApiKey, serverId: randomUUID() },
+      });
+
+      expect(response.statusCode).toBe(404);
     });
 
     it('returns failure when connection fails', async () => {
@@ -609,7 +667,7 @@ describe('Import Routes', () => {
     const validServerId = randomUUID();
 
     beforeEach(() => {
-      mockDbSelectLimit([{ id: validServerId, historicalAt: null }]);
+      mockDbSelectLimit([{ id: validServerId, type: 'plex', historicalAt: null }]);
     });
 
     it('returns queued status when queue is available', async () => {
@@ -627,6 +685,26 @@ describe('Import Routes', () => {
       const body = response.json();
       expect(body.status).toBe('queued');
       expect(body.jobId).toBe('job-queue-123');
+    });
+
+    it('queues that the server was moved, and passes it on without a queue', async () => {
+      app = await buildTestApp(ownerUser);
+      const importHistory = vi.fn().mockResolvedValue({ imported: 1 });
+      (TautulliService as unknown as { importHistory: typeof importHistory }).importHistory =
+        importHistory;
+      vi.mocked(enqueueImport).mockResolvedValueOnce('job-queue-123');
+      const start = {
+        method: 'POST' as const,
+        url: '/import/tautulli',
+        payload: { serverId: validServerId, movedServer: true },
+      };
+
+      await app.inject(start);
+      expect(vi.mocked(enqueueImport).mock.calls[0]?.[4]).toBe(true);
+      expect(importHistory).not.toHaveBeenCalled();
+
+      await app.inject(start);
+      expect(importHistory.mock.calls[0]?.[3]).toMatchObject({ movedServer: true });
     });
 
     it('returns conflict when import already in progress', async () => {
@@ -1024,13 +1102,19 @@ describe('Import Routes', () => {
     const validServerId = randomUUID();
     const backup = '[{"jf_playback_activity":[]}]';
 
-    function multipartUpload() {
+    function multipartUpload(fields: Record<string, string> = {}) {
       const boundary = 'tracearr-test-boundary';
       const payload = [
         `--${boundary}`,
         'Content-Disposition: form-data; name="serverId"',
         '',
         validServerId,
+        ...Object.entries(fields).flatMap(([name, value]) => [
+          `--${boundary}`,
+          `Content-Disposition: form-data; name="${name}"`,
+          '',
+          value,
+        ]),
         `--${boundary}`,
         'Content-Disposition: form-data; name="file"; filename="backup.json"',
         'Content-Type: application/json',
@@ -1060,6 +1144,35 @@ describe('Import Routes', () => {
       expect(await readFile(backupPath, 'utf-8')).toBe(backup);
       expect(syncServer).not.toHaveBeenCalled();
       await rm(backupPath);
+    });
+
+    it.each([
+      [{ movedServer: 'true' }, true],
+      [{ movedServer: 'false' }, false],
+      [{}, false],
+    ])('reads whether the server was moved from the form (%j)', async (fields, movedServer) => {
+      app = await buildTestApp(ownerUser);
+      mockDbSelectLimit([{ id: validServerId, type: 'jellyfin' }]);
+      vi.mocked(enqueueJellystatImport).mockResolvedValueOnce('job-js-1');
+
+      await app.inject(multipartUpload(fields));
+
+      const call = vi.mocked(enqueueJellystatImport).mock.calls[0];
+      expect(call?.[5]).toBe(movedServer);
+      await rm(call?.[2] ?? '');
+    });
+
+    it('passes on that the server was moved when there is no queue', async () => {
+      app = await buildTestApp(ownerUser);
+      mockDbSelectLimit([{ id: validServerId, type: 'jellyfin' }]);
+
+      const response = await app.inject(multipartUpload({ movedServer: 'true' }));
+
+      expect(response.json()).toMatchObject({ status: 'started' });
+      await vi.waitFor(() => expect(importJellystatBackup).toHaveBeenCalled());
+      expect(vi.mocked(importJellystatBackup).mock.calls[0]?.[4]).toMatchObject({
+        movedServer: true,
+      });
     });
 
     it('removes the upload when an import is already running', async () => {
@@ -1183,6 +1296,7 @@ describe('Import Routes', () => {
       skipped: 3,
       duplicates: 3,
       errors: 0,
+      departedAccounts: 0,
       message: 'Import complete: 9 imported, 3 already in Tracearr',
     };
 

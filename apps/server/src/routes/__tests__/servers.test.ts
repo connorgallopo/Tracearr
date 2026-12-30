@@ -452,6 +452,7 @@ describe('Server Routes', () => {
         usersRestored: 0,
         librariesSynced: 3,
         usersRead: true,
+        listedUserIds: [],
         errors: [],
       });
     });
@@ -1738,6 +1739,7 @@ describe('Server Routes', () => {
         usersRestored: 0,
         librariesSynced: 0,
         usersRead: true,
+        listedUserIds: [],
         errors: [],
       });
 
@@ -1840,6 +1842,7 @@ describe('Server Routes', () => {
         usersRestored: 0,
         librariesSynced: 5,
         usersRead: true,
+        listedUserIds: [],
         errors: [],
       });
     });
@@ -1896,6 +1899,7 @@ describe('Server Routes', () => {
         usersRestored: 0,
         librariesSynced: 0,
         usersRead: true,
+        listedUserIds: [],
         errors: ['Failed to fetch library 1', 'User sync timeout'],
       });
 
@@ -2578,6 +2582,7 @@ describe('Server Routes', () => {
         usersRestored: 0,
         librariesSynced: 0,
         usersRead: true,
+        listedUserIds: [],
         errors: [],
       });
 
@@ -2627,6 +2632,7 @@ describe('Server Routes', () => {
         usersRestored: 0,
         librariesSynced: 0,
         usersRead: true,
+        listedUserIds: [],
         errors: [],
       });
       mockPublish.mockImplementationOnce(() => {

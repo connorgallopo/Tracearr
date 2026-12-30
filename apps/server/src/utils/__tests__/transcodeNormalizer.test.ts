@@ -284,6 +284,18 @@ describe('transcodeNormalizer', () => {
       });
     });
 
+    it('reads a plain Transcode by the stream flags when the backup has them', () => {
+      expect(
+        parseJellystatPlayMethod('Transcode', { IsVideoDirect: true, IsAudioDirect: false })
+      ).toEqual({ videoDecision: 'copy', audioDecision: 'transcode', isTranscode: true });
+      expect(
+        parseJellystatPlayMethod('Transcode', { IsVideoDirect: true, IsAudioDirect: true })
+      ).toEqual({ videoDecision: 'copy', audioDecision: 'copy', isTranscode: false });
+      expect(
+        parseJellystatPlayMethod('Transcode', { IsVideoDirect: null, IsAudioDirect: null })
+      ).toEqual({ videoDecision: 'transcode', audioDecision: 'transcode', isTranscode: true });
+    });
+
     it('should parse Transcode with codec info', () => {
       // Video direct, audio transcode to AAC
       expect(parseJellystatPlayMethod('Transcode (v:direct a:aac)')).toEqual({

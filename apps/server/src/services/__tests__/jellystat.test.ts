@@ -23,6 +23,8 @@ import {
   importJellystatBackup,
 } from '../jellystat.js';
 import { syncServer } from '../sync.js';
+import { departedAccounts } from '../import/userMapping.js';
+import { fakeDepartedAccounts, queryChain, renderCall } from '../../test/helpers.js';
 import { ServerHistoricalError } from '../liveServers.js';
 
 // Import schemas for validation tests
@@ -766,6 +768,22 @@ describe('transformActivityToSession', () => {
       expect(session.startedAt?.getTime()).toBe(expectedStartedAt.getTime());
     });
 
+    it('starts a play from the Playback Reporting plugin at ActivityDateInserted', () => {
+      const session = transformActivityToSession(
+        { ...MOVIE_ACTIVITY, imported: true },
+        serverId,
+        serverUserId,
+        mockGeo
+      );
+
+      expect(session).toMatchObject({
+        startedAt: new Date('2024-12-15T10:30:00.000Z'),
+        stoppedAt: new Date('2024-12-15T12:30:00.000Z'),
+        lastSeenAt: new Date('2024-12-15T12:30:00.000Z'),
+        durationMs: 7_200_000,
+      });
+    });
+
     it('reads a negative PlaybackDuration as no play time, not a start decades ahead', () => {
       const session = transformActivityToSession(
         { ...MOVIE_ACTIVITY, PlaybackDuration: -2147483648 },
@@ -806,6 +824,30 @@ describe('transformActivityToSession', () => {
 
       expect(session.isTranscode).toBe(false);
       expect(session.quality).toBeNull(); // Quality not available from Jellystat
+    });
+
+    it('reads a bare Transcode with a direct video as a copied video, and keeps the reasons', () => {
+      const session = transformActivityToSession(
+        {
+          ...EPISODE_ACTIVITY,
+          PlayMethod: 'Transcode',
+          TranscodingInfo: {
+            IsVideoDirect: true,
+            IsAudioDirect: false,
+            TranscodeReasons: ['AudioCodecNotSupported', ' AudioCodecNotSupported ', ''],
+          },
+        },
+        serverId,
+        serverUserId,
+        mockGeo
+      );
+
+      expect(session).toMatchObject({
+        videoDecision: 'copy',
+        audioDecision: 'transcode',
+        isTranscode: true,
+        transcodeInfo: { reasons: ['AudioCodecNotSupported'] },
+      });
     });
 
     it('should treat DirectStream without TranscodingInfo as DirectPlay', () => {
@@ -971,6 +1013,22 @@ describe('transformActivityToSession', () => {
       );
 
       expect(session.playerName).toBe('Jellyfin Web');
+    });
+
+    it.each([
+      ['the app version', '10.8.13', '10.8.13'],
+      ['no version for an empty one', '', null],
+      ['no version when the backup has none', null, null],
+      ['100 characters of a longer one', '9'.repeat(120), '9'.repeat(100)],
+    ])('stores %s', (_what, ApplicationVersion, playerVersion) => {
+      const session = transformActivityToSession(
+        { ...MOVIE_ACTIVITY, ApplicationVersion },
+        serverId,
+        serverUserId,
+        mockGeo
+      );
+
+      expect(session.playerVersion).toBe(playerVersion);
     });
 
     it('should set product and platform from Client', () => {
@@ -1668,6 +1726,15 @@ vi.mock('../sync.js', () => ({
   syncServer: vi.fn(),
 }));
 
+vi.mock('../import/userMapping.js', async (importActual) => ({
+  ...(await importActual<typeof import('../import/userMapping.js')>()),
+  accountsByUsername: vi.fn(async () => new Map()),
+  departedAccounts: vi.fn(
+    (_serverId: string, userMap: Map<string, string>, options: { sameServer?: boolean }) =>
+      fakeDepartedAccounts(vi.fn, userMap, options)
+  ),
+}));
+
 // Shared mock for JellyfinClient.getItems - can be configured per test
 let mockJellyfinGetItems = vi.fn();
 
@@ -1972,6 +2039,68 @@ describe('importJellystatBackup', () => {
   });
 
   describe('user matching', () => {
+    it('keeps the plays of people the server no longer has, named by any of their plays', async () => {
+      const { result, inserted } = await importAndCapture([
+        {
+          jf_playback_activity: [
+            REAL_BACKUP_ACTIVITY_2,
+            // Plugin rows of a person Jellystat never saw on the server carry no name
+            { ...REAL_BACKUP_ACTIVITY_UNKNOWN_USER, Id: '7', imported: true, UserName: null },
+            REAL_BACKUP_ACTIVITY_UNKNOWN_USER,
+            {
+              ...REAL_BACKUP_ACTIVITY_UNKNOWN_USER,
+              Id: '1501',
+              UserName: 'Renamed',
+              ActivityDateInserted: '2025-05-07T15:00:00.000Z',
+            },
+          ],
+        },
+      ]);
+
+      expect(result).toMatchObject({ imported: 4, skipped: 0, departedAccounts: 1 });
+      expect(result.skippedUsers).toBeUndefined();
+      expect(result.message).toContain('1 account added for people no longer on the server');
+      expect(new Set(inserted.map((row) => row.serverUserId))).toEqual(
+        new Set([mockServerUser.id, 'departed-unknown-user-id-not-in-tracearr'])
+      );
+      const departed = vi.mocked(departedAccounts).mock.results[0]?.value;
+      expect(departed.idFor).toHaveBeenCalledWith(
+        'unknown-user-id-not-in-tracearr',
+        'Renamed',
+        new Date('2025-04-07T16:00:00.000Z')
+      );
+      expect(departed.finish).toHaveBeenCalledOnce();
+    });
+
+    it('adds no account for a play it does not import', async () => {
+      configureMockJellyfinClient([{ Id: 'movie789', Type: 'Movie', ExtraType: 'Trailer' }]);
+
+      const { result } = await importAndCapture(
+        [{ jf_playback_activity: [REAL_BACKUP_ACTIVITY_2, REAL_BACKUP_ACTIVITY_UNKNOWN_USER] }],
+        true
+      );
+
+      expect(result).toMatchObject({ imported: 1, filtered: 1, departedAccounts: 0 });
+    });
+
+    it('adds nobody from a backup without a play by an account the server knows', async () => {
+      const { result, inserted } = await importAndCapture([
+        {
+          jf_playback_activity: [
+            REAL_BACKUP_ACTIVITY_UNKNOWN_USER,
+            { ...REAL_BACKUP_ACTIVITY_UNKNOWN_USER, Id: '1501', UserId: 'other-stranger' },
+          ],
+        },
+      ]);
+
+      expect(inserted).toEqual([]);
+      expect(result).toMatchObject({ imported: 0, skipped: 2, departedAccounts: 0 });
+      expect(result.skippedUsers).toHaveLength(2);
+      expect(result.message).toContain(
+        '. 2 accounts were not added because no play in the backup is by an account on this server'
+      );
+    });
+
     it('should skip records for unknown users and track them', async () => {
       const { db } = await import('../../db/client.js');
 
@@ -2026,6 +2155,8 @@ describe('importJellystatBackup', () => {
           mockLimit.mockResolvedValue([mockServer]);
         } else if (callCount === 2) {
           mockWhere.mockResolvedValue([mockServerUser]);
+        } else if (callCount === 3) {
+          mockWhere.mockResolvedValue([]); // No merged accounts
         } else {
           // Return existing session with same ID
           mockWhere.mockResolvedValue([{ id: 'existing-1', externalSessionId: '1305' }]);
@@ -2081,6 +2212,8 @@ describe('importJellystatBackup', () => {
           mockLimit.mockResolvedValue([mockServer]);
         } else if (callCount === 2) {
           mockWhere.mockResolvedValue([mockServerUser]);
+        } else if (callCount === 3) {
+          mockWhere.mockResolvedValue([]); // No merged accounts
         } else {
           mockWhere.mockResolvedValue([
             {
@@ -2233,7 +2366,7 @@ describe('importJellystatBackup', () => {
         {
           jf_playback_activity: [
             REAL_BACKUP_ACTIVITY_1, // Known user
-            REAL_BACKUP_ACTIVITY_UNKNOWN_USER, // Unknown user
+            { ...REAL_BACKUP_ACTIVITY_UNKNOWN_USER, UserName: null }, // Unknown user
           ],
         },
       ]);
@@ -2691,6 +2824,100 @@ describe('importJellystatBackup', () => {
       expect(result.success).toBe(true);
       expect(result.imported).toBe(1);
       expect(result.skipped).toBe(1);
+    });
+  });
+
+  describe('plays an earlier import stored', () => {
+    const PLUGIN_ROW = { ...REAL_BACKUP_ACTIVITY_2, Id: '42', imported: true };
+    const TRANSCODED = {
+      ...REAL_BACKUP_ACTIVITY_2,
+      Id: '1400',
+      PlayMethod: 'Transcode',
+      MediaStreams: [{ Type: 'Video', Codec: 'hevc', BitRate: 12_000_000 }],
+      TranscodingInfo: { IsVideoDirect: false, TranscodeReasons: ['VideoCodecNotSupported'] },
+    };
+
+    async function importOver(existing: Record<string, unknown>, activity: object, update = false) {
+      const { db } = await import('../../db/client.js');
+      const results: unknown[] = [[mockServer], [mockServerUser], [], [existing]];
+      const chains: ReturnType<typeof queryChain>[] = [];
+      (db.select as ReturnType<typeof vi.fn>).mockImplementation(() => {
+        const chain = queryChain(vi.fn, results.shift() ?? []);
+        chains.push(chain);
+        return chain;
+      });
+      const set = vi.fn().mockReturnValue({ where: vi.fn().mockResolvedValue(undefined) });
+      (db as unknown as { update: unknown }).update = vi.fn().mockReturnValue({ set });
+      const result = await importJellystatBackup(
+        serverId,
+        JSON.stringify([{ jf_playback_activity: [activity] }]),
+        false,
+        undefined,
+        { updateStreamDetails: update }
+      );
+      return { result, set, lookup: renderCall(chains[3]) };
+    }
+
+    it('looks for a plugin row back to where earlier imports put it, and for its own import', async () => {
+      const { lookup } = await importOver(
+        { externalSessionId: '42' },
+        { ...PLUGIN_ROW, PlaybackDuration: String(40 * 3600) }
+      );
+
+      const [from, to] = lookup.params.filter((param) => /^\d{4}-/.test(String(param)));
+      const stored = Date.parse(PLUGIN_ROW.ActivityDateInserted);
+      expect(Date.parse(String(from))).toBeLessThan(stored - 40 * 3_600_000);
+      expect(Date.parse(String(to))).toBeGreaterThan(stored + 27 * 3_600_000);
+      expect(lookup.params).toEqual(expect.arrayContaining(['42', 'pr-42']));
+    });
+
+    it.each(['42', 'pr-42'])(
+      'imports a plugin row stored as %s once',
+      async (externalSessionId) => {
+        const { result } = await importOver({ id: 'stored', externalSessionId }, PLUGIN_ROW);
+
+        expect(result).toMatchObject({ imported: 0, updated: 0, skipped: 1 });
+      }
+    );
+
+    it('fills in stream details with the source bitrate in kbps', async () => {
+      const { result, set } = await importOver(
+        { id: 'stored', externalSessionId: '1400', sourceVideoCodec: null, transcodeInfo: null },
+        TRANSCODED,
+        true
+      );
+
+      expect(result.updated).toBe(1);
+      expect(set).toHaveBeenCalledWith(
+        expect.objectContaining({
+          sourceVideoCodec: 'HEVC',
+          bitrate: 12_000,
+          transcodeInfo: { reasons: ['VideoCodecNotSupported'] },
+        })
+      );
+    });
+
+    it('adds only the transcode reasons to a play that has its stream details', async () => {
+      const stored = {
+        id: 'stored',
+        externalSessionId: '1400',
+        sourceVideoCodec: 'HEVC',
+        transcodeInfo: { streamContainer: 'ts' },
+      };
+
+      const { set } = await importOver(stored, TRANSCODED, true);
+
+      expect(set).toHaveBeenCalledExactlyOnceWith({
+        transcodeInfo: { streamContainer: 'ts', reasons: ['VideoCodecNotSupported'] },
+      });
+
+      const again = await importOver(
+        { ...stored, transcodeInfo: { reasons: ['ContainerNotSupported'] } },
+        TRANSCODED,
+        true
+      );
+
+      expect(again.result).toMatchObject({ updated: 0, skipped: 1 });
     });
   });
 

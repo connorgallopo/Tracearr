@@ -48,6 +48,8 @@ export interface SyncResult {
   usersRead: boolean;
   /** What kept the user list from being read, when an error did */
   usersError?: unknown;
+  /** The ids of every account in that list, stored or not; empty when it was not read */
+  listedUserIds: string[];
   errors: string[];
 }
 
@@ -120,7 +122,8 @@ function batchWriter(client: pg.Client) {
  * Generic user sync - works for both Plex and Jellyfin
  *
  * For Plex servers (isPlexServer=true):
- * - Matches by plexAccountId, then externalId (same for shared users), then username
+ * - Matches by plexAccountId, then externalId (same for shared users, '1' for the owner), then
+ *   the username of an account without a plexAccountId
  * - Creates new users with dual IDs: externalId (local PMS) + plexAccountId (plex.tv)
  * - For shared users: plex.tv ID = local PMS ID
  * - For owner: plex.tv ID ≠ local PMS ID (owner is always "1" locally)
@@ -140,6 +143,7 @@ export async function syncServerUsers(
   removed: number;
   restored: number;
   usersRead: boolean;
+  listedUserIds: string[];
   errors: string[];
 }> {
   return withServerSyncLock(serverId, async (client) => {
@@ -243,7 +247,16 @@ export async function syncServerUsers(
       }
     }
 
-    return { added, updated, skipped, removed, restored, usersRead: true, errors };
+    return {
+      added,
+      updated,
+      skipped,
+      removed,
+      restored,
+      usersRead: true,
+      listedUserIds: syncedExternalIds,
+      errors,
+    };
   });
 }
 
@@ -280,6 +293,7 @@ function failedUserSync(serverName: string, err: unknown): UserSyncResult {
     removed: 0,
     restored: 0,
     usersRead: false,
+    listedUserIds: [],
     errors: [`${serverName} user sync failed: ${message}`],
     cause: err,
   };
@@ -475,6 +489,7 @@ export async function syncServer(
     usersRestored: 0,
     librariesSynced: 0,
     usersRead: false,
+    listedUserIds: [],
     errors: [],
   };
 
@@ -531,6 +546,7 @@ export async function syncServer(
     result.usersRestored = userResult.restored;
     result.usersRead = userResult.usersRead;
     result.usersError = userResult.cause;
+    result.listedUserIds = userResult.listedUserIds;
     result.errors.push(...userResult.errors);
   }
 

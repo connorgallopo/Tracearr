@@ -61,6 +61,40 @@ export function queryChain(createMock: (impl: () => unknown) => any, result: unk
   return chain;
 }
 
+// Stands in for departedAccounts: an account with a name and an id is added as `departed-<id>`.
+export function fakeDepartedAccounts(
+  createMock: (impl: any) => any,
+  userMap: Map<string, string>,
+  { sameServer = true }: { sameServer?: boolean }
+) {
+  let added = 0;
+  const heldBack = new Set<string>();
+  const canAdd = (externalId: string | number, name: string | null | undefined) => {
+    if (!name || externalId === 0) return false;
+    if (!sameServer) heldBack.add(String(externalId));
+    return sameServer;
+  };
+  return {
+    canAdd: createMock(canAdd),
+    get heldBack() {
+      return heldBack.size;
+    },
+    idFor: createMock(async (externalId: string | number, name: string | null | undefined) => {
+      const known = userMap.get(String(externalId));
+      if (known) return known;
+      if (!canAdd(externalId, name)) return null;
+      const id = `departed-${externalId}`;
+      userMap.set(String(externalId), id);
+      added++;
+      return id;
+    }),
+    get added() {
+      return added;
+    },
+    finish: createMock(async () => undefined),
+  };
+}
+
 // One server without profiles and one with, for routes that ask whether their scope has profiles
 export const PROFILE_TEST_SERVERS = { plex: randomUUID(), tofa: randomUUID() };
 

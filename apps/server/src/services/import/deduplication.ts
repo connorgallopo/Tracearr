@@ -8,6 +8,7 @@
  * Used by both Tautulli and Jellystat importers.
  */
 
+import type { TranscodeInfo } from '@tracearr/shared';
 import { eq, and, inArray, gte, lte } from 'drizzle-orm';
 import { db } from '../../db/client.js';
 import { sessions } from '../../db/schema.js';
@@ -34,10 +35,29 @@ export interface ExistingSession {
   pausedDurationMs: number | null;
   watched: boolean | null;
   sourceVideoCodec: string | null;
+  transcodeInfo: TranscodeInfo | null;
   mediaType: string;
   mediaId: string | null;
   showMediaId: string | null;
 }
+
+const EXISTING_SESSION_COLUMNS = {
+  id: sessions.id,
+  externalSessionId: sessions.externalSessionId,
+  ratingKey: sessions.ratingKey,
+  startedAt: sessions.startedAt,
+  serverUserId: sessions.serverUserId,
+  totalDurationMs: sessions.totalDurationMs,
+  stoppedAt: sessions.stoppedAt,
+  durationMs: sessions.durationMs,
+  pausedDurationMs: sessions.pausedDurationMs,
+  watched: sessions.watched,
+  sourceVideoCodec: sessions.sourceVideoCodec,
+  transcodeInfo: sessions.transcodeInfo,
+  mediaType: sessions.mediaType,
+  mediaId: sessions.mediaId,
+  showMediaId: sessions.showMediaId,
+};
 
 /**
  * Time bounds for limiting chunk scans in TimescaleDB queries.
@@ -97,22 +117,7 @@ export async function queryExistingByExternalIds(
     }
 
     const existing = await db
-      .select({
-        id: sessions.id,
-        externalSessionId: sessions.externalSessionId,
-        ratingKey: sessions.ratingKey,
-        startedAt: sessions.startedAt,
-        serverUserId: sessions.serverUserId,
-        totalDurationMs: sessions.totalDurationMs,
-        stoppedAt: sessions.stoppedAt,
-        durationMs: sessions.durationMs,
-        pausedDurationMs: sessions.pausedDurationMs,
-        watched: sessions.watched,
-        sourceVideoCodec: sessions.sourceVideoCodec,
-        mediaType: sessions.mediaType,
-        mediaId: sessions.mediaId,
-        showMediaId: sessions.showMediaId,
-      })
+      .select(EXISTING_SESSION_COLUMNS)
       .from(sessions)
       .where(and(...conditions));
 
@@ -159,22 +164,7 @@ export async function queryExistingByTimeKeys(
     // Build a query that matches on ratingKey, serverUserId, and time bounds
     // Then we filter by startedAt in memory for exact time matching
     const existing = await db
-      .select({
-        id: sessions.id,
-        externalSessionId: sessions.externalSessionId,
-        ratingKey: sessions.ratingKey,
-        startedAt: sessions.startedAt,
-        serverUserId: sessions.serverUserId,
-        totalDurationMs: sessions.totalDurationMs,
-        stoppedAt: sessions.stoppedAt,
-        durationMs: sessions.durationMs,
-        pausedDurationMs: sessions.pausedDurationMs,
-        watched: sessions.watched,
-        sourceVideoCodec: sessions.sourceVideoCodec,
-        mediaType: sessions.mediaType,
-        mediaId: sessions.mediaId,
-        showMediaId: sessions.showMediaId,
-      })
+      .select(EXISTING_SESSION_COLUMNS)
       .from(sessions)
       .where(
         and(

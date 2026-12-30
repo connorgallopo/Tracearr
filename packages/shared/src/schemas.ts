@@ -1043,6 +1043,13 @@ export const tautulliImportSchema = z.object({
   serverId: uuidSchema, // Which Tracearr server to import into
   overwriteFriendlyNames: z.boolean().optional(), // Whether to overwrite existing identity names
   includeStreamDetails: z.boolean().optional(), // (BETA) Fetch detailed codec/bitrate info via additional API calls
+  movedServer: z.boolean().default(false), // The history is this server's from before a move or reinstall
+});
+
+export const tautulliTestSchema = z.object({
+  url: z.string().min(1),
+  apiKey: z.string().min(1),
+  serverId: uuidSchema.optional(), // Also answer whether Tautulli watches this server
 });
 
 // ============================================================================
@@ -1179,6 +1186,7 @@ export const jellystatImportBodySchema = z.object({
   serverId: uuidSchema, // Which Tracearr server to import into
   enrichMedia: z.coerce.boolean().default(true), // Fetch season/episode from Jellyfin API
   updateStreamDetails: z.coerce.boolean().default(false), // Update existing records with stream/transcode data
+  movedServer: z.coerce.boolean().default(false), // The backup is this server's from before a move or reinstall
 });
 
 // ============================================================================

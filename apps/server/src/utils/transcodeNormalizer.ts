@@ -121,7 +121,8 @@ export function normalizePlayMethod(
  *
  * Note: Jellystat exports "DirectStream" for sessions that Emby actually shows as "DirectPlay".
  * When TranscodingInfo is absent or shows both streams are direct, treat DirectStream as DirectPlay.
- * This matches the logic in getStreamDecisionsEmby for live sessions.
+ * This matches the logic in getStreamDecisionsEmby for live sessions. A "Transcode" without
+ * codec info is read by the same flags.
  */
 export function parseJellystatPlayMethod(
   playMethod: string | null | undefined,
@@ -179,11 +180,11 @@ export function parseJellystatPlayMethod(
       };
     }
 
-    return {
-      videoDecision: 'transcode',
-      audioDecision: 'transcode',
-      isTranscode: true,
-    };
+    return normalizePlayMethod(
+      'Transcode',
+      transcodingInfo?.IsVideoDirect ?? undefined,
+      transcodingInfo?.IsAudioDirect ?? undefined
+    );
   }
 
   return {
