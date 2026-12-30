@@ -26,6 +26,14 @@ let poolMaxOverride: number | null = null;
 
 const CONNECT_TIMEOUT_MS = 5000;
 
+/**
+ * Since 16, COUNT(DISTINCT) is fed by a sort of all rows, which takes twice as long over a whole
+ * history. The setting can't be a connection option: 15 does not know it and would refuse to connect.
+ */
+const NEW_CONNECTION = `${READABLE};
+  SELECT set_config('enable_presorted_aggregate', 'off', false)
+  WHERE current_setting('server_version_num')::int >= 160000`;
+
 function createPool(): pg.Pool {
   const p = new Pool({
     connectionString: process.env.DATABASE_URL,
@@ -43,7 +51,7 @@ function createPool(): pg.Pool {
     // cannot exclude hypertable chunks at plan time (628 ms spike, 47 MB backend vs 2.4 MB).
     options: '-c jit=off -c plan_cache_mode=force_custom_plan',
     // oxlint-disable-next-line typescript/no-misused-promises -- the pool waits for it, its types do not say so
-    onConnect: (client) => client.query(READABLE),
+    onConnect: (client) => client.query(NEW_CONNECTION),
   });
 
   // The pool listens on idle connections only. One that is lost between two statements of a

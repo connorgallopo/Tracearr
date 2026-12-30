@@ -222,25 +222,35 @@ async function fetchShowShelf(
   const episodeWindow = buildTimestampWindowCondition(sql`li.created_at`, dateRange);
   const qualifies =
     mode === 'updated' ? reAddedPredicate('li') : sql`NOT ${reAddedPredicate('li')}`;
+  // The episodes are counted for the shows on the shelf only. For every show, the count sorts all
+  // episodes there are
   const showResult = await db.execute(sql`
-    WITH added_episodes AS (
-      SELECT e.show_media_id AS show_id,
-             COUNT(DISTINCT e.id) FILTER (WHERE ${episodeWindow})::int AS new_episodes,
-             MAX(li.created_at) AS added_at
+    WITH newest_episodes AS (
+      SELECT e.show_media_id AS show_id, MAX(li.created_at) AS added_at
       FROM library_items li
       JOIN media e ON e.id = li.media_id
       WHERE li.removed_at IS NULL AND e.media_type = 'episode' AND e.show_media_id IS NOT NULL
         AND ${qualifies}
         ${serverFragmentLi}
       GROUP BY e.show_media_id
+    ), page AS (
+      SELECT m.id, m.media_type, m.title, m.year, m.genres, m.normalized_title, m.latest_added_at,
+             ne.added_at
+      FROM newest_episodes ne
+      JOIN media m ON m.id = ne.show_id AND m.merged_into_id IS NULL
+      ORDER BY ne.added_at DESC, m.id
+      LIMIT ${SHELF_LIMIT}
     )
-    SELECT m.id, m.media_type, m.title, m.year, m.genres, m.normalized_title, m.latest_added_at,
-           ae.new_episodes, ae.added_at,
-      ${rowDecorationsSql('m', serverFragmentLi, posterOrderFragment)}
-    FROM added_episodes ae
-    JOIN media m ON m.id = ae.show_id AND m.merged_into_id IS NULL
-    ORDER BY ae.added_at DESC
-    LIMIT ${SHELF_LIMIT}
+    SELECT p.*,
+      (SELECT COUNT(DISTINCT e.id)::int
+       FROM media e
+       JOIN library_items li ON li.media_id = e.id
+       WHERE li.removed_at IS NULL AND e.media_type = 'episode' AND e.show_media_id = p.id
+         AND ${qualifies} AND ${episodeWindow}
+         ${serverFragmentLi}) AS new_episodes,
+      ${rowDecorationsSql('p', serverFragmentLi, posterOrderFragment)}
+    FROM page p
+    ORDER BY p.added_at DESC, p.id
   `);
   return showResult.rows as unknown as RawRecentlyAddedShowRow[];
 }

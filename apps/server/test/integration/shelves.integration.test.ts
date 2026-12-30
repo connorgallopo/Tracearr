@@ -1003,6 +1003,44 @@ describe('shelves command center endpoint against a real database', () => {
     for (const row of body.deadWeight) expect(row.watchedState).toBe('unwatched');
   });
 
+  it('a movie is not deadWeight when its plays are under a row since merged into it, on the server they were on', async () => {
+    const [here, there] = [
+      await createTestServer({ type: 'plex' }),
+      await createTestServer({ type: 'plex' }),
+    ];
+    const user = await createTestUser();
+    const account = await createTestServerUser({ serverId: there.id, userId: user.id });
+    const { app } = await buildApp(ownerFor([here.id, there.id]));
+    const movie = {
+      title: 'Merged Movie',
+      year: 2008,
+      addedAt: new Date(Date.now() - 90 * DAY_MS),
+      fileSize: 5_000_000,
+    };
+    const kept = await seedMovie({ ...movie, serverId: here.id, ratingKey: 'k', tmdbId: 903_101 });
+    const merged = await seedMovie({
+      ...movie,
+      serverId: there.id,
+      ratingKey: 'm',
+      tmdbId: 903_102,
+    });
+    await seedSession({
+      serverId: there.id,
+      serverUserId: account.id,
+      mediaId: merged,
+      ratingKey: 'm',
+      durationMs: 300_000,
+      startedAt: new Date(Date.now() - 60 * DAY_MS),
+    });
+    await db.update(media).set({ mergedIntoId: kept }).where(eq(media.id, merged));
+    await refreshPlaysAggregate();
+
+    const everywhere = await fetchShelves(app);
+    expect(everywhere.body.deadWeight).toEqual([]);
+    const onlyHere = await fetchShelves(app, `?serverIds=${here.id}`);
+    expect(onlyHere.body.deadWeight.map((r) => r.mediaId)).toEqual([kept]);
+  });
+
   it('deadWeight and mostPopular use the same play test as the watched badge: an abandoned open is not a play', async () => {
     const server = await createTestServer({ type: 'plex' });
     const user = await createTestUser();

@@ -1277,7 +1277,7 @@ describe('Session Routes', () => {
         uniqueContent: 2,
       });
       const { sql: query } = renderSql(mockDb.execute.mock.calls[0][0] as SQL);
-      expect(query).toContain("SUM(s.duration_ms) FILTER (WHERE s.media_type = 'track')");
+      expect(query).toContain("SUM(duration_ms) FILTER (WHERE media_type = 'track')");
       expect(query).toContain("s.media_type <> 'trailer'");
     });
 

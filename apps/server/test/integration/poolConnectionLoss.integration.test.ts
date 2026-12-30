@@ -26,3 +26,10 @@ describe('a pooled connection that is lost inside a transaction', () => {
     await other.end();
   });
 });
+
+it('does not sort all rows before counting distinct values, on any server that would', async () => {
+  const { rows } = await db.execute<{ setting: string }>(sql`
+    SELECT setting FROM pg_settings WHERE name = 'enable_presorted_aggregate' AND setting <> 'off'
+  `);
+  expect(rows).toEqual([]);
+});
