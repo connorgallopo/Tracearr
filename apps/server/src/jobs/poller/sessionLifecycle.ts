@@ -23,6 +23,7 @@ import { db } from '../../db/client.js';
 import { automationRuns, serverUsers, sessions, users } from '../../db/schema.js';
 import {
   ACTIVE_SESSION_CHUNK_BOUND_MS,
+  RESUME_CHUNK_BOUND_MS,
   sessionRowById,
   sessionRowsWhere,
 } from '../../db/sessions/row.js';
@@ -73,12 +74,6 @@ import type {
 const MAX_SERIALIZATION_RETRIES = 3;
 const SERIALIZATION_RETRY_BASE_MS = 50; // P2-7: Increased from 10ms for better backoff
 const TRANSACTION_TIMEOUT_MS = 10000; // P2-8: 10 second timeout for transactions
-
-// Bound for the STEP 2 resume-detection query below. A resumable session's
-// startedAt can precede the 24h stoppedAt resume window by up to its own
-// wall-clock duration (e.g. a live TV session kept alive for days by polling),
-// so the bound has to cover the resume window plus the max in-scope duration.
-const RESUME_CHUNK_BOUND_MS = ACTIVE_SESSION_CHUNK_BOUND_MS + TIME_MS.DAY;
 
 /**
  * Check if an error is a PostgreSQL serialization failure.

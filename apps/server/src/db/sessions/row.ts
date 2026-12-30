@@ -1,3 +1,4 @@
+import { TIME_MS } from '@tracearr/shared';
 import { type SQL, between, eq, gte, inArray, sql } from 'drizzle-orm';
 import { sessions } from '../schema.js';
 
@@ -7,7 +8,15 @@ type SessionRowRef = { id: string; startedAt: Date | number | string };
  * Floor for reads of active sessions: anything older would have been force-stopped by the
  * stale session sweep, so only the recent chunks are opened. 7 days gives ample buffer.
  */
-export const ACTIVE_SESSION_CHUNK_BOUND_MS = 7 * 24 * 60 * 60 * 1000;
+export const ACTIVE_SESSION_CHUNK_BOUND_MS = 7 * TIME_MS.DAY;
+
+/**
+ * How long before a new segment the one it resumes can have started. A resumable session's
+ * startedAt can precede the 24h stoppedAt resume window by up to its own wall-clock duration (e.g.
+ * a live TV session kept alive for days by polling), so the bound has to cover the resume window
+ * plus the max in-scope duration. Reads of a play's segments rely on it too.
+ */
+export const RESUME_CHUNK_BOUND_MS = ACTIVE_SESSION_CHUNK_BOUND_MS + TIME_MS.DAY;
 
 export function activeSessionFloor(): Date {
   return new Date(Date.now() - ACTIVE_SESSION_CHUNK_BOUND_MS);

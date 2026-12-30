@@ -18,6 +18,10 @@
     {
       "type": "improved",
       "text": "Browse no longer waits an extra half second when parts of the page load at the same time"
+    },
+    {
+      "type": "improved",
+      "text": "history from the public API v2 loads several times faster on long histories"
     }
   ]
 }

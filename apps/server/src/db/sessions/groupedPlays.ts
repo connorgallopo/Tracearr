@@ -12,9 +12,14 @@ export function whereClause(where: SQL[]): SQL {
  * The body of a CTE with one row per play (a reference_id chain or a lone session) over
  * sessions aliased s: play_id, started_at, last_started_at, stopped_at, duration_ms,
  * paused_duration_ms, progress_ms, total_duration_ms, segment_count, watched,
- * first_session_id, state.
+ * first_session_id, state, and any `columns` of the caller's own.
  */
-export function groupedPlaysCte(opts: { where: SQL[]; having?: SQL; orderLimit?: SQL }): SQL {
+export function groupedPlaysCte(opts: {
+  where: SQL[];
+  columns?: SQL;
+  having?: SQL;
+  orderLimit?: SQL;
+}): SQL {
   return sql`
     SELECT
       COALESCE(s.reference_id, s.id) as play_id,
@@ -29,6 +34,7 @@ export function groupedPlaysCte(opts: { where: SQL[]; having?: SQL; orderLimit?:
       BOOL_OR(s.watched) as watched,
       (array_agg(s.id ORDER BY s.started_at))[1] as first_session_id,
       (array_agg(s.state ORDER BY s.started_at DESC))[1] as state
+      ${opts.columns ? sql`, ${opts.columns}` : sql``}
     FROM sessions s
     ${whereClause(opts.where)}
     GROUP BY COALESCE(s.reference_id, s.id)

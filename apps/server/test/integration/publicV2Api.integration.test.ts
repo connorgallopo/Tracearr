@@ -492,6 +492,64 @@ describe('public API v2 /history and /streams', () => {
     expect(page2Body.data.map((r) => r.id)).toEqual(oldIds);
   });
 
+  describe('a play that reaches past the time range read for its page', () => {
+    const DAY = 86_400_000;
+    const at = (day: number) => new Date(Date.UTC(2026, 3, 1) + day * DAY);
+
+    async function seed() {
+      const server = await createTestServer({ type: 'plex' });
+      const user = await createTestUser({ role: 'member' });
+      const su = await createTestServerUser({ userId: user.id, serverId: server.id });
+      return (day: number, ratingKey: string, referenceId?: string) =>
+        createTestSession({
+          serverId: server.id,
+          serverUserId: su.id,
+          mediaTitle: ratingKey,
+          ratingKey,
+          referenceId,
+          durationMs: 600_000,
+          startedAt: at(day),
+          stoppedAt: new Date(at(day).getTime() + 600_000),
+          state: 'stopped',
+        });
+    }
+
+    async function page(cursor?: string) {
+      const res = await app.inject({
+        method: 'GET',
+        url: `/api/v2/public/history?pageSize=1${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`,
+        headers: authHeaders(),
+      });
+      expect(res.statusCode).toBe(200);
+      return res.json<{ data: HistoryRecord[]; meta: { nextCursor: string | null } }>();
+    }
+
+    it('has every segment when it went on for weeks after the page', async () => {
+      const play = await seed();
+      const first = await play(0, 'weekly');
+      for (const day of [7, 14, 21, 28]) await play(day, 'weekly', first.id);
+      const newer = await play(1, 'newer');
+
+      const page1 = await page();
+      expect(page1.data.map((r) => r.id)).toEqual([newer.id]);
+      const page2 = await page(page1.meta.nextCursor!);
+
+      expect(page2.data).toMatchObject([
+        { id: first.id, segment_count: 5, duration_ms: 3_000_000 },
+      ]);
+    });
+
+    it('sorts by its first segment however long before the page that was', async () => {
+      const play = await seed();
+      const first = await play(0, 'picked up again');
+      await play(40, 'picked up again', first.id);
+      const singles = [];
+      for (let day = 39; day > 31; day--) singles.push(await play(day, `single-${day}`));
+
+      expect((await page()).data.map((r) => r.id)).toEqual([singles[0]!.id]);
+    });
+  });
+
   it('a crowded resume chain does not push a fresher single-row chain out of page 1', async () => {
     const server = await createTestServer({ type: 'plex' });
     const user = await createTestUser({ role: 'member' });

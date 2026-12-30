@@ -15,11 +15,13 @@ import {
   type StreamAudioDetails,
   type StreamVideoDetails,
   type SubtitleInfo,
+  TIME_MS,
   type TranscodeInfo,
 } from '@tracearr/shared';
 import { sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import {
+  RESUME_CHUNK_BOUND_MS,
   countedSessionSql,
   firstSegmentJoin,
   groupedPlaysCte,
@@ -268,10 +270,11 @@ function mapHistoryRow(row: HistoryRow, profiles: CurrentProfiles) {
 // keys - cheap because chain segments cluster tightly in time (a resume must
 // land within 1 day of the prior segment's stop, see sessionLifecycle.ts's
 // resume-tracking step). Phase 2 (aggregateChainPage) aggregates only those
-// chains. If a window doesn't produce a full page and hasn't exhausted the
-// table, the window grows; past the hard cap it falls back to the original
-// unrestricted aggregation, so correctness never depends on the clustering
-// assumption holding.
+// chains, first within the time range their segments should be in, then over
+// all time if one may reach past it (segmentRange). If a window doesn't produce
+// a full page and hasn't exhausted the table, the window grows; past the hard
+// cap it falls back to the original unrestricted aggregation. The only thing
+// taken on trust is that consecutive segments start within SEGMENT_GAP_MS.
 const RAW_WINDOW_INITIAL_MULTIPLIER = 6;
 const RAW_WINDOW_GROWTH_FACTOR = 4;
 const RAW_WINDOW_MAX = 20_000;
@@ -326,23 +329,75 @@ async function findCandidateChainIds(
   };
 }
 
+/** Constant time bounds to read a page's chains within; without them the planner opens every chunk. */
+interface SegmentRange {
+  /** Around every segment the chains are expected to have. */
+  segments: SQL[];
+  /** Around the segments the page's rows are read from, each the first of its chain. */
+  firstSegments: SQL[];
+  /** What a chain that may have a segment outside `segments` looks like, over the columns of
+   * groupedPlaysCte. */
+  mayReachPast: SQL[];
+}
+
+const NO_RANGE: SegmentRange = { segments: [], firstSegments: [], mayReachPast: [] };
+
+/** The most time between the starts of two consecutive segments, with a day to spare. */
+const SEGMENT_GAP_MS = RESUME_CHUNK_BOUND_MS + TIME_MS.DAY;
+
+/**
+ * Where the candidates' segments are. A chain is named after its first segment, so one that shows
+ * it has nothing earlier. One with no segment in the last SEGMENT_GAP_MS of the range has nothing
+ * later, because the next would have started by then.
+ */
+function segmentRange(
+  { exhausted, windowLowerBound }: CandidateWindow,
+  cursorValue: { startedAt: Date } | null,
+  { since, until }: { since?: Date; until?: Date }
+): SegmentRange {
+  const range: SegmentRange = { segments: [], firstSegments: [], mayReachPast: [] };
+  if (windowLowerBound) {
+    const from = new Date(windowLowerBound.getTime() - (exhausted ? 0 : SEGMENT_GAP_MS));
+    range.segments.push(sql`s.started_at >= ${from}`);
+    range.firstSegments.push(sql`s.started_at >= ${from}`);
+    if (!exhausted && !(since && since >= from)) {
+      range.mayReachPast.push(sql`first_session_id <> play_id`);
+    }
+  }
+  if (cursorValue) {
+    const lastSafe = new Date(cursorValue.startedAt.getTime() + SEGMENT_GAP_MS);
+    const to = new Date(lastSafe.getTime() + SEGMENT_GAP_MS);
+    range.segments.push(sql`s.started_at <= ${to}`);
+    range.firstSegments.push(sql`s.started_at <= ${cursorValue.startedAt}`);
+    if (!(until && until <= to)) range.mayReachPast.push(sql`last_started_at > ${lastSafe}`);
+  }
+  return range;
+}
+
 /** Aggregates chains matching `conditions` into one keyset page. Pass
  * `conditions` alone for the unrestricted (legacy) shape, or with an extra
  * `COALESCE(s.reference_id, s.id) = ANY(...)` condition to bound the
- * aggregation to a known candidate set. */
+ * aggregation to a known candidate set. `reachesPast` is true when a chain, on the page or not,
+ * may have segments outside `range`. */
 async function aggregateChainPage(
   conditions: SQL[],
   watchedFilter: SQL,
   cursorFilter: SQL,
   pageSize: number,
   windowConditions: SQL[],
-  hasProfiles: boolean
-) {
-  return db.execute(sql`
-    WITH chains AS (${groupedPlaysCte({
-      where: conditions,
-      having: sql`BOOL_OR(${countedSessionSql('s')})${watchedFilter}`,
+  hasProfiles: boolean,
+  range: SegmentRange = NO_RANGE
+): Promise<{ rows: HistoryRow[]; reachesPast: boolean }> {
+  const reachesPast =
+    range.mayReachPast.length > 0
+      ? sql`EXISTS (SELECT 1 FROM plays WHERE ${sql.join(range.mayReachPast, sql` OR `)})`
+      : sql`false`;
+  const result = await db.execute(sql`
+    WITH plays AS (${groupedPlaysCte({
+      where: [...conditions, ...range.segments],
+      columns: sql`BOOL_OR(${countedSessionSql('s')}) as counted`,
     })}),
+    chains AS (SELECT * FROM plays WHERE counted${watchedFilter}),
     page AS (
       SELECT play_id AS chain_id, started_at AS chain_started_at, stopped_at, duration_ms,
         progress_ms, total_duration_ms, segment_count, watched, state, first_session_id
@@ -352,6 +407,7 @@ async function aggregateChainPage(
       LIMIT ${pageSize}
     )
     SELECT
+      ${reachesPast} AS reaches_past,
       p.chain_id,
       p.chain_started_at,
       p.stopped_at,
@@ -416,7 +472,10 @@ async function aggregateChainPage(
       u.name as user_name,
       u.username as user_username
     FROM page p
-    ${firstSegmentJoin({ alias: 'p', boundsFrom: 'page', startColumn: 'chain_started_at' }, windowConditions)}
+    ${firstSegmentJoin({ alias: 'p', boundsFrom: 'page', startColumn: 'chain_started_at' }, [
+      ...windowConditions,
+      ...range.firstSegments,
+    ])}
     JOIN server_users su ON su.id = s.server_user_id
     JOIN servers sv ON sv.id = s.server_id
     LEFT JOIN users u ON u.id = su.user_id
@@ -424,6 +483,8 @@ async function aggregateChainPage(
     LEFT JOIN library_items li ON li.server_id = s.server_id AND li.rating_key = s.rating_key
     ORDER BY p.chain_started_at DESC, p.chain_id DESC
   `);
+  const rows = result.rows as unknown as (HistoryRow & { reaches_past: boolean })[];
+  return { rows, reachesPast: rows[0]?.reaches_past ?? false };
 }
 
 export async function runHistoryPage(
@@ -433,7 +494,7 @@ export async function runHistoryPage(
   watched: boolean | undefined,
   options: { since?: Date; until?: Date; serverIds?: string[] } = {}
 ): Promise<{ data: ReturnType<typeof mapHistoryRow>[]; nextCursor: string | null }> {
-  const watchedFilter = watched === undefined ? sql`` : sql` AND BOOL_OR(s.watched) = ${watched}`;
+  const watchedFilter = watched === undefined ? sql`` : sql` AND watched = ${watched}`;
   const cursorFilter = cursorValue
     ? sql`WHERE (started_at, play_id) < (${cursorValue.startedAt}::timestamptz, ${cursorValue.id}::uuid)`
     : sql``;
@@ -446,22 +507,29 @@ export async function runHistoryPage(
   let rows: HistoryRow[] = [];
 
   for (;;) {
-    const { chainIds, exhausted, windowLowerBound } = await findCandidateChainIds(
-      conditions,
-      cursorValue,
-      rawLimit
-    );
+    const candidates = await findCandidateChainIds(conditions, cursorValue, rawLimit);
+    const { chainIds, exhausted, windowLowerBound } = candidates;
     if (chainIds.length === 0) break;
 
-    const windowed = await aggregateChainPage(
-      [...conditions, sql`COALESCE(s.reference_id, s.id) = ANY(${uuidArraySql(chainIds)})`],
-      watchedFilter,
-      cursorFilter,
-      pageSize,
-      windowConditions,
-      hasProfiles
-    );
-    rows = windowed.rows as unknown as HistoryRow[];
+    const aggregateCandidates = (range?: SegmentRange) =>
+      aggregateChainPage(
+        [...conditions, sql`COALESCE(s.reference_id, s.id) = ANY(${uuidArraySql(chainIds)})`],
+        watchedFilter,
+        cursorFilter,
+        pageSize,
+        windowConditions,
+        hasProfiles,
+        range
+      );
+    // An empty page has no row to say whether its range was wide enough. A larger window settles
+    // that, unless this one is the last. A watched filter can leave that one empty with every chain
+    // in it, so rather than read them all twice it goes without the later bound.
+    const laterBound = exhausted && watched !== undefined ? null : cursorValue;
+    const range = segmentRange(candidates, laterBound, options);
+    let page = await aggregateCandidates(range);
+    const unsettled = exhausted && page.rows.length === 0 && range.mayReachPast.length > 0;
+    if (page.reachesPast || unsettled) page = await aggregateCandidates();
+    rows = page.rows;
 
     // Completeness guard: a chain entirely outside the scanned window sorts after this page only if its (necessarily older) chain_started_at is below the window's lower bound.
     const lastRow = rows[rows.length - 1];
@@ -476,7 +544,7 @@ export async function runHistoryPage(
       // Pathological spread (chains resumed far apart in time): fall back to
       // the unrestricted aggregation so correctness never depends on the
       // clustering assumption above.
-      const fallback = await aggregateChainPage(
+      const everyChain = await aggregateChainPage(
         conditions,
         watchedFilter,
         cursorFilter,
@@ -484,7 +552,7 @@ export async function runHistoryPage(
         windowConditions,
         hasProfiles
       );
-      rows = fallback.rows as unknown as HistoryRow[];
+      rows = everyChain.rows;
       break;
     }
     rawLimit = Math.min(rawLimit * RAW_WINDOW_GROWTH_FACTOR, RAW_WINDOW_MAX);
