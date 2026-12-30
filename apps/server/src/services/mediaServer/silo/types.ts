@@ -93,6 +93,7 @@ export interface SiloSession {
   client_ip?: string;
   stream_location: string;
   client_name?: string;
+  client_version?: string;
   device_id?: string;
   device_platform?: string;
   stream_bitrate_kbps: number | null;
@@ -233,6 +234,7 @@ export interface SiloHistoryRow {
   device_id: string | null;
   device_platform: string | null;
   client_name: string | null;
+  client_version?: string | null;
   video_decision: string | null;
   audio_decision: string | null;
 }

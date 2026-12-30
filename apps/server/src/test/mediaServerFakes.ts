@@ -92,12 +92,16 @@ function plexSessions(sessionKey?: string): MediaSession[] {
   const data = sessionKey ? plexParser.keepSession(plex.sessions, sessionKey) : plex.sessions;
   const original = new Map<string, plexParser.PlexOriginalMedia>();
   const recordedKey = plex.sessionMetadata.MediaContainer.Metadata[0]?.ratingKey;
-  for (const { ratingKey, sessionMediaId } of plexParser.getTranscodingSessionRatingKeys(data)) {
+  for (const played of plexParser.getTranscodingSessionRatingKeys(data)) {
     const parsed =
-      ratingKey === recordedKey
-        ? plexParser.parseMediaMetadataResponse(plex.sessionMetadata, sessionMediaId)
+      played.ratingKey === recordedKey
+        ? plexParser.parseMediaMetadataResponse(
+            plex.sessionMetadata,
+            played.sessionMediaId,
+            played.audioStreamId
+          )
         : null;
-    if (parsed) original.set(sessionMediaId ? `${ratingKey}:${sessionMediaId}` : ratingKey, parsed);
+    if (parsed) original.set(plexParser.originalMediaKey(played), parsed);
   }
   return plexParser.parseSessionsResponse(data, original);
 }

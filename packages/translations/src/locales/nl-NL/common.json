@@ -153,6 +153,7 @@
     "items": "Artikelen",
     "name": "naam",
     "product": "",
+    "version": "Versie",
     "deviceId": "Apparaat ID",
     "total": "totaal",
     "mediaLength": "Media lengte",

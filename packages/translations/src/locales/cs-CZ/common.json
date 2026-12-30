@@ -153,6 +153,7 @@
     "items": "Položky",
     "name": "Název",
     "product": "",
+    "version": "Verze",
     "deviceId": "",
     "total": "",
     "mediaLength": "",

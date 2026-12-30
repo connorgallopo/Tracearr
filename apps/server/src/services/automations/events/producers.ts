@@ -29,6 +29,8 @@ import type {
   EvaluationServer,
   EvaluationServerUser,
   PluginUpdateEvent,
+  ServerDownEvent,
+  ServerUpEvent,
   SessionRow,
   SessionStopReason,
   SessionWatchedEvent,
@@ -75,13 +77,25 @@ export async function mediaListeners(
   return { added: added !== null, upgraded: upgraded !== null };
 }
 
-/** Producers run after the write they announce, so a failed read must not unwind the caller. */
-async function guarded(trigger: TriggerType, run: () => Promise<void>): Promise<void> {
+/**
+ * Producers run after the write they announce, so a failed read must not unwind the caller.
+ * False when it failed.
+ */
+async function guarded(trigger: TriggerType, run: () => Promise<void>): Promise<boolean> {
   try {
     await run();
+    return true;
   } catch (error) {
     automationsLogger.error('Trigger dispatch failed', { trigger, error });
+    return false;
   }
+}
+
+/** For events that are tried again: a run is kept once per edge, so a second try repeats none. */
+async function dispatchOrThrow(event: ServerHealthEvent, inputs: EvaluationInputs): Promise<void> {
+  const { outcomes } = await dispatch(event, inputs);
+  const failed = outcomes.find((outcome) => !outcome.ok);
+  if (failed) throw new Error(`${failed.subscriber} did not take the event`);
 }
 
 /**
@@ -326,38 +340,51 @@ async function publishServerHealth(
   }
 }
 
-/** The poller holds the server row its health check just flipped. */
-export async function dispatchServerHealth(
-  type: 'server.down' | 'server.up',
+type ServerHealthEvent = ServerDownEvent | ServerUpEvent;
+
+export interface ServerHealthNotice<T extends ServerHealthEvent['type']> {
+  reason?: ServerDownReason;
+  outage: Extract<ServerHealthEvent, { type: T }>['outage'];
+  /** False when automations heard of this outage already; browsers are told either way. */
+  runAutomations: boolean;
+}
+
+/** The poller holds the server row its health check just flipped. False when it has to be tried again. */
+export async function dispatchServerHealth<T extends ServerHealthEvent['type']>(
+  type: T,
   server: EvaluationServer,
   at: Date,
-  reason?: ServerDownReason
-): Promise<void> {
-  await guarded(type, async () => {
+  { reason, outage, runAutomations }: ServerHealthNotice<T>
+): Promise<boolean> {
+  return guarded(type, async () => {
     if (!(await isLiveServer(server.id))) return;
     await publishServerHealth(type, server, reason);
-    const rules = await serverListeningRules(type, server.id);
+    const rules = runAutomations ? await serverListeningRules(type, server.id) : null;
     if (!rules) return;
     const { inputs } = await serverContextFor(server, rules);
-    await dispatch({ type, at, server }, inputs);
+    await dispatchOrThrow({ type, at, server, outage } as ServerHealthEvent, inputs);
   });
 }
 
 /** The SSE fallback holds only an id, and its down timer fires long after the row was read. */
-export async function dispatchServerHealthById(
-  type: 'server.down' | 'server.up',
+export async function dispatchServerHealthById<T extends ServerHealthEvent['type']>(
+  type: T,
   serverId: string,
-  at: Date
-): Promise<void> {
-  await guarded(type, async () => {
+  at: Date,
+  { reason, outage, runAutomations }: ServerHealthNotice<T>
+): Promise<boolean> {
+  return guarded(type, async () => {
     if (!(await isLiveServer(serverId))) return;
-    const rules = await serverListeningRules(type, serverId);
+    const rules = runAutomations ? await serverListeningRules(type, serverId) : null;
     // The banner needs the name either way, so the row is read whether or not anything listens.
     const context = await loadServerContext(serverId, rules ?? []);
     if (!context) return;
-    await publishServerHealth(type, context.server);
+    await publishServerHealth(type, context.server, reason);
     if (!rules) return;
-    await dispatch({ type, at, server: context.server }, context.inputs);
+    await dispatchOrThrow(
+      { type, at, server: context.server, outage } as ServerHealthEvent,
+      context.inputs
+    );
   });
 }
 

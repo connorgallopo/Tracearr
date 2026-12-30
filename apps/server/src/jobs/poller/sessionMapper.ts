@@ -131,6 +131,7 @@ export function pickLiveSessionFields(processed: ProcessedSession): Partial<Sess
     playerName: processed.playerName,
     deviceId: processed.deviceId || null,
     product: processed.product || null,
+    playerVersion: processed.playerVersion ?? null,
     device: processed.device || null,
     platform: processed.platform,
     quality: processed.quality,
@@ -179,6 +180,9 @@ export function mapMediaSession(session: MediaSession, serverType: ServerType): 
   // Map media type using lookup table
   const mediaType = mapMediaType(session.media.type);
 
+  const { details } = session.player;
+  const hasDetails = Object.values(details ?? {}).some((value) => value !== undefined);
+
   return {
     sessionKey: session.sessionKey,
     plexSessionId: session.plexSessionId,
@@ -215,6 +219,8 @@ export function mapMediaSession(session: MediaSession, serverType: ServerType): 
     playerName: session.player.name?.slice(0, 255) ?? '',
     deviceId: session.player.deviceId?.slice(0, 255),
     product: session.player.product?.slice(0, 255) ?? '',
+    playerVersion: session.player.version?.slice(0, 100) || null,
+    playerDetails: details && hasDetails ? details : null,
     device,
     platform,
     quality,
@@ -296,6 +302,7 @@ export function mapSessionRow(s: typeof sessions.$inferSelect): Session {
     playerName: s.playerName,
     deviceId: s.deviceId,
     product: s.product,
+    playerVersion: s.playerVersion,
     device: s.device,
     platform: s.platform,
     quality: s.quality,

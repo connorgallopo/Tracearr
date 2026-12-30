@@ -153,6 +153,7 @@
     "items": "항목",
     "name": "이름",
     "product": "제품",
+    "version": "버전",
     "deviceId": "기기 ID",
     "total": "합계",
     "mediaLength": "미디어 길이",

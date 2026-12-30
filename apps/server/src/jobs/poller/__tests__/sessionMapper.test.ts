@@ -478,6 +478,30 @@ describe('sessionMapper', () => {
       });
     });
 
+    describe('app version and connection', () => {
+      const mapPlayer = (sent: Partial<MediaSession['player']>) => {
+        const { player, ...rest } = createBaseMediaSession();
+        return mapMediaSession({ ...rest, player: { ...player, ...sent } }, 'plex');
+      };
+
+      it('cuts the version to its column and stores an empty one as null', () => {
+        expect(mapPlayer({ version: '1.115.0.426-4e960a1d' }).playerVersion).toBe(
+          '1.115.0.426-4e960a1d'
+        );
+        expect(mapPlayer({ version: 'v'.repeat(120) }).playerVersion).toBe('v'.repeat(100));
+        expect(mapPlayer({ version: '' }).playerVersion).toBeNull();
+        expect(mapPlayer({}).playerVersion).toBeNull();
+      });
+
+      it('stores no connection details when the server sent none', () => {
+        expect(mapPlayer({ details: { relayed: false } }).playerDetails).toEqual({
+          relayed: false,
+        });
+        expect(mapPlayer({ details: { location: undefined } }).playerDetails).toBeNull();
+        expect(mapPlayer({}).playerDetails).toBeNull();
+      });
+    });
+
     describe('core field mapping', () => {
       it('passes serverVersionKey through to the processed session', () => {
         const session = createBaseMediaSession({ serverVersionKey: '98869' });

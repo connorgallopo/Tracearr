@@ -153,6 +153,7 @@
     "items": "Елементи",
     "name": "Ім'я",
     "product": "",
+    "version": "Версія",
     "deviceId": "",
     "total": "всього",
     "mediaLength": "",

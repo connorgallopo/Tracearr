@@ -75,6 +75,7 @@ type ChangeShares = Partial<Record<StreamChange, number>>;
 export interface ShowcaseDevice {
   key: string;
   product: string;
+  version: string;
   device: string;
   platform: string;
   playerName: string;
@@ -91,6 +92,7 @@ export const DEVICES: Record<string, ShowcaseDevice> = {
   appletv: {
     key: 'appletv',
     product: 'Plex for Apple TV',
+    version: '2026.31.0',
     device: 'Apple TV',
     platform: 'tvOS',
     playerName: 'Living Room',
@@ -99,6 +101,7 @@ export const DEVICES: Record<string, ShowcaseDevice> = {
   roku: {
     key: 'roku',
     product: 'Plex for Roku',
+    version: '8.4.12',
     device: 'Roku Ultra',
     platform: 'Roku',
     playerName: 'Bedroom',
@@ -107,6 +110,7 @@ export const DEVICES: Record<string, ShowcaseDevice> = {
   rokuOffice: {
     key: 'rokuOffice',
     product: 'Plex for Roku',
+    version: '8.4.12',
     device: 'Roku Express 4K',
     platform: 'Roku',
     playerName: 'Office',
@@ -115,6 +119,7 @@ export const DEVICES: Record<string, ShowcaseDevice> = {
   chrome: {
     key: 'chrome',
     product: 'Plex Web',
+    version: '4.160.0',
     device: 'Chrome',
     platform: 'Chrome',
     playerName: 'Chrome',
@@ -123,6 +128,7 @@ export const DEVICES: Record<string, ShowcaseDevice> = {
   iphone: {
     key: 'iphone',
     product: 'Plex for iOS',
+    version: '2026.31.0',
     device: 'iPhone 15',
     platform: 'iOS',
     playerName: 'iPhone',
@@ -131,6 +137,7 @@ export const DEVICES: Record<string, ShowcaseDevice> = {
   jmp: {
     key: 'jmp',
     product: 'Jellyfin Media Player',
+    version: '1.12.0',
     device: 'Windows',
     platform: 'Windows',
     playerName: 'Desk PC',
@@ -139,6 +146,7 @@ export const DEVICES: Record<string, ShowcaseDevice> = {
   shield: {
     key: 'shield',
     product: 'Jellyfin for Android TV',
+    version: '0.19.4',
     device: 'SHIELD',
     platform: 'Android',
     playerName: 'Den',
@@ -147,6 +155,7 @@ export const DEVICES: Record<string, ShowcaseDevice> = {
   infuse: {
     key: 'infuse',
     product: 'Infuse',
+    version: '8.1.0',
     device: 'Apple TV',
     platform: 'tvOS',
     playerName: 'Loft',
@@ -155,6 +164,7 @@ export const DEVICES: Record<string, ShowcaseDevice> = {
   firetv: {
     key: 'firetv',
     product: 'Emby for Fire TV',
+    version: '2.1.21',
     device: 'Fire TV Stick 4K',
     platform: 'Fire OS',
     playerName: 'Kitchen',
@@ -163,6 +173,7 @@ export const DEVICES: Record<string, ShowcaseDevice> = {
   swiftfin: {
     key: 'swiftfin',
     product: 'Swiftfin',
+    version: '1.4',
     device: 'iPad',
     platform: 'iPadOS',
     playerName: 'iPad',

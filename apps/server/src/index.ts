@@ -133,6 +133,7 @@ import {
 import { startPluginUpdateChecker, stopPluginUpdateChecker } from './jobs/pluginUpdateChecker.js';
 import { startServerUpdateChecker, stopServerUpdateChecker } from './jobs/serverUpdateChecker.js';
 import { startLeaderLease, stopLeaderLease } from './services/leaderLease.js';
+import { startOutageRecorder, stopOutageRecorder } from './services/serverOutages.js';
 import {
   initializeWebSocket,
   broadcastToSessions,
@@ -581,6 +582,7 @@ async function buildApp() {
     stopPluginUpdateChecker();
     stopServerUpdateChecker();
     await sseManager.stop();
+    await stopOutageRecorder();
     await stopLeaderLease();
     await tailscaleService.shutdown();
     await shutdownQueues(app);
@@ -1350,6 +1352,9 @@ async function initializePostListen(app: FastifyInstance) {
   // and poll N times. The leader lease gates them; HTTP, Socket.io, pub/sub,
   // and the BullMQ workers above run on every instance.
   const startProducers = async (): Promise<void> => {
+    // Before the first check, which has to find the outages the last run left open
+    await startOutageRecorder();
+
     const pollerSettings = await getPollerSettings();
     if (pollerSettings.enabled) {
       startPoller({ enabled: true, intervalMs: pollerSettings.intervalMs });
@@ -1399,6 +1404,7 @@ async function initializePostListen(app: FastifyInstance) {
     stopPluginUpdateChecker();
     stopServerUpdateChecker();
     await sseManager.stop();
+    await stopOutageRecorder();
   };
 
   await startLeaderLease(process.env.REDIS_URL ?? 'redis://localhost:6379', {
@@ -1480,6 +1486,7 @@ async function start() {
         stopPauseWakes();
         stopPlayWakes();
         stopPluginUpdateChecker();
+        void stopOutageRecorder();
         void stopBasemapDownload();
         void sseManager
           .stop()

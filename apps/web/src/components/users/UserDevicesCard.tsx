@@ -254,6 +254,16 @@ export function UserDevicesCard({ devices, isLoading, totalSessions = 0 }: UserD
                         </>
                       )}
                     </div>
+                    {device.playerVersion && (
+                      <div className="mt-0.5 flex gap-1.5 text-xs">
+                        <span className="text-muted-foreground">
+                          {device.product && device.product !== displayName
+                            ? device.product
+                            : t('common:labels.version')}
+                        </span>
+                        <span className="min-w-0 wrap-anywhere">{device.playerVersion}</span>
+                      </div>
+                    )}
                   </div>
 
                   {/* Usage Percentage */}

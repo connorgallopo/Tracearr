@@ -123,6 +123,7 @@ function transformTofaHistoryRow(
     device: normalized.device.slice(0, 255),
     deviceId: row.device_id ?? null,
     product: clientName.slice(0, 255) || null,
+    playerVersion: row.client_version?.slice(0, 100) || null,
     platform: normalized.platform.slice(0, 100),
     quality: isTranscode ? 'Transcode' : 'Direct',
     isTranscode,

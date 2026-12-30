@@ -83,6 +83,7 @@ interface DeviceSessionRow {
   product: string | null;
   device: string | null;
   platform: string | null;
+  player_version: string | null;
   started_at: Date;
   geo_city: string | null;
   geo_region: string | null;
@@ -90,7 +91,10 @@ interface DeviceSessionRow {
   is_local: boolean;
 }
 
-interface DeviceDownloadRow extends Omit<DeviceSessionRow, 'started_at' | 'is_local'> {
+interface DeviceDownloadRow extends Omit<
+  DeviceSessionRow,
+  'started_at' | 'is_local' | 'player_version'
+> {
   is_local: boolean | null;
   download_count: number;
   last_seen_at: Date;
@@ -138,7 +142,7 @@ export async function queryUserDevices(
   const ids = Array.isArray(serverUserIds) ? serverUserIds : [serverUserIds];
   const result = await dbOrTx.execute(sql`
     SELECT DISTINCT ON (COALESCE(reference_id, id))
-      device_id, player_name, product, device, platform, started_at,
+      device_id, player_name, product, device, platform, player_version, started_at,
       geo_city, geo_region, geo_country,
       ${localSessionSql('sessions')} AS is_local
     FROM sessions
@@ -172,6 +176,7 @@ export async function queryUserDevices(
       product: string | null;
       device: string | null;
       platform: string | null;
+      versionPlay: DeviceSessionRow | null;
       sessionCount: number;
       downloadCount: number;
       lastSeenAt: Date;
@@ -185,6 +190,12 @@ export async function queryUserDevices(
     const existing = deviceMap.get(key);
     if (existing) {
       existing.sessionCount++;
+      if (
+        session.player_version &&
+        (!existing.versionPlay || session.started_at > existing.versionPlay.started_at)
+      ) {
+        existing.versionPlay = session;
+      }
       if (session.started_at > existing.lastSeenAt) {
         existing.lastSeenAt = session.started_at;
         existing.playerName = session.player_name ?? existing.playerName;
@@ -213,6 +224,7 @@ export async function queryUserDevices(
         product: session.product,
         device: session.device,
         platform: session.platform,
+        versionPlay: session.player_version ? session : null,
         sessionCount: 1,
         downloadCount: 0,
         lastSeenAt: session.started_at,
@@ -232,6 +244,7 @@ export async function queryUserDevices(
         product: row.product,
         device: row.device,
         platform: row.platform,
+        versionPlay: null,
         sessionCount: 0,
         downloadCount: 0,
         lastSeenAt,
@@ -268,6 +281,11 @@ export async function queryUserDevices(
       product: dev.product,
       device: dev.device,
       platform: dev.platform,
+      // A version belongs to its app, and a device can have moved on to another one
+      playerVersion:
+        dev.versionPlay && dev.versionPlay.product === dev.product
+          ? dev.versionPlay.player_version
+          : null,
       sessionCount: dev.sessionCount,
       downloadCount: dev.downloadCount,
       lastSeenAt: dev.lastSeenAt,

@@ -569,6 +569,8 @@ export function parseTofaSession(
       product: row.client_name ?? undefined,
       device: row.device_model ?? undefined,
       platform: row.platform ?? undefined,
+      version: nowPlaying?.client_version ?? undefined,
+      details: relayed ? { relayed } : { location: row.connection_mode ?? undefined },
     },
     network: relayed
       ? { ipAddress: '', isLocal: false, relayed }

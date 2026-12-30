@@ -35,6 +35,7 @@ import {
 } from '../shared/versionUtils.js';
 import type {
   SourceVideoDetails,
+  PlayerDetails,
   SourceAudioDetails,
   StreamVideoDetails,
   StreamAudioDetails,
@@ -124,6 +125,11 @@ export const STREAM_TYPE = {
   SUBTITLE: 3,
 } as const;
 
+/** The JSON API sends flags as boolean true; XML-derived payloads send 1 or '1' */
+function isFlagSet(value: unknown): boolean {
+  return value === true || parseString(value) === '1';
+}
+
 /**
  * Find streams by type from Part[].Stream[] array
  * Returns the selected stream if available, otherwise the first stream of that type
@@ -148,9 +154,7 @@ export function findStreamByType(
     if (!firstMatch) firstMatch = stream;
 
     // Prefer selected stream - return immediately if found
-    // (the JSON API sends boolean true; XML-derived payloads send 1 or '1')
-    const sel = stream.selected;
-    if (sel === 1 || sel === '1' || sel === true) {
+    if (isFlagSet(stream.selected)) {
       selectedMatch = stream;
       break; // Selected stream found, no need to continue
     }
@@ -164,7 +168,7 @@ export function findStreamByType(
  * @internal Exported for unit testing
  */
 export function deriveDynamicRange(stream: Record<string, unknown>): string {
-  if (parseString(stream.DOVIPresent) === '1') {
+  if (isFlagSet(stream.DOVIPresent)) {
     const profile = parseOptionalString(stream.DOVIProfile);
     if (profile) {
       return `Dolby Vision ${profile}`;
@@ -172,7 +176,7 @@ export function deriveDynamicRange(stream: Record<string, unknown>): string {
     return 'Dolby Vision';
   }
 
-  if (parseString(stream.DOVIBLPresent) === '1' || parseString(stream.DOVIRPUPresent) === '1') {
+  if (isFlagSet(stream.DOVIBLPresent) || isFlagSet(stream.DOVIRPUPresent)) {
     return 'Dolby Vision';
   }
 
@@ -317,11 +321,24 @@ function extractSubtitleInfo(
   const decision = parseOptionalString(stream.decision);
   if (decision) info.decision = decision;
 
-  const forced = parseString(stream.forced) === '1';
-  if (forced) info.forced = true;
+  if (isFlagSet(stream.forced)) info.forced = true;
 
   // Only return if we have any data
   return Object.keys(info).length > 0 ? info : undefined;
+}
+
+/** The source container of a play, and whether what it is sent in differs from it */
+function containerInfo(
+  sourceContainer: string | undefined,
+  streamContainer: string | undefined
+): Pick<TranscodeInfo, 'sourceContainer' | 'streamContainer' | 'containerDecision'> {
+  const source = sourceContainer?.toUpperCase();
+  const stream = streamContainer?.toUpperCase();
+  return {
+    ...(source && { sourceContainer: source }),
+    ...(stream && { streamContainer: stream }),
+    ...(source && stream && { containerDecision: source === stream ? 'direct' : 'transcode' }),
+  };
 }
 
 /**
@@ -331,25 +348,14 @@ function extractTranscodeInfo(
   transcodeSession: Record<string, unknown> | undefined,
   part: Record<string, unknown> | undefined
 ): TranscodeInfo | undefined {
-  const info: TranscodeInfo = {};
-
-  // Container info
-  const sourceContainer = parseOptionalString(part?.container);
-  if (sourceContainer) info.sourceContainer = sourceContainer.toUpperCase();
+  const info: TranscodeInfo = containerInfo(
+    parseOptionalString(part?.container),
+    parseOptionalString(transcodeSession?.container)
+  );
 
   if (transcodeSession) {
-    const streamContainer = parseOptionalString(transcodeSession.container);
-    if (streamContainer) info.streamContainer = streamContainer.toUpperCase();
-
-    // Container decision - if containers differ, it's a transcode
-    if (sourceContainer && streamContainer) {
-      info.containerDecision =
-        sourceContainer.toLowerCase() === streamContainer.toLowerCase() ? 'direct' : 'transcode';
-    }
-
     // Hardware acceleration
-    const hwRequested = parseString(transcodeSession.transcodeHwRequested) === '1';
-    if (hwRequested) info.hwRequested = true;
+    if (isFlagSet(transcodeSession.transcodeHwRequested)) info.hwRequested = true;
 
     const hwDecoding = parseOptionalString(transcodeSession.transcodeHwDecoding);
     if (hwDecoding) info.hwDecoding = hwDecoding;
@@ -361,9 +367,7 @@ function extractTranscodeInfo(
     const speed = parseOptionalNumber(transcodeSession.speed);
     if (speed) info.speed = speed;
 
-    const throttled =
-      transcodeSession.throttled === true || parseString(transcodeSession.throttled) === '1';
-    if (throttled) info.throttled = true;
+    if (isFlagSet(transcodeSession.throttled)) info.throttled = true;
 
     const progress = parseOptionalNumber(transcodeSession.progress);
     if (progress !== undefined) info.progress = progress;
@@ -552,10 +556,12 @@ function extractStreamDetails(
  * during transcodes, the session's Media/Part/Stream data shows transcoded output.
  *
  * @param targetMediaId - When provided, selects the Media version with this id
+ * @param audioStreamId - The audio stream that plays; the library's own choice when it is not found
  */
 export function parseMediaMetadataResponse(
   data: unknown,
-  targetMediaId?: string
+  targetMediaId?: string,
+  audioStreamId?: string
 ): PlexOriginalMedia | null {
   const container = data as { MediaContainer?: { Metadata?: unknown[] } };
   const metadata = container?.MediaContainer?.Metadata;
@@ -573,7 +579,10 @@ export function parseMediaMetadataResponse(
   const part = findSelectedElement<Record<string, unknown>>(parts);
 
   const videoStream = findStreamByType(part, STREAM_TYPE.VIDEO);
-  const audioStream = findStreamByType(part, STREAM_TYPE.AUDIO);
+  const streams = part?.Stream as Array<Record<string, unknown>> | undefined;
+  const audioStream =
+    (audioStreamId ? streams?.find((s) => String(s.id) === audioStreamId) : undefined) ??
+    findStreamByType(part, STREAM_TYPE.AUDIO);
 
   // Extract source video details
   const sourceVideoDetails: SourceVideoDetails = {};
@@ -688,6 +697,54 @@ function parsePlaybackState(state: unknown): MediaSession['playback']['state'] {
   }
 }
 
+/** Whether Plex sends the play in another form than the file, a remux included */
+function isConverted(transcodeSession: Record<string, unknown> | undefined): boolean {
+  const { videoDecision, audioDecision } = normalizeStreamDecisions(
+    parseOptionalString(transcodeSession?.videoDecision),
+    parseOptionalString(transcodeSession?.audioDecision)
+  );
+  return videoDecision !== 'directplay' || audioDecision !== 'directplay';
+}
+
+/**
+ * The two source facts a converted session gives for its output, read from the original
+ * instead. Copied audio is the original's own, and the session names the track that plays.
+ */
+function originalSourceFacts(
+  session: StreamDetailsResult,
+  original: PlexOriginalMedia,
+  audioDecision: string
+): Pick<StreamDetailsResult, 'sourceAudioChannels' | 'transcodeInfo'> {
+  return {
+    sourceAudioChannels:
+      audioDecision === 'transcode'
+        ? (original.audioChannels ?? session.sourceAudioChannels)
+        : (session.sourceAudioChannels ?? original.audioChannels),
+    transcodeInfo: {
+      ...session.transcodeInfo,
+      ...containerInfo(
+        original.container ?? session.transcodeInfo?.sourceContainer,
+        session.transcodeInfo?.streamContainer
+      ),
+    },
+  };
+}
+
+/** What Plex says about the player's connection */
+function parsePlayerDetails(
+  player: Record<string, unknown>,
+  session: Record<string, unknown>
+): PlayerDetails {
+  const flag = (value: unknown) => (value == null ? undefined : isFlagSet(value));
+  return {
+    location: parseOptionalString(session.location),
+    relayed: flag(player.relayed),
+    secure: flag(player.secure),
+    bandwidthKbps: parseOptionalNumber(session.bandwidth),
+    profile: parseOptionalString(player.profile),
+  };
+}
+
 /**
  * Parse raw Plex session data into a MediaSession object
  *
@@ -764,7 +821,6 @@ export function parseSession(
       // Source info from original media
       sourceVideoCodec: sessionStreamDetails.sourceVideoCodec ?? originalMedia.videoCodec,
       sourceAudioCodec: sessionStreamDetails.sourceAudioCodec ?? originalMedia.audioCodec,
-      sourceAudioChannels: sessionStreamDetails.sourceAudioChannels ?? originalMedia.audioChannels,
       sourceVideoDetails: originalMedia.sourceVideoDetails,
       sourceAudioDetails: originalMedia.sourceAudioDetails,
 
@@ -784,13 +840,6 @@ export function parseSession(
         bitrate: sessionStreamDetails.sourceAudioDetails?.bitrate,
       },
 
-      // Transcode and subtitle info
-      transcodeInfo: {
-        ...sessionStreamDetails.transcodeInfo,
-        // Add source container from original media if available
-        sourceContainer:
-          sessionStreamDetails.transcodeInfo?.sourceContainer ?? originalMedia.container,
-      },
       subtitleInfo: sessionStreamDetails.subtitleInfo,
     };
   } else {
@@ -800,6 +849,12 @@ export function parseSession(
     videoWidth = sessionVideoWidth;
     videoHeight = sessionVideoHeight;
     videoResolution = sessionVideoResolution;
+  }
+  if (originalMedia && isConverted(transcodeSession)) {
+    streamDetails = {
+      ...streamDetails,
+      ...originalSourceFacts(sessionStreamDetails, originalMedia, audioDecision),
+    };
   }
 
   const session: MediaSession = {
@@ -830,6 +885,8 @@ export function parseSession(
       product: parseOptionalString(player.product),
       device: parseOptionalString(player.device),
       platform: parseOptionalString(player.platform),
+      version: parseOptionalString(player.version),
+      details: parsePlayerDetails(player, sessionInfo),
     },
     network: {
       // For local streams, use local address so GeoIP correctly identifies as "Local"
@@ -907,8 +964,7 @@ function isUntrackedItem(item: Record<string, unknown>): boolean {
  * Parse Plex sessions API response
  *
  * @param data - Raw response from /status/sessions
- * @param originalMediaMap - Optional map of ratingKey (or "ratingKey:mediaId") -> PlexOriginalMedia
- *   for transcoding sessions. Composite keys take precedence over ratingKey-only keys.
+ * @param originalMediaMap - The originals of converted sessions, by originalMediaKey
  */
 export function parseSessionsResponse(
   data: unknown,
@@ -929,16 +985,7 @@ export function parseSessionsResponse(
     : metadata;
   return parseArray(tracked, (item) => {
     const session = item as Record<string, unknown>;
-    const ratingKey = parseString(session.ratingKey);
-
-    const mediaArray = session.Media as Array<Record<string, unknown>> | undefined;
-    const selectedMedia = findSelectedElement<Record<string, unknown>>(mediaArray);
-    const sessionMediaId = selectedMedia?.id != null ? String(selectedMedia.id) : undefined;
-
-    const originalMedia =
-      (sessionMediaId ? originalMediaMap?.get(`${ratingKey}:${sessionMediaId}`) : undefined) ??
-      originalMediaMap?.get(ratingKey) ??
-      null;
+    const originalMedia = originalMediaMap?.get(originalMediaKey(playedMedia(session))) ?? null;
 
     return parseSession(
       session,
@@ -1012,39 +1059,48 @@ export function keepSession(data: unknown, sessionKey: string): unknown {
   };
 }
 
+/** What a converted session plays: the item, its version (Media id) and its audio stream */
+export interface PlexPlayedMedia {
+  ratingKey: string;
+  sessionMediaId: string | undefined;
+  audioStreamId: string | undefined;
+}
+
+function playedMedia(session: Record<string, unknown>): PlexPlayedMedia {
+  const idOf = (element: Record<string, unknown> | undefined) =>
+    element?.id != null ? String(element.id) : undefined;
+  const media = findSelectedElement<Record<string, unknown>>(session.Media);
+  const part = findSelectedElement<Record<string, unknown>>(media?.Part);
+  return {
+    ratingKey: parseString(session.ratingKey),
+    sessionMediaId: idOf(media),
+    audioStreamId: idOf(findStreamByType(part, STREAM_TYPE.AUDIO)),
+  };
+}
+
+/** The key parseSessionsResponse looks an original up by */
+export function originalMediaKey(played: PlexPlayedMedia): string {
+  return [played.ratingKey, played.sessionMediaId, played.audioStreamId]
+    .filter((id) => id !== undefined)
+    .join(':');
+}
+
 /**
- * Extract ratingKeys of sessions that are transcoding and would benefit from
- * fetching original media metadata for accurate source info.
+ * The media of sessions Plex converts, a remux included. Such a session describes its output,
+ * so the original is read from the library; a direct play describes the file itself.
  *
  * @param data - Raw response from /status/sessions
- * @returns Array of `{ ratingKey, sessionMediaId }` for transcoding sessions,
- *   where `sessionMediaId` is the id of the Media element the session is playing
  */
-export function getTranscodingSessionRatingKeys(
-  data: unknown
-): Array<{ ratingKey: string; sessionMediaId: string | undefined }> {
+export function getTranscodingSessionRatingKeys(data: unknown): PlexPlayedMedia[] {
   const container = data as { MediaContainer?: { Metadata?: unknown[] } };
   const metadata = container?.MediaContainer?.Metadata;
   if (!Array.isArray(metadata)) return [];
 
-  return metadata
-    .filter((item) => {
-      const session = item as Record<string, unknown>;
-      const transcodeSession = session.TranscodeSession as Record<string, unknown> | undefined;
-      // Session is transcoding if it has a TranscodeSession with video or audio transcode
-      if (!transcodeSession) return false;
-      const videoDecision = parseOptionalString(transcodeSession.videoDecision);
-      const audioDecision = parseOptionalString(transcodeSession.audioDecision);
-      return videoDecision === 'transcode' || audioDecision === 'transcode';
-    })
-    .map((item) => {
-      const session = item as Record<string, unknown>;
-      const ratingKey = parseString(session.ratingKey);
-      const mediaArray = session.Media as Array<Record<string, unknown>> | undefined;
-      const selectedMedia = findSelectedElement<Record<string, unknown>>(mediaArray);
-      const sessionMediaId = selectedMedia?.id != null ? String(selectedMedia.id) : undefined;
-      return { ratingKey, sessionMediaId };
-    })
+  return (metadata as Array<Record<string, unknown>>)
+    .filter((session) =>
+      isConverted(session.TranscodeSession as Record<string, unknown> | undefined)
+    )
+    .map(playedMedia)
     .filter((entry) => entry.ratingKey !== '');
 }
 

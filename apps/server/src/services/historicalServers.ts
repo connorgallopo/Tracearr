@@ -14,6 +14,7 @@ import { forceStopSessions } from '../jobs/poller/index.js';
 import { clearServerDownState } from '../jobs/sseProcessor.js';
 import { createLogger } from '../utils/logger.js';
 import { getCacheService, getPubSubService } from './cache.js';
+import { endOutageUnseen } from './serverOutages.js';
 import { sseManager } from './sseManager.js';
 import type { ServerRow } from './liveServers.js';
 
@@ -82,6 +83,7 @@ export async function markServerHistorical(server: ServerRow): Promise<ServerRow
     await cache.invalidateCache(REDIS_KEYS.SERVER_CONNECTION(server.id));
   }
   clearServerDownState(server.id);
+  await endOutageUnseen(server.id, new Date());
 
   // Straight to the browsers' banner; dispatchServerHealth* would also run automations.
   await getPubSubService()?.publish(WS_EVENTS.SERVER_UP, {
@@ -102,6 +104,8 @@ export async function resumeServer(server: ServerRow): Promise<ServerRow> {
     .returning();
   if (!updated) throw new Error(`Server ${server.id} vanished while being resumed`);
 
+  // A check still running when it was made historical can have left a row or a date behind
+  await endOutageUnseen(server.id, new Date());
   clearServerDownState(server.id);
   await publishServersChanged();
   await sseManager.refresh();

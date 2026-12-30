@@ -66,6 +66,7 @@ export interface HistoryRow extends PlayRow {
   player_name: string | null;
   device_id: string | null;
   product: string | null;
+  player_version: string | null;
   device: string | null;
   platform: string | null;
   quality: string | null;
@@ -157,6 +158,7 @@ function mapHistoryRow(row: HistoryRow, profiles: CurrentProfiles) {
     playerName: row.player_name,
     deviceId: row.device_id,
     product: row.product,
+    playerVersion: row.player_version,
     device: row.device,
     platform: row.platform,
     quality: row.quality,

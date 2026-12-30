@@ -304,6 +304,8 @@ export function parseSiloSession(row: SiloSession, deviceName: string | undefine
       deviceId: row.device_id ?? '',
       product: row.client_name || undefined,
       platform: row.device_platform || undefined,
+      version: row.client_version,
+      details: { location: row.stream_location || undefined },
     },
     network: { ipAddress: row.client_ip ?? '', isLocal: row.stream_location === 'local' },
     quality: {

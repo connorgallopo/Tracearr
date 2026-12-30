@@ -117,6 +117,8 @@ export interface TofaPlaybackSession {
 export interface TofaNowPlayingSession {
   session_id: string;
   live_channel_id?: string | null;
+  /** Null for web plays */
+  client_version?: string | null;
   rebuffer_count: number;
   rebuffer_duration_ms?: number | null;
   dropped_frames?: number | null;
@@ -305,6 +307,7 @@ export interface TofaWatchHistoryRow {
   /** DirectPlay, DirectStream or Transcode */
   play_method: string;
   client_name?: string | null;
+  client_version?: string | null;
   platform?: string | null;
   device_model?: string | null;
   device_name?: string | null;

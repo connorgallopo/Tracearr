@@ -7,6 +7,7 @@
 
 import {
   assertNever,
+  type PlayerDetails,
   type ServerType,
   type SourceVideoDetails,
   type SourceAudioDetails,
@@ -122,6 +123,10 @@ export interface MediaSession {
     device?: string;
     /** Platform (e.g., "iOS") */
     platform?: string;
+    /** App version as the server reports it */
+    version?: string;
+    /** Connection facts the server sent; each is undefined where it sent none */
+    details?: PlayerDetails;
   };
 
   /** Network information */

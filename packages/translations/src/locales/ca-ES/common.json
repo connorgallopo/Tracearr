@@ -153,6 +153,7 @@
     "items": "Elements",
     "name": "Nom",
     "product": "Producte",
+    "version": "Versió",
     "deviceId": "ID del dispositiu",
     "total": "total",
     "mediaLength": "Mida dels fitxers",

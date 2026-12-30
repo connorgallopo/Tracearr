@@ -308,7 +308,12 @@ describe('triggerCandidates without a user', () => {
       triggers: [{ id: `${id}-node`, type, enabled: true }],
     }) as unknown as EngineAutomation;
 
-  const downEvent: ServerDownEvent = { type: 'server.down', at: new Date(), server };
+  const downEvent: ServerDownEvent = {
+    type: 'server.down',
+    at: new Date(),
+    server,
+    outage: null,
+  };
 
   it('builds a server-only context and keeps the server-scoped automation', () => {
     const scoped = { ...notify('down', 'server.down'), serverId: 'srv1' };

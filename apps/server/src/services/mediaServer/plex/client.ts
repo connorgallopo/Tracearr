@@ -60,6 +60,7 @@ import {
   parsePartDetails,
   parseDevicesResponse,
   getTranscodingSessionRatingKeys,
+  originalMediaKey,
   keepSession,
   type PlexDevice,
   type PlexPartDetails,
@@ -259,18 +260,16 @@ export class PlexClient implements IMediaServerClient, IMediaServerClientWithHis
       });
 
       originalMediaMap = new Map();
-      for (const { ratingKey, sessionMediaId } of transcodingEntries) {
-        const rawData = rawMetadataByRatingKey.get(ratingKey);
+      for (const played of transcodingEntries) {
+        const rawData = rawMetadataByRatingKey.get(played.ratingKey);
         if (!rawData) continue;
 
-        const parsed = parseMediaMetadataResponse(rawData, sessionMediaId);
-        if (!parsed) continue;
-
-        if (sessionMediaId) {
-          originalMediaMap.set(`${ratingKey}:${sessionMediaId}`, parsed);
-        } else {
-          originalMediaMap.set(ratingKey, parsed);
-        }
+        const parsed = parseMediaMetadataResponse(
+          rawData,
+          played.sessionMediaId,
+          played.audioStreamId
+        );
+        if (parsed) originalMediaMap.set(originalMediaKey(played), parsed);
       }
     }
 

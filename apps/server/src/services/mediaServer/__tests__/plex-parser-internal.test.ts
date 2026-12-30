@@ -144,6 +144,16 @@ describe('deriveDynamicRange', () => {
       expect(deriveDynamicRange(stream)).toBe('Dolby Vision 5');
     });
 
+    it('reads the flags sent as booleans', () => {
+      const hdr10 = { colorSpace: 'bt2020', colorTrc: 'smpte2084' };
+      expect(deriveDynamicRange({ ...hdr10, DOVIPresent: true, DOVIProfile: 8 })).toBe(
+        'Dolby Vision 8'
+      );
+      expect(deriveDynamicRange({ ...hdr10, DOVIBLPresent: true })).toBe('Dolby Vision');
+      expect(deriveDynamicRange({ ...hdr10, DOVIRPUPresent: true })).toBe('Dolby Vision');
+      expect(deriveDynamicRange({ ...hdr10, DOVIPresent: false })).toBe('HDR10');
+    });
+
     it('should not detect Dolby Vision when DOVIPresent is 0', () => {
       const stream = { DOVIPresent: '0', colorSpace: 'bt2020', colorTrc: 'smpte2084' };
       expect(deriveDynamicRange(stream)).toBe('HDR10');

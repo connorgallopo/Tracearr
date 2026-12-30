@@ -217,6 +217,7 @@ export function parseSessionCore(
       product: parseOptionalString(session.Client),
       device: parseOptionalString(session.DeviceType),
       platform: undefined, // Neither Jellyfin nor Emby provides platform separately
+      version: parseOptionalString(session.ApplicationVersion),
     },
     network: {
       ipAddress: extractIpFromEndpoint(parseString(session.RemoteEndPoint)),

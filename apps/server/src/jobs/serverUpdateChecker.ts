@@ -1,15 +1,17 @@
 /**
  * What each media server runs and what its vendor ships, every six hours on the leader.
- * Both versions land on the server row; a newer release nudges once per version.
+ * Both versions land on the server row; a newer release nudges once per version. With update
+ * checks turned off only the servers themselves are asked, for the version they run.
  */
 
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { assertNever, type ServerType } from '@tracearr/shared';
 import { db } from '../db/client.js';
 import { servers } from '../db/schema.js';
 import { dispatchServerUpdate } from '../services/automations/events/producers.js';
 import { createMediaServerClient, TofaClient } from '../services/mediaServer/index.js';
-import { liveServers } from '../services/liveServers.js';
+import { liveServerCondition, liveServers } from '../services/liveServers.js';
+import { recordServerVersion } from '../services/serverVersionHistory.js';
 import { getSettings } from '../services/settings.js';
 import { createLogger } from '../utils/logger.js';
 import { startPeriodic, type PeriodicTimers } from '../utils/periodic.js';
@@ -25,6 +27,7 @@ const logger = createLogger('ServerUpdate');
 
 const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 const INITIAL_DELAY_MS = 15_000;
+const VERSION_READ_GAP_MS = 60_000;
 
 export interface CheckedServer {
   id: string;
@@ -37,9 +40,12 @@ export interface CheckedServer {
 let timers: PeriodicTimers | null = null;
 // serverId -> latest version already nudged for; re-arms when a newer release lands
 const nudgedVersions = new Map<string, string>();
+// serverId -> when refreshServerVersion last asked it
+const versionReads = new Map<string, number>();
 
 export function _resetServerUpdateStateForTests(): void {
   nudgedVersions.clear();
+  versionReads.clear();
 }
 
 /**
@@ -99,23 +105,55 @@ function latestVersionOf(
   }
 }
 
-async function checkServer(server: CheckedServer, latest: string | null): Promise<void> {
-  const installed = await installedVersionOf(server);
-
-  const patch: { version?: string; latestVersion?: string } = {};
-  if (installed) patch.version = installed;
-  if (latest) patch.latestVersion = latest;
-  if (installed ?? latest) {
-    // One server's write failing leaves the rest of the sweep to run.
-    try {
-      await db
-        .update(servers)
-        .set({ ...patch, updatedAt: new Date() })
-        .where(eq(servers.id, server.id));
-    } catch (error) {
-      logger.warn(`${server.name}: could not store its version`, { error });
-    }
+/** One server's write failing leaves the rest of the sweep to run. */
+async function storeVersions(
+  server: CheckedServer,
+  installed: string | null,
+  latest: string | null,
+  readAt: Date
+): Promise<void> {
+  if (!installed && !latest) return;
+  try {
+    await db
+      .update(servers)
+      .set({
+        ...(installed && { version: installed }),
+        ...(latest && { latestVersion: latest }),
+        updatedAt: new Date(),
+      })
+      .where(eq(servers.id, server.id));
+    if (installed) await recordServerVersion(server.id, installed, readAt);
+  } catch (error) {
+    logger.warn(`${server.name}: could not store its version`, { error });
   }
+}
+
+/**
+ * Reads the version of a server that was added or came back, without the caller waiting for it. A
+ * connection that keeps dropping asks at most once a minute.
+ */
+export function refreshServerVersion(serverId: string): void {
+  const now = Date.now();
+  if (now - (versionReads.get(serverId) ?? 0) < VERSION_READ_GAP_MS) return;
+  versionReads.set(serverId, now);
+  void readServerVersion(serverId).catch((error: unknown) => {
+    logger.warn('Could not refresh a server version', { serverId, error });
+  });
+}
+
+async function readServerVersion(serverId: string): Promise<void> {
+  const [server] = await db
+    .select()
+    .from(servers)
+    .where(and(eq(servers.id, serverId), liveServerCondition));
+  const readAt = new Date();
+  if (server) await storeVersions(server, await installedVersionOf(server), null, readAt);
+}
+
+async function checkServer(server: CheckedServer, latest: string | null): Promise<void> {
+  const readAt = new Date();
+  const installed = await installedVersionOf(server);
+  await storeVersions(server, installed, latest, readAt);
 
   if (!installed || !latest) return;
   if (!isNewerServerVersion(server.type, latest, installed)) {
@@ -136,14 +174,13 @@ async function checkServer(server: CheckedServer, latest: string | null): Promis
 
 export async function runServerUpdateCheck(): Promise<void> {
   try {
-    const settings = await getSettings(['serverUpdateCheckEnabled']);
-    if (!settings.serverUpdateCheckEnabled) return;
-
+    const { serverUpdateCheckEnabled } = await getSettings(['serverUpdateCheckEnabled']);
     const rows = await liveServers();
 
     const feeds = new Map<FeedServerType, Promise<string | null>>();
     for (const server of rows) {
-      await checkServer(server, await latestVersionOf(server, feeds));
+      const latest = serverUpdateCheckEnabled ? await latestVersionOf(server, feeds) : null;
+      await checkServer(server, latest);
     }
   } catch (error) {
     logger.error('Check failed', { error });

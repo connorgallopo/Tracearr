@@ -46,10 +46,13 @@ import {
   type NewsletterSendVariant,
   type NewsletterWindow,
   type NotificationEventType,
+  type OutageStream,
+  type PlayerDetails,
   type RequestCounts,
   type RequestSeason,
   type RequestServiceType,
   type RunOutcome,
+  type ServerOutageReason,
   type ServerType,
   type TEMPLATE_GROUPS,
   type TemplateDefinition,
@@ -157,6 +160,53 @@ export const serverLocations = pgTable(
       .where(sql`effective_from IS NULL`),
   ]
 );
+
+// When a server could not be reached or refused Tracearr's token
+export const serverOutages = pgTable(
+  'server_outages',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    serverId: uuid('server_id')
+      .notNull()
+      .references(() => servers.id, { onDelete: 'cascade' }),
+    // The last check that worked, or the first that failed when none had worked in that run
+    startedAt: timestamp('started_at', { withTimezone: true }).notNull(),
+    markedDownAt: timestamp('marked_down_at', { withTimezone: true }).notNull(),
+    endedAt: timestamp('ended_at', { withTimezone: true }),
+    // False when the server came back while nobody was checking it, so endedAt is the latest it can be
+    endSeen: boolean('end_seen').notNull().default(true),
+    reason: varchar('reason', { length: 20 }).notNull().$type<ServerOutageReason>(),
+    // The streams open when the server was marked down
+    streams: jsonb('streams').notNull().default([]).$type<OutageStream[]>(),
+  },
+  (table) => [
+    uniqueIndex('server_outages_open_unique')
+      .on(table.serverId)
+      .where(sql`${table.endedAt} IS NULL`),
+    index('server_outages_server_started_idx').on(table.serverId, table.startedAt),
+  ]
+);
+
+// One row each time a server reports another version than before
+export const serverVersions = pgTable(
+  'server_versions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    serverId: uuid('server_id')
+      .notNull()
+      .references(() => servers.id, { onDelete: 'cascade' }),
+    version: text('version').notNull(),
+    firstSeenAt: timestamp('first_seen_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [index('server_versions_server_seen_idx').on(table.serverId, table.firstSeenAt)]
+);
+
+// When Tracearr was watching: without it, time it was off reads as time without outages
+export const monitorRuns = pgTable('monitor_runs', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  startedAt: timestamp('started_at', { withTimezone: true }).notNull(),
+  lastAliveAt: timestamp('last_alive_at', { withTimezone: true }).notNull(),
+});
 
 /**
  * Users - Identity table representing real humans
@@ -569,6 +619,8 @@ export const sessions = pgTable(
     transcodeInfo: jsonb('transcode_info').$type<TranscodeInfo>(),
     // Subtitle: decision, codec, language, forced
     subtitleInfo: jsonb('subtitle_info').$type<SubtitleInfo>(),
+    playerVersion: varchar('player_version', { length: 100 }), // App version as the server reports it
+    playerDetails: jsonb('player_details').$type<PlayerDetails>(),
   },
   (table) => [
     // sessions_external_session_idx removed - the only predicates on external_session_id

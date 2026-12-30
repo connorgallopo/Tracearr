@@ -153,6 +153,7 @@
     "items": "Varer",
     "name": "Navn",
     "product": "",
+    "version": "Version",
     "deviceId": "",
     "total": "",
     "mediaLength": "",

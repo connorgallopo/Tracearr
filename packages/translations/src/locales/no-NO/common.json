@@ -153,6 +153,7 @@
     "items": "Elementer",
     "name": "Navn",
     "product": "",
+    "version": "Versjon",
     "deviceId": "",
     "total": "",
     "mediaLength": "",

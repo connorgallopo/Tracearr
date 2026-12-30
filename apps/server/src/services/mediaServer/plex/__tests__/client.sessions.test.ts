@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type * as HttpModule from '../../../../utils/http.js';
 import { PlexClient } from '../client.js';
+import plex from '../../../../test/mediaServerResponses/plex.json' with { type: 'json' };
 
 vi.mock('../../../../utils/http.js', async (importOriginal) => ({
   ...(await importOriginal<typeof HttpModule>()),
@@ -46,6 +47,87 @@ describe('PlexClient.getSessions with a session key', () => {
 
     expect(mockFetchJson).toHaveBeenCalledTimes(1);
     expect(sessions.map((s) => s.sessionKey)).toEqual(['8']);
+  });
+});
+
+describe('PlexClient.getSessions with sessions that convert', () => {
+  const [, recorded] = plex.sessions.MediaContainer.Metadata;
+  const [original] = plex.sessionMetadata.MediaContainer.Metadata;
+  if (!recorded || !original) throw new Error('no recorded transcode');
+  const AAC_STEREO = {
+    id: 30001,
+    streamType: 2,
+    codec: 'aac',
+    channels: 2,
+    language: 'Spanish',
+    audioChannelLayout: 'stereo',
+    bitrate: 128,
+  };
+  /** The recorded file with a second audio track, which the library does not mark as selected */
+  const twoTracks = {
+    MediaContainer: {
+      Metadata: [
+        {
+          ...original,
+          Media: original.Media.map((media) => ({
+            ...media,
+            Part: media.Part.map((part) => ({ ...part, Stream: [...part.Stream, AAC_STEREO] })),
+          })),
+        },
+      ],
+    },
+  };
+  /** The recorded transcode, playing the audio track with this id */
+  const playing = (sessionKey: string, audioId: string) => ({
+    ...recorded,
+    sessionKey,
+    Media: recorded.Media.map((media) => ({
+      ...media,
+      Part: media.Part.map((part) => ({
+        ...part,
+        Stream: part.Stream.map((stream) =>
+          stream.streamType === 2 ? { ...stream, id: audioId } : stream
+        ),
+      })),
+    })),
+  });
+  const answer = (sessions: unknown[]) =>
+    mockFetchJson.mockImplementation(async (url) =>
+      url.endsWith('/status/sessions') ? { MediaContainer: { Metadata: sessions } } : twoTracks
+    );
+  const client = new PlexClient({ url: 'http://plex.local:32400', token: 'test-token' });
+
+  it('describes the audio track each session plays, from one read of the file', async () => {
+    answer([playing('1', '20022'), playing('2', '30001'), playing('3', '99999')]);
+
+    const sessions = await client.getSessions();
+
+    const selected = [6, 'English', '5.1(side)', 518];
+    expect(
+      sessions.map(({ quality }) => [
+        quality.sourceAudioChannels,
+        quality.sourceAudioDetails?.language,
+        quality.sourceAudioDetails?.channelLayout,
+        quality.sourceAudioDetails?.bitrate,
+      ])
+    ).toEqual([selected, [2, 'Spanish', 'stereo', 128], selected]);
+    expect(mockFetchJson).toHaveBeenCalledTimes(2);
+  });
+
+  it('reads the original of a remux once and of a direct play never', async () => {
+    const decided = (decision: string) => ({
+      ...recorded,
+      TranscodeSession: { videoDecision: decision, audioDecision: decision },
+    });
+
+    answer([decided('copy')]);
+    await client.getSessions();
+    expect(mockFetchJson).toHaveBeenCalledTimes(2);
+
+    mockFetchJson.mockClear();
+    answer([decided('directplay')]);
+    await client.getSessions();
+    expect(mockFetchJson).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -120,7 +202,9 @@ describe('PlexClient.getSessions with a live session that names no channel', () 
     const guideRead = vi
       .fn()
       .mockRejectedValueOnce(new Error('timeout'))
-      .mockResolvedValue({ MediaContainer: { Metadata: [{ Media: [{ channelTitle: 'NBC 5' }] }] } });
+      .mockResolvedValue({
+        MediaContainer: { Metadata: [{ Media: [{ channelTitle: 'NBC 5' }] }] },
+      });
     mockFetchJson.mockImplementation(async (url) => {
       if (url.endsWith('/status/sessions')) return { MediaContainer: { Metadata: [liveSession] } };
       if (url.endsWith('/livetv/dvrs')) {

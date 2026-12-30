@@ -68,6 +68,11 @@ vi.mock('../../services/cache.js', () => ({
 
 vi.mock('../../jobs/serverUpdateChecker.js', () => ({
   installedVersionOf: vi.fn().mockResolvedValue(null),
+  refreshServerVersion: vi.fn(),
+}));
+
+vi.mock('../../services/serverVersionHistory.js', () => ({
+  recordServerVersion: vi.fn().mockResolvedValue(true),
 }));
 
 vi.mock('../../jobs/librarySyncQueue.js', () => ({
@@ -153,7 +158,8 @@ import {
   getServersLiveStats,
 } from '../../services/serverLiveStats.js';
 import { syncServer } from '../../services/sync.js';
-import { installedVersionOf } from '../../jobs/serverUpdateChecker.js';
+import { installedVersionOf, refreshServerVersion } from '../../jobs/serverUpdateChecker.js';
+import { recordServerVersion } from '../../services/serverVersionHistory.js';
 import { readServerIdentity, sharesKnownUsers } from '../../services/serverIdentity.js';
 import { sseManager } from '../../services/sseManager.js';
 import { revokeUnlessStillIn } from '../../lib/revoke.js';
@@ -477,6 +483,7 @@ describe('Server Routes', () => {
       expect(body.name).toBe('New Plex');
       expect(body.type).toBe('plex');
       expect(rearmImportedHistoryLink).toHaveBeenCalledWith({ keepProviderPass: false });
+      expect(refreshServerVersion).toHaveBeenCalledWith(body.id);
     });
 
     it('rebuilds the sync schedules for the new server without queuing a boot sync', async () => {
@@ -1846,6 +1853,7 @@ describe('Server Routes', () => {
       expect(response.statusCode).toBe(200);
       expect(installedVersionOf).toHaveBeenCalledWith(mockServer);
       expect(update.set).toHaveBeenCalledWith(expect.objectContaining({ version: '10.11.12' }));
+      expect(recordServerVersion).toHaveBeenCalledWith(mockServer.id, '10.11.12', expect.any(Date));
     });
 
     it('returns errors when sync has issues', async () => {

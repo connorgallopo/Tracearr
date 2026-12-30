@@ -8,6 +8,7 @@ const {
   mockGetSoftwareVersion,
   mockCreateClient,
   mockGetUpdateVersion,
+  mockRecordVersion,
 } = vi.hoisted(() => ({
   mockGetSettings: vi.fn(),
   mockServerRows: vi.fn(),
@@ -15,12 +16,20 @@ const {
   mockGetSoftwareVersion: vi.fn(),
   mockCreateClient: vi.fn(),
   mockGetUpdateVersion: vi.fn(),
+  mockRecordVersion: vi.fn(),
 }));
 
 vi.mock('../../services/settings.js', () => ({ getSettings: mockGetSettings }));
-vi.mock('../../services/liveServers.js', () => ({ liveServers: mockServerRows }));
+vi.mock('../../services/liveServers.js', () => ({
+  liveServers: mockServerRows,
+  liveServerCondition: undefined,
+}));
+vi.mock('../../services/serverVersionHistory.js', () => ({
+  recordServerVersion: mockRecordVersion,
+}));
 vi.mock('../../db/client.js', () => ({
   db: {
+    select: () => ({ from: () => ({ where: () => mockServerRows() }) }),
     update: () => ({
       set: (patch: unknown) => {
         mockUpdate(patch);
@@ -49,6 +58,7 @@ vi.mock('../../services/automations/events/producers.js', () => ({
 import { latestVersionFor } from '../../utils/serverVersions.js';
 import {
   _resetServerUpdateStateForTests,
+  refreshServerVersion,
   runServerUpdateCheck,
   startServerUpdateChecker,
   stopServerUpdateChecker,
@@ -109,6 +119,7 @@ describe('runServerUpdateCheck', () => {
     expect(mockUpdate).toHaveBeenCalledWith(
       expect.objectContaining({ version: '10.11.11', latestVersion: '10.11.12' })
     );
+    expect(mockRecordVersion).toHaveBeenCalledWith('s1', '10.11.11', expect.any(Date));
   });
 
   it('dispatches once per new latest version', async () => {
@@ -248,13 +259,63 @@ describe('runServerUpdateCheck', () => {
     expect(mockUpdate).not.toHaveBeenCalled();
   });
 
-  it('does nothing when disabled', async () => {
+  it('with update checks off reads only what the servers themselves run', async () => {
+    const tofa = { id: 's4', name: 'tofa', type: 'tofa' as const, url: 'http://t', token: 't' };
+    mockServerRows.mockResolvedValue([JELLYFIN, tofa]);
     mockGetSettings.mockResolvedValue({ serverUpdateCheckEnabled: false });
 
     await runServerUpdateCheck();
 
-    expect(mockServerRows).not.toHaveBeenCalled();
+    expect(mockRecordVersion.mock.calls.map(([id]) => id)).toEqual(['s1', 's4']);
+    expect(mockUpdate).not.toHaveBeenCalledWith(
+      expect.objectContaining({ latestVersion: expect.anything() })
+    );
     expect(mockLatestVersionFor).not.toHaveBeenCalled();
+    expect(mockGetUpdateVersion).not.toHaveBeenCalled();
+    expect(mockDispatchServerUpdate).not.toHaveBeenCalled();
+  });
+});
+
+describe('refreshServerVersion', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.useFakeTimers();
+    _resetServerUpdateStateForTests();
+    mockServerRows.mockResolvedValue([JELLYFIN]);
+    mockGetSoftwareVersion.mockResolvedValue('10.11.12');
+    mockCreateClient.mockReturnValue(
+      fakeJellyfinClient({ getSoftwareVersion: mockGetSoftwareVersion })
+    );
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('stores the version, at most once a minute for each server', async () => {
+    refreshServerVersion('s1');
+    refreshServerVersion('s1');
+    refreshServerVersion('s2');
+    await vi.advanceTimersByTimeAsync(59_000);
+    refreshServerVersion('s1');
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(mockGetSoftwareVersion).toHaveBeenCalledTimes(2);
+    expect(mockUpdate).toHaveBeenCalledWith(expect.objectContaining({ version: '10.11.12' }));
+    expect(mockRecordVersion).toHaveBeenCalledWith('s1', '10.11.12', expect.any(Date));
+
+    await vi.advanceTimersByTimeAsync(1_000);
+    refreshServerVersion('s1');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(mockGetSoftwareVersion).toHaveBeenCalledTimes(3);
+  });
+
+  it('asks nothing of a server that is gone or historical', async () => {
+    mockServerRows.mockResolvedValue([]);
+
+    refreshServerVersion('s1');
+    await vi.advanceTimersByTimeAsync(0);
+
     expect(mockCreateClient).not.toHaveBeenCalled();
   });
 });
@@ -265,6 +326,7 @@ describe('startServerUpdateChecker', () => {
     vi.useFakeTimers();
     _resetServerUpdateStateForTests();
     mockGetSettings.mockResolvedValue({ serverUpdateCheckEnabled: false });
+    mockServerRows.mockResolvedValue([]);
   });
 
   afterEach(() => {

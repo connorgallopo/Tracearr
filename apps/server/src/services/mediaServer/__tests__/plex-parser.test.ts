@@ -33,6 +33,7 @@ import {
   STREAM_TYPE,
   type PlexOriginalMedia,
 } from '../plex/parser.js';
+import plex from '../../../test/mediaServerResponses/plex.json' with { type: 'json' };
 
 // ============================================================================
 // Session Parsing Tests
@@ -350,6 +351,28 @@ describe('Plex Session Parser', () => {
       const session = parseSession(rawSession);
       expect(session.network.ipAddress).toBe('192.168.1.100'); // Uses local IP for local streams
       expect(session.network.isLocal).toBe(true);
+    });
+  });
+
+  it('reads a forced subtitle from a recorded stream', () => {
+    const forced = plex.checkFiles.MediaContainer.Metadata[1]?.Media[0]?.Part[0]?.Stream[2];
+    const session = parseSession({ Media: [{ Part: [{ Stream: [forced] }] }] });
+
+    expect(session.quality.subtitleInfo).toMatchObject({ codec: 'SRT', forced: true });
+  });
+
+  describe('parseSession app version and connection', () => {
+    it('reads both from a recorded session', () => {
+      const [session] = parseSessionsResponse(plex.sessions);
+
+      expect(session?.player.version).toBe('1.115.0.426-4e960a1d');
+      expect(session?.player.details).toEqual({
+        location: 'wan',
+        relayed: false,
+        secure: true,
+        bandwidthKbps: 3942,
+        profile: 'Plex Desktop',
+      });
     });
   });
 
@@ -1382,6 +1405,19 @@ describe('Plex Original Media Metadata Parser', () => {
       expect(keys).toHaveLength(2);
     });
 
+    it('lists a remux, and no direct play', () => {
+      const session = (ratingKey: string, decision: string) => ({
+        ratingKey,
+        TranscodeSession: { videoDecision: decision, audioDecision: decision },
+      });
+
+      expect(
+        getTranscodingSessionRatingKeys({
+          MediaContainer: { Metadata: [session('1', 'copy'), session('2', 'directplay')] },
+        }).map((entry) => entry.ratingKey)
+      ).toEqual(['1']);
+    });
+
     it('should return empty array when no transcoding sessions', () => {
       const sessionsResponse = {
         MediaContainer: {
@@ -1619,6 +1655,94 @@ describe('Plex Original Media Metadata Parser', () => {
       expect(session.quality.sourceVideoCodec).toBe('HEVC'); // From TranscodeSession
       expect(session.quality.sourceAudioCodec).toBe('TRUEHD'); // From TranscodeSession
       expect(session.quality.isTranscode).toBe(true);
+    });
+
+    describe('on a recorded transcode', () => {
+      const [, recorded] = plex.sessions.MediaContainer.Metadata;
+      const recordedMedia = parseMediaMetadataResponse(plex.sessionMetadata);
+      if (!recorded?.TranscodeSession || !recordedMedia) throw new Error('no recorded transcode');
+      const { TranscodeSession: transcode } = recorded;
+
+      it('takes the source audio channels from the original', () => {
+        const { quality } = parseSession(recorded, recordedMedia);
+
+        expect(quality.sourceAudioChannels).toBe(6);
+        expect(quality.streamAudioDetails?.channels).toBe(2);
+      });
+
+      it("keeps the playing track's channels when the audio is copied", () => {
+        const copied = { ...recorded, TranscodeSession: { ...transcode, audioDecision: 'copy' } };
+
+        expect(parseSession(copied, recordedMedia).quality.sourceAudioChannels).toBe(2);
+      });
+
+      it('takes both of a remux, which only changes the container, from the original', () => {
+        const remux = {
+          ...recorded,
+          TranscodeSession: {
+            ...transcode,
+            container: 'mp4',
+            videoDecision: 'copy',
+            audioDecision: 'copy',
+          },
+          Media: recorded.Media.map((media) => ({
+            ...media,
+            container: 'mp4',
+            Part: media.Part.map((part) => ({ ...part, container: 'mp4' })),
+          })),
+        };
+        const { quality } = parseSession(remux, recordedMedia);
+
+        expect(quality.isTranscode).toBe(false);
+        expect(quality.transcodeInfo).toMatchObject({
+          sourceContainer: 'MKV',
+          streamContainer: 'MP4',
+          containerDecision: 'transcode',
+        });
+      });
+
+      it('takes the source container from the original and compares the output with it', () => {
+        const toMkv = parseSession(recorded, { ...recordedMedia, container: 'MP4' });
+        expect(toMkv.quality.transcodeInfo).toMatchObject({
+          sourceContainer: 'MP4',
+          streamContainer: 'MKV',
+          containerDecision: 'transcode',
+        });
+
+        const same = parseSession(recorded, recordedMedia);
+        expect(same.quality.transcodeInfo).toMatchObject({
+          sourceContainer: 'MKV',
+          containerDecision: 'direct',
+        });
+      });
+
+      it('takes both from the original of a track, which has no picture size', () => {
+        const { quality } = parseSession(recorded, {
+          ...recordedMedia,
+          videoWidth: undefined,
+          videoHeight: undefined,
+          container: 'FLAC',
+        });
+
+        expect(quality.sourceAudioChannels).toBe(6);
+        expect(quality.transcodeInfo?.sourceContainer).toBe('FLAC');
+      });
+
+      it.each([
+        [true, true],
+        ['1', true],
+        [1, true],
+        [false, undefined],
+        ['0', undefined],
+        [undefined, undefined],
+      ])('reads hardware requested %j as %j', (sent, stored) => {
+        const session = {
+          ...recorded,
+          TranscodeSession: { ...transcode, transcodeHwRequested: sent },
+        };
+
+        expect(parseSession(session).quality.transcodeInfo?.hwRequested).toBe(stored);
+      });
     });
   });
 });

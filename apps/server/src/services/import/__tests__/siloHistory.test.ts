@@ -298,6 +298,7 @@ describe('importSiloHistory', () => {
     expect(insertOf(historyRow('f3ce3512').session_id)).toMatchObject({
       playerName: 'iPhone',
       product: 'Silo iPhone',
+      playerVersion: '1.1.0',
       deviceId: 'aef454b9-44e6-412f-913b-3e3a5eb0dbee',
       ipAddress: '203.0.113.24',
       isLocal: false,

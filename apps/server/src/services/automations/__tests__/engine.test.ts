@@ -68,6 +68,7 @@ function createMockSession(overrides: Partial<Session> = {}): Session {
     playerName: 'Player 1',
     deviceId: 'device-1',
     product: 'Plex Web',
+    playerVersion: null,
     device: 'Chrome',
     platform: 'Web',
     quality: '1080p',

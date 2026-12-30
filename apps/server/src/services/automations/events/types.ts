@@ -8,6 +8,7 @@ import type {
 } from '@tracearr/shared';
 import type { db } from '../../../db/client.js';
 import type { sessions } from '../../../db/schema.js';
+import type { ClosedOutage, OpenOutage } from '../../serverOutages.js';
 import type { ActionResult } from '../executors/index.js';
 import type { MediaQuality, MediaSubject } from '../types.js';
 import type { ViolationInsertResult } from '../../../jobs/poller/violations.js';
@@ -194,11 +195,15 @@ export interface MediaUpgradedEvent extends MediaEventBase {
 export interface ServerDownEvent extends BaseEvent {
   type: 'server.down';
   server: EvaluationServer;
+  /** Null when the outage could not be recorded. */
+  outage: OpenOutage | null;
 }
 
 export interface ServerUpEvent extends BaseEvent {
   type: 'server.up';
   server: EvaluationServer;
+  /** Null when the outage was not on record. */
+  outage: ClosedOutage | null;
 }
 
 export interface PluginUpdateEvent extends BaseEvent {

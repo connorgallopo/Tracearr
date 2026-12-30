@@ -153,6 +153,7 @@
     "items": "项目",
     "name": "名称",
     "product": "产品",
+    "version": "版本",
     "deviceId": "设备 ID",
     "total": "总计",
     "mediaLength": "媒体长度",

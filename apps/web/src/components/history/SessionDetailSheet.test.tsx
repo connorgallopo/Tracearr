@@ -68,6 +68,17 @@ describe('SessionDetailSheet', () => {
     expect(screen.getByRole('link', { name: /alice/ })).not.toHaveTextContent('Robin');
   });
 
+  it('shows the app version in a row after the app, and no row without one', () => {
+    const { unmount } = renderSheet({ product: 'Plex for Mac', playerVersion: '1.115.0' });
+    const row = screen.getByText('labels.version').parentElement;
+    expect(row).toHaveTextContent('labels.version1.115.0');
+    expect(row?.previousSibling).toHaveTextContent('labels.productPlex for Mac');
+    unmount();
+
+    renderSheet({ product: 'Plex for Mac', playerVersion: null });
+    expect(screen.queryByText('labels.version')).not.toBeInTheDocument();
+  });
+
   it('shows no progress percentage for a play without a total', () => {
     renderSheet({ progressMs: 3_600_000, totalDurationMs: null });
 

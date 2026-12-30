@@ -94,6 +94,7 @@ function createMockSession(overrides: Partial<Session> = {}): Session {
     playerName: 'Player 1',
     deviceId: 'device-1',
     product: 'Plex Web',
+    playerVersion: null,
     device: 'Chrome',
     platform: 'Web',
     quality: '1080p',
@@ -377,6 +378,7 @@ describe('Helper Functions', () => {
         device: 'Windows',
         platform: 'Windows',
         product: 'Plex for Windows',
+        playerVersion: null,
         playerName: 'Living Room TV PC',
       });
       const plexResult = evaluator(
@@ -769,6 +771,7 @@ describe('Session Behavior Evaluators', () => {
         device: 'OSX',
         platform: 'Chrome',
         product: 'Plex Web',
+        playerVersion: null,
       });
       const webSession2 = createMockSession({
         id: 's2',
@@ -778,6 +781,7 @@ describe('Session Behavior Evaluators', () => {
         device: 'OSX',
         platform: 'Chrome',
         product: 'Plex Web',
+        playerVersion: null,
       });
 
       const ctx = createTestContext({

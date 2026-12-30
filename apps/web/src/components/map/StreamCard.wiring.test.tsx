@@ -200,6 +200,7 @@ const playing: ActiveSession = {
   playerName: null,
   deviceId: null,
   product: 'Plex Web',
+  playerVersion: null,
   device: null,
   platform: 'Chrome',
   quality: null,

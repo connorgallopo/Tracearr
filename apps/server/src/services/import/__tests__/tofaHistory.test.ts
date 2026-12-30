@@ -219,6 +219,21 @@ describe('importTofaHistory', () => {
     expect(inserted[1]).toMatchObject({ durationMs: 10 * 60 * 1000, watched: false });
   });
 
+  it('keeps the version of the app where tofa sends one', async () => {
+    const [web, phone] = newer?.items ?? [];
+    if (!web || !phone) throw new Error('fixture has no plays');
+    getWatchHistoryPage.mockReset().mockResolvedValueOnce({
+      items: [web, { ...phone, client_version: '2.2.1' }],
+      has_more: false,
+    });
+    rows([], []);
+
+    await importTofaHistory(SERVER.id);
+
+    const inserted = vi.mocked(flushInsertBatch).mock.calls.flatMap(([batch]) => batch);
+    expect(inserted.map((row) => row.playerVersion)).toEqual([null, '2.2.1']);
+  });
+
   it('says so when a full page of plays started in one millisecond and stops there', async () => {
     const [latest, other] = newer?.items ?? [];
     if (!latest || !other) throw new Error('fixture has no plays');

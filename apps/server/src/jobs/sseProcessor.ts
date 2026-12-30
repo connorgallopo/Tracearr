@@ -41,6 +41,7 @@ import {
   dispatchSessionFirstSeen,
   dispatchSessionWatched,
 } from '../services/automations/events/producers.js';
+import { markServerDown, markServerUp, noteCheck } from '../services/serverOutages.js';
 import { registerService, unregisterService } from '../services/serviceTracker.js';
 import { getWatchedThreshold } from '../services/settings.js';
 import { sseManager, type SSEManagerEvents } from '../services/sseManager.js';
@@ -86,6 +87,7 @@ import {
   type SessionStopInput,
 } from './poller/types.js';
 import { broadcastViolations } from './poller/violations.js';
+import { refreshServerVersion } from './serverUpdateChecker.js';
 
 const sseLogger = createLogger('SSEProcessor');
 
@@ -987,6 +989,8 @@ async function processSessionWriteRetries(): Promise<void> {
  * stayed down past the threshold.
  */
 function handleFallbackActivated(event: FallbackEvent): void {
+  // The open connection showed the server was there until now, whatever its session reads did
+  noteCheck(event.serverId, true, new Date());
   if (!isPollerRunning()) armDownTimer(event.serverId, event.serverName);
 }
 
@@ -1010,15 +1014,23 @@ async function markUnpolledServerDown(serverId: string, serverName: string): Pro
   if (!cacheService) return;
   const live = await isLiveServer(serverId);
   // A reconnect during the read already marked the server up and cleared this timer.
-  if (!downTimers.has(serverId)) return;
+  const stillDown = () => downTimers.has(serverId);
+  if (!stillDown()) return;
   if (!live) {
     clearServerDownState(serverId);
     return;
   }
-  if ((await cacheService.setServerHealth(serverId, false)) === false) return;
-
-  console.log(`[SSEProcessor] Server ${serverName} is DOWN (threshold exceeded)`);
-  await dispatchServerHealthById('server.down', serverId, new Date());
+  const at = new Date();
+  noteCheck(serverId, false, at);
+  const wentDown = await markServerDown(
+    cacheService,
+    serverId,
+    undefined,
+    at,
+    stillDown,
+    (type, eventAt, notice) => dispatchServerHealthById(type, serverId, eventAt, notice)
+  );
+  if (wentDown) console.log(`[SSEProcessor] Server ${serverName} is DOWN (threshold exceeded)`);
 }
 
 /** A restored live connection proves the server is up, whichever path marked it down. */
@@ -1034,14 +1046,16 @@ async function handleFallbackDeactivated(event: FallbackEvent): Promise<void> {
   );
 
   clearServerDownState(serverId);
+  refreshServerVersion(serverId);
   if (!cacheService) return;
 
-  const wasHealthy = await cacheService.setServerHealth(serverId, true);
+  const at = new Date();
+  noteCheck(serverId, true, at);
   await cacheService.resetServerFailCount(serverId);
-  if (wasHealthy !== false) return;
-
-  console.log(`[SSEProcessor] Server ${serverName} is back UP (SSE restored)`);
-  await dispatchServerHealthById('server.up', serverId, new Date());
+  const cameBack = await markServerUp(cacheService, serverId, at, (type, eventAt, notice) =>
+    dispatchServerHealthById(type, serverId, eventAt, notice)
+  );
+  if (cameBack) console.log(`[SSEProcessor] Server ${serverName} is back UP (SSE restored)`);
 }
 
 /**

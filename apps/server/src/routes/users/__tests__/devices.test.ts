@@ -187,4 +187,52 @@ describe('GET /users/:id/devices download counts', () => {
     ]);
     expect(data[2]?.locations).toEqual([]);
   });
+
+  it('names the version a device last played with, and none of an app it has moved on from', async () => {
+    const play = (
+      device_id: string,
+      product: string,
+      player_version: string | null,
+      day: string
+    ) => ({
+      ...noIdentity,
+      device_id,
+      product,
+      player_version,
+      started_at: `2026-10-${day}T00:00:00Z`,
+      ...noGeo,
+    });
+    vi.mocked(db.execute)
+      .mockReset()
+      .mockResolvedValueOnce({
+        rows: [
+          play('updated', 'Plex', '8.31', '03'),
+          play('updated', 'Plex', '8.30', '02'),
+          play('unsaid', 'Plex', null, '03'),
+          play('unsaid', 'Plex', '8.29', '01'),
+          play('unsaid', 'Plex', '8.30', '02'),
+          play('switched', 'Infuse', null, '03'),
+          play('switched', 'Plex', '8.30', '02'),
+          play('never', 'Plex', null, '03'),
+        ],
+      } as never)
+      .mockResolvedValueOnce({ rows: [] } as never);
+    app = await buildTestApp({
+      userId: randomUUID(),
+      username: 'owner',
+      role: 'owner',
+      serverIds: [],
+    });
+
+    const { data } = (await app.inject({ url: `/users/${id}/devices` })).json<{
+      data: UserDevice[];
+    }>();
+
+    expect(Object.fromEntries(data.map((d) => [d.deviceId, d.playerVersion]))).toEqual({
+      updated: '8.31',
+      unsaid: '8.30',
+      switched: null,
+      never: null,
+    });
+  });
 });

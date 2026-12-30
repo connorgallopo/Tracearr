@@ -32,6 +32,7 @@ import {
   triggerServerPoll,
 } from '../../src/jobs/poller/index.js';
 import { createCacheService, createPubSubService } from '../../src/services/cache.js';
+import { startOutageRecorder, stopOutageRecorder } from '../../src/services/serverOutages.js';
 import { sseManager } from '../../src/services/sseManager.js';
 import { terminateSession } from '../../src/services/termination.js';
 import { fakePlexClient } from '../../src/test/mediaServerFakes.js';
@@ -234,6 +235,7 @@ beforeAll(() => {
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['Date'] });
   await redis.flushdb();
+  await startOutageRecorder();
   invalidateAutomationsCache();
   fleet = new Map();
   published = [];
@@ -265,6 +267,7 @@ afterEach(async () => {
   for (const read of everyHeldRead) read.fail();
   // A tick that is still open would make the next test's ticks return without polling.
   await Promise.all(ticks);
+  await stopOutageRecorder();
   vi.useRealTimers();
 });
 

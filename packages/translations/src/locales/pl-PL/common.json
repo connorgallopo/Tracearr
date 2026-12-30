@@ -153,6 +153,7 @@
     "items": "Elementy",
     "name": "Nazwa",
     "product": "Produkt",
+    "version": "Wersja",
     "deviceId": "ID urządzenia",
     "total": "łącznie",
     "mediaLength": "Długość multimediów",

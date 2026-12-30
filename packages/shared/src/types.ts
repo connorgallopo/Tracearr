@@ -474,6 +474,17 @@ export interface SubtitleInfo {
   forced?: boolean;
 }
 
+/** How the player was connected, as far as the server says */
+export interface PlayerDetails {
+  /** As sent: 'lan' or 'wan' from Plex and tofa, 'local' or 'remote' from Silo */
+  location?: string;
+  relayed?: boolean;
+  secure?: boolean;
+  /** What the server set aside for the stream */
+  bandwidthKbps?: number;
+  profile?: string;
+}
+
 // ============================================================================
 // Stream Detail Fields (shared interface to eliminate duplication)
 // ============================================================================
@@ -596,6 +607,7 @@ export interface Session extends StreamDetailFields {
   playerName: string | null; // Friendly device name
   deviceId: string | null; // Unique device identifier (machineIdentifier)
   product: string | null; // Product/app name (e.g., "Plex for iOS")
+  playerVersion: string | null; // App version as the server reports it
   device: string | null; // Device type (e.g., "iPhone")
   platform: string | null;
   quality: string | null;
@@ -1680,6 +1692,16 @@ export interface LibrarySyncProgress {
 /** Why the poller marked a server down, when it knows; absent for unreachable. */
 export type ServerDownReason = 'unauthorized';
 
+/** With a refused token the server itself is up. */
+export type ServerOutageReason = 'unreachable' | 'unauthorized';
+
+/** A stream that was open when its server was marked down, in its state at that moment. */
+export interface OutageStream {
+  sessionId: string;
+  serverUserId: string | null;
+  state: SessionState;
+}
+
 // WebSocket event types
 export interface ServerToClientEvents {
   'session:started': (session: ActiveSession) => void;
@@ -1744,6 +1766,8 @@ export interface UserDevice {
   product: string | null;
   device: string | null;
   platform: string | null;
+  /** The app version it last played with, for the app named by product */
+  playerVersion: string | null;
   sessionCount: number;
   downloadCount: number;
   lastSeenAt: Date;

@@ -137,6 +137,7 @@ export interface BuildActiveSessionInput {
     playerName: string;
     deviceId: string;
     product: string;
+    playerVersion?: string | null;
     device: string;
     platform: string;
     quality: string;
@@ -263,6 +264,7 @@ export function buildActiveSession(input: BuildActiveSessionInput): ActiveSessio
     playerName: processed.playerName,
     deviceId: processed.deviceId || null,
     product: processed.product || null,
+    playerVersion: processed.playerVersion ?? null,
     device: processed.device || null,
     platform: processed.platform,
 
@@ -375,6 +377,7 @@ export function buildPendingActiveSession(pendingData: PendingSessionData): Acti
     playerName: processed.playerName,
     deviceId: processed.deviceId || null,
     product: processed.product || null,
+    playerVersion: processed.playerVersion ?? null,
     device: processed.device || null,
     platform: processed.platform,
 
@@ -900,6 +903,8 @@ export async function createSessionWithRulesAtomic(
               playerName: processed.playerName,
               deviceId: processed.deviceId || null,
               product: processed.product || null,
+              playerVersion: processed.playerVersion ?? null,
+              playerDetails: processed.playerDetails ?? null,
               device: processed.device || null,
               platform: processed.platform,
               quality: processed.quality,

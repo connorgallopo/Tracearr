@@ -127,6 +127,7 @@ interface UserPlaySqlRow {
   player_name: string | null;
   device_id: string | null;
   product: string | null;
+  player_version: string | null;
   device: string | null;
   platform: string | null;
   quality: string | null;
@@ -180,6 +181,7 @@ function mapUserPlayRow(row: UserPlaySqlRow, profiles: CurrentProfiles) {
     playerName: row.player_name,
     deviceId: row.device_id,
     product: row.product,
+    playerVersion: row.player_version,
     device: row.device,
     platform: row.platform,
     quality: row.quality,
@@ -223,7 +225,7 @@ export async function userRecentPlays(
       s.geo_asn_number, s.geo_asn_organization,
       ${localSessionSql('s')} AS is_local,
       ${profileColumnsSql(options.hasProfiles)},
-      s.player_name, s.device_id, s.product, s.device, s.platform,
+      s.player_name, s.device_id, s.product, s.player_version, s.device, s.platform,
       s.quality, s.is_transcode, s.bitrate, s.last_paused_at
     FROM grouped_sessions gs
     ${firstSegmentJoin({ alias: 'gs', boundsFrom: 'grouped_sessions' }, bounds)}

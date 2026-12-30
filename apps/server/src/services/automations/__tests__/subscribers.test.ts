@@ -2352,8 +2352,10 @@ describe('edgeKeyOf', () => {
   });
 
   it('server health edges are the instant the state changed', () => {
-    expect(edgeKeyOf({ type: 'server.down', at, server }, null)).toBe(at.toISOString());
-    expect(edgeKeyOf({ type: 'server.up', at, server }, null)).toBe(at.toISOString());
+    expect(edgeKeyOf({ type: 'server.down', at, server, outage: null }, null)).toBe(
+      at.toISOString()
+    );
+    expect(edgeKeyOf({ type: 'server.up', at, server, outage: null }, null)).toBe(at.toISOString());
   });
 
   it('update edges are the version on offer', () => {
@@ -2517,7 +2519,7 @@ describe('server and install triggers', () => {
 
   it('records a server.down run against the server subject with the server on it', async () => {
     const automation = { ...serverAutomation('down', 'server.down'), serverId: 'server-1' };
-    const event = { type: 'server.down' as const, at: new Date(), server };
+    const event = { type: 'server.down' as const, at: new Date(), server, outage: null };
 
     const result = await dispatch(event, inputs([automation]));
 
@@ -2539,7 +2541,10 @@ describe('server and install triggers', () => {
   it('leaves an account-scoped automation out of the candidates', async () => {
     const automation = { ...serverAutomation('down', 'server.down'), serverUserId: 'user-1' };
 
-    await dispatch({ type: 'server.down', at: new Date(), server }, inputs([automation]));
+    await dispatch(
+      { type: 'server.down', at: new Date(), server, outage: null },
+      inputs([automation])
+    );
 
     expect(mockEvaluateRulesAsync).not.toHaveBeenCalled();
     expect(mockRecordRun).not.toHaveBeenCalled();
@@ -2602,7 +2607,10 @@ describe('server and install triggers', () => {
   it('evaluates the server context with no user and no history', async () => {
     const automation = serverAutomation('down', 'server.down');
 
-    await dispatch({ type: 'server.down', at: new Date(), server }, inputs([automation]));
+    await dispatch(
+      { type: 'server.down', at: new Date(), server, outage: null },
+      inputs([automation])
+    );
 
     const [context] = mockEvaluateRulesAsync.mock.calls[0] as [Record<string, unknown>];
     expect(context.session).toBeNull();

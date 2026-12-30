@@ -196,6 +196,19 @@ describe('parseTofaSession', () => {
     expect(session.quality.streamVideoDetails?.bitrate).toBeUndefined();
   });
 
+  it('reads the version of the app, which web plays leave empty, and how it connected', () => {
+    const playerOf = (index: number, connectionMode?: string) => {
+      const { row, nowPlaying, media } = recorded(index);
+      const connected = connectionMode ? { ...row, connection_mode: connectionMode } : row;
+      return parseTofaSession(connected, nowPlaying, media).player;
+    };
+
+    expect(playerOf(2)).toMatchObject({ version: '2.2.1', details: { location: 'wan' } });
+    expect(playerOf(0).version).toBeUndefined();
+    expect(playerOf(0).details).toEqual({ location: 'lan' });
+    expect(playerOf(2, 'relay').details).toEqual({ relayed: true });
+  });
+
   it('carries the subtitle track the player shows', () => {
     const { row, nowPlaying, media } = recorded(0);
     // Built from the server's SelectedSubtitle schema: no client has reported one yet

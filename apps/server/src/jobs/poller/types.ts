@@ -11,6 +11,7 @@ import type {
   EngineAutomation,
   ActiveSession,
   NonMainProfile,
+  PlayerDetails,
   StreamDetailFields,
   ServerType,
 } from '@tracearr/shared';
@@ -171,6 +172,10 @@ export interface ProcessedSession extends StreamDetailFields {
   deviceId: string;
   /** Product/app name (e.g., "Plex for iOS") */
   product: string;
+  /** App version as the server reports it */
+  playerVersion?: string | null;
+  /** How the player was connected, as far as the server says */
+  playerDetails?: PlayerDetails | null;
   /** Device type (e.g., "iPhone") */
   device: string;
   /** Platform (e.g., "iOS") */

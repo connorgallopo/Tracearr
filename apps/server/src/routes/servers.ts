@@ -53,8 +53,9 @@ import { sseManager } from '../services/sseManager.js';
 import { getCacheService } from '../services/cache.js';
 import { markServerHistorical, resumeServer } from '../services/historicalServers.js';
 import { liveServerCondition, HISTORICAL_EDIT_MESSAGE } from '../services/liveServers.js';
+import { recordServerVersion } from '../services/serverVersionHistory.js';
 import { enqueueLibrarySync } from '../jobs/librarySyncQueue.js';
-import { installedVersionOf } from '../jobs/serverUpdateChecker.js';
+import { installedVersionOf, refreshServerVersion } from '../jobs/serverUpdateChecker.js';
 import { publishServersChanged } from '../jobs/poller/database.js';
 import { isPollerRunning } from '../jobs/poller/index.js';
 import { followServerOnBuiltInRequestService } from '../services/requests/store.js';
@@ -260,6 +261,7 @@ export const serverRoutes: FastifyPluginAsync = async (app) => {
       facts: serverFacts,
     });
     await startAddedServer(server, requestServiceIds);
+    refreshServerVersion(server.id);
 
     return reply.status(201).send(server);
   });
@@ -619,11 +621,17 @@ export const serverRoutes: FastifyPluginAsync = async (app) => {
     try {
       const result = await syncServer(id, { syncUsers: true, syncLibraries: true });
 
+      const versionReadAt = new Date();
       const version = await installedVersionOf(server);
       await db
         .update(servers)
         .set({ updatedAt: new Date(), ...(version ? { version } : {}) })
         .where(eq(servers.id, id));
+      if (version) {
+        await recordServerVersion(id, version, versionReadAt).catch((err: unknown) => {
+          app.log.warn({ err, serverId: id }, 'Could not record the server version');
+        });
+      }
 
       // Also trigger full library sync (items/episodes) in background
       let librarySyncJobId: string | null = null;

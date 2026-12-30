@@ -200,6 +200,9 @@ function captureEvents(...types: Array<RuleEvent['type']>) {
 // Tests
 // ============================================================================
 
+// A health change with nothing on record about the outage
+const unrecorded = { outage: null, runAutomations: true };
+
 describe('dispatchTrustChanged', () => {
   const trustRules = () => [automation([node('account.trust_changed')])];
 
@@ -643,8 +646,8 @@ describe('server and install producers', () => {
   it('dispatches nothing when no automation listens for the health trigger', async () => {
     const seen = captureEvents('server.down', 'server.up');
 
-    await dispatchServerHealth('server.down', server, new Date());
-    await dispatchServerHealth('server.up', server, new Date());
+    await dispatchServerHealth('server.down', server, new Date(), unrecorded);
+    await dispatchServerHealth('server.up', server, new Date(), unrecorded);
 
     expect(seen).toEqual([]);
   });
@@ -654,7 +657,7 @@ describe('server and install producers', () => {
     mockIsLiveServer.mockResolvedValue(false);
     const seen = captureEvents('server.down');
 
-    await dispatchServerHealthById('server.down', 'server-1', new Date());
+    await dispatchServerHealthById('server.down', 'server-1', new Date(), unrecorded);
 
     expect(mockPublish).not.toHaveBeenCalled();
     expect(seen).toEqual([]);
@@ -665,15 +668,15 @@ describe('server and install producers', () => {
     mockIsLiveServer.mockResolvedValue(false);
     const seen = captureEvents('server.down');
 
-    await dispatchServerHealth('server.down', server, new Date());
+    await dispatchServerHealth('server.down', server, new Date(), unrecorded);
 
     expect(mockPublish).not.toHaveBeenCalled();
     expect(seen).toEqual([]);
   });
 
   it('publishes the health banner with no automation listening, from the row and from the id', async () => {
-    await dispatchServerHealth('server.down', server, new Date());
-    await dispatchServerHealthById('server.up', 'server-1', new Date());
+    await dispatchServerHealth('server.down', server, new Date(), unrecorded);
+    await dispatchServerHealthById('server.up', 'server-1', new Date(), unrecorded);
 
     expect(mockPublish.mock.calls).toEqual([
       ['server:down', { serverId: 'server-1', serverName: 'Test Plex' }],
@@ -681,10 +684,71 @@ describe('server and install producers', () => {
     ]);
   });
 
+  it('tells browsers and no automation about an outage that was already announced', async () => {
+    mockGetActiveAutomations.mockResolvedValue([automation([node('server.down')])]);
+    const seen = captureEvents('server.down');
+    const known = { reason: 'unauthorized' as const, outage: null, runAutomations: false };
+
+    await dispatchServerHealth('server.down', server, new Date(), known);
+    await dispatchServerHealthById('server.down', 'server-1', new Date(), known);
+
+    expect(mockPublish.mock.calls).toEqual([
+      ['server:down', { serverId: 'server-1', serverName: 'Test Plex', reason: 'unauthorized' }],
+      ['server:down', { serverId: 'server-1', serverName: 'Test Plex', reason: 'unauthorized' }],
+    ]);
+    expect(seen).toEqual([]);
+  });
+
+  it('says when automations could not be reached, so that the caller can try again', async () => {
+    mockGetActiveAutomations.mockResolvedValue([automation([node('server.down')])]);
+    subscribe('server.down', 'broken', async () => {
+      throw new Error('connection terminated');
+    });
+
+    expect(await dispatchServerHealth('server.down', server, new Date(), unrecorded)).toBe(false);
+    expect(await dispatchServerHealthById('server.down', 'server-1', new Date(), unrecorded)).toBe(
+      false
+    );
+
+    resetDispatcherForTests();
+    expect(await dispatchServerHealth('server.down', server, new Date(), unrecorded)).toBe(true);
+    mockIsLiveServer.mockRejectedValue(new Error('connection terminated'));
+    expect(await dispatchServerHealth('server.down', server, new Date(), unrecorded)).toBe(false);
+  });
+
+  it('carries the outage on both events', async () => {
+    mockGetActiveAutomations.mockResolvedValue([
+      automation([node('server.down'), node('server.up')]),
+    ]);
+    const seen = captureEvents('server.down', 'server.up');
+    const outage = {
+      id: 'outage-1',
+      serverId: 'server-1',
+      startedAt: new Date('2026-08-21T11:00:00Z'),
+      reason: 'unreachable' as const,
+      playing: 2,
+    };
+    const closed = { ...outage, endedAt: new Date('2026-08-21T11:11:00Z'), endSeen: true };
+
+    await dispatchServerHealth('server.down', server, new Date(), {
+      outage,
+      runAutomations: true,
+    });
+    await dispatchServerHealthById('server.up', 'server-1', new Date(), {
+      outage: closed,
+      runAutomations: true,
+    });
+
+    expect(seen.map(({ event }) => event)).toEqual([
+      expect.objectContaining({ type: 'server.down', outage }),
+      expect.objectContaining({ type: 'server.up', outage: closed }),
+    ]);
+  });
+
   it('publishes no banner for a server row that is already gone', async () => {
     mockServerRows.mockReturnValue([]);
 
-    await dispatchServerHealthById('server.down', 'server-1', new Date());
+    await dispatchServerHealthById('server.down', 'server-1', new Date(), unrecorded);
 
     expect(mockPublish).not.toHaveBeenCalled();
   });
@@ -696,9 +760,9 @@ describe('server and install producers', () => {
     const seen = captureEvents('server.down');
     const at = new Date('2026-08-21T11:00:00Z');
 
-    await dispatchServerHealth('server.down', server, at);
+    await dispatchServerHealth('server.down', server, at, unrecorded);
 
-    expect(seen[0]?.event).toEqual({ type: 'server.down', at, server });
+    expect(seen[0]?.event).toEqual({ type: 'server.down', at, server, outage: null });
     const inputs = seen[0]?.inputs as { activeSessions: Session[] };
     expect(inputs.activeSessions.map((s) => s.id)).toEqual(['sess-here']);
   });
@@ -711,7 +775,7 @@ describe('server and install producers', () => {
     ]);
     const seen = captureEvents('server.down');
 
-    await dispatchServerHealth('server.down', server, new Date());
+    await dispatchServerHealth('server.down', server, new Date(), unrecorded);
 
     expect(seen).toEqual([]);
   });
@@ -724,7 +788,7 @@ describe('server and install producers', () => {
     ]);
     const seen = captureEvents('server.down');
 
-    await dispatchServerHealth('server.down', server, new Date());
+    await dispatchServerHealth('server.down', server, new Date(), unrecorded);
 
     const inputs = seen[0]?.inputs as { activeAutomations: EngineAutomation[] };
     expect(inputs.activeAutomations.map((rule) => rule.id)).toEqual(['here']);
@@ -735,9 +799,9 @@ describe('server and install producers', () => {
     const seen = captureEvents('server.up');
     const at = new Date('2026-08-21T11:05:00Z');
 
-    await dispatchServerHealthById('server.up', 'server-1', at);
+    await dispatchServerHealthById('server.up', 'server-1', at, unrecorded);
 
-    expect(seen[0]?.event).toEqual({ type: 'server.up', at, server });
+    expect(seen[0]?.event).toEqual({ type: 'server.up', at, server, outage: null });
   });
 
   it('dispatches nothing when the server row is already deleted', async () => {
@@ -745,7 +809,7 @@ describe('server and install producers', () => {
     mockServerRows.mockReturnValue([]);
     const seen = captureEvents('server.down');
 
-    await dispatchServerHealthById('server.down', 'server-1', new Date());
+    await dispatchServerHealthById('server.down', 'server-1', new Date(), unrecorded);
 
     expect(seen).toEqual([]);
   });
@@ -861,7 +925,7 @@ describe('a poller server.down reaches the recorder as a server subject', () => 
     mockGetActiveAutomations.mockResolvedValue([automation([node('server.down')])]);
     const at = new Date('2026-08-21T12:00:00Z');
 
-    await dispatchServerHealth('server.down', server, at);
+    await dispatchServerHealth('server.down', server, at, unrecorded);
 
     expect(mockRecordRun).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -888,7 +952,7 @@ describe('a poller server.down reaches the recorder as a server subject', () => 
   it('records nothing when the only automation listens for another trigger', async () => {
     mockGetActiveAutomations.mockResolvedValue([automation([node('server.up')])]);
 
-    await dispatchServerHealth('server.down', server, new Date());
+    await dispatchServerHealth('server.down', server, new Date(), unrecorded);
 
     expect(mockRecordRun).not.toHaveBeenCalled();
   });

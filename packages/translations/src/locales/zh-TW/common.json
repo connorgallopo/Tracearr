@@ -153,6 +153,7 @@
     "items": "項目",
     "name": "名稱",
     "product": "",
+    "version": "版本",
     "deviceId": "裝置 ID",
     "total": "總共",
     "mediaLength": "媒體時長",

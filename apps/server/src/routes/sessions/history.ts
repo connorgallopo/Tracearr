@@ -236,6 +236,7 @@ function historyRowColumns(hasProfiles: boolean): SQL {
     s.player_name,
     s.device_id,
     s.product,
+    s.player_version,
     s.device,
     s.platform,
     s.quality,

@@ -18,6 +18,7 @@ import type { MediaSession } from '../../../services/mediaServer/types.js';
 import type { ProcessedSession } from '../types.js';
 
 const mockDbSelect = vi.fn();
+let outageDb = fakeOutageDb();
 const { mockCreateMediaServerClient, mockGetActiveAutomations, mockSseManager } = vi.hoisted(() => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { EventEmitter } = require('events');
@@ -32,7 +33,11 @@ const { mockCreateMediaServerClient, mockGetActiveAutomations, mockSseManager } 
 });
 
 vi.mock('../../../db/client.js', () => ({
-  db: { select: (...args: unknown[]) => mockDbSelect(...args) },
+  db: {
+    select: (...args: unknown[]) => mockDbSelect(...args),
+    insert: (table: unknown) => outageDb.db.insert(table),
+    update: () => outageDb.db.update(),
+  },
 }));
 
 vi.mock('../../../db/schema.js', async (importOriginal) => {
@@ -54,7 +59,10 @@ vi.mock('../../../serverState.js', () => ({
 
 vi.mock('../../../services/liveServers.js', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  isLiveServer: async () => true,
+  isLiveServer: async () => {
+    if (outageDb.state.failing) throw new Error('connection terminated');
+    return true;
+  },
 }));
 
 vi.mock('../../../services/mediaServer/index.js', () => ({
@@ -77,6 +85,11 @@ vi.mock('../../../services/leaderLease.js', () => ({ isLeader: () => true }));
 const mockEnqueueNotification = vi.fn();
 vi.mock('../../notificationQueue.js', () => ({
   enqueueNotification: (...args: unknown[]) => mockEnqueueNotification(...args),
+}));
+
+const mockRefreshServerVersion = vi.fn();
+vi.mock('../../serverUpdateChecker.js', () => ({
+  refreshServerVersion: (...args: unknown[]) => mockRefreshServerVersion(...args),
 }));
 
 vi.mock('../database.js', () => ({
@@ -122,7 +135,7 @@ vi.mock('../../../services/automations/events/producers.js', async (importOrigin
   return {
     ...actual,
     dispatchServerHealth: vi.fn(actual.dispatchServerHealth),
-    dispatchServerHealthById: vi.fn(),
+    dispatchServerHealthById: vi.fn(async () => true),
   };
 });
 
@@ -135,7 +148,17 @@ vi.mock('../sessionMapper.js', () => ({
   pickStreamDetailFields: vi.fn().mockReturnValue({}),
 }));
 
-import { servers, serverUsers, sessions as sessionsTable } from '../../../db/schema.js';
+import {
+  monitorRuns,
+  serverOutages,
+  servers,
+  serverUsers,
+  sessions as sessionsTable,
+} from '../../../db/schema.js';
+import {
+  batchFindActiveSessionsByComposite,
+  batchFindActiveSessionsByKey,
+} from '../sessionLifecycle.js';
 import {
   gracePeriodSessionIds,
   initializePoller,
@@ -149,7 +172,9 @@ import {
   dispatchServerHealth,
   dispatchServerHealthById,
 } from '../../../services/automations/events/producers.js';
+import { startOutageRecorder, stopOutageRecorder } from '../../../services/serverOutages.js';
 import { HttpClientError } from '../../../utils/http.js';
+import { fakeOutageDb } from '../../../test/fakeOutageDb.js';
 import { fakePlexClient, fakeTofaClient } from '../../../test/mediaServerFakes.js';
 
 const mockDispatchServerHealth = vi.mocked(dispatchServerHealth);
@@ -302,6 +327,9 @@ mockDbSelect.mockImplementation((_cols?: unknown) => ({
     if (table === sessionsTable) {
       return { where: () => Promise.resolve([]) };
     }
+    if (table === serverOutages || table === monitorRuns) {
+      return outageDb.db.select().from(table);
+    }
     return Promise.resolve([]);
   },
 }));
@@ -319,6 +347,11 @@ function createCacheService() {
   let downReason: ServerDownReason | null = null;
   let failCount = 0;
   return {
+    loseHealth: () => {
+      health = null;
+      downReason = null;
+      failCount = 0;
+    },
     getAllActiveSessions: vi.fn().mockResolvedValue([activeSessionA, activeSessionB]),
     getServerHealth: vi.fn(async (_id: string) => health),
     getServerDownReason: vi.fn(async (_id: string) => downReason),
@@ -392,8 +425,14 @@ async function pollAndSettle(): Promise<void> {
 }
 
 describe('per-session error isolation in processServerSessions', () => {
-  beforeEach(() => {
+  afterEach(async () => {
+    await stopOutageRecorder();
+  });
+
+  beforeEach(async () => {
     vi.clearAllMocks();
+    outageDb = fakeOutageDb();
+    await startOutageRecorder();
     stopPoller();
     mockGetActiveAutomations.mockResolvedValue([]);
     mockUpdatePendingSession.mockImplementation(() => ({
@@ -448,6 +487,28 @@ describe('per-session error isolation in processServerSessions', () => {
     expect(dispatchedOfType('server.down')).toEqual([]);
   });
 
+  it('does not blame the server for an error of our own after it answered', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(batchFindActiveSessionsByKey).mockRejectedValue(new Error('connection terminated'));
+    vi.mocked(batchFindActiveSessionsByComposite).mockRejectedValue(
+      new Error('connection terminated')
+    );
+    mockCreateMediaServerClient.mockReturnValue(
+      fakePlexClient({ getSessions: vi.fn().mockResolvedValue([processedA]) })
+    );
+
+    for (let i = 0; i < 4; i++) await pollAndSettle();
+    vi.mocked(batchFindActiveSessionsByKey).mockResolvedValue(new Map());
+    vi.mocked(batchFindActiveSessionsByComposite).mockResolvedValue(new Map());
+
+    expect(console.error).toHaveBeenCalledWith(
+      'Error polling server Test Server:',
+      expect.objectContaining({ message: 'connection terminated' })
+    );
+    expect(cacheService.incrServerFailCount).not.toHaveBeenCalled();
+    expect(cacheService.setServerHealth).not.toHaveBeenCalledWith('server-1', false, undefined);
+  });
+
   it('still reports the server unhealthy when client.getSessions() itself fails', async () => {
     mockCreateMediaServerClient.mockReturnValue(
       fakePlexClient({
@@ -479,7 +540,7 @@ describe('per-session error isolation in processServerSessions', () => {
       'server.down',
       expect.objectContaining({ id: 'server-1' }),
       expect.any(Date),
-      'unauthorized'
+      expect.objectContaining({ reason: 'unauthorized' })
     );
     errorSpy.mockRestore();
   });
@@ -501,6 +562,7 @@ describe('per-session error isolation in processServerSessions', () => {
         type: 'server.down',
         at: expect.any(Date),
         server: { id: 'server-1', name: 'Test Server', type: 'plex' },
+        outage: expect.objectContaining({ serverId: 'server-1', reason: 'unreachable' }),
       },
     ]);
     expect(mockEnqueueNotification).not.toHaveBeenCalled();
@@ -665,10 +727,12 @@ describe('server health across the poller and the live connection', () => {
     });
   };
 
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.useFakeTimers();
     vi.clearAllMocks();
     stopPoller();
+    outageDb = fakeOutageDb();
+    await startOutageRecorder();
     mockSseManager.removeAllListeners();
     mockSseManager.isInFallback.mockReturnValue(false);
     mockGetActiveAutomations.mockResolvedValue([]);
@@ -681,9 +745,10 @@ describe('server health across the poller and the live connection', () => {
     startPoller({ enabled: true });
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     stopSSEProcessor();
     stopPoller();
+    await stopOutageRecorder();
     mockSseManager.isInFallback.mockReturnValue(true);
     vi.useRealTimers();
   });
@@ -759,6 +824,174 @@ describe('server health across the poller and the live connection', () => {
     expect(await cacheService.getServerHealth('server-1')).toBe(true);
   });
 
+  describe('one announcement per outage', () => {
+    /** The changes automations heard of; the rest only reached browsers. */
+    const alerts = (type: 'server.down' | 'server.up') =>
+      [...mockDispatchServerHealth.mock.calls, ...mockDispatchServerHealthById.mock.calls].filter(
+        ([eventType, , , notice]) => eventType === type && notice.runAutomations
+      );
+    const restartWithoutRedis = async () => {
+      await stopOutageRecorder();
+      cacheService.loseHealth();
+      await startOutageRecorder();
+    };
+
+    beforeEach(() => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      liveConnection(false);
+    });
+
+    it('holds across a restart that also lost the health key', async () => {
+      pollsSucceed();
+      await vi.advanceTimersByTimeAsync(10_000);
+      const lastGood = new Date();
+      pollsFail();
+      await vi.advanceTimersByTimeAsync(60_000);
+      await restartWithoutRedis();
+      await vi.advanceTimersByTimeAsync(60_000);
+
+      expect(healthEvents('server.down')).toBe(2);
+      expect(alerts('server.down')).toHaveLength(1);
+
+      pollsSucceed();
+      await vi.advanceTimersByTimeAsync(20_000);
+
+      expect(outageDb.outages).toEqual([
+        expect.objectContaining({ startedAt: lastGood, endedAt: expect.any(Date), endSeen: true }),
+      ]);
+      expect(alerts('server.up')).toEqual([
+        [
+          'server.up',
+          expect.objectContaining({ id: 'server-1' }),
+          expect.any(Date),
+          { outage: expect.objectContaining({ startedAt: lastGood }), runAutomations: true },
+        ],
+      ]);
+      expect(mockRefreshServerVersion).toHaveBeenCalledWith('server-1');
+    });
+
+    it('sends the up for a server that came back while Tracearr was off, with the end not seen', async () => {
+      pollsFail();
+      await vi.advanceTimersByTimeAsync(60_000);
+      await restartWithoutRedis();
+      pollsSucceed();
+      await vi.advanceTimersByTimeAsync(60_000);
+
+      expect(alerts('server.up')).toHaveLength(1);
+      expect(alerts('server.up')[0]?.[3].outage).toMatchObject({ endSeen: false });
+    });
+
+    describe('with the database gone, dispatcher included', () => {
+      const listening = {
+        ...serverDownAutomation,
+        triggers: [
+          { id: 'down-node', type: 'server.down', enabled: true },
+          { id: 'up-node', type: 'server.up', enabled: true },
+        ],
+      } as unknown as EngineAutomation;
+
+      beforeEach(() => {
+        mockGetActiveAutomations.mockResolvedValue([listening]);
+      });
+
+      it('sends the up once the database answers again', async () => {
+        pollsFail();
+        await vi.advanceTimersByTimeAsync(60_000);
+        outageDb.state.failing = true;
+        pollsSucceed();
+        await vi.advanceTimersByTimeAsync(20_000);
+        expect(dispatchedOfType('server.up')).toEqual([]);
+
+        outageDb.state.failing = false;
+        await vi.advanceTimersByTimeAsync(3 * 60_000);
+
+        expect(dispatchedOfType('server.up')).toEqual([
+          expect.objectContaining({ outage: expect.objectContaining({ endSeen: true }) }),
+        ]);
+        expect(outageDb.outages).toHaveLength(1);
+        expect(dispatchedOfType('server.up')).toEqual([
+          expect.objectContaining({ at: outageDb.outages[0]?.endedAt }),
+        ]);
+      });
+
+      it('sends the down once the database answers again', async () => {
+        outageDb.state.failing = true;
+        pollsFail();
+        await vi.advanceTimersByTimeAsync(60_000);
+        expect(dispatchedOfType('server.down')).toEqual([]);
+
+        outageDb.state.failing = false;
+        await vi.advanceTimersByTimeAsync(3 * 60_000);
+        expect(dispatchedOfType('server.down')).toHaveLength(1);
+      });
+
+      it('sends both for an outage that began and ended meanwhile, across maintenance mode', async () => {
+        outageDb.state.failing = true;
+        pollsFail();
+        await vi.advanceTimersByTimeAsync(60_000);
+        pollsSucceed();
+        await vi.advanceTimersByTimeAsync(20_000);
+        await stopOutageRecorder();
+        outageDb.state.failing = false;
+        await startOutageRecorder();
+        await vi.advanceTimersByTimeAsync(3 * 60_000);
+
+        expect(
+          mockDispatch.mock.calls
+            .map(([event]) => (event as { type: string }).type)
+            .filter((type) => type.startsWith('server.'))
+        ).toEqual(['server.down', 'server.up']);
+        expect(outageDb.outages).toEqual([
+          expect.objectContaining({ endedAt: expect.any(Date), endSeen: true }),
+        ]);
+      });
+    });
+
+    it('leaves a good check that finishes after the recorder stopped to the next run', async () => {
+      pollsFail();
+      await vi.advanceTimersByTimeAsync(60_000);
+      let answer!: (sessions: MediaSession[]) => void;
+      const inFlight = new Promise<MediaSession[]>((resolve) => {
+        answer = resolve;
+      });
+      mockSseManager.isInFallback.mockReturnValue(false);
+      pollsAnswer(() => inFlight);
+      mockSseManager.emit('reconciliation:needed');
+      await vi.advanceTimersByTimeAsync(0);
+      await stopOutageRecorder();
+      answer([]);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(healthEvents('server.up')).toBe(0);
+      expect(await cacheService.getServerHealth('server-1')).toBe(false);
+
+      await startOutageRecorder();
+      pollsSucceed();
+      mockSseManager.emit('reconciliation:needed');
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(alerts('server.up')).toHaveLength(1);
+      expect(alerts('server.up')[0]?.[3].outage).toMatchObject({ endSeen: false });
+    });
+
+    it('holds when a poll and the reconnect report the recovery at once with the key gone', async () => {
+      pollsFail();
+      await vi.advanceTimersByTimeAsync(60_000);
+      await restartWithoutRedis();
+
+      let answer!: (sessions: MediaSession[]) => void;
+      const inFlight = new Promise<MediaSession[]>((resolve) => {
+        answer = resolve;
+      });
+      pollsAnswer(() => inFlight);
+      await vi.advanceTimersByTimeAsync(10_000);
+      liveConnection(true);
+      answer([]);
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(alerts('server.up')).toHaveLength(1);
+    });
+  });
+
   describe('with the live connection open', () => {
     const getSessions = vi.fn<() => Promise<MediaSession[]>>();
     const reconcile = async (times = 1) => {
@@ -797,7 +1030,7 @@ describe('server health across the poller and the live connection', () => {
         'server.down',
         expect.objectContaining({ id: 'server-1' }),
         expect.any(Date),
-        'unauthorized'
+        expect.objectContaining({ reason: 'unauthorized' })
       );
 
       getSessions.mockResolvedValue([]);
@@ -822,6 +1055,17 @@ describe('server health across the poller and the live connection', () => {
       await reconcile(5);
 
       expect(healthEvents('server.down')).toBe(0);
+    });
+
+    it('does not date an outage from checks that timed out beside the open connection', async () => {
+      getSessions.mockRejectedValue(new Error('The operation was aborted due to timeout'));
+      await reconcile(5);
+      const droppedAt = Date.now();
+
+      liveConnection(false);
+      await vi.advanceTimersByTimeAsync(60_000);
+
+      expect(outageDb.outages[0]?.startedAt.getTime()).toBeGreaterThanOrEqual(droppedAt);
     });
 
     it('asks for no session details while the token is refused, and again once it works', async () => {

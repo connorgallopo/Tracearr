@@ -97,6 +97,15 @@ describe('translateChannelMessage', () => {
     expect(firstEvent(kids).data).toMatchObject({ profile: KIDS_V2 });
   });
 
+  it('leaves the app version out of the stream', () => {
+    const versioned = { ...session, playerVersion: '8.31.2' };
+    const started = translateChannelMessage({ event: 'session:started', data: versioned, at: AT });
+    const stopped = translateChannelMessage({ event: 'session:stopped', data: 'sess-1', at: AT });
+
+    expect(stoppedSnapshot(stopped)?.id).toBe('sess-1');
+    expect(JSON.stringify([firstEvent(started), firstEvent(stopped)])).not.toContain('8.31.2');
+  });
+
   it('carries the last snapshot into stream.stopped and forgets it', () => {
     translateChannelMessage({ event: 'session:started', data: kidsStream, at: AT });
     const stopped = translateChannelMessage({ event: 'session:stopped', data: 'sess-1', at: AT });

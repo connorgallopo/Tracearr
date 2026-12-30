@@ -51,6 +51,7 @@ export type {
   StreamAudioDetails,
   TranscodeInfo,
   SubtitleInfo,
+  PlayerDetails,
   StreamDetailFields,
   // V1 rule params, still read by the automation migration
   ImpossibleTravelParams,
@@ -194,6 +195,8 @@ export type {
   SSEConnectionStatus,
   ServerConnectionStatus,
   ServerDownReason,
+  ServerOutageReason,
+  OutageStream,
   PluginIssue,
   // Termination logs
   TerminationTrigger,

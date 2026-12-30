@@ -153,6 +153,7 @@
     "items": "Položky",
     "name": "Názov",
     "product": "Produkt",
+    "version": "Verzia",
     "deviceId": "ID zariadenia",
     "total": "celkom",
     "mediaLength": "Dĺžka média",

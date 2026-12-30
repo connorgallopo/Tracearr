@@ -4,11 +4,12 @@
  * Tests the fallback:activated and fallback:deactivated handlers:
  * - With nothing polling, server.down waits out the 60s threshold
  * - A reconnect cancels a pending down
- * - A reconnect sends server.up only when the health key says down
+ * - A reconnect sends server.up only when the health key says down or an outage is on record
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { EventEmitter } from 'events';
+import { fakeOutageDb } from '../../test/fakeOutageDb.js';
 
 // Create mocks using vi.hoisted - must require EventEmitter inside for hoisting to work
 const {
@@ -51,8 +52,18 @@ vi.mock('../notificationQueue.js', () => ({
 }));
 
 // Mock other dependencies
+let outageDb = fakeOutageDb();
 vi.mock('../../db/client.js', () => ({
-  db: { select: vi.fn(), update: vi.fn() },
+  db: {
+    select: () => outageDb.db.select(),
+    insert: (table: unknown) => outageDb.db.insert(table),
+    update: () => outageDb.db.update(),
+  },
+}));
+
+const mockRefreshServerVersion = vi.fn();
+vi.mock('../serverUpdateChecker.js', () => ({
+  refreshServerVersion: (...args: unknown[]) => mockRefreshServerVersion(...args),
 }));
 
 vi.mock('../../services/mediaServer/index.js', () => ({
@@ -137,6 +148,12 @@ vi.mock('../../services/automations/events/contextAssembly.js', () => ({
   setContextAssemblyDeps: vi.fn(),
 }));
 
+const mockPublish = vi.fn().mockResolvedValue(undefined);
+vi.mock('../../services/cache.js', () => ({
+  getCacheService: () => mockCacheService,
+  getPubSubService: () => ({ publish: mockPublish }),
+}));
+
 // Import after mocking
 import {
   clearServerDownState,
@@ -145,6 +162,12 @@ import {
   stopSSEProcessor,
 } from '../sseProcessor.js';
 import { triggerReconciliationPoll } from '../poller/index.js';
+import {
+  markServerDown,
+  noteCheck,
+  startOutageRecorder,
+  stopOutageRecorder,
+} from '../../services/serverOutages.js';
 
 const health = new Map<string, boolean>();
 
@@ -203,9 +226,11 @@ describe('SSE Processor - Server Health Notifications', () => {
         (call[0] as { server: { id: string } }).server.id === serverId
     );
 
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.useFakeTimers();
     vi.clearAllMocks();
+    outageDb = fakeOutageDb();
+    await startOutageRecorder();
     mockGetActiveAutomations.mockResolvedValue(listening);
     mockIsLiveServer.mockResolvedValue(true);
     mockIsPollerRunning.mockReturnValue(false);
@@ -219,9 +244,157 @@ describe('SSE Processor - Server Health Notifications', () => {
     startSSEProcessor();
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     stopSSEProcessor();
+    await stopOutageRecorder();
     vi.useRealTimers();
+  });
+
+  describe('one announcement per outage', () => {
+    const restartWithoutRedis = async () => {
+      await stopOutageRecorder();
+      health.clear();
+      await startOutageRecorder();
+    };
+
+    it('dates the outage from the moment the connection dropped', async () => {
+      mockLiveServers.mockResolvedValue([{ id: 'server-1', name: 'Test Server' }]);
+      const droppedAt = new Date();
+      down('server-1', 'Test Server');
+      await vi.advanceTimersByTimeAsync(60_000);
+
+      expect(outageDb.outages).toEqual([
+        expect.objectContaining({
+          startedAt: droppedAt,
+          markedDownAt: new Date(droppedAt.getTime() + 60_000),
+          reason: 'unreachable',
+        }),
+      ]);
+    });
+
+    it('holds across a restart that also lost the health key', async () => {
+      down('server-1', 'Test Server');
+      await vi.advanceTimersByTimeAsync(60_000);
+      await restartWithoutRedis();
+      await vi.advanceTimersByTimeAsync(2 * 60_000);
+
+      expect(dispatched('server.down', 'server-1')).toHaveLength(1);
+      expect(mockPublish.mock.calls.filter(([event]) => event === 'server:down')).toHaveLength(2);
+
+      up('server-1', 'Test Server');
+      up('server-1', 'Test Server');
+      await vi.advanceTimersByTimeAsync(0);
+      expect(dispatched('server.up', 'server-1')).toHaveLength(1);
+      expect(outageDb.outages).toEqual([
+        expect.objectContaining({ endedAt: expect.any(Date), endSeen: true }),
+      ]);
+    });
+
+    it('sends the up with the end not seen when the first connection of a run opens', async () => {
+      down('server-1', 'Test Server');
+      await vi.advanceTimersByTimeAsync(60_000);
+      stopSSEProcessor();
+      await restartWithoutRedis();
+      startSSEProcessor();
+      await vi.advanceTimersByTimeAsync(5_000);
+      up('server-1', 'Test Server');
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(dispatched('server.up', 'server-1').map(([event]) => event)).toEqual([
+        expect.objectContaining({ outage: expect.objectContaining({ endSeen: false }) }),
+      ]);
+    });
+
+    it('keeps the start of an outage when the reconnect lands while it is written down', async () => {
+      const droppedAt = new Date();
+      mockLiveServers.mockResolvedValue([{ id: 'server-1', name: 'Test Server' }]);
+      down('server-1', 'Test Server');
+      let swapped!: () => void;
+      mockCacheService.setServerHealth.mockImplementationOnce(async (serverId, isHealthy) => {
+        await new Promise<void>((resolve) => {
+          swapped = resolve;
+        });
+        const previous = health.get(serverId) ?? null;
+        health.set(serverId, isHealthy);
+        return previous;
+      });
+      await vi.advanceTimersByTimeAsync(60_000);
+      await vi.advanceTimersByTimeAsync(1_000);
+      up('server-1', 'Test Server');
+      swapped();
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(outageDb.outages).toEqual([
+        expect.objectContaining({
+          startedAt: droppedAt,
+          endedAt: new Date(droppedAt.getTime() + 61_000),
+        }),
+      ]);
+    });
+
+    it('announces one up when the open outages could not be read at the start', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      down('server-1', 'Test Server');
+      await vi.advanceTimersByTimeAsync(60_000);
+      await stopOutageRecorder();
+      outageDb.state.failing = true;
+      await startOutageRecorder();
+      outageDb.state.failing = false;
+
+      up('server-1', 'Test Server');
+      await vi.advanceTimersByTimeAsync(60_000);
+      up('server-1', 'Test Server');
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(dispatched('server.up', 'server-1').map(([event]) => event)).toEqual([
+        expect.objectContaining({ outage: expect.objectContaining({ serverId: 'server-1' }) }),
+      ]);
+      expect(outageDb.outages[0]?.endedAt).toEqual(expect.any(Date));
+      warn.mockRestore();
+    });
+
+    it('starts an outage at the drop of a connection that outlived its last good read', async () => {
+      mockIsPollerRunning.mockReturnValue(true);
+      noteCheck('server-1', true, new Date(Date.now() - 3 * 60 * 60_000));
+      const droppedAt = new Date();
+      down('server-1', 'Test Server');
+      const at = new Date(Date.now() + 30_000);
+      noteCheck('server-1', false, at);
+      await markServerDown(
+        mockCacheService as never,
+        'server-1',
+        undefined,
+        at,
+        () => true,
+        async () => true
+      );
+
+      expect(outageDb.outages).toEqual([
+        expect.objectContaining({ startedAt: droppedAt, markedDownAt: at }),
+      ]);
+    });
+
+    it('holds with the database failing', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      outageDb.state.failing = true;
+      down('server-1', 'Test Server');
+      await vi.advanceTimersByTimeAsync(3 * 60_000);
+      expect(dispatched('server.down', 'server-1')).toHaveLength(1);
+
+      up('server-1', 'Test Server');
+      up('server-1', 'Test Server');
+      await vi.advanceTimersByTimeAsync(0);
+      expect(dispatched('server.up', 'server-1')).toHaveLength(1);
+      outageDb.state.failing = false;
+      warn.mockRestore();
+    });
+
+    it('reads the version again on every reconnect', async () => {
+      up('server-1', 'Test Server');
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(mockRefreshServerVersion).toHaveBeenCalledWith('server-1');
+    });
   });
 
   describe('fallback:activated with nothing polling (session sync off)', () => {
@@ -328,6 +501,7 @@ describe('SSE Processor - Server Health Notifications', () => {
           type: 'server.down',
           at: expect.any(Date),
           server: { id: 'server-1', name: 'Test Server', type: 'plex' },
+          outage: expect.objectContaining({ serverId: 'server-1' }),
         },
         expect.objectContaining({ activeSessions: [] })
       );
@@ -402,13 +576,14 @@ describe('SSE Processor - Server Health Notifications', () => {
       mockDispatch.mockClear();
 
       up('server-1', 'Test Server');
-      await vi.runAllTimersAsync();
+      await vi.advanceTimersByTimeAsync(60_000);
 
       expect(mockDispatch).toHaveBeenCalledWith(
         {
           type: 'server.up',
           at: expect.any(Date),
           server: { id: 'server-1', name: 'Test Server', type: 'plex' },
+          outage: expect.objectContaining({ serverId: 'server-1' }),
         },
         expect.objectContaining({ activeSessions: [] })
       );
@@ -419,7 +594,7 @@ describe('SSE Processor - Server Health Notifications', () => {
       // Server comes up without ever going down (e.g., initial connection)
       up('server-1', 'Test Server');
 
-      await vi.runAllTimersAsync();
+      await vi.advanceTimersByTimeAsync(60_000);
 
       expect(mockDispatch).not.toHaveBeenCalled();
     });
@@ -429,7 +604,7 @@ describe('SSE Processor - Server Health Notifications', () => {
       mockIsLiveServer.mockResolvedValue(false);
 
       up('server-1', 'Test Server');
-      await vi.runAllTimersAsync();
+      await vi.advanceTimersByTimeAsync(60_000);
 
       expect(dispatched('server.up', 'server-1')).toHaveLength(0);
     });
@@ -437,7 +612,7 @@ describe('SSE Processor - Server Health Notifications', () => {
     it('should trigger a reconciliation poll on reconnect to catch missed sessions', async () => {
       up('server-1', 'Test Server');
 
-      await vi.runAllTimersAsync();
+      await vi.advanceTimersByTimeAsync(60_000);
 
       expect(vi.mocked(triggerReconciliationPoll)).toHaveBeenCalled();
     });

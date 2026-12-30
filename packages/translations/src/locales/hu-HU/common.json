@@ -153,6 +153,7 @@
     "items": "Elemek",
     "name": "Név",
     "product": "Termék",
+    "version": "Verzió",
     "deviceId": "Eszközazonosító",
     "total": "összesen",
     "mediaLength": "Média hossza",

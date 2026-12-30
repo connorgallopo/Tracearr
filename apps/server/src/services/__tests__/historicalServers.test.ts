@@ -73,6 +73,11 @@ vi.mock('../../jobs/sseProcessor.js', () => ({
     calls.push('clearServerDownState');
   }),
 }));
+vi.mock('../serverOutages.js', () => ({
+  endOutageUnseen: vi.fn(async (serverId: string) => {
+    calls.push(`endOutageUnseen:${serverId}`);
+  }),
+}));
 vi.mock('../sseManager.js', () => ({
   sseManager: {
     refresh: vi.fn(async () => {
@@ -129,6 +134,7 @@ describe('markServerHistorical', () => {
       'resetServerFailCount',
       `invalidate:${REDIS_KEYS.SERVER_CONNECTION('srv-1')}`,
       'clearServerDownState',
+      'endOutageUnseen:srv-1',
       `publish:${WS_EVENTS.SERVER_UP}`,
     ]);
     expect(mockSet.mock.calls[0]?.[0]).toMatchObject({ historicalAt: expect.any(Date) });
@@ -215,6 +221,7 @@ describe('resumeServer', () => {
 
     expect(calls).toEqual([
       'update',
+      'endOutageUnseen:srv-1',
       'clearServerDownState',
       'publishServersChanged',
       'refresh',

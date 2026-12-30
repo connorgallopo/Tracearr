@@ -51,6 +51,7 @@ function createMockSession(overrides: Partial<Session> = {}): Session {
     playerName: 'Living Room TV',
     deviceId: 'device-123',
     product: 'Plex Web',
+    playerVersion: null,
     device: 'Chrome',
     platform: 'Windows',
     quality: '1080p',

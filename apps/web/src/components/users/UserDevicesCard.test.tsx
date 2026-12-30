@@ -16,6 +16,7 @@ const device = (overrides: Partial<UserDevice>): UserDevice => ({
   product: 'Plex',
   device: null,
   platform: 'Roku',
+  playerVersion: null,
   sessionCount: 4,
   downloadCount: 0,
   lastSeenAt: new Date('2026-10-19T10:00:00.000Z'),
@@ -37,5 +38,19 @@ describe('UserDevicesCard', () => {
 
     expect(screen.getAllByText(/common:count.download/)).toHaveLength(1);
     expect(screen.getByText(/common:count.download/)).toHaveTextContent('"count":2');
+  });
+
+  it('labels the app version with the app, and says Version when the app is unknown or already the title', () => {
+    const { rerender } = render(<UserDevicesCard devices={[device({})]} />);
+    expect(screen.queryByText('8.31.2')).not.toBeInTheDocument();
+
+    const labelOf = (overrides: Partial<UserDevice>) => {
+      rerender(<UserDevicesCard devices={[device({ playerVersion: '8.31.2', ...overrides })]} />);
+      return screen.getByText('8.31.2').previousSibling?.textContent;
+    };
+    expect(labelOf({ product: 'Plex Web' })).toBe('Plex Web');
+    expect(labelOf({ product: null })).toBe('common:labels.version');
+    expect(labelOf({ product: 'Infuse', playerName: 'Infuse' })).toBe('common:labels.version');
+    expect(labelOf({ product: 'Infuse', playerName: null })).toBe('common:labels.version');
   });
 });

@@ -153,6 +153,7 @@
     "items": "פריטים",
     "name": "שם",
     "product": "אפליקציה",
+    "version": "גרסה",
     "deviceId": "מזהה מכשיר",
     "total": "סה\"כ",
     "mediaLength": "אורך המדיה",

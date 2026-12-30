@@ -76,10 +76,17 @@ import {
   registerPlayWakeSubscriptions,
   setPlayWakeDeps,
 } from '../../services/automations/wakes/playWakes.js';
+import {
+  markServerDown,
+  markServerUp,
+  noteCheck,
+  type AnnounceHealth,
+} from '../../services/serverOutages.js';
 import { registerService, unregisterService } from '../../services/serviceTracker.js';
 import { sseManager } from '../../services/sseManager.js';
 import { HttpClientError } from '../../utils/http.js';
 import { createLogger } from '../../utils/logger.js';
+import { refreshServerVersion } from '../serverUpdateChecker.js';
 
 import {
   batchGetIdentityServerUserIds,
@@ -964,12 +971,14 @@ async function processServerSessions(
   const currentSessionKeys = new Set<string>();
   const confirmedFromPendingIds = new Set<string>();
   let watchedTransitionOccurred = false;
+  let answered = false;
 
   // Get GeoIP settings once at the start
   const { usePlexGeoip } = await getGeoIPSettings();
 
   try {
     const mediaSessions = await readSessions(server, signal);
+    answered = true;
     signal?.throwIfAborted();
     sseManager.nudgeReconnect(server.id);
     const { sessionIdentity } = SERVER_PROFILES[server.type];
@@ -2221,13 +2230,14 @@ async function processServerSessions(
     };
   } catch (error) {
     if (signal?.aborted) return noSessionChanges(false);
-    const unauthorized = error instanceof HttpClientError && error.statusCode === 401;
+    const unauthorized = !answered && error instanceof HttpClientError && error.statusCode === 401;
     if (unauthorized) {
       console.error(`[Poller] ${server.name} rejected Tracearr's token (401)`);
     } else {
       console.error(`Error polling server ${server.name}:`, error);
     }
-    return { ...noSessionChanges(false), unauthorized };
+    // Once the server answered, what failed is ours and says nothing about its health
+    return { ...noSessionChanges(answered), unauthorized };
   }
 }
 
@@ -2243,14 +2253,17 @@ async function trackServerHealth(
 ): Promise<void> {
   if (!cacheService) return;
   const healthServer = { id: server.id, name: server.name, type: server.type };
+  const announce: AnnounceHealth = (type, eventAt, notice) =>
+    dispatchServerHealth(type, healthServer, eventAt, notice);
+  const at = new Date();
 
   if (success) {
-    const wasHealthy = await cacheService.setServerHealth(server.id, true);
+    noteCheck(server.id, true, at);
     await cacheService.resetServerFailCount(server.id);
 
-    if (wasHealthy === false) {
+    if (await markServerUp(cacheService, server.id, at, announce)) {
       console.log(`[Poller] Server ${server.name} is back UP`);
-      await dispatchServerHealth('server.up', healthServer, new Date());
+      refreshServerVersion(server.id);
     }
     return;
   }
@@ -2258,18 +2271,17 @@ async function trackServerHealth(
   // An open connection proves the server is reachable, so only a refused token counts against it.
   if (connectionOpen && !unauthorized) return;
 
-  const failCount = await cacheService.incrServerFailCount(server.id);
-  if (failCount < POLLER_CONFIG.DOWN_THRESHOLD) return;
   // A connection that opened or dropped during the check makes its answer out of date, and the
   // next check goes by the new state.
-  if (sseManager.isInFallback(server.id) === connectionOpen) return;
+  const upToDate = () => sseManager.isInFallback(server.id) !== connectionOpen;
+  if (upToDate()) noteCheck(server.id, false, at);
+
+  const failCount = await cacheService.incrServerFailCount(server.id);
+  if (failCount < POLLER_CONFIG.DOWN_THRESHOLD) return;
 
   const reason = unauthorized ? 'unauthorized' : undefined;
-  const wasHealthy = await cacheService.setServerHealth(server.id, false, reason);
-
-  if (wasHealthy !== false) {
+  if (await markServerDown(cacheService, server.id, reason, at, upToDate, announce)) {
     console.log(`[Poller] Server ${server.name} is DOWN (${failCount} consecutive failures)`);
-    await dispatchServerHealth('server.down', healthServer, new Date(), reason);
   }
 }
 

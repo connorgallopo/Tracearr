@@ -230,6 +230,20 @@ describe('parseSiloSession', () => {
     });
   });
 
+  it('reads the version of the app and where it connected from', () => {
+    expect(parseSiloSession(movieRow, undefined).player).toMatchObject({
+      version: '0.0.1',
+      details: { location: 'local' },
+    });
+    expect(parseSiloSession(episodeRow, undefined).player).toMatchObject({
+      version: '1.1.0',
+      details: { location: 'remote' },
+    });
+    expect(
+      parseSiloSession({ ...movieRow, stream_location: '' }, undefined).player.details
+    ).toEqual({ location: undefined });
+  });
+
   it('names the player after the client when its device is unknown', () => {
     expect(parseSiloSession(movieRow, undefined).player.name).toBe('Silo Web');
   });

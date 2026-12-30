@@ -23,6 +23,7 @@ import {
   parseSyncJobs,
 } from '../emby/parser.js';
 import { createAllSharedParserTests } from './shared/jellyfinEmbyParserTests.js';
+import recorded from '../../../test/mediaServerResponses/emby.json' with { type: 'json' };
 
 // ============================================================================
 // Shared Tests (Common to Jellyfin and Emby)
@@ -43,6 +44,15 @@ createAllSharedParserTests(
   },
   'emby'
 );
+
+describe('Emby Parser - app version', () => {
+  it('reads the version of the app from a recorded session', () => {
+    const [session] = parseSessionsResponse(recorded.sessions);
+
+    expect(session?.player).toMatchObject({ product: 'Fixture Player', version: '1.0.0' });
+    expect(session?.player.details).toBeUndefined();
+  });
+});
 
 // ============================================================================
 // Emby-Specific: DirectStream Handling

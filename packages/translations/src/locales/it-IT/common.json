@@ -153,6 +153,7 @@
     "items": "Oggetti",
     "name": "Nome",
     "product": "Prodotto",
+    "version": "Versione",
     "deviceId": "",
     "total": "",
     "mediaLength": "",

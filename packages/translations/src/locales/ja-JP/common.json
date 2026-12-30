@@ -153,6 +153,7 @@
     "items": "アイテム",
     "name": "名前",
     "product": "",
+    "version": "バージョン",
     "deviceId": "",
     "total": "",
     "mediaLength": "",

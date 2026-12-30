@@ -562,6 +562,12 @@ function SessionContent({
                 <span>{session.product}</span>
               </div>
             )}
+            {session.playerVersion && (
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-muted-foreground">{t('labels.version')}</span>
+                <span className="min-w-0 text-right wrap-anywhere">{session.playerVersion}</span>
+              </div>
+            )}
             {session.device && (
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">{t('labels.device')}</span>

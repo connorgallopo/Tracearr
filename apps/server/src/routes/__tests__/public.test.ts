@@ -594,6 +594,20 @@ describe('GET /api/v1/public/streams', () => {
     expect(data[0]?.profile).toEqual(KIDS);
     expect(data[1]?.profile).toBeNull();
   });
+
+  it('leaves the app version out of a stream', async () => {
+    vi.mocked(getCacheService).mockReturnValueOnce({
+      getAllActiveSessions: vi
+        .fn()
+        .mockResolvedValue([createMockActiveSession({ playerVersion: '8.31.2' })]),
+    } as never);
+    app = await buildTestApp();
+
+    const response = await app.inject({ method: 'GET', url: '/api/v1/public/streams' });
+
+    expect(response.json().data).toHaveLength(1);
+    expect(response.body).not.toContain('8.31.2');
+  });
 });
 
 describe('POST /api/v1/public/streams/:id/terminate', () => {

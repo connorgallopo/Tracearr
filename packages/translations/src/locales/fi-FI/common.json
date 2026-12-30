@@ -153,6 +153,7 @@
     "items": "Kohteet",
     "name": "Nimi",
     "product": "Tuote",
+    "version": "Versio",
     "deviceId": "Laitteen ID",
     "total": "yhteensä",
     "mediaLength": "Median kesto",
