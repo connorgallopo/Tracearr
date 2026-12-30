@@ -21,7 +21,7 @@ import { db } from '../../db/client.js';
 import { libraryFragment, scopeFragment, seesServerActivity, type Scope } from '../../lib/scope.js';
 import { buildMultiServerFragment } from '../../utils/serverFiltering.js';
 import { personNameSql } from '../../utils/representativeAccount.js';
-import { mediaSizeSubquery, neverPlayedSql } from '../../routes/library/utils.js';
+import { fromTitleFiles, neverPlayedSql } from '../../routes/library/utils.js';
 import { queryPlaysByHourOfDay, queryPlaysOverTime } from '../../routes/stats/queries.js';
 import {
   previousRange,
@@ -296,13 +296,42 @@ function itemCtes(s: GenreScope, genre?: string): SQL {
         )
     )`;
   if (s.type !== 'artist') {
+    const mediaCol = sql.raw(s.type === 'movie' ? 'media_id' : 'show_media_id');
+    // Looking plays up per title suits one genre's titles. For the whole library, one read of the
+    // plays costs less.
+    const everyGenre = genre === undefined;
+    const neverPlayed = everyGenre
+      ? sql`played.title_id IS NULL`
+      : neverPlayedSql(s.type, sql`i.id`, ids, scope);
+    const playedTitles = sql`
+    played_titles AS (
+      SELECT DISTINCT COALESCE(m.merged_into_id, m.id) AS title_id
+      FROM (
+        SELECT DISTINCT p.${mediaCol} AS id
+        FROM user_media_plays_daily p
+        WHERE p.counted ${buildMultiServerFragment(ids, 'p.server_id')}
+          ${scopeFragment(scope, sql`p.server_user_id`)}
+      ) played
+      JOIN media m ON m.id = played.id
+    ),`;
     return sql`${items},
+    genre_items AS MATERIALIZED (
+      SELECT * FROM items i WHERE true ${genreFilter(genre, sql`i.genres`)}
+    ),
+    title_sizes AS (
+      SELECT title_id, SUM(sz) AS size_bytes
+      FROM (
+        SELECT DISTINCT t.id AS title_id, li2.media_id, v.file_size AS sz
+        ${fromTitleFiles(s.type, sql`genre_items`, libraryFragment(ids, scope, 'li2'))}
+      ) d
+      GROUP BY title_id
+    ),
+    ${everyGenre ? playedTitles : sql``}
     sized AS (
-      SELECT i.*,
-        ${mediaSizeSubquery(sql`i.id`, libraryFragment(ids, scope, 'li2'))} AS size_bytes,
-        ${neverPlayedSql(s.type, sql`i.id`, ids, scope)} AS never_played
-      FROM items i
-      WHERE true ${genreFilter(genre, sql`i.genres`)}
+      SELECT i.*, COALESCE(sizes.size_bytes, 0) AS size_bytes, ${neverPlayed} AS never_played
+      FROM genre_items i
+      LEFT JOIN title_sizes sizes ON sizes.title_id = i.id
+      ${everyGenre ? sql`LEFT JOIN played_titles played ON played.title_id = i.id` : sql``}
     )`;
   }
   // An artist's size and plays come from all of its tracks, so they are added up in one pass over

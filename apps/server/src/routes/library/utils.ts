@@ -7,7 +7,7 @@
 
 import { sql, type SQL } from 'drizzle-orm';
 import type { Redis } from 'ioredis';
-import { REDIS_KEYS, TIME_MS } from '@tracearr/shared';
+import { REDIS_KEYS, TIME_MS, type LibraryMediaType } from '@tracearr/shared';
 import { scopeFragment, type Scope } from '../../lib/scope.js';
 import { buildMultiServerFragment } from '../../utils/serverFiltering.js';
 import {
@@ -63,6 +63,24 @@ export function mediaSizeSubquery(mediaIdExpr: SQL, serverFragment: SQL): SQL {
       )
       AND li2.removed_at IS NULL ${serverFragment}
   ) d)`;
+}
+
+/**
+ * FROM and WHERE of the files mediaSizeSubquery sums, for every title of the relation `titles`,
+ * aliased t, in one pass. A rendition held by several copies is one file, so callers count
+ * DISTINCT (li2.media_id, v.file_size). A show's files hang off its episodes.
+ */
+export function fromTitleFiles(type: LibraryMediaType, titles: SQL, serverFragment: SQL): SQL {
+  const copies =
+    type === 'show'
+      ? sql`JOIN media im ON im.show_media_id = t.id JOIN library_items li2 ON li2.media_id = im.id`
+      : sql`JOIN library_items li2 ON li2.media_id = t.id`;
+  return sql`
+    FROM ${titles} t
+    ${copies}
+    JOIN library_item_versions v
+      ON v.library_item_id = li2.id AND v.removed_at IS NULL AND v.file_size IS NOT NULL
+    WHERE li2.removed_at IS NULL ${serverFragment}`;
 }
 
 /**

@@ -78,7 +78,12 @@ import {
 } from '../../services/library/titleEngagement.js';
 import { buildProxyUrl, posterVersionFor } from '../../services/imageProxy.js';
 import { getSetting } from '../../services/settings.js';
-import { LI_HAS_KNOWN_IMAGE, buildLibraryCacheKey, withComputeSingleFlight } from './utils.js';
+import {
+  LI_HAS_KNOWN_IMAGE,
+  buildLibraryCacheKey,
+  fromTitleFiles,
+  withComputeSingleFlight,
+} from './utils.js';
 import {
   codecPredicate,
   fetchCodecOptions,
@@ -573,11 +578,6 @@ export function buildCatalogTotalsQuery(params: CatalogTotalsQueryParams): SQL {
       : sort === 'year'
         ? sql`AND m.year IS NOT NULL`
         : sql``;
-  // A show's files hang off its episodes.
-  const copies =
-    type === 'show'
-      ? sql`titles t JOIN media im ON im.show_media_id = t.id JOIN library_items li2 ON li2.media_id = im.id`
-      : sql`titles t JOIN library_items li2 ON li2.media_id = t.id`;
   return sql`
     WITH titles AS MATERIALIZED (
       SELECT m.id
@@ -590,10 +590,7 @@ export function buildCatalogTotalsQuery(params: CatalogTotalsQueryParams): SQL {
     SELECT (SELECT COUNT(*) FROM titles)::bigint AS total_items,
            (SELECT COALESCE(SUM(sz), 0) FROM (
              SELECT DISTINCT li2.media_id, v.file_size AS sz
-             FROM ${copies}
-             JOIN library_item_versions v
-               ON v.library_item_id = li2.id AND v.removed_at IS NULL AND v.file_size IS NOT NULL
-             WHERE li2.removed_at IS NULL ${serverFragmentLi2}
+             ${fromTitleFiles(type, sql`titles`, serverFragmentLi2)}
            ) d)::bigint AS total_file_size
   `;
 }

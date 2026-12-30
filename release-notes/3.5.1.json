@@ -10,6 +10,10 @@
     {
       "type": "improved",
       "text": "Shows open faster in Browse, most of all on large libraries"
+    },
+    {
+      "type": "improved",
+      "text": "Library Genres opens faster for movies and shows"
     }
   ]
 }

@@ -196,7 +196,12 @@ describe('buildGenreRowsSql', () => {
 
 describe('buildGenreItemsSql', () => {
   it('counts never played with the dead-weight predicate (no counted chain on the title or its aliases)', () => {
-    const text = render(buildGenreItemsSql(scopeFor('movie')));
+    const everyGenre = render(buildGenreItemsSql(scopeFor('movie')));
+    expect(everyGenre).toContain('SELECT DISTINCT COALESCE(m.merged_into_id, m.id) AS title_id');
+    expect(everyGenre).toContain('FROM user_media_plays_daily p WHERE p.counted');
+    expect(everyGenre).toContain('played.title_id IS NULL AS never_played');
+
+    const text = render(buildGenreItemsSql(scopeFor('movie'), 'Drama'));
     expect(text).toContain(
       'NOT EXISTS ( SELECT 1 FROM user_media_plays_daily p WHERE p.media_id = i.id AND p.counted'
     );
