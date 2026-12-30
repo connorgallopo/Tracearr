@@ -253,6 +253,11 @@ export const REDIS_KEYS = {
   get LIBRARY_CATALOG_TOTALS() {
     return `${_redisPrefix}tracearr:library:catalog-totals:v2`;
   },
+  // Catalog order by plays, viewers or watch time, shared by every filter and
+  // block of the sort (see routes/library/popularityRanking.ts)
+  get LIBRARY_CATALOG_RANKING() {
+    return `${_redisPrefix}tracearr:library:catalog-ranking`;
+  },
   // Single-flight compute lock for a cold cache miss (see
   // withComputeSingleFlight in routes/library/utils.ts), shared by /shelves
   // and the catalog watched-candidates compute. cacheKey already carries the

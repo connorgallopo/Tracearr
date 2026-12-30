@@ -8,64 +8,34 @@ import { db } from '../../db/client.js';
 import { countedViewersSql, lastDaysWindow, rollupDayWindowSql } from '../../db/sessions/rules.js';
 import { encodeRankCursor } from '../../utils/cursor.js';
 import { buildMultiServerFragment } from '../../utils/serverFiltering.js';
-import { uuidArraySql } from '../../utils/sqlArrays.js';
 import { startOfUtcDay } from '../../services/stats/windows.js';
-import { ARTIST_OF_TRACK } from './utils.js';
 import type { DateRange } from '../stats/utils.js';
 
 /**
- * Expands canonical media ids to include their merge losers, so a caller that
- * only knows the canonical ids of a page can still match every session/play
- * row directly - those rows carry a loser's own id, never the winner's, in
- * media_id/show_media_id. Sargable against the cagg's own indexed columns,
- * unlike filtering on COALESCE(merged_into_id, media_id) (see
- * buildValueRollupCte's idsFilter).
- */
-export async function expandMediaAliases(canonicalIds: string[]): Promise<string[]> {
-  if (canonicalIds.length === 0) return [];
-  const idsArray = uuidArraySql(canonicalIds);
-  const result = await db.execute(
-    sql`SELECT id FROM media WHERE id = ANY(${idsArray}) OR merged_into_id = ANY(${idsArray})`
-  );
-  return (result.rows as unknown as { id: string }[]).map((row) => row.id);
-}
-
-/**
- * value_rollup CTE body (no leading WITH): alias-expanded plays/watch
- * time/viewer counts per canonical media id, plus the last day with a counted
- * play. The window runs from dateRange's start through the UTC day holding its
- * end, so a preset covers N UTC days ending today and a custom range its first
- * to last day; without a dateRange it is the last 30 days. Unbounded across the
- * catalog when idsFilter is omitted (drives the plays/watch_time/viewers
- * sorts); bounded to a specific id set for page-batched display fields
- * otherwise - idsFilter must already be alias-expanded (see
- * expandMediaAliases), since it filters mediaCol directly for sargability
- * instead of matching through the COALESCE that resolves a row back to its
- * canonical id.
+ * value_rollup CTE body (no leading WITH): plays, watch time and viewers per canonical media id
+ * over the whole catalog, plus the last day with a counted play; a merged title's plays count
+ * for the one that stayed. The window runs from dateRange's start through the UTC day holding
+ * its end, so a preset covers N UTC days ending today and a custom range its first to last day;
+ * without a dateRange it is all time. Select only the columns needed: Postgres drops the rest,
+ * and each distinct count it keeps is another sort of every play. titleEngagement.ts counts
+ * one page of titles.
  */
 export function buildValueRollupCte(
   type: LibraryMediaType,
   serverIds: string[] | undefined,
-  idsFilter: string[] | undefined,
   dateRange?: DateRange
 ): SQL {
-  const mediaCol = {
-    movie: sql`p.media_id`,
-    show: sql`p.show_media_id`,
-    artist: sql`artist.media_id`,
-  }[type];
-  const serverFragment = buildMultiServerFragment(serverIds, 'p.server_id');
-  // A track's plays count toward the artist copy it sits under on its server;
-  // a track whose artist row is missing drops out.
-  const artistJoin =
-    type === 'artist'
-      ? sql`JOIN LATERAL (
-          SELECT ar.media_id ${ARTIST_OF_TRACK}
-          WHERE t.media_id = p.media_id AND t.server_id = p.server_id AND t.media_type = 'track'
-          ORDER BY ar.id
-          LIMIT 1
-        ) artist ON true`
-      : sql``;
+  const window = dateRange
+    ? {
+        startDate: dateRange.start,
+        endDate: new Date(startOfUtcDay(dateRange.end) + TIME_MS.DAY),
+      }
+    : lastDaysWindow(null);
+  const playsWhere = sql`${rollupDayWindowSql(window, sql`p.day`)}
+    ${buildMultiServerFragment(serverIds, 'p.server_id')}`;
+  if (type === 'artist') return artistRollupCte(playsWhere);
+
+  const mediaCol = { movie: sql`p.media_id`, show: sql`p.show_media_id` }[type];
   // The movie guard: p.media_id is set on every session-backed row regardless
   // of type, so without it an episode with a null/unresolved show_media_id (or
   // any future linkage regression) would join into the movie candidate list
@@ -74,38 +44,65 @@ export function buildValueRollupCte(
     movie: sql`AND am.media_type = 'movie'`,
     // The type predicate lets the planner estimate the join and hash-join media.
     show: sql`AND p.show_media_id IS NOT NULL AND am.media_type = 'show'`,
-    artist: sql`AND p.media_type = 'track'`,
   }[type];
-  // Artists also narrow p to their own tracks first, so the artist LATERAL runs
-  // only for those rows instead of every track play in the window.
-  const idsFragment =
-    idsFilter && idsFilter.length > 0
-      ? type === 'artist'
-        ? sql`AND (p.media_id, p.server_id) IN (
-            SELECT t.media_id, t.server_id ${ARTIST_OF_TRACK}
-            WHERE ar.media_id = ANY(${uuidArraySql(idsFilter)}) AND t.media_type = 'track'
-          ) AND ${mediaCol} = ANY(${uuidArraySql(idsFilter)})`
-        : sql`AND ${mediaCol} = ANY(${uuidArraySql(idsFilter)})`
-      : sql``;
-  const window = dateRange
-    ? {
-        startDate: dateRange.start,
-        endDate: new Date(startOfUtcDay(dateRange.end) + TIME_MS.DAY),
-      }
-    : lastDaysWindow(30);
   return sql`
     value_rollup AS (
       SELECT COALESCE(am.merged_into_id, ${mediaCol}) AS canonical_id,
-             COUNT(DISTINCT p.chain_id) FILTER (WHERE p.counted)::bigint AS plays,
-             SUM(p.watched_ms)::bigint AS watch_time_ms,
-             ${countedViewersSql(sql`p.counted`)}::bigint AS viewers,
-             MAX(p.day) FILTER (WHERE p.counted) AS last_day
+             ${rollupColumnsSql(sql`su.user_id`)}
       FROM user_media_plays_daily p
-      ${artistJoin}
       JOIN media am ON am.id = ${mediaCol}
       JOIN server_users su ON su.id = p.server_user_id
-      WHERE 1=1 ${rollupDayWindowSql(window, sql`p.day`)} ${typeGuard} ${serverFragment} ${idsFragment}
+      WHERE true ${playsWhere} ${typeGuard}
       GROUP BY COALESCE(am.merged_into_id, ${mediaCol})
+    )
+  `;
+}
+
+function rollupColumnsSql(userCol: SQL): SQL {
+  return sql`
+    COUNT(DISTINCT p.chain_id) FILTER (WHERE p.counted)::bigint AS plays,
+    SUM(p.watched_ms)::bigint AS watch_time_ms,
+    ${countedViewersSql(sql`p.counted`, userCol)}::bigint AS viewers,
+    MAX(p.day) FILTER (WHERE p.counted) AS last_day`;
+}
+
+/**
+ * A track's plays count toward the artist copy it sits under on its server, the lowest item id
+ * if it sits under several; a track whose artist row is missing drops out. The artist is looked
+ * up once per played track. The left join behind OFFSET 0 keeps the planner's row estimate near
+ * the truth, as tracksWithArtist in services/library/genreStats.ts explains.
+ */
+function artistRollupCte(playsWhere: SQL): SQL {
+  return sql`
+    track_plays AS MATERIALIZED (
+      SELECT p.media_id, p.server_id, p.chain_id, p.counted, p.watched_ms, p.day, su.user_id
+      FROM user_media_plays_daily p
+      JOIN server_users su ON su.id = p.server_user_id
+      WHERE p.media_type = 'track' ${playsWhere}
+    ),
+    track_artists AS MATERIALIZED (
+      SELECT DISTINCT ON (t.media_id, t.server_id) t.media_id, t.server_id,
+             COALESCE(am.merged_into_id, am.id) AS canonical_id
+      FROM (
+        SELECT media_id, server_id, grandparent_rating_key
+        FROM library_items
+        WHERE media_type = 'track'
+          AND (media_id, server_id) IN (SELECT media_id, server_id FROM track_plays)
+        OFFSET 0
+      ) t
+      LEFT JOIN library_items ar ON ar.server_id = t.server_id
+        AND ar.rating_key = t.grandparent_rating_key
+        AND ar.media_type = 'artist' AND ar.removed_at IS NULL
+      LEFT JOIN media am ON am.id = ar.media_id
+      ORDER BY t.media_id, t.server_id, ar.id
+    ),
+    value_rollup AS (
+      SELECT artist.canonical_id, ${rollupColumnsSql(sql`p.user_id`)}
+      FROM track_plays p
+      JOIN track_artists artist
+        ON artist.media_id = p.media_id AND artist.server_id = p.server_id
+      WHERE artist.canonical_id IS NOT NULL
+      GROUP BY artist.canonical_id
     )
   `;
 }
@@ -161,7 +158,7 @@ export async function listTopMedia(args: {
   after: { value: number; id: string } | null;
 }): Promise<{ data: TopMediaRow[]; nextCursor: string | null }> {
   const { startDate, endDate } = lastDaysWindow(args.days);
-  const cte = buildValueRollupCte(args.kind, args.serverIds, undefined, {
+  const cte = buildValueRollupCte(args.kind, args.serverIds, {
     start: startDate,
     end: endDate,
   });

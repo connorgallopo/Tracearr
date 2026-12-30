@@ -3081,9 +3081,14 @@ async function ensureUserMediaPlaysIndex(executor: Executor = db): Promise<void>
     ON user_media_plays_daily (media_id, server_user_id, chain_id)
   `);
   await executor.execute(sql`
-    CREATE INDEX IF NOT EXISTS idx_user_media_plays_show_user_chain
+    CREATE INDEX IF NOT EXISTS idx_user_media_plays_show_covering
     ON user_media_plays_daily (show_media_id, server_user_id, chain_id)
+    INCLUDE (day, media_id, server_id, counted, any_watched)
     WHERE show_media_id IS NOT NULL
+  `);
+  // The same keys without the columns a poster needs, from versions before 3.5.1
+  await executor.execute(sql`
+    DROP INDEX IF EXISTS _timescaledb_internal.idx_user_media_plays_show_user_chain
   `);
 }
 

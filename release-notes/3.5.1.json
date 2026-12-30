@@ -1,0 +1,15 @@
+{
+  "version": "3.5.1",
+  "date": "2026-12-29",
+  "changes": [
+    {
+      "type": "fix",
+      "text": "Browse counts and sorts by plays, viewers and watch time from all time, not only the last 30 days",
+      "refs": ["#1609"]
+    },
+    {
+      "type": "improved",
+      "text": "Shows open faster in Browse, most of all on large libraries"
+    }
+  ]
+}

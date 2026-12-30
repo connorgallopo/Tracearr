@@ -431,6 +431,55 @@ describe('catalog browse endpoint against a real database', () => {
     expect(viewersBody.data.map((r) => r.viewers)).toEqual([2, 2, 1, 0]);
   });
 
+  it('counts plays and viewers from all time, whichever sort asks for them', async () => {
+    const server = await createTestServer({ type: 'plex' });
+    const app = await buildApp(ownerFor());
+    const seed = { serverId: server.id, year: 2000 };
+    const old = await seedMovie({
+      ...seed,
+      ratingKey: 'all-time-old',
+      title: 'Old Favorite',
+      tmdbId: 915_001,
+    });
+    const recent = await seedMovie({
+      ...seed,
+      ratingKey: 'all-time-recent',
+      title: 'Recent Watch',
+      tmdbId: 915_002,
+    });
+
+    const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+    const accounts = [];
+    for (let i = 0; i < 2; i++) {
+      const user = await createTestUser();
+      accounts.push(await createTestServerUser({ serverId: server.id, userId: user.id }));
+    }
+    const [first, second] = accounts;
+    const play = { serverId: server.id, durationMs: 300_000 };
+    const oldPlay = { ...play, mediaId: old, ratingKey: 'all-time-old' };
+    await seedSession({ ...oldPlay, serverUserId: first!.id, startedAt: daysAgo(400) });
+    await seedSession({ ...oldPlay, serverUserId: second!.id, startedAt: daysAgo(200) });
+    await seedSession({
+      ...play,
+      mediaId: recent,
+      ratingKey: 'all-time-recent',
+      serverUserId: first!.id,
+      startedAt: daysAgo(1),
+    });
+    await refreshPlaysAggregate();
+
+    for (const sort of ['title', 'plays', 'watch_time', 'viewers']) {
+      const { body } = await fetchCatalog(app, `type=movie&sort=${sort}&pageSize=60`);
+      expect(
+        body.data.map(({ mediaId, plays, viewers }) => ({ mediaId, plays, viewers })),
+        sort
+      ).toEqual([
+        { mediaId: old, plays: 2, viewers: 2 },
+        { mediaId: recent, plays: 1, viewers: 1 },
+      ]);
+    }
+  });
+
   it('folds a merged loser movies plays, viewers and watched state onto the winner row', async () => {
     const server = await createTestServer({ type: 'plex' });
     const user = await createTestUser();
@@ -1087,7 +1136,7 @@ describe('catalog browse endpoint against a real database', () => {
     });
     await refreshPlaysAggregate();
 
-    const cte = buildValueRollupCte('movie', undefined, undefined);
+    const cte = buildValueRollupCte('movie', undefined);
     const rows = await db.execute(
       sql`WITH ${cte} SELECT canonical_id::text AS canonical_id, plays FROM value_rollup`
     );

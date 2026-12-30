@@ -301,7 +301,7 @@ async function fetchMostPopular(
   dateRange: DateRange,
   preferredPosterServerId: string | null
 ): Promise<CachedMostPopularRow[]> {
-  const cte = buildValueRollupCte(type, serverIds, undefined, dateRange);
+  const cte = buildValueRollupCte(type, serverIds, dateRange);
   const rows = await db.execute(sql`
     WITH ${cte}
     SELECT canonical_id, plays, viewers FROM value_rollup

@@ -116,6 +116,16 @@ export function mapShowWatchedRows(
   return result;
 }
 
+/**
+ * One person's plays, for the probes' p2. It sits inside the LATERAL so their accounts bound
+ * the index scan; filtering after it reads everyone's plays of the title first.
+ */
+function lensFragment(lensUserId: string | null): SQL {
+  return lensUserId === null
+    ? sql``
+    : sql`AND p2.server_user_id = ANY(ARRAY(SELECT id FROM server_users WHERE user_id = ${lensUserId}::uuid))`;
+}
+
 async function fetchMovieWatchedRows(
   movieIds: string[],
   serverIds: string[] | undefined,
@@ -140,11 +150,11 @@ async function fetchMovieWatchedRows(
     CROSS JOIN LATERAL (
       SELECT p2.any_watched, p2.counted, p2.server_user_id, p2.server_id
       FROM user_media_plays_daily p2
-      WHERE p2.media_id = a.any_id
+      WHERE p2.media_id = a.any_id ${lensFragment(lensUserId)}
       OFFSET 0
     ) p
     JOIN server_users su ON su.id = p.server_user_id
-    WHERE (${lensUserId}::uuid IS NULL OR su.user_id = ${lensUserId}) ${serverFragment}
+    WHERE true ${serverFragment}
     GROUP BY a.canonical_id
   `);
   return result.rows as unknown as MovieWatchedRow[];
@@ -180,11 +190,11 @@ async function fetchShowWatchedRows(
       CROSS JOIN LATERAL (
         SELECT p2.media_id, p2.any_watched, p2.counted, p2.server_user_id, p2.server_id
         FROM user_media_plays_daily p2
-        WHERE p2.show_media_id = a.any_id
+        WHERE p2.show_media_id = a.any_id ${lensFragment(lensUserId)}
         OFFSET 0
       ) p
       JOIN server_users su ON su.id = p.server_user_id
-      WHERE (${lensUserId}::uuid IS NULL OR su.user_id = ${lensUserId}) ${serverFragment}
+      WHERE true ${serverFragment}
       GROUP BY a.canonical_id, p.media_id
     )
     SELECT e.canonical_id,
@@ -231,9 +241,7 @@ export async function fetchEpisodeCounts(
 /**
  * Resolves per-media watched state for a page of movies and shows, alias-aware
  * (merged duplicates share state) and scoped to a server set and/or a single
- * identity's lens. lensUserId === null aggregates across every identity: the
- * `su.user_id = lensUserId` filter short-circuits via the leading OR IS NULL,
- * which is equivalent to a semi-join across all users for this BOOL_OR/COUNT shape.
+ * identity's lens. lensUserId === null aggregates across every identity.
  */
 export async function resolveWatchedStates(
   args: WatchedProbeArgs

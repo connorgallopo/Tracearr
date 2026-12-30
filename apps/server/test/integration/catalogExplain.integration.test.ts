@@ -15,6 +15,7 @@
  * Run with: pnpm --filter @tracearr/server test:integration -- catalogExplain
  */
 
+import { randomUUID } from 'node:crypto';
 import { describe, it, expect } from 'vitest';
 import { sql, type SQL } from 'drizzle-orm';
 import { db } from '../../src/db/client.js';
@@ -26,7 +27,7 @@ import {
   buildCatalogCandidatesQuery,
   buildLetterCountsQuery,
 } from '../../src/routes/library/catalog.js';
-import { buildValueRollupCte, expandMediaAliases } from '../../src/routes/library/queries.js';
+import { buildTitleEngagementQuery } from '../../src/services/library/titleEngagement.js';
 import { mediaSizeSubquery } from '../../src/routes/library/utils.js';
 
 // No new filter narrows the seeded set for these plan-shape assertions -
@@ -497,36 +498,30 @@ describe('catalog EXPLAIN gate at scale', () => {
       // access only (this path runs once per watched-filter cache miss).
       expect(hasSeqScanOn(candidatesPlan, 'media')).toBe(false);
 
-      // ==== Assertion 3d2: page-engagement rollup (fetchPageEngagement
-      // shape) - idsFilter is alias-expanded first (expandMediaAliases), so
-      // buildValueRollupCte filters p.media_id directly instead of through
-      // COALESCE(am.merged_into_id, p.media_id). That keeps the cagg scan
-      // bounded by the page's ~60 ids via idx_user_media_plays_media_user_chain,
-      // instead of a full scan of the 30-day plays window per page. ====
-      const pageIdsResult = await db.execute(sql`
-        SELECT id FROM media WHERE media_type = 'movie' ORDER BY id LIMIT 60
-      `);
-      const pageIds = (pageIdsResult.rows as Array<{ id: string }>).map((r) => r.id);
-      const expandedPageIds = await expandMediaAliases(pageIds);
-      const engagementCte = buildValueRollupCte('movie', undefined, expandedPageIds);
-      const engagementQuery = sql`
-        WITH ${engagementCte}
-        SELECT canonical_id, plays, viewers FROM value_rollup
-      `;
-      const engagementPlan = flattenPlan(await explainPlan(engagementQuery));
-      // The materialized hypertable's index name is TimescaleDB-managed, not
-      // one this codebase defines, so pin on "an index keyed by media_id was
-      // used" rather than an exact name - a non-sargable COALESCE predicate
-      // can only ride the day-only default index (scanning the whole 30-day
-      // window), never one that also keys on media_id.
-      const usesMediaIdIndex = engagementPlan.some(
-        (n) =>
-          (n['Node Type'] === 'Index Scan' ||
-            n['Node Type'] === 'Index Only Scan' ||
-            n['Node Type'] === 'Bitmap Index Scan') &&
-          (n['Index Name'] ?? '').includes('media_id')
-      );
-      expect(usesMediaIdIndex).toBe(true);
+      // ==== Assertion 3d2: one block's plays, viewers and badges read only the
+      // plays of its ~60 titles, never the whole rollup. ====
+      const engagementPlan = async (type: 'movie' | 'show') => {
+        const ids = await db.execute(sql`
+          SELECT id FROM media WHERE media_type = ${type} ORDER BY id LIMIT 60
+        `);
+        const query = buildTitleEngagementQuery({
+          type,
+          ids: (ids.rows as Array<{ id: string }>).map((r) => r.id),
+          serverIds: undefined,
+          lensUserId: null,
+          selfUserId: randomUUID(),
+          scope: 'all',
+        });
+        return flattenPlan(await explainPlan(query));
+      };
+      // The rollup's own (media_id, day) index is TimescaleDB-managed, so any
+      // index that leads with media_id counts.
+      expect(
+        (await engagementPlan('movie')).some((n) => /_media_(id|user)_/.test(n['Index Name'] ?? ''))
+      ).toBe(true);
+      expect(
+        usesIndexScan(await engagementPlan('show'), 'idx_user_media_plays_show_covering')
+      ).toBe(true);
 
       // ==== Assertion 3e: HDR + size-on-disk filters, deep offset. Both
       // predicates live inside the per-copy EXISTS on library_items, driven
@@ -611,7 +606,7 @@ describe('catalog EXPLAIN gate at scale', () => {
         GROUP BY a.canonical_id
       `;
       const showProbePlan = flattenPlan(await explainPlan(showProbeQuery));
-      expect(usesIndexScan(showProbePlan, 'idx_user_media_plays_show_user_chain')).toBe(true);
+      expect(usesIndexScan(showProbePlan, 'idx_user_media_plays_show_covering')).toBe(true);
 
       // ==== Assertion 5: never-watched anti-joins (movies and shows) ====
       const movieAntiJoinQuery = sql`

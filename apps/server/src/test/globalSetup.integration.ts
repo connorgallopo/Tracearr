@@ -29,7 +29,7 @@ process.env.REDIS_URL ||= 'redis://localhost:6380';
 const WORKER_COUNT = 7;
 const TEMPLATE_DB = 'tracearr_test_template';
 // Hashed with the migrations; bump it when rebuildTemplate changes what a template holds
-const TEMPLATE_SETUP_VERSION = 1;
+const TEMPLATE_SETUP_VERSION = 2;
 const RUN_TOKEN_ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789';
 const ORPHAN_TOKEN_PATTERN = /^tracearr_test_r([a-z0-9]+)_w\d+$/;
 

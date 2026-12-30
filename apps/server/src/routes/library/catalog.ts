@@ -71,14 +71,14 @@ import {
   fetchEpisodeCounts,
   resolveWatchedStates,
 } from '../../services/library/mediaWatchedService.js';
+import {
+  fetchTitleEngagement,
+  type TitleEngagement,
+  type TitleEngagementArgs,
+} from '../../services/library/titleEngagement.js';
 import { buildProxyUrl, posterVersionFor } from '../../services/imageProxy.js';
 import { getSetting } from '../../services/settings.js';
-import {
-  LI_HAS_KNOWN_IMAGE,
-  mediaSizeSubquery,
-  buildLibraryCacheKey,
-  withComputeSingleFlight,
-} from './utils.js';
+import { LI_HAS_KNOWN_IMAGE, buildLibraryCacheKey, withComputeSingleFlight } from './utils.js';
 import {
   codecPredicate,
   fetchCodecOptions,
@@ -86,7 +86,12 @@ import {
   type CodecKind,
   type RawCodec,
 } from './codecFilter.js';
-import { buildValueRollupCte, expandMediaAliases } from './queries.js';
+import {
+  getPopularityRanking,
+  rankingCte,
+  type PopularityRanking,
+  type PopularitySort,
+} from './popularityRanking.js';
 
 type CatalogQueryInput = z.infer<typeof catalogQuerySchema>;
 
@@ -111,7 +116,34 @@ const catalogCodecsQuerySchema = catalogQuerySchema.pick({
 
 export type CatalogSort = CatalogQueryInput['sort'];
 
-const POPULARITY_SORTS = new Set<CatalogSort>(['plays', 'watch_time', 'viewers']);
+const NO_ENGAGEMENT: TitleEngagement = {
+  plays: 0,
+  viewers: 0,
+  watchedState: 'unwatched',
+  watchedStateSelf: 'unwatched',
+};
+
+/** A sort with what it orders by: popularity sorts need a ranking, the rest are columns. */
+export type CatalogOrder =
+  | { sort: 'title' }
+  | { sort: 'added' }
+  | { sort: 'year' }
+  | { sort: PopularitySort; ranking: PopularityRanking };
+
+function isPopularitySort(sort: CatalogSort): sort is PopularitySort {
+  return sort === 'plays' || sort === 'watch_time' || sort === 'viewers';
+}
+
+async function catalogOrder(
+  redis: Redis,
+  sort: CatalogSort,
+  type: LibraryMediaType,
+  serverIds: string[] | undefined
+): Promise<CatalogOrder> {
+  return isPopularitySort(sort)
+    ? { sort, ranking: await getPopularityRanking(redis, type, serverIds, sort) }
+    : { sort };
+}
 
 /**
  * A member browses through their own lens, since 'all' would list what anyone watched, and
@@ -129,7 +161,7 @@ async function viewerBrowse(
   const showActivity = await seesServerActivity(scope);
   return {
     lensUserId: scope.userId,
-    sort: !showActivity && POPULARITY_SORTS.has(sort) ? 'title' : sort,
+    sort: !showActivity && isPopularitySort(sort) ? 'title' : sort,
     showActivity,
   };
 }
@@ -144,12 +176,12 @@ export function parseLibraryKey(
   return { serverId: libraryKey.slice(0, separator), libraryId: libraryKey.slice(separator + 1) };
 }
 
-export interface CatalogPageQueryParams extends CatalogFilterParams {
-  sort: CatalogSort;
-  offset: number;
-  pageSize: number;
-  preferredPosterServerId?: string | null;
-}
+export type CatalogPageQueryParams = CatalogFilterParams &
+  CatalogOrder & {
+    offset: number;
+    pageSize: number;
+    preferredPosterServerId?: string | null;
+  };
 
 export interface CatalogTotalsQueryParams extends CatalogFilterParams {
   sort: CatalogSort;
@@ -163,9 +195,6 @@ interface RawCatalogRow {
   genres: string[] | null;
   sort_title: string | null;
   latest_added_at: string | null;
-  plays_value?: string | number | null;
-  viewers_value?: string | number | null;
-  value?: string | number | null;
   servers:
     | {
         serverId: string;
@@ -178,12 +207,6 @@ interface RawCatalogRow {
   poster_copy: { thumbPath: string | null; dominantColor: string | null; serverId: string } | null;
   album_count?: number | null;
 }
-
-const VALUE_SORT_COLUMN: Record<'plays' | 'watch_time' | 'viewers', string> = {
-  plays: 'plays',
-  watch_time: 'watch_time_ms',
-  viewers: 'viewers',
-};
 
 /** Bytes-per-GB used to convert the sizeGbMin/sizeGbMax query params into the
  * file_size column's raw byte count. Base-1024, matching formatBytes (the
@@ -370,17 +393,18 @@ export function buildPosterOrderFragment(preferredServerId: string | null | unde
 /** Base WHERE + ORDER BY for one sort variant, shared by the page and
  * candidates builders so a window and the letter rail can never disagree on
  * which rows exist at which positions. */
-function buildSortedBody(params: {
-  type: LibraryMediaType;
-  sort: CatalogSort;
-  commonWhere: SQL;
-  selectExtra: SQL;
-  fromExtra: SQL;
-}): { body: SQL; needsRollup: boolean } {
-  const { type, sort, commonWhere, selectExtra, fromExtra } = params;
-  if (sort === 'title') {
+function buildSortedBody(
+  params: {
+    type: LibraryMediaType;
+    commonWhere: SQL;
+    selectExtra: SQL;
+    fromExtra: SQL;
+  } & CatalogOrder
+): { body: SQL; orderCte: SQL | null } {
+  const { type, commonWhere, selectExtra, fromExtra } = params;
+  if (params.sort === 'title') {
     return {
-      needsRollup: false,
+      orderCte: null,
       body: sql`
         SELECT m.id, m.media_type, m.title, m.year, m.genres, m.sort_title, m.latest_added_at ${selectExtra}
         FROM media m ${fromExtra}
@@ -395,9 +419,9 @@ function buildSortedBody(params: {
   // IS NOT NULL guard already excludes nulls): drizzle builds descending
   // index columns as DESC NULLS LAST, and a bare DESC (NULLS FIRST) ORDER BY
   // cannot ride those indexes - the planner falls back to bitmap + sort.
-  if (sort === 'added') {
+  if (params.sort === 'added') {
     return {
-      needsRollup: false,
+      orderCte: null,
       body: sql`
         SELECT m.id, m.media_type, m.title, m.year, m.genres, m.sort_title, m.latest_added_at ${selectExtra}
         FROM media m ${fromExtra}
@@ -409,9 +433,9 @@ function buildSortedBody(params: {
       `,
     };
   }
-  if (sort === 'year') {
+  if (params.sort === 'year') {
     return {
-      needsRollup: false,
+      orderCte: null,
       body: sql`
         SELECT m.id, m.media_type, m.title, m.year, m.genres, m.sort_title, m.latest_added_at ${selectExtra}
         FROM media m ${fromExtra}
@@ -423,20 +447,16 @@ function buildSortedBody(params: {
       `,
     };
   }
-  const valueCol = VALUE_SORT_COLUMN[sort];
   return {
-    needsRollup: true,
+    orderCte: rankingCte(params.ranking),
     body: sql`
-      SELECT m.id, m.media_type, m.title, m.year, m.genres, m.sort_title, m.latest_added_at,
-             COALESCE(vr.plays, 0) AS plays_value,
-             COALESCE(vr.viewers, 0) AS viewers_value,
-             COALESCE(vr.${sql.raw(valueCol)}, 0) AS value ${selectExtra}
+      SELECT m.id, m.media_type, m.title, m.year, m.genres, m.sort_title, m.latest_added_at ${selectExtra}
       FROM media m
-      LEFT JOIN value_rollup vr ON vr.canonical_id = m.id ${fromExtra}
+      LEFT JOIN ranking ON ranking.media_id = m.id ${fromExtra}
       WHERE m.merged_into_id IS NULL
         AND m.media_type = ${type}
         ${commonWhere}
-      ORDER BY COALESCE(vr.${sql.raw(valueCol)}, 0) DESC, m.id DESC
+      ORDER BY COALESCE(ranking.value, 0) DESC, m.id DESC
     `,
   };
 }
@@ -469,17 +489,17 @@ export function rowDecorationsSql(
   return sql`
       (SELECT json_agg(json_build_object(
           'serverId', li.server_id, 'addedAt', li.created_at,
-          'videoResolution', CASE WHEN ${row}.media_type = 'show' THEN (
-            SELECT v.video_resolution ${episodeVersionsScope(`${rowAlias}.id`)}
-              AND v.video_resolution IS NOT NULL
-            ORDER BY ${resolutionRankSql('v.video_resolution')} DESC LIMIT 1
-          ) ELSE li.video_resolution END,
-          'fileSize', CASE WHEN ${row}.media_type = 'show' THEN (
-            SELECT SUM(v.file_size) ${episodeVersionsScope(`${rowAlias}.id`)} AND v.file_size IS NOT NULL
-          ) ELSE li.file_size END,
+          'videoResolution', CASE WHEN ${row}.media_type = 'show' THEN episodes.best_resolution ELSE li.video_resolution END,
+          'fileSize', CASE WHEN ${row}.media_type = 'show' THEN episodes.file_size ELSE li.file_size END,
           'versionCount', li.version_count)
           ORDER BY li.created_at DESC)
        FROM library_items li
+       LEFT JOIN LATERAL (
+         SELECT SUM(v.file_size) AS file_size,
+                (ARRAY_AGG(v.video_resolution ORDER BY ${resolutionRankSql('v.video_resolution')} DESC)
+                  FILTER (WHERE v.video_resolution IS NOT NULL))[1] AS best_resolution
+         ${episodeVersionsScope(`${rowAlias}.id`)}
+       ) episodes ON ${row}.media_type = 'show'
        WHERE li.media_id = ${row}.id AND li.removed_at IS NULL ${serverFragmentLi}) AS servers,
       (SELECT json_build_object('thumbPath', li.thumb_path, 'dominantColor', li.dominant_color,
                                 'serverId', li.server_id)
@@ -513,20 +533,19 @@ function withRowDecorations(
  * it's the only mode that can serve a letter jump into an arbitrary depth.
  */
 export function buildCatalogPageQuery(params: CatalogPageQueryParams): SQL {
-  const { type, sort, offset, serverIds, scope, pageSize, preferredPosterServerId } = params;
+  const { type, offset, serverIds, scope, pageSize, preferredPosterServerId } = params;
   const posterOrderFragment = buildPosterOrderFragment(preferredPosterServerId);
   const serverFragmentLi = libraryFragment(serverIds, scope, 'li');
   const commonWhere = buildCommonWhere({ ...params, serverFragmentLi });
-  const { body, needsRollup } = buildSortedBody({
-    type,
-    sort,
+  const { body, orderCte } = buildSortedBody({
+    ...params,
     commonWhere,
     selectExtra: sql``,
     fromExtra: sql``,
   });
   const pageBody = sql`${body} LIMIT ${pageSize} OFFSET ${offset}`;
-  const pageCte = needsRollup
-    ? sql`WITH ${buildValueRollupCte(type, serverIds, undefined)}, page AS (${pageBody})`
+  const pageCte = orderCte
+    ? sql`WITH ${orderCte}, page AS (${pageBody})`
     : sql`WITH page AS (${pageBody})`;
   return withRowDecorations(type, pageCte, serverFragmentLi, posterOrderFragment);
 }
@@ -536,8 +555,9 @@ export function buildCatalogPageQuery(params: CatalogPageQueryParams): SQL {
  * COUNT + SUM. The added/year sorts exclude rows whose ordering key is NULL,
  * and totals must mirror that - the client sizes a fixed-total virtualized
  * grid from totalItems, so a row the sort can never reach would render as a
- * permanent skeleton at the tail. This is O(catalog) work (the size subquery
- * runs per matching row); callers cache the result, never run it per page.
+ * permanent skeleton at the tail. The size dedupes mirrored files the way
+ * mediaSizeSubquery does, in one pass over the files instead of a subquery per
+ * title. Still O(catalog) work: callers cache the result, never run it per page.
  */
 export function buildCatalogTotalsQuery(params: CatalogTotalsQueryParams): SQL {
   const { type, sort, serverIds, scope } = params;
@@ -553,14 +573,28 @@ export function buildCatalogTotalsQuery(params: CatalogTotalsQueryParams): SQL {
       : sort === 'year'
         ? sql`AND m.year IS NOT NULL`
         : sql``;
+  // A show's files hang off its episodes.
+  const copies =
+    type === 'show'
+      ? sql`titles t JOIN media im ON im.show_media_id = t.id JOIN library_items li2 ON li2.media_id = im.id`
+      : sql`titles t JOIN library_items li2 ON li2.media_id = t.id`;
   return sql`
-    SELECT COUNT(*)::bigint AS total_items,
-           COALESCE(SUM(${mediaSizeSubquery(sql`m.id`, serverFragmentLi2)}), 0)::bigint AS total_file_size
-    FROM media m
-    WHERE m.merged_into_id IS NULL
-      AND m.media_type = ${type}
-      ${sortGuard}
-      ${commonWhere}
+    WITH titles AS MATERIALIZED (
+      SELECT m.id
+      FROM media m
+      WHERE m.merged_into_id IS NULL
+        AND m.media_type = ${type}
+        ${sortGuard}
+        ${commonWhere}
+    )
+    SELECT (SELECT COUNT(*) FROM titles)::bigint AS total_items,
+           (SELECT COALESCE(SUM(sz), 0) FROM (
+             SELECT DISTINCT li2.media_id, v.file_size AS sz
+             FROM ${copies}
+             JOIN library_item_versions v
+               ON v.library_item_id = li2.id AND v.removed_at IS NULL AND v.file_size IS NOT NULL
+             WHERE li2.removed_at IS NULL ${serverFragmentLi2}
+           ) d)::bigint AS total_file_size
   `;
 }
 
@@ -709,21 +743,17 @@ export function buildLetterCountsQuery(params: CatalogFilterParams): SQL {
  * the page query: any drift would put the filtered list's positions out of
  * step with what a page window at that offset returns.
  */
-export function buildCatalogCandidatesQuery(
-  params: CatalogFilterParams & { sort: CatalogSort }
-): SQL {
-  const { type, sort, serverIds, scope } = params;
+export function buildCatalogCandidatesQuery(params: CatalogFilterParams & CatalogOrder): SQL {
+  const { serverIds, scope } = params;
   const serverFragmentLi = libraryFragment(serverIds, scope, 'li');
   const commonWhere = buildCommonWhere({ ...params, serverFragmentLi });
-  const { body, needsRollup } = buildSortedBody({
-    type,
-    sort,
+  const { body, orderCte } = buildSortedBody({
+    ...params,
     commonWhere,
     selectExtra: sql`, ${buildLetterBucketCase()} AS letter`,
     fromExtra: sql``,
   });
-  if (!needsRollup) return body;
-  return sql`WITH ${buildValueRollupCte(type, serverIds, undefined)} ${body}`;
+  return orderCte ? sql`WITH ${orderCte} ${body}` : body;
 }
 
 /** Fixed 27-entry bucket set, '#' first then A-Z, zero counts included - the
@@ -736,33 +766,6 @@ export function buildLetterBuckets(counts: Map<string, number>): CatalogLetterBu
     letter,
     count: counts.get(letter) ?? 0,
   }));
-}
-
-async function fetchPageEngagement(
-  ids: string[],
-  type: LibraryMediaType,
-  serverIds: string[] | undefined
-): Promise<Map<string, { plays: number; viewers: number }>> {
-  const result = new Map<string, { plays: number; viewers: number }>();
-  if (ids.length === 0) return result;
-  const expandedIds = await expandMediaAliases(ids);
-  // Empty only if every id vanished between the page fetch and here (a
-  // concurrent delete) - an unfiltered idsFilter would scan the whole cagg
-  // instead of returning nothing, so bail out rather than fall through.
-  if (expandedIds.length === 0) return result;
-  const cte = buildValueRollupCte(type, serverIds, expandedIds);
-  const rows = await db.execute(sql`
-    WITH ${cte}
-    SELECT canonical_id, plays, viewers FROM value_rollup
-  `);
-  for (const row of rows.rows as unknown as {
-    canonical_id: string;
-    plays: string;
-    viewers: string;
-  }[]) {
-    result.set(row.canonical_id, { plays: Number(row.plays), viewers: Number(row.viewers) });
-  }
-  return result;
 }
 
 /** The watched probe is designed for page-sized batches (its alias CTE and
@@ -796,6 +799,25 @@ async function resolveWatchedStatesChunked(
     for (const [id, state] of states) result.set(id, state);
   }
   return result;
+}
+
+/**
+ * What the posters of one block say about plays. Without server activity the viewer's lens is
+ * themselves and other people's plays are not theirs to see, so only their own badge is read.
+ */
+async function fetchBlockEngagement(
+  args: TitleEngagementArgs,
+  showActivity: boolean
+): Promise<Map<string, TitleEngagement>> {
+  if (showActivity) return fetchTitleEngagement(args);
+  const { ids, type, serverIds, selfUserId, scope } = args;
+  const states = await resolveWatchedStatesChunked(ids, type, serverIds, selfUserId, scope);
+  return new Map(
+    [...states].map(([id, state]) => [
+      id,
+      { ...NO_ENGAGEMENT, watchedState: state, watchedStateSelf: state },
+    ])
+  );
 }
 
 /** Set-based mirror of mediaSizeSubquery for a known id list: mirrors of the
@@ -860,8 +882,12 @@ function watchedCandidatesCacheKey(args: WatchedCandidatesArgs): string {
 /** Runs the candidates query and the watched probe rounds, uncached - the
  * expensive body getWatchedCandidates' single-flight lock guards against
  * concurrent duplication. */
-async function computeWatchedCandidates(args: WatchedCandidatesArgs): Promise<WatchedCandidates> {
-  const candidatesResult = await db.execute(buildCatalogCandidatesQuery(args));
+async function computeWatchedCandidates(
+  redis: Redis,
+  args: WatchedCandidatesArgs
+): Promise<WatchedCandidates> {
+  const order = await catalogOrder(redis, args.sort, args.type, args.serverIds);
+  const candidatesResult = await db.execute(buildCatalogCandidatesQuery({ ...args, ...order }));
   const candidates = candidatesResult.rows as unknown as { id: string; letter: string }[];
   const states = await resolveWatchedStatesChunked(
     candidates.map((row) => row.id),
@@ -912,7 +938,7 @@ async function getWatchedCandidates(
     redis,
     cacheKey,
     async () => {
-      const result = await computeWatchedCandidates(args);
+      const result = await computeWatchedCandidates(redis, args);
       await redis.setex(cacheKey, CACHE_TTL.LIBRARY_CATALOG_LETTERS, JSON.stringify(result));
       return result;
     },
@@ -979,9 +1005,7 @@ export function posterFor(
 
 function toCatalogRow(
   row: RawCatalogRow,
-  watchedState: WatchedState,
-  watchedStateSelf: WatchedState,
-  engagement: { plays: number; viewers: number }
+  { plays, viewers, watchedState, watchedStateSelf }: TitleEngagement
 ): CatalogRow {
   const servers = row.servers ?? [];
   const poster = row.poster_copy;
@@ -998,8 +1022,8 @@ function toCatalogRow(
     resolutionBest: pickBestResolution(servers),
     watchedState,
     ...(row.media_type === 'artist' ? { albumCount: row.album_count ?? 0 } : { watchedStateSelf }),
-    plays: engagement.plays,
-    viewers: engagement.viewers,
+    plays,
+    viewers,
   };
 }
 
@@ -1095,13 +1119,6 @@ export const libraryCatalogRoute: FastifyPluginAsync = async (app) => {
       const filterParams = await toFilterParams(query.data, resolvedIds, request.scope);
 
       let rows: RawCatalogRow[];
-      let watchedStates: Map<string, WatchedState>;
-      // Same probe, scoped to the requesting admin's own identity instead of
-      // the lens - "watched" always means anyone now, and this is the
-      // per-card "have I personally seen this" overlay. It derives from the
-      // existing per-user plays rollup (nothing new is tracked), so an admin
-      // with no linked media-server account simply probes to 'unwatched'.
-      let watchedStatesSelf: Map<string, WatchedState>;
       let totalItems: number;
       let totalFileSize: number;
 
@@ -1114,103 +1131,51 @@ export const libraryCatalogRoute: FastifyPluginAsync = async (app) => {
         });
         totalItems = candidates.ids.length;
         totalFileSize = candidates.totalFileSize;
-        const windowIds = candidates.ids.slice(offset, offset + pageSize);
-        const [windowRows, selfEpisodeCounts] = await Promise.all([
-          fetchRowsByIds(type, windowIds, resolvedIds, request.scope, preferredPosterServerId),
-          type === 'show'
-            ? fetchEpisodeCounts(windowIds, resolvedIds, undefined, request.scope)
-            : Promise.resolve(new Map<string, number>()),
-        ]);
-        rows = windowRows;
-        // Every id in the window already passed the probe with this exact
-        // watched value; re-probing the page would only re-derive it.
-        watchedStates = new Map(windowIds.map((id) => [id, watched]));
-        watchedStatesSelf =
-          windowIds.length > 0
-            ? await resolveWatchedStates({
-                movieIds: type === 'movie' ? windowIds : [],
-                showIds: type === 'show' ? windowIds : [],
-                serverIds: resolvedIds,
-                lensUserId: authUser.userId,
-                episodeCounts: selfEpisodeCounts,
-                scope: request.scope,
-              })
-            : new Map<string, WatchedState>();
+        rows = await fetchRowsByIds(
+          type,
+          candidates.ids.slice(offset, offset + pageSize),
+          resolvedIds,
+          request.scope,
+          preferredPosterServerId
+        );
       } else {
-        const pageQuery = buildCatalogPageQuery({
-          ...filterParams,
-          sort,
-          offset,
-          pageSize,
-          preferredPosterServerId,
-        });
         const [pageResult, totals] = await Promise.all([
-          db.execute(pageQuery),
+          catalogOrder(app.redis, sort, type, resolvedIds).then((order) =>
+            db.execute(
+              buildCatalogPageQuery({
+                ...filterParams,
+                ...order,
+                offset,
+                pageSize,
+                preferredPosterServerId,
+              })
+            )
+          ),
           getCatalogTotals(app.redis, { ...filterParams, sort }),
         ]);
         rows = pageResult.rows as unknown as RawCatalogRow[];
         totalItems = totals.totalItems;
         totalFileSize = totals.totalFileSize;
-        const episodeCounts =
-          type === 'show'
-            ? await fetchEpisodeCounts(
-                rows.map((row) => row.id),
-                resolvedIds,
-                undefined,
-                request.scope
-              )
-            : new Map<string, number>();
-        const movieIds = type === 'movie' ? rows.map((row) => row.id) : [];
-        const showRowIds = type === 'show' ? rows.map((row) => row.id) : [];
-        if (rows.length > 0) {
-          // Self probe reuses the same episodeCounts already fetched above
-          // for the anyone-grain probe rather than fetching them twice.
-          [watchedStates, watchedStatesSelf] = await Promise.all([
-            resolveWatchedStates({
-              movieIds,
-              showIds: showRowIds,
-              serverIds: resolvedIds,
-              lensUserId,
-              episodeCounts,
-              scope: request.scope,
-            }),
-            resolveWatchedStates({
-              movieIds,
-              showIds: showRowIds,
-              serverIds: resolvedIds,
-              lensUserId: authUser.userId,
-              episodeCounts,
-              scope: request.scope,
-            }),
-          ]);
-        } else {
-          watchedStates = new Map();
-          watchedStatesSelf = new Map();
-        }
       }
 
-      const needsEngagementLookup = !POPULARITY_SORTS.has(sort);
-      const engagement =
-        browse.showActivity && (needsEngagementLookup || watched)
-          ? await fetchPageEngagement(
-              rows.map((row) => row.id),
-              type,
-              resolvedIds
-            )
-          : null;
+      // "Watched" on a card always means the lens; the self state is the requester's own
+      // overlay, so an admin with no linked media server account reads 'unwatched' there.
+      const engagement = await fetchBlockEngagement(
+        {
+          type,
+          ids: rows.map((row) => row.id),
+          serverIds: resolvedIds,
+          lensUserId,
+          selfUserId: authUser.userId,
+          scope: request.scope,
+        },
+        browse.showActivity
+      );
 
       const data: CatalogRow[] = rows.map((row) => {
-        const rowEngagement = !browse.showActivity
-          ? { plays: 0, viewers: 0 }
-          : engagement
-            ? (engagement.get(row.id) ?? { plays: 0, viewers: 0 })
-            : { plays: Number(row.plays_value ?? 0), viewers: Number(row.viewers_value ?? 0) };
-        return toCatalogRow(
-          row,
-          watchedStates.get(row.id) ?? 'unwatched',
-          watchedStatesSelf.get(row.id) ?? 'unwatched',
-          rowEngagement
-        );
+        const played = engagement.get(row.id) ?? NO_ENGAGEMENT;
+        // Every id of a watched-filtered block passed the probe with this exact value.
+        return toCatalogRow(row, watched ? { ...played, watchedState: watched } : played);
       });
 
       const response: CatalogResponse = {

@@ -39,7 +39,6 @@ import {
   buildLetterCountsQuery,
   buildLetterBuckets,
 } from '../catalog.js';
-import { expandMediaAliases } from '../queries.js';
 import { permissionGuard } from '../../../lib/scope.js';
 
 function normalize(sql: string): string {
@@ -65,6 +64,8 @@ const baseFilterParams = {
   serverIds: undefined,
   scope: 'all',
 } as const;
+
+const savedRanking = { ids: [randomUUID(), randomUUID()], values: [5, 2] };
 
 describe('buildCatalogPageQuery', () => {
   it('title sort: orders by the article-stripped sort_title with an offset window', () => {
@@ -118,50 +119,22 @@ describe('buildCatalogPageQuery', () => {
     expect(text).toContain('m.year IS NOT NULL');
   });
 
-  it('plays sort: joins the value_rollup CTE and orders by the computed value', () => {
-    const { sql } = renderSql(
+  it('popularity sorts: join the saved ranking and order by it', () => {
+    const { sql, params } = renderSql(
       buildCatalogPageQuery({
         type: 'movie',
         sort: 'plays',
+        ranking: savedRanking,
         offset: 0,
         ...baseFilterParams,
         pageSize: 60,
       })
     );
     const text = normalize(sql);
-    expect(text).toContain('value_rollup AS (');
-    expect(text).toContain('LEFT JOIN value_rollup vr ON vr.canonical_id = m.id');
-    expect(text).toContain('ORDER BY COALESCE(vr.plays, 0) DESC, m.id DESC');
-    expect(text).toContain("am.media_type = 'movie'");
-  });
-
-  it('watch_time sort: uses the watch_time_ms rollup column', () => {
-    const { sql } = renderSql(
-      buildCatalogPageQuery({
-        type: 'show',
-        sort: 'watch_time',
-        offset: 0,
-        ...baseFilterParams,
-        pageSize: 60,
-      })
-    );
-    const text = normalize(sql);
-    expect(text).toContain('ORDER BY COALESCE(vr.watch_time_ms, 0) DESC, m.id DESC');
-    expect(text).toContain('p.show_media_id IS NOT NULL');
-  });
-
-  it('viewers sort: uses the viewers rollup column', () => {
-    const { sql } = renderSql(
-      buildCatalogPageQuery({
-        type: 'movie',
-        sort: 'viewers',
-        offset: 0,
-        ...baseFilterParams,
-        pageSize: 60,
-      })
-    );
-    const text = normalize(sql);
-    expect(text).toContain('ORDER BY COALESCE(vr.viewers, 0) DESC, m.id DESC');
+    expect(text).toContain('LEFT JOIN ranking ON ranking.media_id = m.id');
+    expect(text).toContain('ORDER BY COALESCE(ranking.value, 0) DESC, m.id DESC');
+    expect(text).not.toContain('user_media_plays_daily');
+    expect(params).toEqual(expect.arrayContaining([`{${savedRanking.ids.join(',')}}`, '{5,2}']));
   });
 
   it('applies genre, year range, search and resolution predicates', () => {
@@ -385,7 +358,7 @@ describe('buildCatalogTotalsQuery', () => {
       buildCatalogTotalsQuery({ type: 'movie', sort: 'title', ...baseFilterParams })
     );
     const text = normalize(sql);
-    expect(text).toContain('COUNT(*)::bigint AS total_items');
+    expect(text).toContain('(SELECT COUNT(*) FROM titles)::bigint AS total_items');
     expect(text).toContain('total_file_size');
     expect(text).not.toContain('LIMIT');
     expect(text).not.toContain('m.latest_added_at IS NOT NULL');
@@ -466,13 +439,18 @@ describe('buildCatalogCandidatesQuery', () => {
     expect(text).not.toContain('LIMIT');
   });
 
-  it('plays sort: includes the value rollup for ordering', () => {
+  it('plays sort: orders by the same ranking as the page', () => {
     const { sql } = renderSql(
-      buildCatalogCandidatesQuery({ type: 'movie', sort: 'plays', ...baseFilterParams })
+      buildCatalogCandidatesQuery({
+        type: 'movie',
+        sort: 'plays',
+        ranking: savedRanking,
+        ...baseFilterParams,
+      })
     );
     const text = normalize(sql);
-    expect(text).toContain('value_rollup AS (');
-    expect(text).toContain('ORDER BY COALESCE(vr.plays, 0) DESC, m.id DESC');
+    expect(text).toContain('ranking AS (');
+    expect(text).toContain('ORDER BY COALESCE(ranking.value, 0) DESC, m.id DESC');
   });
 });
 
@@ -490,31 +468,6 @@ describe('buildLetterBuckets', () => {
     expect(buckets[1]).toEqual({ letter: 'A', count: 2 });
     expect(buckets[26]).toEqual({ letter: 'Z', count: 5 });
     expect(buckets[2]).toEqual({ letter: 'B', count: 0 });
-  });
-});
-
-describe('expandMediaAliases', () => {
-  const dbExecute = vi.mocked(db.execute);
-
-  beforeEach(() => {
-    dbExecute.mockReset();
-  });
-
-  it('returns an empty array without querying when given no ids', async () => {
-    await expect(expandMediaAliases([])).resolves.toEqual([]);
-    expect(dbExecute).not.toHaveBeenCalled();
-  });
-
-  it('queries by id or merged_into_id and maps rows back to ids', async () => {
-    const winnerId = randomUUID();
-    const loserId = randomUUID();
-    dbExecute.mockResolvedValueOnce({ rows: [{ id: winnerId }, { id: loserId }] } as never);
-
-    const result = await expandMediaAliases([winnerId]);
-
-    expect(result).toEqual([winnerId, loserId]);
-    const { sql } = renderSql(dbExecute.mock.calls[0]![0] as never);
-    expect(normalize(sql)).toContain('merged_into_id = ANY');
   });
 });
 
@@ -578,6 +531,20 @@ function rawMovieRow(overrides: Partial<Record<string, unknown>> = {}) {
   };
 }
 
+function engagementRow(id: string, overrides: Record<string, unknown> = {}) {
+  return {
+    id,
+    plays: '0',
+    viewers: '0',
+    lens_watched: 0,
+    self_watched: 0,
+    lens_plays: false,
+    self_plays: false,
+    episode_count: 1,
+    ...overrides,
+  };
+}
+
 /** Routes db.execute by rendered SQL content instead of call order, so the
  * Promise.all interleavings inside the handler can't reorder mock results. */
 function dispatchBySql(
@@ -596,8 +563,9 @@ function dispatchBySql(
 const isPageQuery = (text: string) => text.includes('WITH page AS') || text.includes(', page AS');
 const isTotalsQuery = (text: string) => text.includes('total_items');
 const isWatchedProbe = (text: string) => text.includes('alias_map');
-const isEngagement = (text: string) => text.includes('SELECT canonical_id, plays, viewers');
-const isAliasExpansion = (text: string) => text.includes('merged_into_id = ANY');
+const isEngagement = (text: string) =>
+  text.includes('AS self_watched') || text.includes('WITH artist_ids AS');
+const isRanking = (text: string) => text.includes('AS value FROM value_rollup');
 const isCandidates = (text: string) => text.includes('AS letter');
 const isLetterCounts = (text: string) => text.includes('GROUP BY 1');
 const isFileSize = (text: string) => text.includes('SELECT DISTINCT li2.media_id');
@@ -676,11 +644,9 @@ describe('GET /library/catalog', () => {
         },
         { match: isTotalsQuery, rows: [{ total_items: '1', total_file_size: '100' }] },
         {
-          match: isWatchedProbe,
-          rows: [{ canonical_id: movieId, watched: true, has_plays: true }],
+          match: isEngagement,
+          rows: [engagementRow(movieId, { plays: '3', viewers: '2', lens_watched: 1 })],
         },
-        { match: isAliasExpansion, rows: [{ id: movieId }] },
-        { match: isEngagement, rows: [{ canonical_id: movieId, plays: '3', viewers: '2' }] },
       ]) as never
     );
 
@@ -730,8 +696,7 @@ describe('GET /library/catalog', () => {
         ],
       },
       { match: isTotalsQuery, rows: [{ total_items: '1', total_file_size: '0' }] },
-      { match: isAliasExpansion, rows: [{ id: artistId }] },
-      { match: isEngagement, rows: [{ canonical_id: artistId, plays: '4', viewers: '2' }] },
+      { match: isEngagement, rows: [{ id: artistId, plays: '4', viewers: '2' }] },
     ]);
     dbExecute.mockImplementation(((query: unknown) => {
       const text = normalize(renderSql(query as never).sql);
@@ -771,79 +736,33 @@ describe('GET /library/catalog', () => {
   });
 
   describe('watchedStateSelf', () => {
-    it('flags anyone-watched but not self-watched when a different user watched it', async () => {
+    it.each([
+      ['someone else watched it', { lens_watched: 1 }, 'watched', 'unwatched'],
+      ['the requester watched it', { lens_watched: 1, self_watched: 1 }, 'watched', 'watched'],
+      ['the requester started it', { lens_plays: true, self_plays: true }, 'partial', 'partial'],
+    ])('when %s', async (_label, played, watchedState, watchedStateSelf) => {
       const requester = createOwnerUser();
       app = await buildTestApp(requester);
       const movieId = randomUUID();
-
-      dbExecute.mockImplementation(((query: unknown) => {
-        const { sql, params } = renderSql(query as never);
-        const text = normalize(sql);
-        if (isPageQuery(text)) {
-          return Promise.resolve({ rows: [rawMovieRow({ id: movieId })] });
-        }
-        if (isTotalsQuery(text)) {
-          return Promise.resolve({ rows: [{ total_items: '1', total_file_size: '0' }] });
-        }
-        if (isWatchedProbe(text)) {
-          // The self probe binds the requester's id as its lensUserId param;
-          // the anyone probe binds null - that's what tells the two calls apart.
-          const isSelfProbe = params.includes(requester.userId);
-          return Promise.resolve({
-            rows: isSelfProbe ? [] : [{ canonical_id: movieId, watched: true, has_plays: true }],
-          });
-        }
-        if (isAliasExpansion(text)) {
-          return Promise.resolve({ rows: [{ id: movieId }] });
-        }
-        if (isEngagement(text)) {
-          return Promise.resolve({ rows: [{ canonical_id: movieId, plays: '1', viewers: '1' }] });
-        }
-        return Promise.resolve({ rows: [] });
-      }) as never);
+      dbExecute.mockImplementation(
+        dispatchBySql([
+          { match: isPageQuery, rows: [rawMovieRow({ id: movieId })] },
+          { match: isTotalsQuery, rows: [{ total_items: '1', total_file_size: '0' }] },
+          { match: isEngagement, rows: [engagementRow(movieId, played)] },
+        ]) as never
+      );
 
       const response = await app.inject({ method: 'GET', url: '/library/catalog?type=movie' });
       expect(response.statusCode).toBe(200);
-      const row = response.json<CatalogResponse>().data[0]!;
-      expect(row.watchedState).toBe('watched');
-      expect(row.watchedStateSelf).toBe('unwatched');
-    });
-
-    it('flags both watchedState and watchedStateSelf when the requester is the one who watched it', async () => {
-      const requester = createOwnerUser();
-      app = await buildTestApp(requester);
-      const movieId = randomUUID();
-
-      dbExecute.mockImplementation(((query: unknown) => {
-        const { sql } = renderSql(query as never);
-        const text = normalize(sql);
-        if (isPageQuery(text)) {
-          return Promise.resolve({ rows: [rawMovieRow({ id: movieId })] });
-        }
-        if (isTotalsQuery(text)) {
-          return Promise.resolve({ rows: [{ total_items: '1', total_file_size: '0' }] });
-        }
-        if (isWatchedProbe(text)) {
-          // The requester watched it themselves, so both the anyone probe
-          // and the self probe see it - same canned row either way.
-          return Promise.resolve({
-            rows: [{ canonical_id: movieId, watched: true, has_plays: true }],
-          });
-        }
-        if (isAliasExpansion(text)) {
-          return Promise.resolve({ rows: [{ id: movieId }] });
-        }
-        if (isEngagement(text)) {
-          return Promise.resolve({ rows: [{ canonical_id: movieId, plays: '1', viewers: '1' }] });
-        }
-        return Promise.resolve({ rows: [] });
-      }) as never);
-
-      const response = await app.inject({ method: 'GET', url: '/library/catalog?type=movie' });
-      expect(response.statusCode).toBe(200);
-      const row = response.json<CatalogResponse>().data[0]!;
-      expect(row.watchedState).toBe('watched');
-      expect(row.watchedStateSelf).toBe('watched');
+      expect(response.json<CatalogResponse>().data[0]).toMatchObject({
+        watchedState,
+        watchedStateSelf,
+      });
+      const engagement = dbExecute.mock.calls
+        .map((call) => renderSql(call[0] as never))
+        .filter(({ sql }) => isEngagement(normalize(sql)));
+      expect(engagement).toHaveLength(1);
+      expect(engagement[0]!.params).toContain(requester.userId);
     });
   });
 
@@ -1032,36 +951,7 @@ describe('GET /library/catalog', () => {
     expect(totalsCalls()).toBe(1);
   });
 
-  it('reflects merged-loser plays on the winner row (watched probe already alias-expanded)', async () => {
-    app = await buildTestApp(createOwnerUser());
-    const winnerId = randomUUID();
-
-    dbExecute.mockImplementation(
-      dispatchBySql([
-        { match: isPageQuery, rows: [rawMovieRow({ id: winnerId })] },
-        { match: isTotalsQuery, rows: [{ total_items: '1', total_file_size: '0' }] },
-        {
-          match: isWatchedProbe,
-          // The DB-side alias CTE already folds the loser's plays into this
-          // row; the route just needs to read it back onto the winner's id.
-          rows: [{ canonical_id: winnerId, watched: true, has_plays: true }],
-        },
-        // Alias expansion returns the winner plus its merge loser; the mock
-        // only needs a non-empty result to prove the wiring, real alias
-        // resolution is covered by the integration suite.
-        { match: isAliasExpansion, rows: [{ id: winnerId }, { id: randomUUID() }] },
-        { match: isEngagement, rows: [{ canonical_id: winnerId, plays: '7', viewers: '3' }] },
-      ]) as never
-    );
-
-    const response = await app.inject({ method: 'GET', url: '/library/catalog?type=movie' });
-    expect(response.statusCode).toBe(200);
-    const row = response.json<CatalogResponse>().data[0]!;
-    expect(row.watchedState).toBe('watched');
-    expect(row.plays).toBe(7);
-  });
-
-  it('exposes a zero-play tail row under plays sort without an engagement lookup', async () => {
+  it('exposes a zero-play tail row under plays sort', async () => {
     app = await buildTestApp(createOwnerUser());
     const movieId = randomUUID();
 
@@ -1069,10 +959,10 @@ describe('GET /library/catalog', () => {
       dispatchBySql([
         {
           match: isPageQuery,
-          rows: [rawMovieRow({ id: movieId, plays_value: '0', viewers_value: '0', value: '0' })],
+          rows: [rawMovieRow({ id: movieId })],
         },
         { match: isTotalsQuery, rows: [{ total_items: '1', total_file_size: '0' }] },
-        { match: isWatchedProbe, rows: [] },
+        { match: isEngagement, rows: [engagementRow(movieId)] },
       ]) as never
     );
 
@@ -1084,10 +974,58 @@ describe('GET /library/catalog', () => {
     const row = response.json<CatalogResponse>().data[0]!;
     expect(row.plays).toBe(0);
     expect(row.watchedState).toBe('unwatched');
-    const engagementCalls = dbExecute.mock.calls
-      .map((call) => renderSql(call[0] as never))
-      .filter(({ sql }) => isEngagement(normalize(sql)));
-    expect(engagementCalls).toHaveLength(0);
+  });
+
+  describe('popularity sorts', () => {
+    const movieId = randomUUID();
+    const get = (query: string) =>
+      app.inject({ method: 'GET', url: `/library/catalog?type=movie&${query}` });
+    const rankings = () =>
+      dbExecute.mock.calls
+        .map((call) => normalize(renderSql(call[0] as never).sql))
+        .filter(isRanking);
+
+    beforeEach(async () => {
+      app = await buildTestApp(createOwnerUser());
+      dbExecute.mockImplementation(
+        dispatchBySql([
+          { match: isPageQuery, rows: [rawMovieRow({ id: movieId })] },
+          { match: isTotalsQuery, rows: [{ total_items: '500', total_file_size: '0' }] },
+          { match: isEngagement, rows: [engagementRow(movieId, { plays: '7', viewers: '3' })] },
+          { match: isRanking, rows: [{ canonical_id: movieId, value: '6' }] },
+        ]) as never
+      );
+    });
+
+    it('rank the catalog once for every block and filter, and show live counts', async () => {
+      for (const query of ['', '&offset=60', '&genre=Action']) {
+        const response = await get(`sort=plays${query}`);
+        expect(response.json<CatalogResponse>().data[0]).toMatchObject({ plays: 7, viewers: 3 });
+      }
+      expect(rankings()).toHaveLength(1);
+    });
+
+    it('share one ranking between blocks asked for at the same time', async () => {
+      await Promise.all([get('sort=plays'), get('sort=plays&offset=60')]);
+      expect(rankings()).toHaveLength(1);
+    });
+
+    it.each([
+      ['plays', 'plays'],
+      ['viewers', 'viewers'],
+      ['watch_time', 'watch_time_ms'],
+    ])('%s ranks by the %s column', async (sort, column) => {
+      await get(`sort=${sort}`);
+      expect(rankings()).toEqual([
+        expect.stringContaining(`SELECT canonical_id, ${column} AS value FROM value_rollup`),
+      ]);
+    });
+
+    it('are the only sorts that rank', async () => {
+      await get('sort=title');
+      await get('sort=added&offset=60');
+      expect(rankings()).toHaveLength(0);
+    });
   });
 
   it('reads the poster preference once per request and threads it into the page query', async () => {
@@ -1183,11 +1121,8 @@ describe('GET /library/catalog', () => {
         if (isPageQuery(text)) {
           return Promise.resolve({ rows: [rawMovieRow({ id: keptId })] });
         }
-        if (isAliasExpansion(text)) {
-          return Promise.resolve({ rows: [{ id: keptId }] });
-        }
         if (isEngagement(text)) {
-          return Promise.resolve({ rows: [{ canonical_id: keptId, plays: '2', viewers: '1' }] });
+          return Promise.resolve({ rows: [engagementRow(keptId, { plays: '2', viewers: '1' })] });
         }
         return Promise.resolve({ rows: [] });
       }) as never);
