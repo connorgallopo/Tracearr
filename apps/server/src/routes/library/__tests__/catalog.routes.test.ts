@@ -566,6 +566,8 @@ const isTotalsQuery = (text: string) => text.includes('total_items');
 const isWatchedProbe = (text: string) => text.includes('alias_map');
 const isEngagement = (text: string) =>
   text.includes('AS self_watched') || text.includes('WITH artist_ids AS');
+const isArtistTotals = (text: string) =>
+  text.includes('SELECT canonical_id, plays, watch_time_ms, viewers FROM value_rollup');
 const isRanking = (text: string) => text.includes('AS value FROM value_rollup');
 const isCandidates = (text: string) => text.includes('AS letter');
 const isLetterCounts = (text: string) => text.includes('GROUP BY 1');
@@ -723,6 +725,31 @@ describe('GET /library/catalog', () => {
     expect(
       dbExecute.mock.calls.some(([q]) => isWatchedProbe(normalize(renderSql(q as never).sql)))
     ).toBe(false);
+  });
+
+  it('reads the plays of every artist once, and those of a block only before that', async () => {
+    app = await buildTestApp(createOwnerUser());
+    const artistId = randomUUID();
+    const handlers = dispatchBySql([
+      { match: isPageQuery, rows: [rawMovieRow({ id: artistId, media_type: 'artist' })] },
+      { match: isTotalsQuery, rows: [{ total_items: '500', total_file_size: '0' }] },
+      { match: isEngagement, rows: [{ id: artistId, plays: '4', viewers: '2' }] },
+      {
+        match: isArtistTotals,
+        rows: [{ canonical_id: artistId, plays: '4', watch_time_ms: '9000', viewers: '2' }],
+      },
+    ]);
+    dbExecute.mockImplementation(handlers as never);
+    const reads = (match: (text: string) => boolean) =>
+      dbExecute.mock.calls.filter(([q]) => match(normalize(renderSql(q as never).sql))).length;
+
+    for (const query of ['', '&offset=60', '&sort=plays', '&sort=viewers&genre=Electronic']) {
+      const response = await app.inject({ url: `/library/catalog?type=artist${query}` });
+      expect(response.json<CatalogResponse>().data[0]).toMatchObject({ plays: 4, viewers: 2 });
+    }
+
+    expect(reads(isEngagement)).toBe(1);
+    expect(reads(isArtistTotals)).toBe(1);
   });
 
   it.each([

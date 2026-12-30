@@ -2115,5 +2115,8 @@ describe('catalog artists against a real database', () => {
       ]);
       expect(body.data[0]).not.toHaveProperty('watchedStateSelf');
     }
+
+    const { body: oneServer } = await fetchCatalog(app, `type=artist&serverId=${music.serverB}`);
+    expect(oneServer.data[0]).toMatchObject({ plays: 1, viewers: 1 });
   });
 });

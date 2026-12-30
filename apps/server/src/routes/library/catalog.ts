@@ -92,8 +92,12 @@ import {
   type RawCodec,
 } from './codecFilter.js';
 import {
+  artistRanking,
+  getArtistTotals,
   getPopularityRanking,
   rankingCte,
+  savedArtistTotals,
+  type ArtistTotals,
   type PopularityRanking,
   type PopularitySort,
 } from './popularityRanking.js';
@@ -148,6 +152,28 @@ async function catalogOrder(
   return isPopularitySort(sort)
     ? { sort, ranking: await getPopularityRanking(redis, type, serverIds, sort) }
     : { sort };
+}
+
+/**
+ * The order of a block and the counts its artists show, from one read so both are of the same
+ * moment. A sort that ranks nothing goes without counts that are not saved yet, since counting
+ * every artist takes longer than counting the ones on the block.
+ */
+async function blockOrder(
+  redis: Redis,
+  sort: CatalogSort,
+  type: LibraryMediaType,
+  serverIds: string[] | undefined,
+  showActivity: boolean
+): Promise<{ order: CatalogOrder; artistTotals: ArtistTotals | null }> {
+  if (type !== 'artist' || !showActivity) {
+    return { order: await catalogOrder(redis, sort, type, serverIds), artistTotals: null };
+  }
+  if (!isPopularitySort(sort)) {
+    return { order: { sort }, artistTotals: await savedArtistTotals(redis, serverIds) };
+  }
+  const artistTotals = await getArtistTotals(redis, serverIds);
+  return { order: { sort, ranking: artistRanking(artistTotals, sort) }, artistTotals };
 }
 
 /**
@@ -798,15 +824,30 @@ async function resolveWatchedStatesChunked(
   return result;
 }
 
+function artistEngagement(totals: ArtistTotals, ids: string[]): Map<string, TitleEngagement> {
+  const wanted = new Set(ids);
+  const engagement = new Map<string, TitleEngagement>();
+  for (const [index, id] of totals.ids.entries()) {
+    if (!wanted.has(id)) continue;
+    const plays = totals.plays[index] ?? 0;
+    const viewers = totals.viewers[index] ?? 0;
+    engagement.set(id, { ...NO_ENGAGEMENT, plays, viewers });
+  }
+  return engagement;
+}
+
 /**
  * What the posters of one block say about plays. Without server activity the viewer's lens is
  * themselves and other people's plays are not theirs to see, so only their own badge is read.
  */
 async function fetchBlockEngagement(
   args: TitleEngagementArgs,
-  showActivity: boolean
+  showActivity: boolean,
+  savedArtists: ArtistTotals | null
 ): Promise<Map<string, TitleEngagement>> {
-  if (showActivity) return fetchTitleEngagement(args);
+  if (showActivity) {
+    return savedArtists ? artistEngagement(savedArtists, args.ids) : fetchTitleEngagement(args);
+  }
   const { ids, type, serverIds, selfUserId, scope } = args;
   const states = await resolveWatchedStatesChunked(ids, type, serverIds, selfUserId, scope);
   return new Map(
@@ -1118,6 +1159,7 @@ export const libraryCatalogRoute: FastifyPluginAsync = async (app) => {
       let rows: RawCatalogRow[];
       let totalItems: number;
       let totalFileSize: number;
+      let savedArtists: ArtistTotals | null = null;
 
       if (watched) {
         const candidates = await getWatchedCandidates(app.redis, {
@@ -1136,20 +1178,24 @@ export const libraryCatalogRoute: FastifyPluginAsync = async (app) => {
           preferredPosterServerId
         );
       } else {
-        const [pageResult, totals] = await Promise.all([
-          catalogOrder(app.redis, sort, type, resolvedIds).then((order) =>
-            db.execute(
-              buildCatalogPageQuery({
-                ...filterParams,
-                ...order,
-                offset,
-                pageSize,
-                preferredPosterServerId,
-              })
-            )
+        const [{ pageResult, artistTotals }, totals] = await Promise.all([
+          blockOrder(app.redis, sort, type, resolvedIds, browse.showActivity).then(
+            async ({ order, artistTotals }) => ({
+              artistTotals,
+              pageResult: await db.execute(
+                buildCatalogPageQuery({
+                  ...filterParams,
+                  ...order,
+                  offset,
+                  pageSize,
+                  preferredPosterServerId,
+                })
+              ),
+            })
           ),
           getCatalogTotals(app.redis, { ...filterParams, sort }),
         ]);
+        savedArtists = artistTotals;
         rows = pageResult.rows as unknown as RawCatalogRow[];
         totalItems = totals.totalItems;
         totalFileSize = totals.totalFileSize;
@@ -1166,8 +1212,15 @@ export const libraryCatalogRoute: FastifyPluginAsync = async (app) => {
           selfUserId: authUser.userId,
           scope: request.scope,
         },
-        browse.showActivity
+        browse.showActivity,
+        savedArtists
       );
+      if (type === 'artist' && browse.showActivity && !savedArtists) {
+        // For the blocks after this one, which need not wait for it either
+        getArtistTotals(app.redis, resolvedIds).catch((error: unknown) => {
+          app.log.warn({ error }, 'Could not save the plays of all artists');
+        });
+      }
 
       const data: CatalogRow[] = rows.map((row) => {
         const played = engagement.get(row.id) ?? NO_ENGAGEMENT;
