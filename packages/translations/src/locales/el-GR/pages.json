@@ -26,7 +26,7 @@
     "plexExpired": "",
     "serverConnectFailed": "Αποτυχία σύνδεσης με το διακομιστή",
     "createAccountFailed": "Αποτυχία δημιουργίας λογαριασμού",
-    "invalidCredentials": "Μη έγκυρο email ή κωδικός πρόσβασης",
+    "invalidCredentials": "Μη έγκυρο όνομα χρήστη, email ή κωδικός πρόσβασης",
     "claimCodeRequired": "Η πρώτη ρύθμιση απαιτεί έναν κωδικό απαίτησης",
     "enterClaimCode": "Εισάγετε Κωδικό Διεκδίκησης",
     "claimCodeDescription": "Ελέγξτε τα αρχεία καταγραφής του διακομιστή σας για να προχωρήσει η ρύθμιση",
