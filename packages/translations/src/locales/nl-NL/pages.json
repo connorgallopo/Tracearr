@@ -26,7 +26,7 @@
     "plexExpired": "",
     "serverConnectFailed": "Verbinden met server mislukt",
     "createAccountFailed": "Account aanmaken mislukt",
-    "invalidCredentials": "Ongeldig e-mailadres of wachtwoord",
+    "invalidCredentials": "Ongeldige gebruikersnaam, e-mailadres of wachtwoord",
     "claimCodeRequired": "De eerste keer instellen vereist een claimcode",
     "enterClaimCode": "Claimcode invoeren",
     "claimCodeDescription": "Controleer je serverlogboek op een claimcode om verder te gaan met instellen",
@@ -309,7 +309,7 @@
     "userNotFound": "Gebruiker niet gevonden",
     "sessions": "Sessies",
     "violations": "Overtredingen",
-    "terminationHistory": "Afbreekgeschiedenis",
+    "terminationHistory": "Afgebroken streams",
     "noViolationsFound": "Geen overtredingen voor deze gebruiker.",
     "noTerminationsFound": "Geen afgebroken streams voor deze gebruiker.",
     "byRule": "Door / Regel",
@@ -544,7 +544,7 @@
       "growthRate": "Groei tarief",
       "duplicates": "Duplicaten",
       "staleContent": "Verouderde inhoud",
-      "staleContentDesc": "Inhoud die mogelijk kandidaten voor verwijdering is",
+      "staleContentDesc": "Inhoud die mogelijk kan worden verwijderd.",
       "storageTrend": "Opslag Trend",
       "confidence": "Vertrouwen",
       "confidenceHigh": "Hoog",
@@ -553,7 +553,7 @@
       "zeroGrowth": "0 GB/maand",
       "predictions": "Voorspellingen",
       "contentROI": "",
-      "contentROIDesc": "Let op waarde per opslagkosten",
+      "contentROIDesc": "Kijkwaarde per opslagkosten.",
       "avgHoursPerGB": "gemiddeld uren/GB",
       "insufficientData": "Onvoldoende gegevens",
       "failedToLoad": "Opslaggegevens laden mislukt",
@@ -650,7 +650,7 @@
       "busiest": "",
       "quietest": "Stiltesten:",
       "bingeHighlights": "Hoogtepunten kijkmarathons",
-      "bingeHighlightsDesc": "Toont de meest intensieve kijkpatronen",
+      "bingeHighlightsDesc": "Series met de meest intensieve kijkpatronen.",
       "consecutivePlays": "",
       "noData": "Nog geen kijkgegevens",
       "noDataDesc": "Kijkanalyse verschijnt hier zodra er content is afgespeeld. Kom terug na wat kijkactiviteit.",
@@ -705,7 +705,7 @@
       },
       "notSynced": {
         "title": "Bibliotheek nog niet gesynchroniseerd",
-        "body": "De bibliotheekstatistieken verschijnen hier zodra de bibliotheek is gesynchroniseerd. Dit gebeurt doorgaans automatisch elk uur."
+        "body": "De bibliotheekstatistieken verschijnen hier zodra de bibliotheek is gesynchroniseerd. De synchronisatie start wanneer een server wordt toegevoegd en wordt elke 12 uur herhaald."
       },
       "syncQueued": {
         "title": "",
@@ -1037,10 +1037,10 @@
           },
           "delay_seconds": {
             "label": "Window vasthouden",
-            "description": "Wacht dit aantal seconden, dan stopt de stream alleen als de automatisering nog steeds overeenkomt. 0 stops meteen na een laatste hercontrole."
+            "description": "Wacht dit aantal seconden en breekt de stream daarna alleen af als de automatisering nog steeds overeenkomt. Bij 0 gebeurt dat meteen na een laatste controle."
           },
           "target": {
-            "description": "Welke sessies te beëindigen"
+            "description": "Welke sessies moeten worden afgebroken"
           },
           "message": {
             "placeholder": "Optioneel bericht"
@@ -1051,7 +1051,7 @@
       "message_client": {
         "label": "Bericht client",
         "description": "Stuur een bericht naar de mediaspeler",
-        "hint": "Alleen Jellyfin, Emby en Silo. Een Silo-speler zonder liveverbinding met Silo ontvangt het bericht niet. Plex en tofa tonen alleen een bericht bij het stoppen van een stream.",
+        "hint": "Alleen Jellyfin, Emby en Silo. Een Silo-speler zonder liveverbinding met Silo ontvangt het bericht niet. Plex en tofa tonen alleen een bericht bij het afbreken van een stream.",
         "fields": {
           "target": {
             "description": "Welke sessies berichten te sturen"
@@ -1529,7 +1529,7 @@
       "more_one": "",
       "more_other": ""
     },
-    "description": "Automatiseringen kijken naar uw servers en handelen wanneer hun voorwaarden overeenkomen",
+    "description": "Automatiseringen houden je servers in de gaten en doen iets zodra aan hun voorwaarden is voldaan.",
     "detail": {
       "notFound": "Automatisering niet gevonden",
       "title": "Automatisering",
@@ -2528,7 +2528,7 @@
       "notTranscoded": "Niet getranscodeerd"
     },
     "matrix": "Video direct afspelen per apparaat en formaat",
-    "mostTranscoded": "Meeste video getranscodeerd",
+    "mostTranscoded": "Meest getranscodeerde video",
     "cell": "{{device}}, {{format}}",
     "cellAudioOnly": "Alleen de audio bij nog {{count, number}}",
     "mostly": {
@@ -2602,7 +2602,7 @@
   },
   "statsUsers": {
     "noActivity": "Nog geen activiteit",
-    "noActivityDesc": "Start met streamen om je top gebruikers hier te zien",
+    "noActivityDesc": "Start met streamen om je topgebruikers hier te zien.",
     "rankBy": "",
     "rank": {
       "hours": "",
@@ -2649,18 +2649,18 @@
   },
   "debug": {
     "title": "Foutopsporing Gereedschap",
-    "description": "Administratieve toepassingen voor probleemoplossing en gegevensbeheer",
+    "description": "Beheerhulpmiddelen voor probleemoplossing en gegevensbeheer.",
     "overview": "Overzicht",
     "librarySnapshots": "Bibliotheek snapshots",
     "tasks": "Taken",
     "logs": "Logboeken",
     "plexAccounts": "",
-    "terminations": "Beëindiging",
+    "terminations": "Afgebroken streams",
     "libraryItems": "Bibliotheek Items",
     "environment": "Milieu",
     "systemInformation": "Systeem informatie",
     "database": "",
-    "databaseDesc": "Database grootte en tabel statistieken",
+    "databaseDesc": "Databasegrootte en tabelstatistieken.",
     "totalSize": "Totale grootte",
     "maintenance": "Onderhoud",
     "destructiveActions": "Vernietigende acties",
@@ -2672,7 +2672,7 @@
     "clearViolations": "Overtredingen wissen",
     "clearAutomations": "",
     "clearAutomationsConfirm": "",
-    "clearTerminationLogs": "Beëindigingslogboeken wissen",
+    "clearTerminationLogs": "Logboek van afgebroken streams wissen",
     "clearLibraryCache": "Bibliotheekcache legen",
     "clearSessions": "Sessies wissen",
     "clearUsers": "Gebruikers wissen",
