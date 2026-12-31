@@ -246,7 +246,7 @@
     "usersUpdated_other": "{{count}} usuarios actualizados",
     "library_one": "{{count}} biblioteca",
     "library_other": "{{count}} bibliotecas",
-    "error_one": "",
+    "error_one": "{{count}} error",
     "error_other": "{{count}} errores",
     "alert_one": "{{count}} alerta",
     "alert_other": "{{count}} alertas",
