@@ -26,7 +26,7 @@
     "plexExpired": "Срок этого входа через Plex истёк. Начните заново.",
     "serverConnectFailed": "Не удалось подключиться к серверу",
     "createAccountFailed": "Не удалось создать аккаунт",
-    "invalidCredentials": "Неверный email или пароль",
+    "invalidCredentials": "Неверное имя пользователя, email или пароль",
     "claimCodeRequired": "Первая настройка требует кода претензии",
     "enterClaimCode": "Введите код подтверждения",
     "claimCodeDescription": "Проверьте журналы сервера, чтобы продолжить установку кода претензий",
