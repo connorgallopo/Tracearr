@@ -79,7 +79,7 @@
         "message": "L'automatisation a été supprimée avec succès"
       },
       "streamTerminated": {
-        "title": "",
+        "title": "Lecture interrompue",
         "message": "La session de lecture a été interrompue"
       },
       "serverUrlUpdated": {
@@ -179,7 +179,7 @@
       "automationCreateFailed": "Échec de la création de l'automatisation",
       "automationUpdateFailed": "Échec de la mise à jour de l'automatisation",
       "automationDeleteFailed": "Échec de la suppression de l'automatisation",
-      "streamTerminateFailed": "",
+      "streamTerminateFailed": "Échec de l'arrêt de la lecture",
       "serverUrlUpdateFailed": "Échec de la mise à jour de l'URL du serveur",
       "serverUpdateFailed": "Échec de la mise à jour du serveur",
       "serverLocationSaveFailed": "Impossible de sauvegarder l'emplacement du serveur",
