@@ -309,9 +309,9 @@
     "userNotFound": "No s'ha trobat l'usuari",
     "sessions": "Sessions",
     "violations": "Incompliments",
-    "terminationHistory": "Historial de finalitzacions",
+    "terminationHistory": "Transmissions aturades",
     "noViolationsFound": "No hi ha incompliment per a aquest usuari.",
-    "noTerminationsFound": "No hi ha cap finalització de transmissió per a aquest usuari.",
+    "noTerminationsFound": "No hi ha transmissions aturades per a aquest usuari.",
     "byRule": "Per / Regla",
     "manual": "Manual",
     "unknownRule": "Regla desconeguda",
@@ -1029,18 +1029,18 @@
         "ran": "S'ha canviat la puntuació de confiança"
       },
       "kill_stream": {
-        "label": "Finalitza la transmissió",
-        "description": "Finalitza la transmissió activa",
+        "label": "Atura la transmissió",
+        "description": "Atura la transmissió activa",
         "fields": {
           "cooldown_minutes": {
-            "description": "Temps mínim entre finalitzacions per al mateix usuari"
+            "description": "Temps mínim entre dues aturades de transmissions del mateix usuari"
           },
           "delay_seconds": {
             "label": "Període de manteniment",
-            "description": "Espera aquests segons i després finalitza la transmissió només si l'automatització encara hi coincideix. Amb 0 es finalitza just després d'una comprovació final."
+            "description": "Espera aquest nombre de segons i només atura la transmissió si encara es compleixen les condicions de l'automatització. Amb el valor 0, l'atura just després d'una última comprovació."
           },
           "target": {
-            "description": "Quines sessions cal finalitzar"
+            "description": "Quines sessions cal aturar"
           },
           "message": {
             "placeholder": "Missatge opcional"
@@ -1051,7 +1051,7 @@
       "message_client": {
         "label": "Envia un missatge al client",
         "description": "Envia un missatge al reproductor multimèdia",
-        "hint": "Només Jellyfin, Emby i Silo. Un reproductor de Silo sense connexió en directe amb Silo no el rep. Plex i tofa només mostren un missatge quan es finalitza una transmissió.",
+        "hint": "Només per a Jellyfin, Emby i Silo. Si el reproductor de Silo no està connectat a Silo en aquell moment, no rep el missatge. Plex i tofa només mostren un missatge quan s'atura una transmissió.",
         "fields": {
           "target": {
             "description": "A quines sessions cal enviar el missatge"
@@ -2268,13 +2268,13 @@
     "deleteAutomation_other": "Elimina {{count}} automatitzacions"
   },
   "terminateStream": {
-    "title": "Finalitza la transmissió",
+    "title": "Atura la transmissió",
     "stopMedia": "Voleu aturar \"{{mediaTitle}}\" de @{{username}}?",
     "stopMediaFor": "Voleu aturar \"{{mediaTitle}}\" de {{name}}?",
     "messageLabel": "Missatge per a l'usuari (opcional)",
     "messagePlaceholder": "p. ex., Si us plau, no comparteixis el teu compte",
     "messageHint": "Aquest missatge se li mostrarà durant la reproducció",
-    "terminating": "S'està finalitzant..."
+    "terminating": "S'està aturant..."
   },
   "settings": {
     "plex": {
@@ -2528,7 +2528,7 @@
       "notTranscoded": "Sense transcodificar"
     },
     "matrix": "Reproducció directa de vídeo per dispositiu i format",
-    "mostTranscoded": "Més vídeo transcodificat",
+    "mostTranscoded": "Dispositius amb més vídeo transcodificat",
     "cell": "{{device}}, {{format}}",
     "cellAudioOnly": "Només l'àudio en {{count, number}} més",
     "mostly": {
@@ -2655,7 +2655,7 @@
     "tasks": "Tasques",
     "logs": "Registres",
     "plexAccounts": "Comptes de Plex",
-    "terminations": "Finalitzacions",
+    "terminations": "Transmissions aturades",
     "libraryItems": "Elements de la biblioteca",
     "environment": "Entorn",
     "systemInformation": "Informació del sistema",
@@ -2672,7 +2672,7 @@
     "clearViolations": "Neteja els incompliments",
     "clearAutomations": "Elimina totes les automatitzacions i les execucions",
     "clearAutomationsConfirm": "Voleu eliminar totes les automatitzacions i totes les seves execucions?",
-    "clearTerminationLogs": "Neteja els registres de finalització",
+    "clearTerminationLogs": "Neteja els registres de transmissions aturades",
     "clearLibraryCache": "Neteja la memòria cau de la biblioteca",
     "clearSessions": "Neteja les sessions",
     "clearUsers": "Neteja els usuaris",
