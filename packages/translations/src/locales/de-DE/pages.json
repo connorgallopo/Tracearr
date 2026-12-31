@@ -12,44 +12,44 @@
     "usernameOrEmail": "Benutzername oder E-Mail",
     "identifierPlaceholder": "Benutzername oder E-Mail-Adresse",
     "username": "Benutzername",
-    "usernamePlaceholder": "deinnutzername",
-    "emailPlaceholder": "deine@email.com",
+    "usernamePlaceholder": "ihrbenutzername",
+    "emailPlaceholder": "ihre@email.com",
     "displayNamePlaceholder": "Wählen Sie einen Anzeigenamen",
     "passwordPlaceholder": "Mindestens 8 Zeichen",
-    "yourPasswordPlaceholder": "Dein Password",
+    "yourPasswordPlaceholder": "Ihr Passwort",
     "localDisabledHint": "",
     "oidcError": "",
     "accountCreated": "Konto erfolgreich erstellt!",
-    "connectedTo": "Verbinden zu {{name}}",
+    "connectedTo": "Verbunden mit {{name}}",
     "plexAuthFailed": "Plex-Authentifizierung fehlgeschlagen",
     "plexStartFailed": "Plex-Anmeldung konnte nicht gestartet werden",
     "plexExpired": "",
     "serverConnectFailed": "Verbindung zum Server fehlgeschlagen",
     "createAccountFailed": "Konto konnte nicht erstellt werden",
     "invalidCredentials": "Benutzername, E-Mail oder Passwort ungültig",
-    "claimCodeRequired": "Erstmaliges Setup erfordert einen Bestätigungscode",
-    "enterClaimCode": "Bestätigungscode eingeben",
-    "claimCodeDescription": "Überprüfen Sie Ihre Serverprotokolle, um mit dem Setup fortzufahren",
-    "claimCodeLabel": "Bestätigungscode",
-    "claimCodeHint": "Der beanspruchte Code wird im Serverprotokoll ausgegeben, wenn der Container startet",
-    "validateClaimCode": "Bestätigungscode validieren",
-    "claimCodeSecurityNote": "Diese Sicherheitsmaßnahme stellt sicher, dass nur autorisierte Benutzer die Erstinstallation abschließen können",
+    "claimCodeRequired": "Die Ersteinrichtung erfordert einen Claim-Code",
+    "enterClaimCode": "Claim-Code eingeben",
+    "claimCodeDescription": "Suchen Sie den Claim-Code in Ihren Serverprotokollen, um mit der Einrichtung fortzufahren",
+    "claimCodeLabel": "Claim-Code",
+    "claimCodeHint": "Der Claim-Code wird in den Serverprotokollen ausgegeben, wenn der Container startet",
+    "validateClaimCode": "Claim-Code validieren",
+    "claimCodeSecurityNote": "Diese Sicherheitsmaßnahme stellt sicher, dass nur autorisierte Benutzer die Ersteinrichtung abschließen können",
     "member": {
-      "tabLocal": "Tracearr Konto",
+      "tabLocal": "Tracearr-Konto",
       "tabMember": "Medienserver",
       "server": "Server",
       "signingInTo": "",
       "passwordHint": "",
       "quickConnectHint": "",
       "waiting": "Auf Genehmigung warten",
-      "copyCode": "Kopiere Code",
+      "copyCode": "Code kopieren",
       "usePassword": "Stattdessen Passwort verwenden",
-      "useQuickConnect": "Nutze stattdessen Quick Connect",
+      "useQuickConnect": "Stattdessen Quick Connect verwenden",
       "codeExpired": "Dieser Code ist abgelaufen.",
       "newCode": "Neuer Code",
       "refused": "",
       "signInUnavailable": "",
-      "notPermitted": "Sie sind nicht berechtigt, sich anzumelden. Bitte wenden Sie sich an den Serverbetreiber."
+      "notPermitted": "Sie sind nicht berechtigt, sich anzumelden. Bitte wenden Sie sich an den Serverbesitzer."
     }
   },
   "setup": {
@@ -127,23 +127,23 @@
     "me": {
       "last30": "Letzte 30 Tage",
       "streakDetail": "",
-      "topTitles": "Deine Top Titel",
+      "topTitles": "Ihre Top-Titel",
       "welcome": {
         "title": "",
         "description": "",
         "browse": "Die Bibliothek durchsuchen"
       },
       "requests": {
-        "title": "Deine Anfragen",
+        "title": "Ihre Anfragen",
         "requestedAgo": "Angefragt vor {{age}}",
         "seeAll": "Alle anzeigen",
         "availableThisWeek_one": "",
         "availableThisWeek_other": ""
       },
       "link": {
-        "title": "Dein eigenes Konto ist noch nicht verbunden",
-        "description": "Die Wiedergaben auf Ihrem Jellyfin- oder Emby-Konto werden unter einem separaten Benutzer erfasst, bis Sie sie in den Einstellungen über die Zeile des jeweiligen Servers verknüpfen.",
-        "action": "Öffne Server Einstellungen"
+        "title": "Ihr eigenes Konto ist noch nicht verknüpft",
+        "description": "Die Wiedergaben auf Ihrem Jellyfin- oder Emby-Konto werden unter einer separaten Person erfasst, bis Sie das Konto in den Einstellungen über die Zeile des jeweiligen Servers verknüpfen.",
+        "action": "Servereinstellungen öffnen"
       },
       "episodes_one": "",
       "episodes_other": ""
@@ -169,7 +169,7 @@
   },
   "yourStats": {
     "titles": "Titel",
-    "howYouWatch": "Wie du schaust",
+    "howYouWatch": "Wie Sie schauen",
     "viewerType": {
       "completionist": {
         "label": "",
@@ -189,7 +189,7 @@
       }
     },
     "habits": "",
-    "seeActivity": "Zeige Aktivität",
+    "seeActivity": "Aktivität anzeigen",
     "allTime": "",
     "watchTime": "",
     "span": {
@@ -224,17 +224,17 @@
     "showRemoved": "",
     "noUsersFound": "Keine Benutzer gefunden.",
     "resetTrustScore": "Vertrauenswert zurücksetzen",
-    "resetTrustScoreConfirm": "Möchten Sie den Vertrauenswert für {{count}} Benutzer wirklich auf 100 zurücksetzen? Diese Aktion kann nicht rückgängig gemacht werden.",
+    "resetTrustScoreConfirm": "Möchten Sie den Vertrauenswert wirklich auf 100 zurücksetzen? Diese Aktion kann nicht rückgängig gemacht werden.",
     "mergeUsers": "Benutzer zusammenführen",
-    "mergeTitleSuggestion": "Sind das dieselben Personen?",
+    "mergeTitleSuggestion": "Handelt es sich um dieselbe Person?",
     "mergeTitleBulk": "Diese Benutzer zusammenführen?",
     "mergeReasonEmail": "",
     "mergeReasonEmailUsername": "",
     "mergeReasonLinked": "",
     "mergeReasonUsername": "Beide verwenden den Benutzernamen {{value}}.",
-    "mergeKeep": "Behalte",
-    "mergeFoldIn": "Eingefügt, dann gelöscht",
-    "mergeSwap": "Tauschen, welches behalten wird",
+    "mergeKeep": "Behalten",
+    "mergeFoldIn": "Wird übernommen, dann gelöscht",
+    "mergeSwap": "Tauschen, welcher Benutzer behalten wird",
     "mergeRequired": "",
     "mergeLastActive": "",
     "mergeNeverActive": "",
@@ -252,7 +252,7 @@
     "mergeServerAccountRemoved": "Entfernt",
     "mergeConfirmInto": "In {{keepName}} zusammenführen",
     "mergeSelectTwo": "Wählen Sie genau zwei Benutzer zum Zusammenführen aus",
-    "mergeSameIdentity": "Diese Konten gehören bereits demselben Nutzer",
+    "mergeSameIdentity": "Diese Konten gehören bereits demselben Benutzer",
     "mergeSelectAllActive": "Heben Sie die Auswahl „Alle auswählen“ auf und wählen Sie genau zwei Benutzer zum Zusammenführen aus",
     "suggestionsTitle": "Mögliche doppelte Benutzer",
     "suggestionsPairEmail": "",
@@ -260,12 +260,12 @@
     "suggestionsPairLinked": "",
     "suggestionsPairUsername": "{{first}} und {{second}} haben denselben Benutzernamen",
     "suggestionsSheetDescription": "Beim Zusammenführen wird ein Benutzer beibehalten und der andere gelöscht. Ein Paar, das als nicht identisch markiert wurde, wird nicht mehr angezeigt, bis Sie es wiederherstellen.",
-    "suggestionsReview": "Überprüfung",
-    "suggestionsNotSame": "Nicht die gleiche Person",
+    "suggestionsReview": "Überprüfen",
+    "suggestionsNotSame": "Nicht dieselbe Person",
     "suggestionsMatchEmail": "Gleiche E-Mail",
     "suggestionsMatchEmailUsername": "",
     "suggestionsMatchLinked": "",
-    "suggestionsMatchUsername": "Gleicher Nutzername",
+    "suggestionsMatchUsername": "Gleicher Benutzername",
     "suggestionsEmpty": "",
     "suggestionsDismissed": "",
     "suggestionsDismissedPair": "{{first}} und {{second}}",
@@ -285,7 +285,7 @@
     "signInOff": "Aus",
     "signedInAgo": "",
     "neverSignedIn": "",
-    "selectAllUsers_one": "Wähle {{count}} Benutzer",
+    "selectAllUsers_one": "{{count}} Benutzer auswählen",
     "selectAllUsers_other": "Alle {{count}} Benutzer auswählen",
     "resetTrustScoreTitle_one": "Vertrauenswert für {{count}} Benutzer zurücksetzen",
     "resetTrustScoreTitle_other": "Vertrauenswert für {{count}} Benutzer zurücksetzen",
@@ -295,8 +295,8 @@
     "suggestionsCount_other": "{{count}} mögliche doppelte Benutzer",
     "suggestionsPairEmailMore_one": "",
     "suggestionsPairEmailMore_other": "",
-    "suggestionsPairEmailUsernameMore_one": "{{first}} und {{second}} verwenden die gleiche Adresse wie eine Benutzername oder Konto-E-Mail, plus {{count}} mehr",
-    "suggestionsPairEmailUsernameMore_other": "{{first}} und {{second}} verwenden die gleiche Adresse wie eine Benutzername oder Konto-E-Mail, plus {{count}} mehr",
+    "suggestionsPairEmailUsernameMore_one": "{{first}} und {{second}} verwenden dieselbe Adresse als Benutzername oder Konto-E-Mail, plus {{count}} weitere",
+    "suggestionsPairEmailUsernameMore_other": "{{first}} und {{second}} verwenden dieselbe Adresse als Benutzername oder Konto-E-Mail, plus {{count}} weitere",
     "suggestionsPairLinkedMore_one": "",
     "suggestionsPairLinkedMore_other": "",
     "suggestionsPairUsernameMore_one": "",
@@ -312,11 +312,11 @@
     "terminationHistory": "Verlauf beendeter Streams",
     "noViolationsFound": "Für diesen Benutzer wurden keine Verstöße festgestellt.",
     "noTerminationsFound": "Für diesen Benutzer wurden keine Streams beendet.",
-    "byRule": "Bei / Regel",
+    "byRule": "Von / Regel",
     "manual": "",
     "unknownRule": "Unbekannte Regel",
     "adjustTrustScore": "Vertrauenswert anpassen",
-    "linkedAccounts": "Verbundene Kontos",
+    "linkedAccounts": "Verknüpfte Konten",
     "splitAccount": "",
     "splitConfirmTitle": "",
     "splitConfirmDescription": "",
@@ -326,20 +326,20 @@
     "serverScope": "Server",
     "allServers": "Alle Server",
     "allProfiles": "",
-    "title": "Benutzer Details",
+    "title": "Benutzerdetails",
     "editIdentity": "Name und E-Mail-Adresse bearbeiten",
     "editIdentityDescription": "",
     "displayName": "",
-    "contactEmail": "Kontakt E-Mail",
+    "contactEmail": "Kontakt-E-Mail",
     "contactEmailHelp": "",
-    "contactEmailLabel": "Newsletter Adresse:",
+    "contactEmailLabel": "Newsletter-Adresse:",
     "contactEmailNone": "",
     "contactEmailNoLogin": "",
     "locations": "Standorte",
     "access": {
       "title": "",
       "signIn": "",
-      "signInAllow": "Erlaube",
+      "signInAllow": "Erlauben",
       "signInDefault": "",
       "signInBlock": "",
       "signInDefaultOn": "",
@@ -401,7 +401,7 @@
     "ipCount_other": "{{count}} IPs"
   },
   "history": {
-    "title": "Historie",
+    "title": "Verlauf",
     "totalPlays": "Wiedergaben gesamt",
     "uniqueTitles": "",
     "uniqueUsers": "",
@@ -428,7 +428,7 @@
       "types": "",
       "network": "Netzwerk",
       "remote": "",
-      "trailers": "Vorschau",
+      "trailers": "Trailer",
       "shortPlays": "Kurze Wiedergaben",
       "hidden": "Ausgeblendet",
       "clearUsers": "",
@@ -463,7 +463,7 @@
       "codec": "",
       "framerate": "",
       "hdr": "",
-      "profile": "Profile",
+      "profile": "Profil",
       "color": "Farbe",
       "channels": "Kanäle",
       "language": "Sprache",
@@ -483,17 +483,17 @@
     "title": "Bibliothek",
     "overview": {
       "lastUpdated": "Zuletzt aktualisiert:",
-      "totalItems": "Gesamte Artikel",
+      "totalItems": "Elemente gesamt",
       "added": "Hinzugefügt",
       "libraryGrowth": "Bibliothekswachstum",
       "failedToLoad": "Fehler beim Laden der Bibliotheksstatistik",
       "failedToLoadDesc": "Bibliotheksdaten konnten nicht abgerufen werden. Bitte versuchen Sie es erneut.",
-      "thisPeriod": "diesen Zeitraum",
+      "thisPeriod": "in diesem Zeitraum",
       "thisWeek": "diese Woche",
       "thisMonth": "in diesem Monat",
       "thisYear": "in diesem Jahr",
       "serversNeedSync": "",
-      "notWatchedByYou": "Von dir nicht angesehen",
+      "notWatchedByYou": "Von Ihnen nicht gesehen",
       "memberEmpty": {
         "title": "Hier steht noch nichts",
         "description": ""
@@ -504,7 +504,7 @@
       "showCount_other": ""
     },
     "quality": {
-      "qualityEvolution": "Hochwertige Entwicklung",
+      "qualityEvolution": "Qualitätsentwicklung",
       "all": "Alle",
       "failedToLoad": "Fehler beim Laden der Qualitätsdaten",
       "failedToLoadDesc": "Qualitätsdaten konnten nicht abgerufen werden. Bitte versuchen Sie es erneut.",
@@ -521,7 +521,7 @@
         "moviesAndTv": "",
         "videoCodecs": "",
         "audioCodecs": "",
-        "audioChannels": "Audio Kanäle",
+        "audioChannels": "Audiokanäle",
         "noVideo": {
           "title": "",
           "description": ""
@@ -546,7 +546,7 @@
       "staleContent": "Veralteter Inhalt",
       "staleContentDesc": "Inhalte, die entfernt werden könnten.",
       "storageTrend": "Speicher-Trend",
-      "confidence": "Vertrauen",
+      "confidence": "Konfidenz",
       "confidenceHigh": "Hoch",
       "confidenceMedium": "Mittel",
       "confidenceLow": "Niedrig",
@@ -554,14 +554,14 @@
       "predictions": "Vorhersagen",
       "contentROI": "",
       "contentROIDesc": "Wiedergabewert im Verhältnis zu den Speicherkosten.",
-      "avgHoursPerGB": "avg Stunden/GB",
+      "avgHoursPerGB": "Ø Stunden/GB",
       "insufficientData": "Unzureichende Daten",
       "failedToLoad": "Fehler beim Laden der Speicherdaten",
       "failedToLoadDesc": "Speicherdaten konnten nicht abgerufen werden. Bitte versuchen Sie es erneut.",
       "duplicatesTitle": "Duplikate",
       "duplicatesSubtitle": "",
       "growthPreChangeover": "",
-      "duplicatesFailed": "Fehlgeschlagen Duplikate zu laden",
+      "duplicatesFailed": "Fehler beim Laden der Duplikate",
       "noDuplicatesTitle": "Keine Duplikate gefunden",
       "noDuplicatesDesc": "",
       "colTitle": "Titel",
@@ -572,12 +572,12 @@
       "mirror": "",
       "missingOnServer": "Fehlt auf dem Server",
       "missingOnServerHint": "Der Server listet diese Datei zwar weiterhin auf, kann sie aber auf der Festplatte nicht finden. Leeren Sie in Plex den Papierkorb der Bibliothek, um sie zu entfernen.",
-      "copyPath": "Kopiere Dateipfad",
+      "copyPath": "Dateipfad kopieren",
       "libraries": {
         "title": "Bibliotheken",
         "columns": {
           "library": "Bibliothek",
-          "share": "Teile"
+          "share": "Anteil"
         },
         "serverFailed": "Bibliotheken von {{servers}} konnten nicht geladen werden"
       },
@@ -644,18 +644,18 @@
       "totalWatchTime": "Gesamte Wiedergabezeit",
       "completed": "Abgeschlossen",
       "peakHour": "Spitzenstunde",
-      "viewingHours": "Öffnungszeiten",
+      "viewingHours": "Wiedergabezeiten",
       "peak": "Spitze:",
       "viewingTrend": "",
       "busiest": "",
-      "quietest": "Ruhe:",
+      "quietest": "Am ruhigsten:",
       "bingeHighlights": "Serienmarathon-Highlights",
       "bingeHighlightsDesc": "Serien mit den intensivsten Wiedergabemustern.",
       "consecutivePlays": "Aufeinanderfolgende Wiedergaben",
       "noData": "Noch keine Wiedergabedaten",
-      "noDataDesc": "Die Analyse wird hier angezeigt, sobald der Inhalt wiedergegeben wurde. Schauen Sie nach einer Aktivität wieder vorbei.",
+      "noDataDesc": "Wiedergabeanalysen werden hier angezeigt, sobald Inhalte wiedergegeben wurden. Schauen Sie nach einiger Aktivität wieder vorbei.",
       "failedToLoad": "Fehler beim Laden der Wiedergabeanalyse",
-      "failedToLoadDesc": "Überwachungsdaten konnten nicht abgerufen werden.",
+      "failedToLoadDesc": "Wiedergabedaten konnten nicht abgerufen werden.",
       "mostWatched": "",
       "binge": {
         "columns": {
@@ -692,8 +692,8 @@
       "checkingStatus": "Bibliotheksstatus wird geprüft...",
       "backfillAvailable": {
         "title": "Verlaufsdaten verfügbar",
-        "bodyWithDays": "Deine Bibliothek hat {{days}} Tage Verlauf. Erstelle Snapshots, um Trends in den Diagrammen zu sehen.",
-        "bodyGeneric": "Erstelle Verlaufs-Snapshots, um Bibliothekstrends über die Zeit zu sehen.",
+        "bodyWithDays": "Ihre Bibliothek hat {{days}} Tage Verlauf. Erstellen Sie Snapshots, um Trends in den Diagrammen zu sehen.",
+        "bodyGeneric": "Erstellen Sie Verlaufs-Snapshots, um Bibliothekstrends im Zeitverlauf zu sehen.",
         "syncRunningTitle": "Bibliothekssynchronisierung läuft...",
         "syncRunningBody": "Die Verlaufsdaten werden automatisch generiert, sobald die Synchronisierung abgeschlossen ist."
       },
@@ -716,18 +716,18 @@
         "body": "Diese Bibliothek ist synchronisiert, enthält aber noch keine Filme oder Serien."
       },
       "syncNow": "Jetzt synchronisieren",
-      "syncing": "Synchronisiert...",
+      "syncing": "Wird synchronisiert...",
       "notSyncedShort": "Noch nicht synchronisiert",
       "backfillRunning": {
         "title": "Verlaufsdaten werden erstellt...",
         "fallbackBody": "Snapshots werden aus dem Bibliotheksverlauf erstellt. Dies kann einige Minuten dauern.",
         "progress": "{{processed}} von {{total}} Bibliotheken",
-        "snapshotsSuffix_one": "",
+        "snapshotsSuffix_one": " ({{count}} Snapshot)",
         "snapshotsSuffix_other": " ({{count}} Snapshots)"
       },
       "multiServer": {
         "title": "Einige Bibliotheken benötigen Aufmerksamkeit",
-        "body": "Synchronisiere die untenstehenden Server, um kombinierte Bibliotheksstatistiken zu sehen.",
+        "body": "Synchronisieren Sie die untenstehenden Server, um kombinierte Bibliotheksstatistiken zu sehen.",
         "needsBackfillIntro": "Diese Server sind synchronisiert, haben aber noch keine Verlaufsdaten:"
       },
       "toast": {
@@ -735,7 +735,7 @@
         "syncStartedTitle": "Bibliothekssynchronisierung gestartet",
         "syncStartedDesc": "Je nach Bibliotheksgröße kann dies einige Minuten dauern.",
         "syncFailedTitle": "Synchronisierung konnte nicht gestartet werden",
-        "genericRetry": "Bitte versuche es erneut.",
+        "genericRetry": "Bitte versuchen Sie es erneut.",
         "backfillStartedTitle": "Verlaufserstellung gestartet",
         "backfillStartedDesc": "Verlaufs-Snapshots werden generiert.",
         "backfillFailedTitle": "Verlaufserstellung konnte nicht gestartet werden",
@@ -771,7 +771,7 @@
         "titles_other": ""
       },
       "monthly": {
-        "watchCount": "Wiedergabe Zähler"
+        "watchCount": "Anzahl der Wiedergaben"
       },
       "growth": {
         "empty": {
@@ -808,7 +808,7 @@
     "activityByDayOfWeek": "Aktivität nach Wochentag",
     "activityByHourOfDay": "Aktivität nach Tageszeit",
     "platforms": "Plattformen",
-    "streamQuality": "Stream Qualität",
+    "streamQuality": "Streamqualität",
     "noEngagementData": "",
     "noPlatformData": "",
     "noQualityData": "",
@@ -824,11 +824,11 @@
     "tryAdjustingFilters": "Versuchen Sie, Ihre Filter anzupassen",
     "dismissViolation": "Verstoß verwerfen",
     "dismissViolationConfirm": "Möchten Sie diesen Verstoß wirklich verwerfen? Er wird dadurch dauerhaft aus dem Verstoß-Protokoll entfernt.",
-    "dismissViolationsConfirm": "Sind Sie sicher, dass Sie {{count}} Verstöße ablehnen möchten? Dadurch werden sie dauerhaft aus dem Verstoß-Protokoll entfernt und die zugehörigen Vertrauenswerte werden wiederhergestellt.",
+    "dismissViolationsConfirm": "Möchten Sie diese Verstöße wirklich verwerfen? Sie werden dadurch dauerhaft aus dem Verstoß-Protokoll entfernt und die zugehörigen Vertrauenswerte werden wiederhergestellt.",
     "noViolationsFound": "Es wurden keine Verstöße festgestellt",
     "noViolationsRecorded": "Bisher wurden keine Verstöße registriert.",
     "allSeverities": "Alle Schweregrade",
-    "allStatuses": "Alle Statusmeldungen",
+    "allStatuses": "Alle Status",
     "allRules": "Alle Regeln",
     "filterPeople": "",
     "allPeople": "",
@@ -838,31 +838,31 @@
     "filterByPerson": "",
     "detail": {
       "notFound": "Verstoß nicht gefunden",
-      "violationDetails": "Verstoß Details",
+      "violationDetails": "Verstoßdetails",
       "userInfo": "Benutzer",
       "sessions": "Sitzungen",
       "noSessions": "Keine Sitzungen mit diesem Verstoß verbunden",
       "trigger": "Auslöser",
-      "map": "Sitzung Standort",
-      "actions": "Aktionen durchgeführt",
+      "map": "Sitzungsstandorte",
+      "actions": "Durchgeführte Aktionen",
       "timestamps": "Zeitstempel",
       "created": "Erstellt",
       "acknowledged": "Bestätigt",
       "detected": "Erkannt",
       "inactivity": "Inaktivitätsdetails",
       "daysInactive": "Tage inaktiv",
-      "threshold": "Grenzwert",
+      "threshold": "Schwellenwert",
       "lastActivity": "Letzte Aktivität",
       "neverActive": "Noch nie aktiv",
       "conditionEvidence": "Bedingungsnachweis",
       "conditionGroup": "",
-      "matched": "{{matched}}/{{total}} übereinstimmen",
-      "actual": "Aktuell",
+      "matched": "{{matched}}/{{total}} erfüllt",
+      "actual": "Tatsächlich",
       "actionResults": "",
-      "relatedSessions_one": "{{count}} verwandte Sitzung",
-      "relatedSessions_other": "{{count}} ähnliche Sitzungen"
+      "relatedSessions_one": "{{count}} zugehörige Sitzung",
+      "relatedSessions_other": "{{count}} zugehörige Sitzungen"
     },
-    "selectAllViolations_one": "",
+    "selectAllViolations_one": "Wählen Sie {{count}} Verstoß aus, der den Filtern entspricht",
     "selectAllViolations_other": "Wählen Sie alle {{count}} Verstöße aus, die den Filtern entsprechen",
     "dismissViolations_one": "{{count}} Verstoß verwerfen",
     "dismissViolations_other": "{{count}} Verstöße verwerfen",
@@ -920,7 +920,7 @@
     },
     "variables": {
       "user": {
-        "username": "Konto Nutzername",
+        "username": "Benutzername des Kontos",
         "identityName": ""
       },
       "session": {
@@ -928,14 +928,14 @@
         "mediaType": "Medientyp",
         "sourceDynamicRange": "",
         "sourceVideoCodec": "",
-        "seasonNumber": "Staffel Nummer",
-        "episodeNumber": "Folgen Nummer",
+        "seasonNumber": "Staffelnummer",
+        "episodeNumber": "Folgennummer",
         "name": "",
         "profile": ""
       },
       "server": {
-        "name": "Server Name",
-        "type": "Server Typ",
+        "name": "Servername",
+        "type": "Servertyp",
         "downFor": "Wie lange der Server nicht erreichbar war"
       },
       "device": {
@@ -956,12 +956,12 @@
         "reason": "Grund"
       },
       "media": {
-        "title": "Item Titel",
+        "title": "Titel des Elements",
         "name": "",
         "show": "",
         "season": "Staffel",
-        "episode": "Episode",
-        "episodeCount": "Episode hinzugefügt",
+        "episode": "Folge",
+        "episodeCount": "Hinzugefügte Folgen",
         "type": "Medientyp",
         "year": "Jahr",
         "library": "Bibliothek",
@@ -971,7 +971,7 @@
           "dynamicRange": "",
           "videoCodec": "",
           "audioCodec": "",
-          "audioChannels": "Alte Audio Kanäle",
+          "audioChannels": "Alte Audiokanäle",
           "fileSize": ""
         },
         "to": {
@@ -979,7 +979,7 @@
           "dynamicRange": "",
           "videoCodec": "",
           "audioCodec": "",
-          "audioChannels": "Neue Audio Kanäle",
+          "audioChannels": "Neue Audiokanäle",
           "fileSize": ""
         }
       },
@@ -994,12 +994,12 @@
       "days": "Tage inaktiv",
       "installedVersion": "Installierte Version",
       "latestVersion": "Aktuellste Version",
-      "downloadUrl": "Download Link",
+      "downloadUrl": "Download-Link",
       "releaseUrl": ""
     },
     "actions": {
       "send": {
-        "label": "Sende Benachrichtigung",
+        "label": "Benachrichtigung senden",
         "description": "",
         "fields": {
           "cooldown_minutes": {
@@ -1009,7 +1009,7 @@
             "description": ""
           }
         },
-        "ran": "Sende eine Benachrichtigung"
+        "ran": "Benachrichtigung gesendet"
       },
       "trust": {
         "label": "Vertrauenswert",
@@ -1019,7 +1019,7 @@
             "label": "Modus"
           },
           "amount": {
-            "label": "Anzahl",
+            "label": "Betrag",
             "description": ""
           },
           "value": {
@@ -1101,7 +1101,7 @@
       "openInEditor": "",
       "tabsLabel": "",
       "emptyRan": "",
-      "item": "Item",
+      "item": "Element",
       "recordedViolation": "",
       "emptyRanDescription_one": "",
       "emptyRanDescription_other": ""
@@ -1343,7 +1343,7 @@
         "backToLive": ""
       },
       "selectedCount_one": "{{count}} ausgewählt",
-      "selectedCount_other": "{{count}} ausgewählte"
+      "selectedCount_other": "{{count}} ausgewählt"
     },
     "categories": {
       "session_behavior": "",
@@ -1391,7 +1391,7 @@
         "sessionHeldForTotal": "",
         "sessionPlayedFor": "",
         "sessionPlayedForReset": "",
-        "sessionWatched": "Ein Stream gilt als angesehen",
+        "sessionWatched": "ein Stream als gesehen gilt",
         "accountInactiveFor": "",
         "accountNewDevice": "",
         "accountTrustChanged": "",
@@ -1532,7 +1532,7 @@
     "description": "",
     "detail": {
       "notFound": "",
-      "title": "Automatisierung",
+      "title": "Automation",
       "unsaved": "",
       "noRuns": "",
       "runsLine_one": "",
@@ -1675,7 +1675,7 @@
         "description": ""
       },
       "device_type": {
-        "label": "Geräte Typ",
+        "label": "Gerätetyp",
         "description": ""
       },
       "client_name": {
@@ -1740,7 +1740,7 @@
         "description": ""
       },
       "audio_channels_after": {
-        "label": "Audio Kanäle",
+        "label": "Audiokanäle",
         "description": ""
       },
       "file_size_after": {
@@ -1749,15 +1749,15 @@
       }
     },
     "gallery": {
-      "title": "Neue Automatisierung",
+      "title": "Neue Automation",
       "description": "",
       "searchPlaceholder": "Suche",
       "noMatches": "",
       "noMatchesHint": "",
       "group": {
         "notifications": "Benachrichtigungen",
-        "server_health": "Server Zustand",
-        "policies": "Grenzen und Regeln",
+        "server_health": "Serverzustand",
+        "policies": "Limits und Regeln",
         "housekeeping": "",
         "other": ""
       },
@@ -1771,7 +1771,7 @@
         "description": ""
       },
       "scratch": {
-        "title": "Von vorne anfangen",
+        "title": "Ohne Vorlage beginnen",
         "description": ""
       },
       "failed": "",
@@ -1794,7 +1794,7 @@
       "checking": "",
       "valid": "",
       "madeBy": "",
-      "codeShort": "code {{fingerprint}}",
+      "codeShort": "Code {{fingerprint}}",
       "paused": {
         "label": "",
         "helper": ""
@@ -1833,12 +1833,12 @@
     },
     "kindColumn": "",
     "name": "Name",
-    "newAutomation": "Neue Automatisierung",
+    "newAutomation": "Neue Automation",
     "namePlaceholder": "",
     "nameInvalid": "",
     "descriptionLabel": "Beschreibung",
     "descriptionPlaceholder": "",
-    "thisAutomation": "Diese Automatisierung",
+    "thisAutomation": "Diese Automation",
     "cooldownLabel": "",
     "cooldownInvalid": "",
     "retentionLabel": "",
@@ -1863,7 +1863,7 @@
       "720p": "720p",
       "480p": "480p",
       "SD": "SD",
-      "unknown": "Unknown",
+      "unknown": "Unbekannt",
       "mobile": "",
       "tablet": "Tablet",
       "tv": "TV",
@@ -2055,8 +2055,8 @@
         "keywords": ""
       },
       "no-4k-transcodes": {
-        "name": "Keine 4K Transkodierung",
-        "description": "Einen Stream anhalten, der 4K-Quellvideos transkodiert.",
+        "name": "Keine 4K-Transkodierungen",
+        "description": "Beendet einen Stream, der 4K-Quellvideo transkodiert.",
         "keywords": ""
       },
       "paused-too-long": {
@@ -2269,7 +2269,7 @@
   },
   "terminateStream": {
     "title": "Stream beenden",
-    "stopMedia": "\"{{mediaTitle}}\" für @{{username}} stoppen?",
+    "stopMedia": "\"{{mediaTitle}}\" für @{{username}} beenden?",
     "stopMediaFor": "",
     "messageLabel": "Nachricht an Benutzer (optional)",
     "messagePlaceholder": "z.B. Bitte teilen Sie Ihr Konto nicht",
@@ -2315,9 +2315,9 @@
       "deleteServersFirst": "Zuerst die über dieses Konto verbundenen aktiven Server löschen oder als historisch markieren",
       "unlinkPlexAccount": "Plex-Konto trennen",
       "unlinkConfirm": "Möchten Sie dieses Plex-Konto wirklich trennen? Sie können erst dann wieder Server von diesem Konto hinzufügen, wenn Sie es erneut verknüpfen.",
-      "connectionsAvailable_one": "",
+      "connectionsAvailable_one": "{{count}} Verbindung verfügbar",
       "connectionsAvailable_other": "{{count}} Verbindungen verfügbar",
-      "moreConnections_one": "",
+      "moreConnections_one": "+{{count}} weitere Verbindung",
       "moreConnections_other": "+{{count}} weitere Verbindungen",
       "serversConnected_one": "{{count}} Server verbunden",
       "serversConnected_other": "{{count}} Server verbunden"
@@ -2478,7 +2478,7 @@
     "circles": "Kreise",
     "viewMode": "",
     "streams": "",
-    "locations": "standorte",
+    "locations": "Standorte",
     "allActivity": "Alle Aktivitäten",
     "basemapMissing": "",
     "webglUnavailable": "",
@@ -2567,11 +2567,11 @@
     "requests_other": ""
   },
   "statsBandwidth": {
-    "dataTransferred": "Daten übertragen",
+    "dataTransferred": "Übertragene Daten",
     "avgBitrate": "Durchschnittliche Bitrate",
     "peakBitrate": "Spitze: {{value}} Mbit/s",
     "totalWatchTime": "Gesamte Wiedergabezeit",
-    "uniqueUsers": "Einzigartige Benutzer",
+    "uniqueUsers": "Eindeutige Benutzer",
     "dailyUsage": "Bandbreitennutzung",
     "usageView": "",
     "usageData": "",
@@ -2602,7 +2602,7 @@
   },
   "statsUsers": {
     "noActivity": "Noch keine Aktivität",
-    "noActivityDesc": "Starte Streaming, um deine Top-Benutzer hier zu sehen",
+    "noActivityDesc": "Starten Sie einen Stream, um Ihre aktivsten Benutzer hier zu sehen.",
     "rankBy": "",
     "rank": {
       "hours": "",
@@ -2642,7 +2642,7 @@
   "apiDocs": {
     "backToSettings": "Zurück zu den Einstellungen",
     "apiKeyAutoLoaded": "API-Schlüssel automatisch geladen",
-    "noApiKey": "Kein API-Schlüssel generiert - Erstellen Sie einen in den Einstellungen um Endpunkte zu testen",
+    "noApiKey": "Kein API-Schlüssel generiert - Erstellen Sie einen in den Einstellungen, um Endpunkte zu testen",
     "versionV1": "",
     "versionV2": "",
     "specLoadError": ""
@@ -2654,7 +2654,7 @@
     "librarySnapshots": "Bibliotheks-Snapshots",
     "tasks": "Aufgaben",
     "logs": "",
-    "plexAccounts": "Plex Konten",
+    "plexAccounts": "Plex-Konten",
     "terminations": "Beendete Streams",
     "libraryItems": "Bibliothekselemente",
     "environment": "Umgebung",
@@ -2663,10 +2663,10 @@
     "databaseDesc": "Datenbankgröße und Tabellenstatistiken.",
     "totalSize": "Gesamtgröße",
     "maintenance": "Wartung",
-    "destructiveActions": "Zerstörende Aktionen",
+    "destructiveActions": "Destruktive Aktionen",
     "refreshAggregates": "Aggregate aktualisieren",
-    "clearStuckJobs": "Lösche fixe Jobs",
-    "obliterateAllJobs": "Alle Jobs auslöschen",
+    "clearStuckJobs": "Hängende Aufgaben löschen",
+    "obliterateAllJobs": "Alle Aufgaben endgültig löschen",
     "clearQueryCache": "Abfrage-Cache löschen",
     "clearMobileDevices": "Mobile Geräte löschen",
     "clearViolations": "Verstöße löschen",
@@ -2677,16 +2677,16 @@
     "clearSessions": "Sitzungen löschen",
     "clearUsers": "Benutzer löschen",
     "clearServers": "Server löschen",
-    "factoryReset": "Werkseinstellungen",
-    "manageSnapshots": "Verwalten von Bibliotheks-Snapshots für SpeicherTrend und Qualitätsentwicklungsdiagramme",
+    "factoryReset": "Auf Werkseinstellungen zurücksetzen",
+    "manageSnapshots": "Verwalten Sie die Bibliotheks-Snapshots für die Diagramme Speicher-Trend und Qualitätsentwicklung",
     "suspiciousOnly": "Nur verdächtig",
     "load": "Laden",
     "noSuspiciousSnapshots": "Keine verdächtigen Snapshots gefunden",
     "clickLoadToView": "Klicken Sie auf \"Laden\", um Snapshots zu sehen",
     "deleteSelected": "Ausgewählte löschen",
-    "deleteAllSuspicious": "Alle Verdächtigen löschen",
+    "deleteAllSuspicious": "Alle verdächtigen löschen",
     "suspicious": "Verdächtig",
-    "ok": "Ok",
+    "ok": "OK",
     "selected": "ausgewählt",
     "snapshots": "Snapshot(s)",
     "of": "von",
@@ -2765,13 +2765,13 @@
         "newEpisodes_other": "{{count}} neue Folgen",
         "replacedEpisodes_one": "",
         "replacedEpisodes_other": "",
-        "newEpisodesChip_one": "",
+        "newEpisodesChip_one": "{{count}} neu",
         "newEpisodesChip_other": "{{count}} neu"
       },
       "deadWeight": {
         "viewAll": ""
       },
-      "loadError": "Deine Mediathek konnte nicht geladen werden"
+      "loadError": "Ihre Medienbibliothek konnte nicht geladen werden"
     },
     "movies": {
       "title": "Filme"
@@ -2828,7 +2828,7 @@
       }
     },
     "detail": {
-      "title": "Medien-Details",
+      "title": "Mediendetails",
       "breadcrumb": {
         "ariaLabel": ""
       },
@@ -2901,7 +2901,7 @@
         "completionLabel": "",
         "columns": {
           "plays": "",
-          "episodes": "Episoden",
+          "episodes": "Folgen",
           "completion": "",
           "lastWatched": "Zuletzt gesehen",
           "lastPlayed": "Zuletzt gespielt"
@@ -2918,8 +2918,8 @@
           "partial": "",
           "unwatched": ""
         },
-        "episodeCount_one": "{{count}} Episode",
-        "episodeCount_other": "{{count}} Episoden"
+        "episodeCount_one": "{{count}} Folge",
+        "episodeCount_other": "{{count}} Folgen"
       },
       "albums": {
         "title": "",
@@ -2962,7 +2962,7 @@
         "unknownLibrary": "",
         "columns": {
           "library": "Bibliothek",
-          "episodes": "Episoden",
+          "episodes": "Folgen",
           "added": ""
         },
         "versionLabel": ""
@@ -3013,7 +3013,7 @@
         "hdrChip": "HDR",
         "audioCodecLabel": "",
         "audioCodecAll": "",
-        "audioChannelsLabel": "Audio Kanal",
+        "audioChannelsLabel": "Audiokanäle",
         "audioChannelsAll": "",
         "atmosLabel": "Audio",
         "atmosAll": "",
@@ -3025,8 +3025,8 @@
         "serverAll": "",
         "libraryLabel": "Bibliothek",
         "libraryAll": "",
-        "yearFromLabel": "Von Jahr",
-        "yearToLabel": "Zu Jahr",
+        "yearFromLabel": "Ab Jahr",
+        "yearToLabel": "Bis Jahr",
         "addedLabel": "Hinzugefügt",
         "sizeGbMinLabel": "",
         "sizeGbMaxLabel": "",
@@ -3099,7 +3099,7 @@
       "title": "Anfragen",
       "loadError": "",
       "viewAll": "",
-      "showLess": "Weniger zeigen",
+      "showLess": "Weniger anzeigen",
       "summary": {
         "requests": "Anfragen",
         "medianWait": "",
@@ -3108,7 +3108,7 @@
       },
       "empty": "Keine Anfragen bisher"
     },
-    "unattributed": "Nicht auf dem Server",
+    "unattributed": "Nicht auf diesem Server",
     "watched": {
       "byRequester": "",
       "byOthers": ""
@@ -3132,7 +3132,7 @@
     "funnel": {
       "title": "",
       "description": "",
-      "requested": "Abgefragt",
+      "requested": "Angefragt",
       "landed": "",
       "watched": "",
       "share": "",
