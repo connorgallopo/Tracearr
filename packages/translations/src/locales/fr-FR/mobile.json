@@ -195,7 +195,7 @@
   },
   "unauthenticated": {
     "connectionLost": "Connexion perdue",
-    "accessRevoked": "Votre accès à {{serverName}} a été révoqué. Demandez un nouveau code d'appairage au propriétaire du serveur.",
+    "accessRevoked": "{{serverName}} n'accepte plus cet appareil. Appairez-le à nouveau avec un nouveau code depuis l'application web.",
     "deviceRemoved": "",
     "expired": "",
     "scanQrCode": "Scanner le code QR"
