@@ -80,7 +80,7 @@
         "message": ""
       },
       "streamTerminated": {
-        "title": "",
+        "title": "Stream terminat",
         "message": "Sesiunea de redare a fost oprită"
       },
       "serverUrlUpdated": {
@@ -185,7 +185,7 @@
       "automationCreateFailed": "",
       "automationUpdateFailed": "",
       "automationDeleteFailed": "",
-      "streamTerminateFailed": "",
+      "streamTerminateFailed": "Nu s-a putut termina stream-ul",
       "serverUrlUpdateFailed": "Actualizarea adresei serverului a eșuat",
       "serverUpdateFailed": "Actualizarea serverului a eșuat",
       "serverLocationSaveFailed": "",
