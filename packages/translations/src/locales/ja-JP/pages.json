@@ -2449,7 +2449,7 @@
   "devices": {
     "noDeviceDataPeriod": "この期間にデバイスデータがありません",
     "legend": "凡例:",
-    "directPlayHigh": "80%以上の直接アクセス",
+    "directPlayHigh": "80%以上ダイレクト再生",
     "directPlayMid": "",
     "directPlayLow": "",
     "hours": {
