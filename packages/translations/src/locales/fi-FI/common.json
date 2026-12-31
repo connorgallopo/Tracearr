@@ -17,7 +17,7 @@
     "signOut": "Kirjaudu Ulos",
     "continue": "Jatka",
     "back": "Takaisin",
-    "skip": "",
+    "skip": "Ohita",
     "next": "Seuraava",
     "acknowledge": "Kuittaa",
     "dismiss": "Hylkää",
@@ -33,7 +33,7 @@
     "import": "Tuo",
     "view": "Näytä",
     "showLess": "Näytä Vähemmän",
-    "goHome": "Siirry Kotiin",
+    "goHome": "Siirry etusivulle",
     "tryAgain": "Yritä Uudelleen",
     "viewProfile": "Näytä Profiili",
     "viewOnGithub": "Näytä GitHubissa",
@@ -63,7 +63,7 @@
     "playing": "Toistetaan",
     "paused": "Keskeytetty",
     "buffering": "Puskurointi",
-    "endsAt": "",
+    "endsAt": "Päättyy klo {{time}}",
     "stopped": "Pysäytetty",
     "directPlay": "Suora toisto",
     "directStream": "Suora striimaus",
@@ -72,7 +72,7 @@
     "hwTranscode": "HW-transkoodaus",
     "burnIn": "Kuvaan poltettu",
     "watched": "Katsottu",
-    "played": ""
+    "played": "Toistettu"
   },
   "severity": {
     "low": "Matala",
@@ -94,12 +94,12 @@
   "time": {
     "today": "Tänään",
     "allTime": "Koko Aika",
-    "ago": ""
+    "ago": "{{age}} sitten"
   },
   "periods": {
     "last7Days": "Viimeiset 7 Päivää",
     "last30Days": "Viimeiset 30 Päivää",
-    "lastYear": "Viime Vuosi",
+    "lastYear": "Viimeiset 12 kuukautta",
     "byDay": "Päivän Mukaan",
     "byHour": "Tunnin Mukaan",
     "short7Days": "7pv",
@@ -115,7 +115,7 @@
     "platform": "Alusta",
     "location": "Sijainti",
     "local": "Paikallinen",
-    "moreInfo": "",
+    "moreInfo": "Lisätietoja",
     "ipAddress": "Ip Osoite",
     "quality": "Laatu",
     "status": "Tila",
@@ -126,7 +126,7 @@
     "joined": "Liittynyt",
     "server": "Palvelin",
     "device": "Laite",
-    "player": "Pelaaja",
+    "player": "Soitin",
     "unknown": "Tuntematon",
     "never": "Ei Koskaan",
     "when": "Milloin",
@@ -139,7 +139,7 @@
     "serverOwner": "Palvelimen Omistaja",
     "resolution": "Resoluutio",
     "watchTime": "Katseluaika",
-    "listenTime": "",
+    "listenTime": "Kuunteluaika",
     "pausedTime": "Keskeytetty Aika",
     "sessionDetails": "Istunnon Tiedot",
     "recentSessions": "Viimeisimmät Istunnot",
@@ -162,15 +162,15 @@
     "loadMore": "Lataa lisää",
     "playback": "Toisto",
     "plays": "Toistot",
-    "weekOf": "",
-    "soFar": "",
-    "viewers": "",
-    "watchHours": "",
-    "completion": "",
-    "serverLegend": "",
-    "profile": "",
-    "profiles": "",
-    "profileRemoved": ""
+    "weekOf": "Viikko alkaen {{date}}",
+    "soFar": "tähän mennessä",
+    "viewers": "Katsojat",
+    "watchHours": "Katselutunnit",
+    "completion": "Loppuun katsottu",
+    "serverLegend": "Palvelimien selite",
+    "profile": "Profiili",
+    "profiles": "Profiilit",
+    "profileRemoved": "{{name}} (poistettu)"
   },
   "search": {
     "searchUsers": "Etsi käyttäjiä...",
@@ -182,8 +182,8 @@
     "pageOf": "Sivu {{page, number}} / {{total, number}}",
     "pagination": "Sivutus",
     "goToPage": "Siirry sivulle {{page}}",
-    "sortedAscending": "",
-    "sortedDescending": ""
+    "sortedAscending": "Järjestetty sarakkeen {{column}} mukaan, nouseva",
+    "sortedDescending": "Järjestetty sarakkeen {{column}} mukaan, laskeva"
   },
   "filters": {
     "clearAll": "Tyhjennä kaikki",
@@ -205,7 +205,7 @@
     "episode_plural": "Jaksot",
     "track": "Kappale",
     "track_plural": "Kappaleet",
-    "artist_plural": "",
+    "artist_plural": "Artistit",
     "liveTV": "Suora TV",
     "photo": "Kuva",
     "tv": "Televisio",
@@ -230,8 +230,8 @@
     "user_other": "{{count}} käyttäjää",
     "session_one": "{{count, number}} istunto",
     "session_other": "{{count, number}} istuntoa",
-    "download_one": "",
-    "download_other": "",
+    "download_one": "{{count}} lataus",
+    "download_other": "{{count}} latausta",
     "stream_one": "{{count}} striimi",
     "stream_other": "{{count}} striimiä",
     "server_one": "{{count}} palvelin",
@@ -279,9 +279,9 @@
     "noJobHistory": "Ei vielä työhistoriaa",
     "noSessionsFound": "Istuntoja ei löytynyt",
     "noUserData": "Käyttäjän tietoja ei ole saatavilla",
-    "noPlayData": "",
-    "nothingPlayedInRange": "",
-    "noLocationData": ""
+    "noPlayData": "Toistotietoja ei ole saatavilla",
+    "nothingPlayedInRange": "Tällä aikavälillä ei ole toistettu mitään",
+    "noLocationData": "Sijaintitietoja ei ole saatavilla"
   },
   "confirmations": {
     "unsavedChanges": "Sinulla on tallentamattomia muutoksia. Oletko varma, että haluat lähteä?"
