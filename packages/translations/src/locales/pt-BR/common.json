@@ -18,7 +18,7 @@
     "continue": "Continuar",
     "back": "Voltar",
     "skip": "",
-    "next": "Seguinte",
+    "next": "Próximo",
     "acknowledge": "Reconhecer",
     "dismiss": "Descartar",
     "terminate": "Terminar",
@@ -93,7 +93,7 @@
   },
   "time": {
     "today": "Hoje",
-    "allTime": "Todo o tempo",
+    "allTime": "Todo o período",
     "ago": ""
   },
   "periods": {
@@ -118,12 +118,12 @@
     "moreInfo": "",
     "ipAddress": "Endereço IP",
     "quality": "Qualidade",
-    "status": "Estado",
+    "status": "Status",
     "rule": "Regra",
     "media": "Conteúdo",
     "started": "Iniciado",
     "stopped": "Parado",
-    "joined": "Aderiu",
+    "joined": "Entrou em",
     "server": "Servidor",
     "device": "Dispositivo",
     "player": "Player",
@@ -146,7 +146,7 @@
     "days": "",
     "totalSessions": "Total de Sessões",
     "sessions": "Sessões",
-    "apiKey": "Chave API",
+    "apiKey": "Chave de API",
     "rank": "Classificação",
     "data": "Dados",
     "size": "Tamanho",
@@ -209,7 +209,7 @@
     "liveTV": "",
     "photo": "",
     "tv": "Televisão",
-    "tvShows": "Programas de TV",
+    "tvShows": "Séries",
     "music": "Música"
   },
   "validation": {
