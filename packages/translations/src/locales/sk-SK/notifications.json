@@ -81,7 +81,7 @@
         "message": "Automatizácia bola úspešne odstránená"
       },
       "streamTerminated": {
-        "title": "Prenos zastavený",
+        "title": "Stream zastavený",
         "message": "Relácia prehrávania bola zastavená"
       },
       "serverUrlUpdated": {
