@@ -19,6 +19,7 @@ import {
   type StreamDecisions,
 } from '../../../utils/transcodeNormalizer.js';
 import type { ProfileNaming } from '../../profiles.js';
+import { liveViewerKey } from '../shared/liveViewers.js';
 import { calculateProgress } from '../shared/parserUtils.js';
 import { rollupVersions } from '../shared/versionUtils.js';
 import type {
@@ -38,6 +39,7 @@ import type {
   SiloDownloadEntry,
   SiloHistoryRow,
   SiloLibrary,
+  SiloLiveViewer,
   SiloProfile,
   SiloSession,
   SiloSubtitle,
@@ -162,6 +164,28 @@ export function siloPosterPath(
 export function parseSiloPosterPath(path: string): string | null {
   const id = STORED_POSTER.exec(path)?.[1];
   return id && isContentId(id) ? id : null;
+}
+
+const CHANNEL_LOGO_HASH = /\/channel-logos\/[\w-]+\/([0-9a-f]+)\?/;
+const STORED_CHANNEL_LOGO = /^\/tv-channels\/([\w-]+)\/logo(?:\?v=[0-9a-f]+)?$/;
+
+/**
+ * Where a channel's logo is filed: Silo's link to it is signed and expires, so the channel and
+ * what names the picture in the link are stored
+ */
+export function siloChannelLogoPath(
+  channelId: string,
+  logoUrl: string | undefined
+): string | undefined {
+  if (!logoUrl) return undefined;
+  const hash = (CHANNEL_LOGO_HASH.exec(logoUrl) ?? POSTER_HASH.exec(logoUrl))?.[1];
+  const path = `/tv-channels/${channelId}/logo${hash ? `?v=${hash}` : ''}`;
+  return STORED_CHANNEL_LOGO.test(path) ? path : undefined;
+}
+
+/** The channel id of a stored channel logo path, or null for any other path */
+export function parseSiloChannelLogoPath(path: string): string | null {
+  return STORED_CHANNEL_LOGO.exec(path)?.[1] ?? null;
 }
 
 /** A request's poster on Silo, fetched with the key */
@@ -341,6 +365,118 @@ export function parseSiloSession(row: SiloSession, deviceName: string | undefine
   };
 }
 
+/**
+ * Silo lists a viewer for 45 seconds after its player was last heard from, so one whose app was
+ * closed stays next to the channel the app was opened on again
+ */
+const LEFTOVER_VIEWER_SECONDS = 50;
+
+/**
+ * The viewers that watch a channel. One whose channel was never ready does not; one that is
+ * starting again does, since Silo sets a running channel up anew under the same session. A viewer
+ * names no device, so one that joins while the same profile's same app is already listed may be
+ * that app on another channel; it is left out until the older one would be gone.
+ */
+export function siloWatchingViewers(
+  viewers: SiloLiveViewer[],
+  sessions: SiloSession[]
+): SiloLiveViewer[] {
+  const appOf = (row: SiloLiveViewer | SiloSession) =>
+    JSON.stringify([row.user_id, row.profile_id, row.client_name, row.client_version]);
+  const watching = viewers.flatMap((viewer) =>
+    viewer.state !== 'ended' && viewer.startup_ms !== undefined
+      ? [{ viewer, app: appOf(viewer), since: Date.parse(viewer.started_at) + viewer.startup_ms }]
+      : []
+  );
+  const listed = [
+    ...watching,
+    ...sessions.map((row) => ({ app: appOf(row), since: Date.parse(row.started_at) })),
+  ];
+  return watching
+    .filter(
+      ({ viewer, app, since }) =>
+        viewer.watched_seconds >= LEFTOVER_VIEWER_SECONDS ||
+        !listed.some((other) => other.app === app && other.since < since)
+    )
+    .map(({ viewer }) => viewer);
+}
+
+const viewerState = (viewer: SiloLiveViewer): MediaSession['playback']['state'] => {
+  if (viewer.paused) return 'paused';
+  return viewer.state === 'ready' ? 'playing' : 'buffering';
+};
+
+/**
+ * A viewer of a tuner or playlist channel, keyed by the channel so it never counts as a play of
+ * the program on air. Its player and device id stay empty: a made-up one would read as a new
+ * device in rules and on the user's page.
+ */
+export function parseSiloLiveViewer(
+  viewer: SiloLiveViewer,
+  username: string | undefined
+): MediaSession {
+  const { playback } = viewer;
+  const logoPath = siloChannelLogoPath(viewer.channel_id, viewer.channel_logo_url);
+  const isDirect = viewer.delivery === 'direct';
+
+  return {
+    sessionKey: liveViewerKey(viewer.session_id),
+    mediaId: viewer.channel_id,
+    user: {
+      id: viewer.user_id,
+      username: username ?? '',
+      profileId: viewer.profile_id || undefined,
+      profileName: viewer.profile_name || undefined,
+    },
+    media: {
+      title: viewer.program_title || viewer.channel_name || '',
+      type: 'live',
+      durationMs: 0,
+      thumbPath: logoPath,
+    },
+    live: viewer.channel_name
+      ? {
+          channelTitle: viewer.channel_name,
+          channelIdentifier: viewer.channel_number || undefined,
+          channelThumb: logoPath,
+        }
+      : undefined,
+    playback: { state: viewerState(viewer), positionMs: 0, progressPercent: 0 },
+    player: {
+      name: '',
+      deviceId: '',
+      product: viewer.client_name || undefined,
+      platform: viewer.device_platform || undefined,
+      version: viewer.client_version,
+    },
+    network: { ipAddress: '', isLocal: false },
+    quality: {
+      bitrate: playback?.health.output_bitrate_kbps ?? playback?.source.bitrate_kbps ?? 0,
+      ...normalizeStreamDecisions(
+        isDirect ? 'directplay' : playback?.video.action,
+        isDirect ? 'directplay' : playback?.audio.action
+      ),
+      videoWidth: playback?.source.width,
+      videoHeight: playback?.source.height,
+      sourceVideoCodec: sanitizeCodec(playback?.source.video_codec) ?? undefined,
+      sourceAudioCodec: sanitizeCodec(playback?.source.audio_codec) ?? undefined,
+      sourceAudioChannels: playback?.source.audio_channels,
+      sourceVideoDetails: {
+        bitrate: playback?.source.bitrate_kbps,
+        dynamicRange: dynamicRangeOf(playback?.source.dynamic_range),
+      },
+      streamVideoCodec: sanitizeCodec(playback?.video.codec) ?? undefined,
+      streamAudioCodec: sanitizeCodec(playback?.audio.codec) ?? undefined,
+      streamVideoDetails: { width: playback?.video.width, height: playback?.video.height },
+      streamAudioDetails: { channels: playback?.audio.channels },
+      transcodeInfo: {
+        speed: playback?.health.speed,
+        reasons: playback?.reasons.map((reason) => reason.code),
+      },
+    },
+  };
+}
+
 const DYNAMIC_RANGES: Record<string, string> = {
   sdr: 'SDR',
   hdr10: 'HDR10',
@@ -350,13 +486,16 @@ const DYNAMIC_RANGES: Record<string, string> = {
   hdr_unknown: 'HDR',
 };
 
+function dynamicRangeOf(range: string | undefined): string | undefined {
+  return normalizeDynamicRange(range && DYNAMIC_RANGES[range]) ?? undefined;
+}
+
 function fileVersion(file: SiloCatalogVersion): MediaItemVersion {
   return {
     serverVersionKey: file.file_id,
     videoResolution: normalizeResolution({ label: file.resolution })?.toLowerCase(),
     videoCodec: file.codec_video?.toUpperCase(),
-    videoDynamicRange:
-      normalizeDynamicRange(file.dynamic_range && DYNAMIC_RANGES[file.dynamic_range]) ?? undefined,
+    videoDynamicRange: dynamicRangeOf(file.dynamic_range),
     audioCodec: file.codec_audio?.toUpperCase(),
     audioChannels: file.audio_channels,
     audioAtmos: file.atmos,

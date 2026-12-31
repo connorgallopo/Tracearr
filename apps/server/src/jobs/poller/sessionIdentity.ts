@@ -7,7 +7,7 @@
  */
 
 import { SERVER_PROFILES, assertNever, type ServerType } from '@tracearr/shared';
-import { LIVE_VIEWER_PREFIX } from '../../services/mediaServer/tofa/parser.js';
+import { isLiveViewer } from '../../services/mediaServer/shared/liveViewers.js';
 import type { BuildCompositeKeyInput } from './types.js';
 
 /**
@@ -81,7 +81,7 @@ export function terminationSessionId(
 
 /**
  * Some Plex clients (Plexamp) report no Session.id, and Plex cannot stop a playback without one.
- * tofa stops playback sessions only, so a live viewer listed without one cannot be stopped.
+ * tofa and Silo stop playback sessions only, so a live viewer listed without one cannot be stopped.
  */
 export function canTerminate(
   type: ServerType,
@@ -92,10 +92,10 @@ export function canTerminate(
       return !!session.plexSessionId;
     case 'jellyfin':
     case 'emby':
-    case 'silo':
       return true;
     case 'tofa':
-      return !session.sessionKey.startsWith(LIVE_VIEWER_PREFIX);
+    case 'silo':
+      return !isLiveViewer(session.sessionKey);
     default:
       return assertNever(type);
   }

@@ -293,6 +293,35 @@ describe('chaining keeps the profiles of one account apart', () => {
     expect(firstRow?.stoppedAt).toBeNull();
   });
 
+  it('keeps two live viewers of one profile on the same channel as two plays', async () => {
+    const { server, serverUser, morgan } = await setupProfiles();
+    const watch = (viewerId: string) =>
+      createSessionWithRulesAtomic(
+        buildCreationInput(
+          {
+            sessionKey: `viewer:${viewerId}`,
+            ratingKey: 'channel-101',
+            mediaType: 'live',
+            deviceId: '',
+            playerName: '',
+            profileId: morgan,
+          },
+          server,
+          serverUser
+        )
+      );
+
+    const first = await watch(randomUUID());
+    const second = await watch(randomUUID());
+
+    expect(second.qualityChange).toBeNull();
+    const [firstRow] = await db
+      .select({ stoppedAt: sessions.stoppedAt })
+      .from(sessions)
+      .where(eq(sessions.id, first.insertedSession.id));
+    expect(firstRow?.stoppedAt).toBeNull();
+  });
+
   it('does not link a resume by another profile of the account', async () => {
     const { server, serverUser, morgan, robin } = await setupProfiles();
     const ratingKey = `rk-${randomUUID()}`;

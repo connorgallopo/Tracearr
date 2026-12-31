@@ -157,7 +157,10 @@ import {
   fakeSiloClient,
   fakeTofaClient,
 } from '../../../test/mediaServerFakes.js';
-import { parseSiloSession } from '../../../services/mediaServer/silo/parser.js';
+import {
+  parseSiloLiveViewer,
+  parseSiloSession,
+} from '../../../services/mediaServer/silo/parser.js';
 import { parseTofaMedia, parseTofaSession } from '../../../services/mediaServer/tofa/parser.js';
 import { terminationSessionId } from '../sessionIdentity.js';
 import { calculateStopDuration } from '../stateTracker.js';
@@ -893,6 +896,39 @@ describe('Silo sessions in the poller', () => {
       leftover.session_id,
       restarted.session_id,
     ]);
+  });
+
+  it('opens a play for each live TV viewer on its own key, with its channel and no made-up device', async () => {
+    mockBatchFindActiveSessionsByKey.mockResolvedValue(new Map());
+    mockCreateMediaServerClient.mockReturnValue(
+      fakeSiloClient({
+        getSessions: vi.fn(async () =>
+          silo.liveStreams.viewers.map((viewer) =>
+            parseSiloLiveViewer({ ...viewer, user_id: leftover.user_id }, leftover.username)
+          )
+        ),
+      })
+    );
+
+    await triggerServerPoll('server-1');
+
+    expect(
+      cacheService.setPendingSession?.mock.calls.map(([, key, { processed }]) => [
+        key,
+        processed.mediaType,
+        processed.channelTitle,
+        processed.deviceId,
+        processed.playerName,
+      ])
+    ).toEqual(
+      silo.liveStreams.viewers.map((viewer) => [
+        `viewer:${viewer.session_id}`,
+        'live',
+        viewer.channel_name,
+        '',
+        '',
+      ])
+    );
   });
 
   it('keeps each tracked play on its own session id and state, and stops it by that id', async () => {

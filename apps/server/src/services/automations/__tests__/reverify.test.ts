@@ -231,27 +231,30 @@ describe('reverifyKillCondition', () => {
     );
   });
 
-  it('records a kill of a tofa live viewer with no playback session once, with the reason, when the condition still holds', async () => {
-    const target = makeSessionRow({ mediaType: 'live', sessionKey: 'viewer:viewer-1' });
-    mockSessionFindFirst.mockResolvedValue({
-      ...target,
-      server: { ...(target.server as object), type: 'tofa', canStopStreams: true },
-    });
+  it.each([
+    ['tofa', 'tofa has no way for Tracearr to stop a live TV viewer without a playback session'],
+    ['silo', 'Silo can only stop a live TV channel for everyone watching it, not for one viewer'],
+  ])(
+    'records a kill of a %s live viewer once, with the reason, when the condition still holds',
+    async (type, error) => {
+      const target = makeSessionRow({ mediaType: 'live', sessionKey: 'viewer:viewer-1' });
+      mockSessionFindFirst.mockResolvedValue({
+        ...target,
+        server: { ...(target.server as object), type, canStopStreams: true },
+      });
 
-    const result = await reverifyKillCondition({
-      triggeringSessionId: target.id as string,
-      targetSessionId: target.id as string,
-      serverId: target.serverId as string,
-      ruleId: mockRuleStillMatches(),
-      message: 'Too many streams',
-    });
+      const result = await reverifyKillCondition({
+        triggeringSessionId: target.id as string,
+        targetSessionId: target.id as string,
+        serverId: target.serverId as string,
+        ruleId: mockRuleStillMatches(),
+        message: 'Too many streams',
+      });
 
-    expect(result).toEqual({
-      outcome: 'refused',
-      error: 'tofa has no way for Tracearr to stop a live TV viewer without a playback session',
-    });
-    expect(mockTerminateSession).toHaveBeenCalledTimes(1);
-  });
+      expect(result).toEqual({ outcome: 'refused', error });
+      expect(mockTerminateSession).toHaveBeenCalledTimes(1);
+    }
+  );
 
   it('skips a tofa kill its key may not perform as rule gone, like any other server, without recording a failure', async () => {
     const target = makeSessionRow();
@@ -812,6 +815,7 @@ describe('reverifyKillCondition', () => {
 
     const sessionRow = makeSessionRow({
       deviceId: null,
+      ipAddress: '203.0.113.7',
       geoLat: 40.7128,
       geoLon: -74.006,
       startedAt: new Date('2024-01-01T10:00:00Z'),
@@ -851,6 +855,7 @@ describe('reverifyKillCondition', () => {
       id: randomUUID(),
       serverUserId: sessionRow.serverUserId,
       deviceId: null,
+      ipAddress: '198.51.100.7',
       geoLat: 51.5074,
       geoLon: -0.1278,
       startedAt: new Date('2024-01-01T09:00:00Z'),

@@ -427,7 +427,12 @@ describe('a continuation stop is not a stream ending', () => {
     watched: false,
   } as Parameters<typeof stopSessionAtomic>[0]['session'];
 
-  const processed = { ratingKey: 'rk-2', deviceId: 'device-1', progressMs: 0 } as ProcessedSession;
+  const processed = {
+    sessionKey: 'session-key-2',
+    ratingKey: 'rk-2',
+    deviceId: 'device-1',
+    progressMs: 0,
+  } as ProcessedSession;
   const server = { id: 'server-1', name: 'Test Plex', type: 'plex' as const };
 
   /** The create path is driven only as far as the stop: the step after it throws on purpose. */
@@ -516,6 +521,7 @@ describe('chain lookups', () => {
     await expect(
       createSessionWithRulesAtomic({
         processed: {
+          sessionKey: 'session-key-1',
           ratingKey: 'rk-1',
           deviceId: 'device-1',
           progressMs: 0,

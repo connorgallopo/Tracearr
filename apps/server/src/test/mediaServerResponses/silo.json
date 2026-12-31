@@ -737,6 +737,162 @@
       "has_more": false
     }
   },
+  "liveStreams": {
+    "viewers": [
+      {
+        "session_id": "3f0c5e0a-61d7-4a55-9b0e-7f2f6c1d8a41",
+        "channel_id": "158858303219189737",
+        "ingest_id": "ingest-93d78f33-1119-4dc4-a668-f71377d1ff27",
+        "user_id": "34",
+        "profile_id": "2770043c-2cab-4bb2-a860-6991aa254f29",
+        "state": "ready",
+        "paused": false,
+        "timeshift_window_seconds": 1800,
+        "started_at": "2026-12-31T21:55:58.847Z",
+        "profile_name": "Kid",
+        "channel_name": "Harbor News",
+        "channel_number": "101",
+        "channel_logo_url": "/api/v2/tv/channel-logos/158858303219189737/1fa54ae9e58d156c65700622de10172b?exp=1798776000&sig=c2lnbmF0dXJl",
+        "program_id": "114c7866-efd9-417a-88c3-fb826b3d4e90",
+        "program_title": "Harbor Morning",
+        "client_name": "Silo Web",
+        "client_version": "0.24.2",
+        "device_platform": "macOS Web",
+        "watched_seconds": 0,
+        "buffer_seconds": 0,
+        "stall_count": 0,
+        "stalled_ms": 0,
+        "delivery": "hls",
+        "startup_ms": 1015,
+        "playback": {
+          "method": "direct_stream",
+          "source": {
+            "input": "hls",
+            "video_codec": "h264",
+            "video_profile": "baseline",
+            "video_level": 31,
+            "width": 1280,
+            "height": 720,
+            "frame_rate": 25,
+            "interlaced": false,
+            "bit_depth": 8,
+            "chroma": "4:2:0",
+            "audio_codec": "aac",
+            "audio_channels": 2,
+            "audio_sample_rate": 48000
+          },
+          "video": {
+            "action": "copy",
+            "codec": "h264",
+            "width": 1280,
+            "height": 720,
+            "frame_rate": 25,
+            "deinterlaced": false,
+            "scaled": false
+          },
+          "audio": {
+            "action": "transcode",
+            "codec": "aac",
+            "channels": 2
+          },
+          "reasons": [
+            {
+              "code": "audio_gaps"
+            }
+          ],
+          "health": {
+            "epochs": 1,
+            "redials": 0,
+            "replans": 0,
+            "segments": 2,
+            "output_bitrate_kbps": 1830
+          },
+          "measured_at": "2026-12-31T21:55:59.884Z"
+        },
+        "stream_kind": "conditional",
+        "stream_priority": 50
+      },
+      {
+        "session_id": "8d2b7c94-0e3f-4d16-a7c8-5b9e1f4a6d20",
+        "channel_id": "158858303219255273",
+        "ingest_id": "ingest-88ae75d8-7ad6-4fd9-b1d6-6b2f6f6d56b1",
+        "user_id": "34",
+        "profile_id": "2770043c-2cab-4bb2-a860-6991aa254f29",
+        "state": "ready",
+        "paused": false,
+        "timeshift_window_seconds": 1800,
+        "started_at": "2026-12-31T21:57:22.978Z",
+        "profile_name": "Kid",
+        "channel_name": "Old Movies",
+        "channel_number": "102",
+        "channel_logo_url": "/api/v2/tv/channel-logos/158858303219255273/625762c73b3496301025a0dd00b67632?exp=1798776000&sig=c2lnbmF0dXJl",
+        "program_id": "f7f45af0-66b9-43a2-8c2f-fc7301dd4785",
+        "program_title": "The Night Ferry",
+        "client_name": "Silo Web",
+        "client_version": "0.24.2",
+        "device_platform": "macOS Web",
+        "watched_seconds": 60,
+        "buffer_seconds": 0,
+        "stall_count": 0,
+        "stalled_ms": 0,
+        "delivery": "hls",
+        "startup_ms": 1486,
+        "playback": {
+          "method": "transcode",
+          "source": {
+            "input": "hls",
+            "video_codec": "mpeg2video",
+            "width": 720,
+            "height": 576,
+            "frame_rate": 25,
+            "interlaced": false,
+            "bit_depth": 8,
+            "chroma": "4:2:0",
+            "audio_codec": "mp2",
+            "audio_channels": 1,
+            "audio_sample_rate": 48000,
+            "bitrate_kbps": 3295
+          },
+          "video": {
+            "action": "transcode",
+            "codec": "h264",
+            "width": 720,
+            "height": 576,
+            "frame_rate": 25,
+            "deinterlaced": false,
+            "scaled": false
+          },
+          "audio": {
+            "action": "transcode",
+            "codec": "aac",
+            "channels": 2
+          },
+          "reasons": [
+            {
+              "code": "video_codec_not_h264",
+              "value": "mpeg2video"
+            },
+            {
+              "code": "audio_codec",
+              "value": "mp2"
+            }
+          ],
+          "health": {
+            "epochs": 1,
+            "redials": 0,
+            "replans": 0,
+            "segments": 32,
+            "speed": 1,
+            "encoder_fps": 25,
+            "output_bitrate_kbps": 2830
+          },
+          "measured_at": "2026-12-31T21:58:24.544Z"
+        },
+        "stream_kind": "conditional",
+        "stream_priority": 50
+      }
+    ]
+  },
   "socket": {
     "hello": {
       "type": "hello",

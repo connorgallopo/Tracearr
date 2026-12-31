@@ -37,6 +37,7 @@ import {
 import type { ActionResult } from '../../services/automations/executors/index.js';
 import { getWatchedThreshold } from '../../services/settings.js';
 import { serverWatchedThreshold } from '../../services/mediaServer/byServerType.js';
+import { isLiveViewer } from '../../services/mediaServer/shared/liveViewers.js';
 import {
   resolveSessionGeo,
   type SessionGeo,
@@ -713,8 +714,9 @@ export async function createSessionWithRulesAtomic(
       : isNull(sessions.profileId)
     : undefined;
 
-  // STEP 1: Check for quality change (active session with same user+device+ratingKey)
-  if (processed.ratingKey) {
+  // STEP 1: Check for quality change (active session with same user+device+ratingKey). A live
+  // viewer listed next to another on the same channel is somebody else, whom no device id tells apart
+  if (processed.ratingKey && !isLiveViewer(processed.sessionKey)) {
     // Time bound reduces TimescaleDB chunk scanning (only recent chunks can have active sessions)
     const chunkBound = new Date(Date.now() - ACTIVE_SESSION_CHUNK_BOUND_MS);
 

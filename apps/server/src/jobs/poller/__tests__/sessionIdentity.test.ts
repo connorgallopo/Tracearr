@@ -102,10 +102,13 @@ describe('canTerminate', () => {
     expect(canTerminate('emby', { plexSessionId: null, sessionKey })).toBe(true);
   });
 
-  it('tofa can terminate a playback session but not a live viewer listed without one', () => {
-    expect(canTerminate('tofa', { sessionKey })).toBe(true);
-    expect(canTerminate('tofa', { sessionKey: 'viewer:viewer-1' })).toBe(false);
-  });
+  it.each(['tofa', 'silo'] as const)(
+    '%s can terminate a playback session but not a live viewer listed without one',
+    (type) => {
+      expect(canTerminate(type, { sessionKey })).toBe(true);
+      expect(canTerminate(type, { sessionKey: 'viewer:viewer-1' })).toBe(false);
+    }
+  );
 });
 
 describe('terminationSessionId', () => {

@@ -31,14 +31,17 @@ import {
   type ServerRequests,
   type SyncCursor,
 } from '../types.js';
+import { LastLiveViewers } from '../shared/liveViewers.js';
 import {
   parseSiloDeviceNames,
   parseSiloDownloadSource,
   parseSiloLibraries,
   parseSiloLibraryListing,
+  parseSiloLiveViewer,
   parseSiloProfiles,
   parseSiloSession,
   parseSiloUsers,
+  siloWatchingViewers,
   type SiloLibraryListing,
 } from './parser.js';
 import { isUnknownSiloState, mapSiloRequest } from './requests.js';
@@ -49,6 +52,7 @@ import type {
   SiloHistoryRow,
   SiloLibrary,
   SiloLibraryInsights,
+  SiloLiveViewer,
   SiloPage,
   SiloProfile,
   SiloRequest,
@@ -65,6 +69,9 @@ const log = createLogger('silo-client');
 
 export const API_PATH = '/api/v2';
 const TIMEOUT_MS = 10_000;
+const LIVE_VIEWERS_TIMEOUT_MS = 5_000;
+/** A channel without a logo in a list this new has none, so the list is not read again for it */
+const LIVE_VIEWERS_FRESH_MS = 10_000;
 const PAGE_LIMIT = 200;
 const REQUEST_PAGE_LIMIT = 50;
 const CONTENT_IDS_PER_READ = 200;
@@ -73,8 +80,8 @@ const REQUEST_REST_MS = 50;
 const STOP_REASON_MAX = 1024;
 const MESSAGE_MAX = 2048;
 const MESSAGE_TITLE_MAX = 256;
-const DEVICE_NAMES_KEPT_MS = 10 * 60 * 1000;
-const DEVICE_RETRY_MS = 60 * 1000;
+const NAMES_KEPT_MS = 10 * 60 * 1000;
+const NAMES_RETRY_MS = 60 * 1000;
 const PROBE_SESSION_ID = '00000000-0000-4000-8000-000000000000';
 const RATE_LIMIT_RETRIES = 3;
 const RATE_LIMIT_WAIT_DEFAULT_MS = 1000;
@@ -125,6 +132,8 @@ const countsRefused: Refusals = new Map();
 const joinedPostersRefused: Refusals = new Map();
 /** The bytes sent to each session, which builds before 2026-11-26 do not count */
 const egressRefused: Refusals = new Map();
+/** The live TV viewers, which builds before 0.24.2 refuse the key */
+const liveViewersRefused: Refusals = new Map();
 
 function rememberRefusal(refusals: Refusals, url: string, token: string): void {
   refusals.set(url, { version: contracts.get(url)?.version, token });
@@ -136,15 +145,36 @@ function isRefused(refusals: Refusals, url: string, token: string): boolean {
   return refusal?.token === token && refusal.version === contracts.get(url)?.version;
 }
 
+/** 501 is a Silo running without its live TV part */
+const NO_LIVE_TV = 501;
+const lastLiveViewers = new LastLiveViewers<SiloLiveViewer>();
+
+/** A row that cannot be read is left out, so it takes no other viewer or session with it */
+function readableViewers(rows: SiloLiveViewer[]): SiloLiveViewer[] {
+  return rows.filter((row) => {
+    try {
+      parseSiloLiveViewer(row, undefined);
+      return true;
+    } catch (error) {
+      log.warn('Silo live TV viewer could not be read, leaving it out', { err: error });
+      return false;
+    }
+  });
+}
+
 /**
- * Device names from each server's device list, by server URL, with the ids asked for that a read
- * did not list. After a failed read the names held stay in use, and the list is not read again
- * before retryAt.
+ * Names by id from a list of each server, by server URL, with the ids asked for that a read did
+ * not list. After a failed read the names held stay in use, and the list is not read again before
+ * retryAt.
  */
-const deviceNames = new Map<
+type HeldNames = Map<
   string,
   { names: Map<string, string>; unlisted: Set<string>; readAt: number; retryAt: number }
->();
+>;
+const deviceNames: HeldNames = new Map();
+const accountNames: HeldNames = new Map();
+
+const usernamesOf = (users: SiloUser[]) => new Map(users.map((user) => [user.id, user.username]));
 
 /** Downloads a listing returned, by server URL, device and episode or movie, for describeDownloadSource */
 const listedDownloads = new Map<string, { entry: SiloDownloadEntry; expiresAt: number }>();
@@ -155,14 +185,18 @@ const listedDownloadKey = (url: string, deviceId: string | null, itemKey: string
 
 const POSTER_URL_MARGIN_MS = 10 * 60 * 1000;
 
-// ponytail: one entry per movie, series and live session per Silo server, each kept about a day,
-// swept only on a listing walk or on read; add a size cap or a periodic sweep if memory matters
+// ponytail: one entry per movie, series, live session and TV channel per Silo server, each kept
+// about a day, swept only on a listing walk or on read; add a size cap or a periodic sweep if
+// memory matters
 /**
  * Signed poster URLs by server URL and content id, each until shortly before it expires, or null
  * for a while after the catalog listed no poster, since the image route is unauthenticated and
  * every lookup spends the key's rate budget
  */
 const posterUrls = new Map<string, { url: string | null; expiresAt: number }>();
+
+/** Files a channel's logo with the posters, under what is no content id */
+const channelLogoId = (channelId: string) => `tv-channels/${channelId}`;
 
 const posterKey = (serverUrl: string, contentId: string) =>
   `${serverUrl.replace(/\/$/, '')} ${contentId}`;
@@ -178,6 +212,14 @@ export function rememberPosterUrl(
   const expiresAt = exp * 1000 - POSTER_URL_MARGIN_MS;
   if (!(expiresAt > Date.now())) return;
   posterUrls.set(posterKey(serverUrl, contentId), { url: posterUrl, expiresAt });
+}
+
+/** Keeps every request for the picture from asking Silo again */
+function rememberNoPoster(serverUrl: string, contentId: string): void {
+  posterUrls.set(posterKey(serverUrl, contentId), {
+    url: null,
+    expiresAt: Date.now() + NO_POSTER_KEPT_MS,
+  });
 }
 
 function heldPosterUrl(serverUrl: string, contentId: string): string | null | undefined {
@@ -354,53 +396,125 @@ export class SiloClient implements IMediaServerClient {
   }
 
   async getSessions(sessionKey?: string): Promise<MediaSession[]> {
-    const rows = (await this.listAll<SiloSession>('/admin/sessions', TIMEOUT_MS)).filter(
-      (row) => sessionKey === undefined || row.session_id === sessionKey
-    );
+    const [listed, { viewers, refused }] = await Promise.all([
+      this.listAll<SiloSession>('/admin/sessions', TIMEOUT_MS),
+      this.getLiveViewers(),
+    ]);
+    // A proxy in front of a Silo that restarts can refuse too, but then the sessions fail with it
+    if (refused) rememberRefusal(liveViewersRefused, this.url, this.token);
+    const rows = listed.filter((row) => sessionKey === undefined || row.session_id === sessionKey);
     for (const row of rows) {
       if (row.media_item_id) rememberPosterUrl(this.url, row.media_item_id, row.poster_url);
     }
-    const names = await this.getDeviceNames(
-      rows.flatMap((row) => (row.device_id ? [row.device_id] : []))
-    );
-    return rows.map((row) =>
-      parseSiloSession(row, row.device_id ? names.get(row.device_id) : undefined)
-    );
+    const [names, usernames] = await Promise.all([
+      this.getDeviceNames(rows.flatMap((row) => (row.device_id ? [row.device_id] : []))),
+      this.getAccountNames(viewers.map((viewer) => viewer.user_id)),
+    ]);
+    return [
+      ...rows.map((row) =>
+        parseSiloSession(row, row.device_id ? names.get(row.device_id) : undefined)
+      ),
+      ...siloWatchingViewers(viewers, listed)
+        .map((viewer) => parseSiloLiveViewer(viewer, usernames.get(viewer.user_id)))
+        .filter((session) => sessionKey === undefined || session.sessionKey === sessionKey),
+    ];
   }
 
   /**
-   * Device names by device id from /admin/devices. Read again after ten minutes, or sooner for an
-   * id no read was asked about, but not within a minute of a failed read
+   * Who watches tuner and playlist channels, which /admin/sessions leaves out. Never rejects: a
+   * list that cannot be read, or is refused, leaves the viewers it last gave.
    */
-  async getDeviceNames(deviceIds: string[]): Promise<Map<string, string>> {
-    const held = deviceNames.get(this.url);
+  private async getLiveViewers(): Promise<{ viewers: SiloLiveViewer[]; refused: boolean }> {
+    let refused = false;
+    if (!isRefused(liveViewersRefused, this.url, this.token)) {
+      try {
+        const answer = await this.request<{ viewers: SiloLiveViewer[] }>(
+          '/admin/tv/streams',
+          { timeout: LIVE_VIEWERS_TIMEOUT_MS },
+          0
+        );
+        const viewers = readableViewers(answer.viewers);
+        for (const viewer of viewers) {
+          rememberPosterUrl(this.url, channelLogoId(viewer.channel_id), viewer.channel_logo_url);
+        }
+        lastLiveViewers.remember(this.url, viewers);
+        return { viewers, refused };
+      } catch (error) {
+        refused = isHttpStatus(error, ...REFUSED);
+        if (!refused && !isHttpStatus(error, NO_LIVE_TV)) {
+          log.warn('Silo live TV viewers could not be read, listing those last read', {
+            err: error,
+          });
+        }
+      }
+    }
+    return { viewers: lastLiveViewers.recall(this.url), refused };
+  }
+
+  /** A signed link to a channel's logo, or null: Silo gives one only while the channel is watched */
+  async getChannelLogoUrl(channelId: string): Promise<string | null> {
+    const id = channelLogoId(channelId);
+    if (
+      heldPosterUrl(this.url, id) === undefined &&
+      !lastLiveViewers.isFresh(this.url, LIVE_VIEWERS_FRESH_MS)
+    ) {
+      await this.getLiveViewers();
+    }
+    const held = heldPosterUrl(this.url, id);
+    if (held === undefined) rememberNoPoster(this.url, id);
+    return held ?? null;
+  }
+
+  /** Device names by device id from /admin/devices */
+  getDeviceNames(deviceIds: string[]): Promise<Map<string, string>> {
+    return this.namesOf(deviceIds, {
+      held: deviceNames,
+      read: async () => parseSiloDeviceNames(await this.listAll<SiloDevice>('/admin/devices')),
+      failure: 'Silo devices could not be read, naming players by the names last read',
+    });
+  }
+
+  /** Usernames by account id, for rows that name only the account */
+  private getAccountNames(accountIds: string[]): Promise<Map<string, string>> {
+    return this.namesOf(accountIds, {
+      held: accountNames,
+      read: async () => usernamesOf(await this.listAll<SiloUser>('/admin/users', TIMEOUT_MS)),
+      failure: 'Silo accounts could not be read, naming live TV viewers by the names last read',
+    });
+  }
+
+  /**
+   * Read again after ten minutes, or sooner for an id no read was asked about, but not within a
+   * minute of a failed read
+   */
+  private async namesOf(
+    ids: string[],
+    list: { held: HeldNames; read: () => Promise<Map<string, string>>; failure: string }
+  ): Promise<Map<string, string>> {
+    const held = list.held.get(this.url);
     const now = Date.now();
     if (
-      deviceIds.length === 0 ||
+      ids.length === 0 ||
       (held &&
         (now < held.retryAt ||
-          (now - held.readAt < DEVICE_NAMES_KEPT_MS &&
-            deviceIds.every((id) => held.names.has(id) || held.unlisted.has(id)))))
+          (now - held.readAt < NAMES_KEPT_MS &&
+            ids.every((id) => held.names.has(id) || held.unlisted.has(id)))))
     ) {
       return held?.names ?? new Map();
     }
     try {
-      const names = parseSiloDeviceNames(await this.listAll<SiloDevice>('/admin/devices'));
-      const unlisted = new Set(
-        [...(held?.unlisted ?? []), ...deviceIds].filter((id) => !names.has(id))
-      );
-      deviceNames.set(this.url, { names, unlisted, readAt: now, retryAt: 0 });
+      const names = await list.read();
+      const unlisted = new Set([...(held?.unlisted ?? []), ...ids].filter((id) => !names.has(id)));
+      list.held.set(this.url, { names, unlisted, readAt: now, retryAt: 0 });
       return names;
     } catch (error) {
-      log.warn('Silo devices could not be read, naming players by the names last read', {
-        err: error,
-      });
+      log.warn(list.failure, { err: error });
       const names = held?.names ?? new Map<string, string>();
-      deviceNames.set(this.url, {
+      list.held.set(this.url, {
         names,
         unlisted: held?.unlisted ?? new Set(),
         readAt: held?.readAt ?? 0,
-        retryAt: now + DEVICE_RETRY_MS,
+        retryAt: now + NAMES_RETRY_MS,
       });
       return names;
     }
@@ -422,6 +536,13 @@ export class SiloClient implements IMediaServerClient {
   /** Each account's profiles are read too, for its primary profile's picture */
   async getUsers(): Promise<MediaUser[]> {
     const users = await this.listAll<SiloUser>('/admin/users');
+    // A renamed account would otherwise get its old name back from the next live TV viewer
+    accountNames.set(this.url, {
+      names: usernamesOf(users),
+      unlisted: new Set(),
+      readAt: Date.now(),
+      retryAt: 0,
+    });
     const profiles = new Map<string, SiloProfile[]>();
     try {
       for (const user of users) profiles.set(user.id, await this.listProfiles(user.id));
@@ -774,10 +895,7 @@ export class SiloClient implements IMediaServerClient {
           rememberPosterUrl(this.url, contentId, posterUrl);
           return [contentId, posterUrl];
         }
-        posterUrls.set(posterKey(this.url, contentId), {
-          url: null,
-          expiresAt: Date.now() + NO_POSTER_KEPT_MS,
-        });
+        rememberNoPoster(this.url, contentId);
         return [contentId, null];
       })
     );
@@ -908,7 +1026,7 @@ export class SiloClient implements IMediaServerClient {
       this.listAll<SiloRequest>('/admin/requests', TIMEOUT_MS, undefined, REQUEST_PAGE_LIMIT),
       this.listAll<SiloUser>('/admin/users'),
     ]);
-    const usernames = new Map(users.map((user) => [user.id, user.username]));
+    const usernames = usernamesOf(users);
     return {
       requestsOn: true,
       version,

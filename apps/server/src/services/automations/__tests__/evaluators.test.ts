@@ -1316,6 +1316,34 @@ describe('Session Behavior Evaluators', () => {
       );
       expect(matched(result)).toBe(false);
     });
+
+    it('compares with the last session that had an address, past a live viewer without one', () => {
+      const now = Date.now();
+      const current = createMockSession({ startedAt: new Date(now), geoLat: 40.71, geoLon: -74 });
+      const viewer = createMockSession({
+        id: 's2',
+        startedAt: new Date(now - 30 * 60 * 1000),
+        ipAddress: '',
+        geoCountry: null,
+        geoLat: null,
+        geoLon: null,
+        deviceId: null,
+      });
+      const abroad = createMockSession({
+        id: 's3',
+        startedAt: new Date(now - 60 * 60 * 1000),
+        geoLat: 51.51,
+        geoLon: -0.13,
+        deviceId: 'device-3',
+      });
+
+      const result = evaluatorRegistry.travel_speed_kmh(
+        createTestContext({ session: current, recentSessions: [current, viewer, abroad] }),
+        createCondition({ field: 'travel_speed_kmh', operator: 'gt', value: 1000 })
+      );
+
+      expect(matched(result)).toBe(true);
+    });
   });
 
   describe('unique_ips_in_window', () => {
@@ -1764,6 +1792,19 @@ describe('Session Behavior Evaluators', () => {
           )
         )
       ).toBe(true);
+    });
+
+    it('leaves out a session its server names no device for', () => {
+      const phone = createMockSession({ id: 's1', deviceId: 'device-1' });
+      const viewer = createMockSession({ id: 's2', deviceId: null, playerName: '' });
+      const count = (session: Session) =>
+        evaluatorRegistry.unique_devices_in_window(
+          createTestContext({ session, recentSessions: [phone, viewer] }),
+          createCondition({ field: 'unique_devices_in_window', operator: 'gt', value: 1 })
+        );
+
+      expect(count(phone)).toMatchObject({ matched: false, actual: 1 });
+      expect(count(viewer)).toMatchObject({ matched: false, actual: 1 });
     });
   });
 
