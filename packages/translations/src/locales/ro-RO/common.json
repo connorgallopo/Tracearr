@@ -75,7 +75,7 @@
     "played": ""
   },
   "severity": {
-    "low": "scazut",
+    "low": "Scăzută",
     "warning": "Avertizare",
     "high": "Ridicat"
   },
@@ -99,7 +99,7 @@
   "periods": {
     "last7Days": "Ultimele 7 zile",
     "last30Days": "Ultimele 30 de zile",
-    "lastYear": "Anul trecut",
+    "lastYear": "Ultimele 12 luni",
     "byDay": "După Zi",
     "byHour": "După Oră",
     "short7Days": "",
@@ -126,7 +126,7 @@
     "joined": "S-a alăturat",
     "server": "",
     "device": "Dispozitiv",
-    "player": "Jucător",
+    "player": "Player",
     "unknown": "Necunoscut",
     "never": "Niciodată",
     "when": "Când",
@@ -150,7 +150,7 @@
     "rank": "Clasament",
     "data": "Date",
     "size": "Dimensiune",
-    "items": "Articole",
+    "items": "Elemente",
     "name": "Nume",
     "product": "",
     "version": "Versiune",
@@ -203,8 +203,8 @@
     "movie_plural": "Filme",
     "episode": "Episod",
     "episode_plural": "Episoade",
-    "track": "Urmărire",
-    "track_plural": "Șenile",
+    "track": "Piesă",
+    "track_plural": "Piese",
     "artist_plural": "",
     "liveTV": "TV în direct",
     "photo": "Fotografie",
