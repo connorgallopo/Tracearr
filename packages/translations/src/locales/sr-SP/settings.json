@@ -712,7 +712,7 @@
     "installedBadge": "",
     "latestBadge": "",
     "series": "",
-    "docs": "",
+    "docs": "Документација",
     "source": "",
     "empty": "",
     "types": {
@@ -756,7 +756,7 @@
     "bannerDatabase": "",
     "bannerData": "",
     "showHow": "",
-    "hide": "",
+    "hide": "Сакриј док се Tracearr поново не покрене",
     "titleDatabase": "",
     "titleData": "",
     "fields": {
@@ -796,6 +796,10 @@
       "fixData": ""
     },
     "faq": ""
+  },
+  "databaseMove": {
+    "space": "Tracearr није могао да пребаци своју базу података на PostgreSQL 18. Потребно је {{needed}} слободног простора, а слободно је {{free}}. Све и даље ради. Tracearr ће покушати поново при следећем покретању.",
+    "failed": "Tracearr није могао да пребаци своју базу података на PostgreSQL 18. Разлог је у логу контејнера. Све и даље ради."
   },
   "backup": {
     "title": "",
@@ -868,6 +872,7 @@
       "databaseImageFix": "",
       "databaseImageHelm": "",
       "databaseImageOwnServer": "",
+      "databaseImageOlder": "Да бисте је вратили, направите нову, празну инсталацију са сликом базе података наведеном испод и тамо вратите резервну копију. Затим вратите слику на ону коју сада користите. Tracearr ће тада сам ажурирати базу података.",
       "copyImage": "",
       "warningSameInstall": "",
       "warningOtherInstall": ""

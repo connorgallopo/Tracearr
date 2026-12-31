@@ -821,6 +821,10 @@
     },
     "faq": "Prečo sú používateľské zdieľania pomalé"
   },
+  "databaseMove": {
+    "space": "Tracearr nemohol previesť svoju databázu na PostgreSQL 18. Potrebuje {{needed}} voľného miesta a voľných je {{free}}. Všetko funguje ďalej. Tracearr to skúsi znova pri ďalšom spustení.",
+    "failed": "Tracearr nemohol previesť svoju databázu na PostgreSQL 18. Dôvod nájdete v logoch kontajnera. Všetko funguje ďalej."
+  },
   "backup": {
     "title": "Zálohovanie",
     "backToBackups": "Späť na zálohy",
@@ -892,6 +896,7 @@
       "databaseImageFix": "Ak ju chcete obnoviť, zmeňte databázový obraz na ten uvedený nižšie, spustite ho znova rovnako ako pri inštalácii a zopakujte obnovenie. Vaše aktuálne dáta zostanú zachované.",
       "databaseImageHelm": "Pri použití Helm aktualizujte chart. Ak ste tag obrazu nastavili sami alebo zostáva starý, nastavte ho na túto hodnotu:",
       "databaseImageOwnServer": "Na serveri PostgreSQL, ktorý spravujete sami, namiesto toho nainštalujte TimescaleDB {{version}} priamo tam.",
+      "databaseImageOlder": "Ak ju chcete obnoviť, vytvorte novú, prázdnu inštaláciu s databázovým obrazom uvedeným nižšie a zálohu obnovte v nej. Potom obraz zmeňte späť na ten, ktorý používate teraz. Tracearr potom databázu aktualizuje sám.",
       "copyImage": "Kopírovať obraz pre {{setup}}",
       "warningSameInstall": "Ak bola záloha vytvorená v tejto inštalácii, vaše aktuálne heslá a API kľúč zostanú a telefóny a prehliadače, ktoré ste odhlásili, zostanú odhlásené. Ľudia, ktorých ste odvtedy zablokovali, odstránili alebo odpojili, môžu znova získať prístup.",
       "warningOtherInstall": "Ak bola vytvorená v inej inštalácii, prihláste sa účtom z tej inštalácie a potom v časti Mobilné zariadenia odstráňte telefóny, ktoré už nechcete."

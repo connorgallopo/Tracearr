@@ -451,8 +451,7 @@
       "hwDecode": "",
       "hwEncode": "",
       "speed": "",
-      "throttled": "",
-      "channelCount_other": ""
+      "throttled": ""
     }
   },
   "library": {
@@ -530,16 +529,20 @@
       "failedToLoad": "",
       "failedToLoadDesc": "",
       "duplicatesTitle": "",
-      "duplicatesSubtitle": "",
+      "duplicatesDesc": "以多個檔案儲存的項目。",
+      "noneFound": "無",
       "growthPreChangeover": "",
       "duplicatesFailed": "",
       "noDuplicatesTitle": "",
-      "noDuplicatesDesc": "",
-      "colTitle": "",
-      "colMatchType": "",
-      "colCopies": "",
-      "colRecoverable": "",
-      "sameServer": "",
+      "colTitle": "標題",
+      "colWhyUnsure": "不確定的原因",
+      "colUhdSize": "4K 大小",
+      "colUhdPlays": "4K 播放次數",
+      "colSizeByResolution": "依解析度劃分的大小",
+      "uhdPlaysNote": "僅計算 Tracearr 已知的播放。",
+      "sizeOfTotal": "{{size}}，共 {{total}}",
+      "colCopies": "份數",
+      "colRecoverable": "可釋放的空間",
       "mirror": "",
       "missingOnServer": "",
       "missingOnServerHint": "",
@@ -548,7 +551,7 @@
         "title": "",
         "columns": {
           "library": "",
-          "share": ""
+          "share": "占比"
         },
         "serverFailed": ""
       },
@@ -580,7 +583,6 @@
       },
       "growthPerMonth": "",
       "dataDaysProgress": "",
-      "recoverableSize": "",
       "unusedSize": "",
       "roi": {
         "empty": {
@@ -592,16 +594,20 @@
           "lastWatched": ""
         }
       },
-      "matchBadge": {
-        "exact": "",
-        "likely": "",
-        "possible": "",
-        "fuzzy": "",
-        "versions": "",
-        "label": ""
+      "duplicateTabs": {
+        "duplicates": "重複項目（{{count, number}}）",
+        "possible": "可能重複（{{count, number}}）",
+        "versions": "4K 和其他版本（{{count, number}}）"
+      },
+      "duplicateDoubt": {
+        "name": "名稱不同",
+        "year": "路徑中的年份不同",
+        "episode": "檔名中的劇集不同",
+        "part": "檔名中的分部不同",
+        "length": "長度不同",
+        "unproven": "僅名稱相同"
       },
       "shrinkPerMonth": "",
-      "groupCount_other": "",
       "itemCount_other": "",
       "predictedIn_other": ""
     },
@@ -730,7 +736,7 @@
           "title": "",
           "description": ""
         },
-        "titles_other": ""
+        "titles_other": "{{count, number}} 個項目"
       },
       "monthly": {
         "watchCount": ""
@@ -765,7 +771,7 @@
     "howUsersEngage": "使用者如何參與內容",
     "howYouEngage": "",
     "playsVsSessions": "播放次數 vs 會話",
-    "playsVsSessionsDesc": "完整觀看次數 — 當總觀看時間涵蓋內容的整個播放時間時計為一次播放",
+    "playsVsSessionsDesc": "影片看完後計為一次播放，之後觀看時間每再達到一個完整時長就再計一次",
     "activityByDayOfWeek": "每週活躍度",
     "activityByHourOfDay": "每小時活躍度",
     "platforms": "",
@@ -3045,7 +3051,7 @@
     },
     "funnel": {
       "title": "",
-      "description": "",
+      "description": "「已觀看」依照設定中的已觀看門檻，與媒體庫頁面相同。請求必須先完成並與標題相符，Tracearr 才能衡量這一點。",
       "requested": "",
       "landed": "",
       "watched": "",

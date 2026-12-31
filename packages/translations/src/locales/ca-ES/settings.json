@@ -773,6 +773,10 @@
     },
     "faq": "Per què els recursos compartits d'usuari són lents"
   },
+  "databaseMove": {
+    "space": "Tracearr no ha pogut traslladar la seva base de dades a PostgreSQL 18. Necessita {{needed}} d'espai lliure i n'hi ha {{free}}. Tot continua funcionant. Ho tornarà a provar la pròxima vegada que s'iniciï.",
+    "failed": "Tracearr no ha pogut traslladar la seva base de dades a PostgreSQL 18. El motiu és al registre del contenidor. Tot continua funcionant."
+  },
   "backup": {
     "title": "Còpia de seguretat",
     "backToBackups": "Torna a les còpies de seguretat",
@@ -844,6 +848,7 @@
       "databaseImageFix": "Per restaurar-la, canvieu la imatge de la base de dades per la que s'indica a sota, torneu a iniciar-la tal com ho vau fer en instal·lar i torneu a restaurar. Les dades actuals es conserven.",
       "databaseImageHelm": "Amb Helm, actualitzeu el chart. Si definiu l'etiqueta de la imatge vosaltres mateixos, o si es manté l'antiga, definiu-la així:",
       "databaseImageOwnServer": "En un servidor PostgreSQL que gestioneu vosaltres mateixos, instal·leu-hi TimescaleDB {{version}} en lloc de canviar la imatge.",
+      "databaseImageOlder": "Per restaurar-la, feu una instal·lació nova i buida amb la imatge de base de dades que s'indica a sota i restaureu-hi la còpia de seguretat. Després, torneu a posar la imatge que feu servir ara. Tracearr actualitza la base de dades tot sol.",
       "copyImage": "Copia la imatge per a {{setup}}",
       "warningSameInstall": "Si la còpia de seguretat es va fer en aquesta instal·lació, es mantenen les contrasenyes i la clau d'API actuals, i els telèfons i navegadors on vau tancar la sessió continuen amb la sessió tancada. Les persones que heu blocat, suprimit o desenllaçat després de fer la còpia podran tornar a entrar.",
       "warningOtherInstall": "Si es va fer en una altra instal·lació, inicieu la sessió amb un compte d'aquella instal·lació i després, a Dispositius mòbils, elimineu els telèfons que ja no vulgueu."

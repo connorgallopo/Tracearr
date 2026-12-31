@@ -497,10 +497,7 @@
       "hwDecode": "פענוח בחומרה",
       "hwEncode": "קידוד בחומרה",
       "speed": "מהירות",
-      "throttled": "(מואט)",
-      "channelCount_one": "{{count}} ערוץ",
-      "channelCount_two": "{{count}} ערוצים",
-      "channelCount_other": "{{count}} ערוצים"
+      "throttled": "(מואט)"
     }
   },
   "library": {
@@ -588,16 +585,20 @@
       "failedToLoad": "טעינת נתוני האחסון נכשלה",
       "failedToLoadDesc": "קבלת נתוני האחסון נכשלה. נסו שוב.",
       "duplicatesTitle": "כפולים",
-      "duplicatesSubtitle": "כותרים ששמורים ביותר מקובץ אחד, בכל השרתים, הספריות והגרסאות.",
+      "duplicatesDesc": "כותרים ששמורים ביותר מקובץ אחד.",
+      "noneFound": "אין",
       "growthPreChangeover": "לפי נתונים מלפני העדכון",
       "duplicatesFailed": "טעינת הכפולים נכשלה",
       "noDuplicatesTitle": "לא נמצאו כפולים",
-      "noDuplicatesDesc": "לא נמצאו כותרים עם יותר מקובץ אחד.",
       "colTitle": "כותר",
-      "colMatchType": "סוג ההתאמה",
+      "colWhyUnsure": "למה לא בטוח",
+      "colUhdSize": "גודל 4K",
+      "colUhdPlays": "צפיות ב-4K",
+      "colSizeByResolution": "גודל לפי רזולוציה",
+      "uhdPlaysNote": "נספרות רק צפיות ש-Tracearr מכיר.",
+      "sizeOfTotal": "{{size}} מתוך {{total}}",
       "colCopies": "עותקים",
       "colRecoverable": "מקום שאפשר לפנות",
-      "sameServer": "אותו שרת",
       "mirror": "אותו קובץ",
       "missingOnServer": "חסר בשרת",
       "missingOnServerHint": "הקובץ עדיין רשום בשרת, אבל השרת לא מוצא אותו בדיסק. ב-Plex, רוקנו את פח האשפה של הספרייה כדי להסיר אותו.",
@@ -644,7 +645,6 @@
       },
       "growthPerMonth": "+{{size}} לחודש",
       "dataDaysProgress": "{{days}} מתוך {{min}} ימים",
-      "recoverableSize": "אפשר לפנות {{size}}",
       "unusedSize": "{{size}} בלי שימוש",
       "roi": {
         "empty": {
@@ -656,18 +656,20 @@
           "lastWatched": "צפייה אחרונה"
         }
       },
-      "matchBadge": {
-        "exact": "מדויקת",
-        "likely": "סבירה",
-        "possible": "אפשרית",
-        "fuzzy": "משוערת",
-        "versions": "גרסאות",
-        "label": "{{confidence}} ({{match}})"
+      "duplicateTabs": {
+        "duplicates": "כפולים ({{count, number}})",
+        "possible": "אפשריים ({{count, number}})",
+        "versions": "4K וגרסאות אחרות ({{count, number}})"
+      },
+      "duplicateDoubt": {
+        "name": "שמות שונים",
+        "year": "שנה אחרת בנתיב",
+        "episode": "פרק אחר בשם הקובץ",
+        "part": "חלק אחר בשם הקובץ",
+        "length": "אורך שונה",
+        "unproven": "רק השם זהה"
       },
       "shrinkPerMonth": "",
-      "groupCount_one": "{{count, number}} קבוצה",
-      "groupCount_two": "{{count, number}} קבוצות",
-      "groupCount_other": "{{count, number}} קבוצות",
       "itemCount_one": "{{count, number}} פריט",
       "itemCount_two": "{{count, number}} פריטים",
       "itemCount_other": "{{count, number}} פריטים",
@@ -804,9 +806,9 @@
           "title": "",
           "description": ""
         },
-        "titles_one": "",
-        "titles_two": "",
-        "titles_other": ""
+        "titles_one": "{{count, number}} כותר",
+        "titles_two": "{{count, number}} כותרים",
+        "titles_other": "{{count, number}} כותרים"
       },
       "monthly": {
         "watchCount": ""
@@ -843,7 +845,7 @@
     "howUsersEngage": "",
     "howYouEngage": "",
     "playsVsSessions": "",
-    "playsVsSessionsDesc": "",
+    "playsVsSessionsDesc": "נספרת הפעלה כשכותר נצפה, ועוד אחת על כל אורך מלא נוסף של זמן צפייה",
     "activityByDayOfWeek": "",
     "activityByHourOfDay": "",
     "platforms": "",
@@ -3217,7 +3219,7 @@
     },
     "funnel": {
       "title": "",
-      "description": "",
+      "description": "״נצפה״ נקבע לפי סף הצפייה בהגדרות, כמו בדפי הספרייה. בקשה צריכה להגיע ולהיות משויכת לכותר לפני ש-Tracearr יכול למדוד זאת.",
       "requested": "",
       "landed": "",
       "watched": "",

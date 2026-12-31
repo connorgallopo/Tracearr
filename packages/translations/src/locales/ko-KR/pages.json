@@ -451,8 +451,7 @@
       "hwDecode": "하드웨어 디코딩",
       "hwEncode": "하드웨어 인코딩",
       "speed": "속도",
-      "throttled": "(제한됨)",
-      "channelCount_other": "{{count}}채널"
+      "throttled": "(제한됨)"
     }
   },
   "library": {
@@ -530,16 +529,20 @@
       "failedToLoad": "저장 공간 데이터를 불러오지 못했습니다",
       "failedToLoadDesc": "저장 공간 데이터를 가져오지 못했습니다. 다시 시도해 주세요.",
       "duplicatesTitle": "중복",
-      "duplicatesSubtitle": "서버, 라이브러리 및 버전 전반에 걸쳐 두 개 이상의 실제 파일로 저장된 타이틀",
+      "duplicatesDesc": "두 개 이상의 파일로 저장된 타이틀.",
+      "noneFound": "없음",
       "growthPreChangeover": "업데이트 이전 기록 기준",
       "duplicatesFailed": "중복 항목을 불러오지 못했습니다.",
       "noDuplicatesTitle": "중복된 항목이 없습니다.",
-      "noDuplicatesDesc": "실제 파일이 2개 이상인 콘텐츠가 없습니다.",
       "colTitle": "제목",
-      "colMatchType": "일치 유형",
+      "colWhyUnsure": "불확실한 이유",
+      "colUhdSize": "4K 크기",
+      "colUhdPlays": "4K 재생 수",
+      "colSizeByResolution": "해상도별 크기",
+      "uhdPlaysNote": "Tracearr가 알고 있는 재생만 집계됩니다.",
+      "sizeOfTotal": "{{total}} 중 {{size}}",
       "colCopies": "사본",
       "colRecoverable": "확보 가능 공간",
-      "sameServer": "같은 서버",
       "mirror": "미러",
       "missingOnServer": "서버에서 누락됨",
       "missingOnServerHint": "서버에는 이 파일이 등록되어 있지만 디스크에서 찾을 수 없습니다. Plex에서는 라이브러리 휴지통을 비워 제거하세요.",
@@ -580,7 +583,6 @@
       },
       "growthPerMonth": "월 +{{size}}",
       "dataDaysProgress": "{{min}}일 중 {{days}}일",
-      "recoverableSize": "{{size}} 확보 가능",
       "unusedSize": "{{size}} 미사용",
       "roi": {
         "empty": {
@@ -592,16 +594,20 @@
           "lastWatched": "마지막 시청"
         }
       },
-      "matchBadge": {
-        "exact": "정확히 일치",
-        "likely": "일치 가능성 높음",
-        "possible": "일치 가능성 있음",
-        "fuzzy": "유사 일치",
-        "versions": "버전",
-        "label": "{{confidence}} ({{match}})"
+      "duplicateTabs": {
+        "duplicates": "중복 항목 ({{count, number}})",
+        "possible": "가능성 있음 ({{count, number}})",
+        "versions": "4K 및 기타 버전 ({{count, number}})"
+      },
+      "duplicateDoubt": {
+        "name": "이름이 다름",
+        "year": "경로의 연도가 다름",
+        "episode": "파일 이름의 에피소드가 다름",
+        "part": "파일 이름의 파트가 다름",
+        "length": "길이가 다름",
+        "unproven": "이름만 일치"
       },
       "shrinkPerMonth": "월 -{{size}}",
-      "groupCount_other": "그룹 {{count, number}}개",
       "itemCount_other": "항목 {{count, number}}개",
       "predictedIn_other": "{{count}}일 후"
     },
@@ -765,7 +771,7 @@
     "howUsersEngage": "사용자가 콘텐츠를 이용하는 방식",
     "howYouEngage": "콘텐츠를 즐기는 방식",
     "playsVsSessions": "재생 vs 세션",
-    "playsVsSessionsDesc": "완전 재생만 집계합니다. 총 시청 시간이 콘텐츠 전체 길이를 채울 때 재생으로 계산합니다",
+    "playsVsSessionsDesc": "작품을 시청하면 재생 1회로 세고, 시청 시간이 전체 길이만큼 더 쌓일 때마다 1회씩 더 셉니다",
     "activityByDayOfWeek": "요일별 활동",
     "activityByHourOfDay": "시간대별 활동",
     "platforms": "플랫폼",
@@ -3045,7 +3051,7 @@
     },
     "funnel": {
       "title": "요청 결과",
-      "description": "'시청함'은 라이브러리 페이지와 동일하게 콘텐츠의 85% 이상을 재생한 경우를 의미합니다. Tracearr에서 이를 측정하려면 요청한 콘텐츠가 추가되고 제목과 일치해야 합니다.",
+      "description": "'시청함'은 라이브러리 페이지와 동일하게 설정의 시청 기준을 따릅니다. Tracearr에서 이를 측정하려면 요청한 콘텐츠가 추가되고 제목과 일치해야 합니다.",
       "requested": "요청됨",
       "landed": "추가됨",
       "watched": "시청함",

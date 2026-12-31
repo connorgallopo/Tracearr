@@ -474,9 +474,7 @@
       "hwDecode": "",
       "hwEncode": "",
       "speed": "",
-      "throttled": "",
-      "channelCount_one": "",
-      "channelCount_other": ""
+      "throttled": ""
     }
   },
   "library": {
@@ -559,16 +557,20 @@
       "failedToLoad": "",
       "failedToLoadDesc": "",
       "duplicatesTitle": "",
-      "duplicatesSubtitle": "",
+      "duplicatesDesc": "Birden fazla dosya olarak saklanan içerikler.",
+      "noneFound": "Yok",
       "growthPreChangeover": "",
       "duplicatesFailed": "",
       "noDuplicatesTitle": "",
-      "noDuplicatesDesc": "",
-      "colTitle": "",
-      "colMatchType": "",
-      "colCopies": "",
-      "colRecoverable": "",
-      "sameServer": "",
+      "colTitle": "Başlık",
+      "colWhyUnsure": "Neden belirsiz",
+      "colUhdSize": "4K boyutu",
+      "colUhdPlays": "4K oynatmaları",
+      "colSizeByResolution": "Çözünürlüğe göre boyut",
+      "uhdPlaysNote": "Yalnızca Tracearr'ın bildiği oynatmalar sayılır.",
+      "sizeOfTotal": "{{size}} / {{total}}",
+      "colCopies": "Kopyalar",
+      "colRecoverable": "Kazanılabilir alan",
       "mirror": "",
       "missingOnServer": "",
       "missingOnServerHint": "",
@@ -577,7 +579,7 @@
         "title": "",
         "columns": {
           "library": "",
-          "share": ""
+          "share": "Pay"
         },
         "serverFailed": ""
       },
@@ -612,7 +614,6 @@
       },
       "growthPerMonth": "",
       "dataDaysProgress": "",
-      "recoverableSize": "",
       "unusedSize": "",
       "roi": {
         "empty": {
@@ -624,17 +625,20 @@
           "lastWatched": ""
         }
       },
-      "matchBadge": {
-        "exact": "",
-        "likely": "",
-        "possible": "",
-        "fuzzy": "",
-        "versions": "",
-        "label": ""
+      "duplicateTabs": {
+        "duplicates": "Kopyalar ({{count, number}})",
+        "possible": "Olası ({{count, number}})",
+        "versions": "4K ve diğer sürümler ({{count, number}})"
+      },
+      "duplicateDoubt": {
+        "name": "Farklı adlar",
+        "year": "Yolda farklı yıl",
+        "episode": "Dosya adında farklı bölüm",
+        "part": "Dosya adında farklı kısım",
+        "length": "Farklı uzunluk",
+        "unproven": "Yalnızca ad eşleşiyor"
       },
       "shrinkPerMonth": "",
-      "groupCount_one": "",
-      "groupCount_other": "",
       "itemCount_one": "",
       "itemCount_other": "",
       "predictedIn_one": "",
@@ -767,8 +771,8 @@
           "title": "",
           "description": ""
         },
-        "titles_one": "",
-        "titles_other": ""
+        "titles_one": "{{count, number}} içerik",
+        "titles_other": "{{count, number}} içerik"
       },
       "monthly": {
         "watchCount": ""
@@ -804,7 +808,7 @@
     "howUsersEngage": "",
     "howYouEngage": "",
     "playsVsSessions": "",
-    "playsVsSessionsDesc": "",
+    "playsVsSessionsDesc": "Bir yapım izlendiğinde bir oynatma sayar, izleme süresi tam uzunluğa her ulaştığında bir tane daha ekler",
     "activityByDayOfWeek": "",
     "activityByHourOfDay": "",
     "platforms": "",
@@ -3131,7 +3135,7 @@
     },
     "funnel": {
       "title": "",
-      "description": "",
+      "description": "İzlendi durumu, kitaplık sayfalarında olduğu gibi Ayarlar'daki izlenme eşiğine göre belirlenir. Tracearr'ın bunu ölçebilmesi için isteğin gelmesi ve bir yapımla eşleşmesi gerekir.",
       "requested": "",
       "landed": "",
       "watched": "",

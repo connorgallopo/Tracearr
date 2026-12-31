@@ -566,13 +566,7 @@
       "hwDecode": "",
       "hwEncode": "",
       "speed": "",
-      "throttled": "",
-      "channelCount_zero": "",
-      "channelCount_one": "",
-      "channelCount_two": "",
-      "channelCount_few": "",
-      "channelCount_many": "",
-      "channelCount_other": ""
+      "throttled": ""
     }
   },
   "library": {
@@ -675,16 +669,20 @@
       "failedToLoad": "فشل تحميل بيانات التخزين",
       "failedToLoadDesc": "تعذر جلب بيانات التخزين. الرجاء المحاولة مرة أخرى.",
       "duplicatesTitle": "",
-      "duplicatesSubtitle": "",
+      "duplicatesDesc": "عناوين مخزنة في أكثر من ملف.",
+      "noneFound": "لا يوجد",
       "growthPreChangeover": "",
       "duplicatesFailed": "",
       "noDuplicatesTitle": "",
-      "noDuplicatesDesc": "",
-      "colTitle": "",
-      "colMatchType": "",
-      "colCopies": "",
-      "colRecoverable": "",
-      "sameServer": "",
+      "colTitle": "العنوان",
+      "colWhyUnsure": "سبب عدم التأكد",
+      "colUhdSize": "حجم 4K",
+      "colUhdPlays": "مرات تشغيل 4K",
+      "colSizeByResolution": "الحجم حسب الدقة",
+      "uhdPlaysNote": "تُحسب فقط مرات التشغيل التي يعرفها Tracearr.",
+      "sizeOfTotal": "{{size}} من {{total}}",
+      "colCopies": "النسخ",
+      "colRecoverable": "المساحة القابلة للاستعادة",
       "mirror": "",
       "missingOnServer": "",
       "missingOnServerHint": "",
@@ -693,7 +691,7 @@
         "title": "",
         "columns": {
           "library": "",
-          "share": ""
+          "share": "الحصة"
         },
         "serverFailed": ""
       },
@@ -740,7 +738,6 @@
       },
       "growthPerMonth": "",
       "dataDaysProgress": "",
-      "recoverableSize": "",
       "unusedSize": "",
       "roi": {
         "empty": {
@@ -752,21 +749,20 @@
           "lastWatched": ""
         }
       },
-      "matchBadge": {
-        "exact": "",
-        "likely": "",
-        "possible": "",
-        "fuzzy": "",
-        "versions": "",
-        "label": ""
+      "duplicateTabs": {
+        "duplicates": "التكرارات ({{count, number}})",
+        "possible": "محتملة ({{count, number}})",
+        "versions": "4K وإصدارات أخرى ({{count, number}})"
+      },
+      "duplicateDoubt": {
+        "name": "أسماء مختلفة",
+        "year": "سنة مختلفة في المسار",
+        "episode": "حلقة مختلفة في اسم الملف",
+        "part": "جزء مختلف في اسم الملف",
+        "length": "مدة مختلفة",
+        "unproven": "الاسم فقط متطابق"
       },
       "shrinkPerMonth": "",
-      "groupCount_zero": "",
-      "groupCount_one": "",
-      "groupCount_two": "",
-      "groupCount_few": "",
-      "groupCount_many": "",
-      "groupCount_other": "",
       "itemCount_zero": "",
       "itemCount_one": "",
       "itemCount_two": "",
@@ -915,12 +911,12 @@
           "title": "",
           "description": ""
         },
-        "titles_zero": "",
-        "titles_one": "",
-        "titles_two": "",
-        "titles_few": "",
-        "titles_many": "",
-        "titles_other": ""
+        "titles_zero": "{{count, number}} عنوان",
+        "titles_one": "{{count, number}} عنوان",
+        "titles_two": "{{count, number}} عنوان",
+        "titles_few": "{{count, number}} عناوين",
+        "titles_many": "{{count, number}} عنوانًا",
+        "titles_other": "{{count, number}} عنوان"
       },
       "monthly": {
         "watchCount": ""
@@ -960,7 +956,7 @@
     "howUsersEngage": "كيفية مشاركة المستخدمين مع المحتوى",
     "howYouEngage": "",
     "playsVsSessions": "مرات التشغيل مقابل الجلسات",
-    "playsVsSessionsDesc": "الإكمال الكامل فقط: تُحتسب مرة تشغيل عندما يغطي إجمالي وقت المشاهدة مدة المحتوى بالكامل",
+    "playsVsSessionsDesc": "تُحتسب مرة تشغيل عند مشاهدة العنوان، ومرة أخرى عن كل مدة كاملة إضافية من وقت المشاهدة",
     "activityByDayOfWeek": "النشاط حسب يوم الأسبوع",
     "activityByHourOfDay": "نشاط ساعة من اليوم",
     "platforms": "المنصات",
@@ -3475,7 +3471,7 @@
     },
     "funnel": {
       "title": "",
-      "description": "",
+      "description": "تعتمد حالة «تمت المشاهدة» على حد المشاهدة في الإعدادات، كما في صفحات المكتبة. يجب أن يصل الطلب ويُطابَق بعنوان قبل أن يتمكن Tracearr من قياس ذلك.",
       "requested": "",
       "landed": "",
       "watched": "",

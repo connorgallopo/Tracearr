@@ -694,7 +694,7 @@
     "installedBadge": "",
     "latestBadge": "",
     "series": "",
-    "docs": "",
+    "docs": "Dokumentation",
     "source": "",
     "empty": "",
     "types": {
@@ -732,7 +732,7 @@
     "bannerDatabase": "",
     "bannerData": "",
     "showHow": "",
-    "hide": "",
+    "hide": "Bis zum Neustart von Tracearr ausblenden",
     "titleDatabase": "",
     "titleData": "",
     "fields": {
@@ -772,6 +772,10 @@
       "fixData": ""
     },
     "faq": ""
+  },
+  "databaseMove": {
+    "space": "Tracearr konnte seine Datenbank nicht auf PostgreSQL 18 umstellen. Dafür werden {{needed}} freier Speicherplatz benötigt, frei sind {{free}}. Alles funktioniert weiter. Beim nächsten Start versucht Tracearr es erneut.",
+    "failed": "Tracearr konnte seine Datenbank nicht auf PostgreSQL 18 umstellen. Der Grund steht im Log des Containers. Alles funktioniert weiter."
   },
   "backup": {
     "title": "",
@@ -844,6 +848,7 @@
       "databaseImageFix": "",
       "databaseImageHelm": "",
       "databaseImageOwnServer": "",
+      "databaseImageOlder": "Um sie wiederherzustellen, richte eine neue, leere Installation mit dem Datenbank-Image unten ein und stelle die Sicherung dort wieder her. Stelle danach das Image wieder auf das um, das du jetzt verwendest. Tracearr aktualisiert die Datenbank dann von selbst.",
       "copyImage": "",
       "warningSameInstall": "",
       "warningOtherInstall": ""

@@ -749,6 +749,10 @@
     },
     "faq": "为什么用户共享很慢"
   },
+  "databaseMove": {
+    "space": "Tracearr 无法将其数据库迁移到 PostgreSQL 18。迁移需要 {{needed}} 可用空间，目前可用 {{free}}。一切照常运行。Tracearr 会在下次启动时重试。",
+    "failed": "Tracearr 无法将其数据库迁移到 PostgreSQL 18。原因记录在容器日志中。一切照常运行。"
+  },
   "backup": {
     "title": "备份",
     "backToBackups": "返回备份",
@@ -820,6 +824,7 @@
       "databaseImageFix": "要还原此备份，请将数据库镜像更换为下面的镜像，按照安装时的方式重新启动，然后再次还原。您当前的数据会保留。",
       "databaseImageHelm": "如果使用 Helm，请升级 chart。如果镜像标签是您自己设置的，或者升级后仍是旧标签，请将其设置为：",
       "databaseImageOwnServer": "如果 PostgreSQL 服务器由您自行管理，请改为在该服务器上安装 TimescaleDB {{version}}。",
+      "databaseImageOlder": "要还原此备份，请使用下面的数据库镜像新建一个空的安装实例，并在那里还原备份。之后，将镜像改回您现在使用的镜像。Tracearr 随后会自行更新数据库。",
       "copyImage": "复制 {{setup}} 的镜像",
       "warningSameInstall": "如果备份是在此安装实例上创建的，您当前的密码和 API 密钥会保留，已被您退出登录的手机和浏览器仍保持退出状态。在备份之后被您阻止、删除或取消关联的人员将可以重新进入。",
       "warningOtherInstall": "如果备份是在另一个安装实例上创建的，请使用该实例的账户登录，然后在“移动设备”中移除您不再需要的手机。"

@@ -694,7 +694,7 @@
     "installedBadge": "",
     "latestBadge": "",
     "series": "",
-    "docs": "",
+    "docs": "Documentação",
     "source": "",
     "empty": "",
     "types": {
@@ -732,7 +732,7 @@
     "bannerDatabase": "",
     "bannerData": "",
     "showHow": "",
-    "hide": "",
+    "hide": "Ocultar até o Tracearr reiniciar",
     "titleDatabase": "",
     "titleData": "",
     "fields": {
@@ -772,6 +772,10 @@
       "fixData": ""
     },
     "faq": ""
+  },
+  "databaseMove": {
+    "space": "O Tracearr não conseguiu migrar o banco de dados para o PostgreSQL 18. São necessários {{needed}} de espaço livre e há {{free}}. Tudo continua funcionando. O Tracearr tentará de novo na próxima inicialização.",
+    "failed": "O Tracearr não conseguiu migrar o banco de dados para o PostgreSQL 18. O motivo está no log do contêiner. Tudo continua funcionando."
   },
   "backup": {
     "title": "",
@@ -844,6 +848,7 @@
       "databaseImageFix": "",
       "databaseImageHelm": "",
       "databaseImageOwnServer": "",
+      "databaseImageOlder": "Para restaurá-lo, crie uma instalação nova e vazia com a imagem do banco de dados abaixo e restaure o backup nela. Depois, volte para a imagem que você usa agora. O Tracearr então atualiza o banco de dados sozinho.",
       "copyImage": "",
       "warningSameInstall": "",
       "warningOtherInstall": ""

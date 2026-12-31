@@ -694,7 +694,7 @@
     "installedBadge": "",
     "latestBadge": "",
     "series": "",
-    "docs": "",
+    "docs": "Dokumentasjon",
     "source": "",
     "empty": "",
     "types": {
@@ -732,7 +732,7 @@
     "bannerDatabase": "",
     "bannerData": "",
     "showHow": "",
-    "hide": "",
+    "hide": "Skjul til Tracearr starter på nytt",
     "titleDatabase": "",
     "titleData": "",
     "fields": {
@@ -772,6 +772,10 @@
       "fixData": ""
     },
     "faq": ""
+  },
+  "databaseMove": {
+    "space": "Tracearr kunne ikke flytte databasen sin til PostgreSQL 18. Det trengs {{needed}} ledig plass, og {{free}} er ledig. Alt fungerer fortsatt. Tracearr prøver igjen ved neste oppstart.",
+    "failed": "Tracearr kunne ikke flytte databasen sin til PostgreSQL 18. Årsaken står i containerens logg. Alt fungerer fortsatt."
   },
   "backup": {
     "title": "Sikkerhetskopi",
@@ -844,6 +848,7 @@
       "databaseImageFix": "",
       "databaseImageHelm": "",
       "databaseImageOwnServer": "",
+      "databaseImageOlder": "For å gjenopprette den setter du opp en ny, tom installasjon med databaseimaget nedenfor og gjenoppretter sikkerhetskopien der. Bytt deretter tilbake til imaget du bruker nå. Tracearr oppdaterer da databasen selv.",
       "copyImage": "",
       "warningSameInstall": "",
       "warningOtherInstall": ""

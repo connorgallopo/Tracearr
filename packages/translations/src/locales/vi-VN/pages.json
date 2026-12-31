@@ -451,8 +451,7 @@
       "hwDecode": "",
       "hwEncode": "",
       "speed": "",
-      "throttled": "",
-      "channelCount_other": ""
+      "throttled": ""
     }
   },
   "library": {
@@ -530,16 +529,20 @@
       "failedToLoad": "",
       "failedToLoadDesc": "",
       "duplicatesTitle": "",
-      "duplicatesSubtitle": "",
+      "duplicatesDesc": "Các nội dung được lưu thành nhiều hơn một tệp.",
+      "noneFound": "Không có",
       "growthPreChangeover": "",
       "duplicatesFailed": "",
       "noDuplicatesTitle": "",
-      "noDuplicatesDesc": "",
-      "colTitle": "",
-      "colMatchType": "",
-      "colCopies": "",
-      "colRecoverable": "",
-      "sameServer": "",
+      "colTitle": "Tiêu đề",
+      "colWhyUnsure": "Vì sao chưa chắc",
+      "colUhdSize": "Dung lượng 4K",
+      "colUhdPlays": "Lượt phát 4K",
+      "colSizeByResolution": "Dung lượng theo độ phân giải",
+      "uhdPlaysNote": "Chỉ tính các lượt phát mà Tracearr biết.",
+      "sizeOfTotal": "{{size}} trên {{total}}",
+      "colCopies": "Bản sao",
+      "colRecoverable": "Dung lượng có thể thu hồi",
       "mirror": "",
       "missingOnServer": "",
       "missingOnServerHint": "",
@@ -548,7 +551,7 @@
         "title": "",
         "columns": {
           "library": "",
-          "share": ""
+          "share": "Tỷ lệ"
         },
         "serverFailed": ""
       },
@@ -580,7 +583,6 @@
       },
       "growthPerMonth": "",
       "dataDaysProgress": "",
-      "recoverableSize": "",
       "unusedSize": "",
       "roi": {
         "empty": {
@@ -592,16 +594,20 @@
           "lastWatched": ""
         }
       },
-      "matchBadge": {
-        "exact": "",
-        "likely": "",
-        "possible": "",
-        "fuzzy": "",
-        "versions": "",
-        "label": ""
+      "duplicateTabs": {
+        "duplicates": "Trùng lặp ({{count, number}})",
+        "possible": "Có thể trùng ({{count, number}})",
+        "versions": "4K và các phiên bản khác ({{count, number}})"
+      },
+      "duplicateDoubt": {
+        "name": "Tên khác nhau",
+        "year": "Năm khác trong đường dẫn",
+        "episode": "Tập khác trong tên tệp",
+        "part": "Phần khác trong tên tệp",
+        "length": "Thời lượng khác nhau",
+        "unproven": "Chỉ trùng tên"
       },
       "shrinkPerMonth": "",
-      "groupCount_other": "",
       "itemCount_other": "",
       "predictedIn_other": ""
     },
@@ -730,7 +736,7 @@
           "title": "",
           "description": ""
         },
-        "titles_other": ""
+        "titles_other": "{{count, number}} nội dung"
       },
       "monthly": {
         "watchCount": ""
@@ -765,7 +771,7 @@
     "howUsersEngage": "",
     "howYouEngage": "",
     "playsVsSessions": "",
-    "playsVsSessionsDesc": "",
+    "playsVsSessionsDesc": "Tính một lượt phát khi một nội dung đã được xem, và thêm một lượt cho mỗi lần thời gian xem đủ thêm toàn bộ thời lượng",
     "activityByDayOfWeek": "",
     "activityByHourOfDay": "",
     "platforms": "",
@@ -3045,7 +3051,7 @@
     },
     "funnel": {
       "title": "",
-      "description": "",
+      "description": "Đã xem dựa theo ngưỡng đã xem trong Cài đặt, giống như trên các trang thư viện. Yêu cầu phải có sẵn và khớp với một nội dung thì Tracearr mới đo được.",
       "requested": "",
       "landed": "",
       "watched": "",

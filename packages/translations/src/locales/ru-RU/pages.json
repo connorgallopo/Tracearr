@@ -520,11 +520,7 @@
       "hwDecode": "Аппаратное декодирование",
       "hwEncode": "Аппаратное кодирование",
       "speed": "Скорость",
-      "throttled": "(с ограничением)",
-      "channelCount_one": "{{count}} кан.",
-      "channelCount_few": "{{count}} кан.",
-      "channelCount_many": "{{count}} кан.",
-      "channelCount_other": "{{count}} кан."
+      "throttled": "(с ограничением)"
     }
   },
   "library": {
@@ -617,16 +613,20 @@
       "failedToLoad": "Не удалось загрузить данные памяти",
       "failedToLoadDesc": "Не удалось получить данные хранилища. Пожалуйста, попробуйте еще раз.",
       "duplicatesTitle": "Дубликаты",
-      "duplicatesSubtitle": "Названия, хранящиеся более чем в одном физическом файле на серверах, в библиотеках и версиях.",
+      "duplicatesDesc": "Названия, которые хранятся более чем в одном файле.",
+      "noneFound": "Нет",
       "growthPreChangeover": "на основе истории до обновления",
       "duplicatesFailed": "Не удалось загрузить дубликаты",
       "noDuplicatesTitle": "Дубликаты не найдены",
-      "noDuplicatesDesc": "Названий с несколькими физическими файлами не обнаружено.",
       "colTitle": "Название",
-      "colMatchType": "Тип совпадения",
+      "colWhyUnsure": "Почему не точно",
+      "colUhdSize": "Размер 4K",
+      "colUhdPlays": "Просмотры 4K",
+      "colSizeByResolution": "Размер по разрешению",
+      "uhdPlaysNote": "Учитываются только просмотры, известные Tracearr.",
+      "sizeOfTotal": "{{size}} из {{total}}",
       "colCopies": "Копии",
       "colRecoverable": "Освобождаемое место",
-      "sameServer": "Тот же сервер",
       "mirror": "Зеркало",
       "missingOnServer": "Нет на сервере",
       "missingOnServerHint": "Сервер всё ещё показывает этот файл, но не находит его на диске. В Plex очистите корзину библиотеки, чтобы убрать его.",
@@ -676,7 +676,6 @@
       },
       "growthPerMonth": "+{{size}}/мес.",
       "dataDaysProgress": "Дней: {{days}} из {{min}}",
-      "recoverableSize": "Можно освободить: {{size}}",
       "unusedSize": "Не используется: {{size}}",
       "roi": {
         "empty": {
@@ -688,19 +687,20 @@
           "lastWatched": "Последний просмотр"
         }
       },
-      "matchBadge": {
-        "exact": "Точное",
-        "likely": "Вероятное",
-        "possible": "Возможное",
-        "fuzzy": "Нечёткое",
-        "versions": "Версии",
-        "label": "{{confidence}} ({{match}})"
+      "duplicateTabs": {
+        "duplicates": "Дубликаты ({{count, number}})",
+        "possible": "Возможные ({{count, number}})",
+        "versions": "4K и другие версии ({{count, number}})"
+      },
+      "duplicateDoubt": {
+        "name": "Разные названия",
+        "year": "Другой год в пути",
+        "episode": "Другой эпизод в имени файла",
+        "part": "Другая часть в имени файла",
+        "length": "Разная длительность",
+        "unproven": "Совпадает только название"
       },
       "shrinkPerMonth": "-{{size}}/мес.",
-      "groupCount_one": "{{count, number}} группа",
-      "groupCount_few": "{{count, number}} группы",
-      "groupCount_many": "{{count, number}} групп",
-      "groupCount_other": "{{count, number}} групп",
       "itemCount_one": "{{count, number}} элемент",
       "itemCount_few": "{{count, number}} элемента",
       "itemCount_many": "{{count, number}} элементов",
@@ -882,7 +882,7 @@
     "howUsersEngage": "Как пользователи взаимодействуют с контентом",
     "howYouEngage": "Насколько вас увлекает то, что вы смотрите",
     "playsVsSessions": "Просмотры и сессии",
-    "playsVsSessionsDesc": "Только полные просмотры: просмотр засчитывается, когда общее время просмотра покрывает всю длительность контента",
+    "playsVsSessionsDesc": "Воспроизведение засчитывается, когда название просмотрено, и ещё одно за каждую следующую полную длительность просмотра",
     "activityByDayOfWeek": "Активность по дням недели",
     "activityByHourOfDay": "Активность по часам дня",
     "platforms": "Платформы",
@@ -3303,7 +3303,7 @@
     },
     "funnel": {
       "title": "Чем заканчиваются запросы",
-      "description": "Просмотрено означает, что кто-то дошёл до 85%, как и на страницах библиотеки. Запрос должен появиться и быть сопоставлен с названием, прежде чем Tracearr сможет это измерить.",
+      "description": "«Просмотрено» определяется порогом просмотра в настройках, как и на страницах библиотеки. Запрос должен появиться и быть сопоставлен с названием, прежде чем Tracearr сможет это измерить.",
       "requested": "Запрошено",
       "landed": "Появилось",
       "watched": "Просмотрено",

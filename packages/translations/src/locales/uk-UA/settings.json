@@ -730,7 +730,7 @@
     "installedBadge": "",
     "latestBadge": "",
     "series": "",
-    "docs": "",
+    "docs": "Документація",
     "source": "",
     "empty": "",
     "types": {
@@ -780,7 +780,7 @@
     "bannerDatabase": "",
     "bannerData": "",
     "showHow": "",
-    "hide": "",
+    "hide": "Приховати до перезапуску Tracearr",
     "titleDatabase": "",
     "titleData": "",
     "fields": {
@@ -820,6 +820,10 @@
       "fixData": ""
     },
     "faq": ""
+  },
+  "databaseMove": {
+    "space": "Tracearr не зміг перенести свою базу даних на PostgreSQL 18. Потрібно {{needed}} вільного місця, а вільно {{free}}. Усе працює далі. Tracearr спробує ще раз під час наступного запуску.",
+    "failed": "Tracearr не зміг перенести свою базу даних на PostgreSQL 18. Причину вказано в логах контейнера. Усе працює далі."
   },
   "backup": {
     "title": "Резервне копіювання",
@@ -892,6 +896,7 @@
       "databaseImageFix": "",
       "databaseImageHelm": "",
       "databaseImageOwnServer": "",
+      "databaseImageOlder": "Щоб відновити її, розгорніть нову порожню інсталяцію з наведеним нижче образом бази даних і відновіть резервну копію там. Потім поверніть образ, який ви використовуєте зараз. Після цього Tracearr сам оновить базу даних.",
       "copyImage": "",
       "warningSameInstall": "",
       "warningOtherInstall": ""

@@ -451,8 +451,7 @@
       "hwDecode": "硬件解码",
       "hwEncode": "硬件编码",
       "speed": "速度",
-      "throttled": "（已限速）",
-      "channelCount_other": "{{count}} 声道"
+      "throttled": "（已限速）"
     }
   },
   "library": {
@@ -530,16 +529,20 @@
       "failedToLoad": "加载存储数据失败",
       "failedToLoadDesc": "无法获取存储数据。请重试。",
       "duplicatesTitle": "副本",
-      "duplicatesSubtitle": "以多个物理文件存储的条目，分布于不同服务器、媒体库和版本。",
+      "duplicatesDesc": "以多个文件存储的条目。",
+      "noneFound": "无",
       "growthPreChangeover": "基于预更新历史",
       "duplicatesFailed": "加载重复项失败",
       "noDuplicatesTitle": "没有找到重复的记录",
-      "noDuplicatesDesc": "未检测到多于一个物理文件的标题。",
       "colTitle": "标题",
-      "colMatchType": "匹配类型",
+      "colWhyUnsure": "不确定的原因",
+      "colUhdSize": "4K 大小",
+      "colUhdPlays": "4K 播放次数",
+      "colSizeByResolution": "按分辨率划分的大小",
+      "uhdPlaysNote": "仅统计 Tracearr 已知的播放。",
+      "sizeOfTotal": "{{size}}，共 {{total}}",
       "colCopies": "份数",
       "colRecoverable": "可恢复的空间",
-      "sameServer": "同一服务器",
       "mirror": "镜像",
       "missingOnServer": "服务器上缺失",
       "missingOnServerHint": "服务器仍列出此文件，但在磁盘上找不到它。在 Plex 中，请清空媒体库回收站以清除。",
@@ -580,7 +583,6 @@
       },
       "growthPerMonth": "每月 +{{size}}",
       "dataDaysProgress": "{{min}} 天中的 {{days}} 天",
-      "recoverableSize": "可回收 {{size}}",
       "unusedSize": "未使用 {{size}}",
       "roi": {
         "empty": {
@@ -592,16 +594,20 @@
           "lastWatched": "最近观看"
         }
       },
-      "matchBadge": {
-        "exact": "精确匹配",
-        "likely": "可能匹配",
-        "possible": "或许匹配",
-        "fuzzy": "模糊匹配",
-        "versions": "版本",
-        "label": "{{confidence}}（{{match}}）"
+      "duplicateTabs": {
+        "duplicates": "重复项（{{count, number}}）",
+        "possible": "可能重复（{{count, number}}）",
+        "versions": "4K 和其他版本（{{count, number}}）"
+      },
+      "duplicateDoubt": {
+        "name": "名称不同",
+        "year": "路径中的年份不同",
+        "episode": "文件名中的剧集不同",
+        "part": "文件名中的分部不同",
+        "length": "时长不同",
+        "unproven": "仅名称相同"
       },
       "shrinkPerMonth": "每月 -{{size}}",
-      "groupCount_other": "{{count, number}} 组",
       "itemCount_other": "{{count, number}} 个项目",
       "predictedIn_other": "{{count}} 天后"
     },
@@ -765,7 +771,7 @@
     "howUsersEngage": "用户如何参与内容",
     "howYouEngage": "你如何与所观看的内容互动",
     "playsVsSessions": "播放与会话",
-    "playsVsSessionsDesc": "完整观看次数 — 当总观看时间覆盖内容的整个播放时长时计为一次播放",
+    "playsVsSessionsDesc": "影片看完后计为一次播放，之后观看时间每再达到一个完整时长就再计一次",
     "activityByDayOfWeek": "每周活跃度",
     "activityByHourOfDay": "每小时活跃度",
     "platforms": "平台",
@@ -3045,7 +3051,7 @@
     },
     "funnel": {
       "title": "请求结束的地方",
-      "description": "“已观看”表示有人看完了其 85%，与媒体库页面使用的标准相同。请求必须先完成并与某个标题匹配，Tracearr 才能衡量这一点。",
+      "description": "“已观看”遵循设置中的已观看阈值，与媒体库页面相同。请求必须先完成并与某个标题匹配，Tracearr 才能衡量这一点。",
       "requested": "已请求",
       "landed": "已到达",
       "watched": "已观看",

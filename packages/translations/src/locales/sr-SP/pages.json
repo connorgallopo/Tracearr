@@ -497,10 +497,7 @@
       "hwDecode": "",
       "hwEncode": "",
       "speed": "",
-      "throttled": "",
-      "channelCount_one": "",
-      "channelCount_few": "",
-      "channelCount_other": ""
+      "throttled": ""
     }
   },
   "library": {
@@ -588,16 +585,20 @@
       "failedToLoad": "",
       "failedToLoadDesc": "",
       "duplicatesTitle": "",
-      "duplicatesSubtitle": "",
+      "duplicatesDesc": "Наслови сачувани у више од једне датотеке.",
+      "noneFound": "Нема",
       "growthPreChangeover": "",
       "duplicatesFailed": "",
       "noDuplicatesTitle": "",
-      "noDuplicatesDesc": "",
-      "colTitle": "",
-      "colMatchType": "",
-      "colCopies": "",
-      "colRecoverable": "",
-      "sameServer": "",
+      "colTitle": "Наслов",
+      "colWhyUnsure": "Зашто није сигурно",
+      "colUhdSize": "Величина 4K",
+      "colUhdPlays": "Репродукције 4K",
+      "colSizeByResolution": "Величина по резолуцији",
+      "uhdPlaysNote": "Броје се само репродукције за које Tracearr зна.",
+      "sizeOfTotal": "{{size}} од {{total}}",
+      "colCopies": "Копије",
+      "colRecoverable": "Простор који се може ослободити",
       "mirror": "",
       "missingOnServer": "",
       "missingOnServerHint": "",
@@ -606,7 +607,7 @@
         "title": "",
         "columns": {
           "library": "",
-          "share": ""
+          "share": "Удео"
         },
         "serverFailed": ""
       },
@@ -644,7 +645,6 @@
       },
       "growthPerMonth": "",
       "dataDaysProgress": "",
-      "recoverableSize": "",
       "unusedSize": "",
       "roi": {
         "empty": {
@@ -656,18 +656,20 @@
           "lastWatched": ""
         }
       },
-      "matchBadge": {
-        "exact": "",
-        "likely": "",
-        "possible": "",
-        "fuzzy": "",
-        "versions": "",
-        "label": ""
+      "duplicateTabs": {
+        "duplicates": "Дупликати ({{count, number}})",
+        "possible": "Могући ({{count, number}})",
+        "versions": "4K и друге верзије ({{count, number}})"
+      },
+      "duplicateDoubt": {
+        "name": "Различити називи",
+        "year": "Друга година у путањи",
+        "episode": "Друга епизода у називу датотеке",
+        "part": "Други део у називу датотеке",
+        "length": "Различито трајање",
+        "unproven": "Само се назив поклапа"
       },
       "shrinkPerMonth": "",
-      "groupCount_one": "",
-      "groupCount_few": "",
-      "groupCount_other": "",
       "itemCount_one": "",
       "itemCount_few": "",
       "itemCount_other": "",
@@ -804,9 +806,9 @@
           "title": "",
           "description": ""
         },
-        "titles_one": "",
-        "titles_few": "",
-        "titles_other": ""
+        "titles_one": "{{count, number}} наслов",
+        "titles_few": "{{count, number}} наслова",
+        "titles_other": "{{count, number}} наслова"
       },
       "monthly": {
         "watchCount": ""
@@ -843,7 +845,7 @@
     "howUsersEngage": "",
     "howYouEngage": "",
     "playsVsSessions": "",
-    "playsVsSessionsDesc": "",
+    "playsVsSessionsDesc": "Репродукција се рачуна када је наслов одгледан, и још једна за сваку наредну пуну дужину гледања",
     "activityByDayOfWeek": "",
     "activityByHourOfDay": "",
     "platforms": "",
@@ -3217,7 +3219,7 @@
     },
     "funnel": {
       "title": "",
-      "description": "",
+      "description": "Одгледано прати праг гледања у Подешавањима, као на страницама библиотеке. Захтев мора да стигне и да се упари са насловом пре него што Tracearr може то да измери.",
       "requested": "",
       "landed": "",
       "watched": "",

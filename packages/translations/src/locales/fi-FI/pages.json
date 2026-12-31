@@ -474,9 +474,7 @@
       "hwDecode": "",
       "hwEncode": "",
       "speed": "",
-      "throttled": "",
-      "channelCount_one": "",
-      "channelCount_other": ""
+      "throttled": ""
     }
   },
   "library": {
@@ -559,16 +557,20 @@
       "failedToLoad": "Tallennustietojen lataaminen epäonnistui",
       "failedToLoadDesc": "Tallennustietoja ei voitu noutaa. Yritä uudelleen.",
       "duplicatesTitle": "Kaksoiskappaleet",
-      "duplicatesSubtitle": "Nimikkeet, jotka on tallennettu useampaan kuin yhteen tiedostoon palvelinten, kirjastojen ja versioiden välillä.",
+      "duplicatesDesc": "Nimikkeet, jotka on tallennettu useampana kuin yhtenä tiedostona.",
+      "noneFound": "Ei yhtään",
       "growthPreChangeover": "perustuu päivitystä edeltävään historiaan",
       "duplicatesFailed": "Kaksoiskappaleiden lataaminen epäonnistui",
       "noDuplicatesTitle": "Kaksoiskappaleita ei löytynyt",
-      "noDuplicatesDesc": "Ei havaittuja nimikkeitä, joissa olisi useampi kuin yksi fyysinen tiedosto.",
       "colTitle": "Nimike",
-      "colMatchType": "Vastaavuustyyppi",
+      "colWhyUnsure": "Miksi epävarma",
+      "colUhdSize": "4K-koko",
+      "colUhdPlays": "4K-toistot",
+      "colSizeByResolution": "Koko resoluution mukaan",
+      "uhdPlaysNote": "Vain Tracearrin tuntemat toistot lasketaan.",
+      "sizeOfTotal": "{{size}} / {{total}}",
       "colCopies": "Kopiot",
       "colRecoverable": "Vapautettavissa oleva tila",
-      "sameServer": "Sama palvelin",
       "mirror": "Peilikopio",
       "missingOnServer": "Puuttuu palvelimelta",
       "missingOnServerHint": "Palvelin listaa edelleen tämän tiedoston, mutta sitä ei löydy levyltä. Tyhjennä Plexissä kirjaston roskakori poistaaksesi sen.",
@@ -577,7 +579,7 @@
         "title": "",
         "columns": {
           "library": "",
-          "share": ""
+          "share": "Osuus"
         },
         "serverFailed": ""
       },
@@ -612,7 +614,6 @@
       },
       "growthPerMonth": "",
       "dataDaysProgress": "",
-      "recoverableSize": "",
       "unusedSize": "",
       "roi": {
         "empty": {
@@ -624,17 +625,20 @@
           "lastWatched": ""
         }
       },
-      "matchBadge": {
-        "exact": "",
-        "likely": "",
-        "possible": "",
-        "fuzzy": "",
-        "versions": "",
-        "label": ""
+      "duplicateTabs": {
+        "duplicates": "Kaksoiskappaleet ({{count, number}})",
+        "possible": "Mahdolliset ({{count, number}})",
+        "versions": "4K ja muut versiot ({{count, number}})"
+      },
+      "duplicateDoubt": {
+        "name": "Eri nimet",
+        "year": "Eri vuosi polussa",
+        "episode": "Eri jakso tiedostonimessä",
+        "part": "Eri osa tiedostonimessä",
+        "length": "Eri kesto",
+        "unproven": "Vain nimi täsmää"
       },
       "shrinkPerMonth": "",
-      "groupCount_one": "",
-      "groupCount_other": "",
       "itemCount_one": "",
       "itemCount_other": "",
       "predictedIn_one": "",
@@ -767,8 +771,8 @@
           "title": "",
           "description": ""
         },
-        "titles_one": "",
-        "titles_other": ""
+        "titles_one": "{{count, number}} nimike",
+        "titles_other": "{{count, number}} nimikettä"
       },
       "monthly": {
         "watchCount": ""
@@ -804,7 +808,7 @@
     "howUsersEngage": "Miten käyttäjät sitoutuvat sisältöön",
     "howYouEngage": "",
     "playsVsSessions": "Toistot vs. istunnot",
-    "playsVsSessionsDesc": "Vain kokonaan katsotut: toisto lasketaan, kun kokonaiskatseluaika kattaa sisällön koko keston",
+    "playsVsSessionsDesc": "Toisto lasketaan, kun nimike on katsottu, ja uusi jokaisesta seuraavasta täydestä kestosta",
     "activityByDayOfWeek": "Toiminta viikon päivään mennessä",
     "activityByHourOfDay": "Aktiivisuus päivän tunnilla",
     "platforms": "Alustat",
@@ -3131,7 +3135,7 @@
     },
     "funnel": {
       "title": "",
-      "description": "",
+      "description": "Katsottu noudattaa Asetusten katselurajaa, kuten kirjastosivuilla. Pyynnön on saavuttava ja vastattava nimikettä, ennen kuin Tracearr voi mitata sen.",
       "requested": "",
       "landed": "",
       "watched": "",

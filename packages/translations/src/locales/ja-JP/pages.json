@@ -451,8 +451,7 @@
       "hwDecode": "",
       "hwEncode": "",
       "speed": "",
-      "throttled": "",
-      "channelCount_other": ""
+      "throttled": ""
     }
   },
   "library": {
@@ -530,16 +529,20 @@
       "failedToLoad": "ストレージデータの読み込みに失敗しました",
       "failedToLoadDesc": "ストレージデータを取得できませんでした。もう一度やり直してください。",
       "duplicatesTitle": "",
-      "duplicatesSubtitle": "",
+      "duplicatesDesc": "複数のファイルとして保存されているタイトル。",
+      "noneFound": "なし",
       "growthPreChangeover": "",
       "duplicatesFailed": "",
       "noDuplicatesTitle": "",
-      "noDuplicatesDesc": "",
-      "colTitle": "",
-      "colMatchType": "",
-      "colCopies": "",
-      "colRecoverable": "",
-      "sameServer": "",
+      "colTitle": "タイトル",
+      "colWhyUnsure": "不確かな理由",
+      "colUhdSize": "4K のサイズ",
+      "colUhdPlays": "4K の再生回数",
+      "colSizeByResolution": "解像度別サイズ",
+      "uhdPlaysNote": "Tracearr が把握している再生のみを数えます。",
+      "sizeOfTotal": "{{total}} 中 {{size}}",
+      "colCopies": "コピー数",
+      "colRecoverable": "解放できる容量",
       "mirror": "",
       "missingOnServer": "",
       "missingOnServerHint": "",
@@ -548,7 +551,7 @@
         "title": "",
         "columns": {
           "library": "",
-          "share": ""
+          "share": "割合"
         },
         "serverFailed": ""
       },
@@ -580,7 +583,6 @@
       },
       "growthPerMonth": "",
       "dataDaysProgress": "",
-      "recoverableSize": "",
       "unusedSize": "",
       "roi": {
         "empty": {
@@ -592,16 +594,20 @@
           "lastWatched": ""
         }
       },
-      "matchBadge": {
-        "exact": "",
-        "likely": "",
-        "possible": "",
-        "fuzzy": "",
-        "versions": "",
-        "label": ""
+      "duplicateTabs": {
+        "duplicates": "重複 ({{count, number}})",
+        "possible": "可能性あり ({{count, number}})",
+        "versions": "4K とその他のバージョン ({{count, number}})"
+      },
+      "duplicateDoubt": {
+        "name": "名前が異なる",
+        "year": "パスの年が異なる",
+        "episode": "ファイル名のエピソードが異なる",
+        "part": "ファイル名のパートが異なる",
+        "length": "長さが異なる",
+        "unproven": "名前のみ一致"
       },
       "shrinkPerMonth": "",
-      "groupCount_other": "",
       "itemCount_other": "",
       "predictedIn_other": ""
     },
@@ -730,7 +736,7 @@
           "title": "",
           "description": ""
         },
-        "titles_other": ""
+        "titles_other": "{{count, number}} 件のタイトル"
       },
       "monthly": {
         "watchCount": ""
@@ -765,7 +771,7 @@
     "howUsersEngage": "ユーザーがコンテンツをどのように利用するか",
     "howYouEngage": "",
     "playsVsSessions": "再生回数とセッション数",
-    "playsVsSessionsDesc": "完全に再生された場合のみ: 合計視聴時間がコンテンツの全編をカバーしたときに1回の再生として数えます",
+    "playsVsSessionsDesc": "タイトルが視聴済みになると1回の再生として数え、その後は視聴時間が全編分に達するごとにもう1回数えます",
     "activityByDayOfWeek": "曜日ごとのアクティビティ",
     "activityByHourOfDay": "毎日のアクティビティ",
     "platforms": "プラットフォーム",
@@ -3045,7 +3051,7 @@
     },
     "funnel": {
       "title": "",
-      "description": "",
+      "description": "「視聴済み」はライブラリのページと同じく、設定の視聴済みのしきい値に従います。リクエストが追加され、タイトルと一致するまで、Tracearr では測定できません。",
       "requested": "",
       "landed": "",
       "watched": "",
