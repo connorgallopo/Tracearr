@@ -121,16 +121,16 @@
     "scopedSenders_other": "{{count}} davon sind auf einen Server beschränkt"
   },
   "session": {
-    "streamTerminated": "",
+    "streamTerminated": "Stream beendet",
     "sessionStopped": "Die Wiedergabesitzung wurde gestoppt.",
-    "failedToTerminate": ""
+    "failedToTerminate": "Beenden fehlgeschlagen"
   },
   "userDetail": {
     "userMayBeRemoved": "Dieser Benutzer wurde möglicherweise entfernt.",
     "noLocationsRecorded": "Keine Orte aufgezeichnet",
     "noDevicesRecorded": "Keine Geräte aufgezeichnet",
     "noViolations": "Keine Verstöße",
-    "noTerminations": "",
+    "noTerminations": "Keine beendeten Streams",
     "lastSeen": "Zuletzt gesehen vor {{relative}}",
     "terminatedBy": "Von @{{username}}",
     "terminatedByName": "",
