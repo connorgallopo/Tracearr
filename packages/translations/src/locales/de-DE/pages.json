@@ -474,9 +474,7 @@
       "hwDecode": "",
       "hwEncode": "",
       "speed": "",
-      "throttled": "",
-      "channelCount_one": "",
-      "channelCount_other": ""
+      "throttled": ""
     }
   },
   "library": {
@@ -559,16 +557,20 @@
       "failedToLoad": "Fehler beim Laden der Speicherdaten",
       "failedToLoadDesc": "Speicherdaten konnten nicht abgerufen werden. Bitte versuchen Sie es erneut.",
       "duplicatesTitle": "Duplikate",
-      "duplicatesSubtitle": "",
+      "duplicatesDesc": "Titel, die als mehr als eine Datei gespeichert sind.",
+      "noneFound": "Keine",
       "growthPreChangeover": "",
       "duplicatesFailed": "Fehler beim Laden der Duplikate",
       "noDuplicatesTitle": "Keine Duplikate gefunden",
-      "noDuplicatesDesc": "",
       "colTitle": "Titel",
-      "colMatchType": "",
+      "colWhyUnsure": "Warum unsicher",
+      "colUhdSize": "4K-Größe",
+      "colUhdPlays": "4K-Wiedergaben",
+      "colSizeByResolution": "Größe nach Auflösung",
+      "uhdPlaysNote": "Es zählen nur Wiedergaben, die Tracearr kennt.",
+      "sizeOfTotal": "{{size}} von {{total}}",
       "colCopies": "Kopien",
-      "colRecoverable": "",
-      "sameServer": "Gleicher Server",
+      "colRecoverable": "Freigebbarer Speicher",
       "mirror": "",
       "missingOnServer": "Fehlt auf dem Server",
       "missingOnServerHint": "Der Server listet diese Datei zwar weiterhin auf, kann sie aber auf der Festplatte nicht finden. Leeren Sie in Plex den Papierkorb der Bibliothek, um sie zu entfernen.",
@@ -612,7 +614,6 @@
       },
       "growthPerMonth": "",
       "dataDaysProgress": "",
-      "recoverableSize": "",
       "unusedSize": "",
       "roi": {
         "empty": {
@@ -624,17 +625,20 @@
           "lastWatched": "Zuletzt gesehen"
         }
       },
-      "matchBadge": {
-        "exact": "",
-        "likely": "",
-        "possible": "",
-        "fuzzy": "",
-        "versions": "Versionen",
-        "label": ""
+      "duplicateTabs": {
+        "duplicates": "Duplikate ({{count, number}})",
+        "possible": "Mögliche ({{count, number}})",
+        "versions": "4K und andere Versionen ({{count, number}})"
+      },
+      "duplicateDoubt": {
+        "name": "Verschiedene Namen",
+        "year": "Anderes Jahr im Pfad",
+        "episode": "Andere Folge im Dateinamen",
+        "part": "Anderer Teil im Dateinamen",
+        "length": "Verschiedene Länge",
+        "unproven": "Nur der Name stimmt überein"
       },
       "shrinkPerMonth": "",
-      "groupCount_one": "",
-      "groupCount_other": "",
       "itemCount_one": "",
       "itemCount_other": "",
       "predictedIn_one": "",
@@ -767,8 +771,8 @@
           "title": "",
           "description": ""
         },
-        "titles_one": "",
-        "titles_other": ""
+        "titles_one": "{{count, number}} Titel",
+        "titles_other": "{{count, number}} Titel"
       },
       "monthly": {
         "watchCount": "Anzahl der Wiedergaben"
@@ -804,7 +808,7 @@
     "howUsersEngage": "Wie Benutzer mit Inhalten interagieren",
     "howYouEngage": "",
     "playsVsSessions": "Wiedergaben vs Sitzungen",
-    "playsVsSessionsDesc": "Nur vollständige Wiedergaben: Eine Wiedergabe zählt, wenn die gesamte Wiedergabezeit die Laufzeit des Inhalts abdeckt.",
+    "playsVsSessionsDesc": "Eine Wiedergabe zählt, sobald ein Titel gesehen wurde, und eine weitere für jede zusätzliche volle Laufzeit",
     "activityByDayOfWeek": "Aktivität nach Wochentag",
     "activityByHourOfDay": "Aktivität nach Tageszeit",
     "platforms": "Plattformen",
@@ -3131,7 +3135,7 @@
     },
     "funnel": {
       "title": "",
-      "description": "",
+      "description": "Gesehen richtet sich nach dem Schwellenwert in den Einstellungen, wie auf den Bibliotheksseiten. Eine Anfrage muss verfügbar und einem Titel zugeordnet sein, bevor Tracearr das messen kann.",
       "requested": "Angefragt",
       "landed": "",
       "watched": "",
