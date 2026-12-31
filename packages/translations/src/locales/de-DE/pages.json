@@ -26,7 +26,7 @@
     "plexExpired": "",
     "serverConnectFailed": "Verbindung zum Server fehlgeschlagen",
     "createAccountFailed": "Konto konnte nicht erstellt werden",
-    "invalidCredentials": "Ungültige Email oder Password",
+    "invalidCredentials": "Benutzername, E-Mail oder Passwort ungültig",
     "claimCodeRequired": "Erstmaliges Setup erfordert einen Bestätigungscode",
     "enterClaimCode": "Bestätigungscode eingeben",
     "claimCodeDescription": "Überprüfen Sie Ihre Serverprotokolle, um mit dem Setup fortzufahren",
@@ -54,26 +54,26 @@
   },
   "setup": {
     "serverTitle": "",
-    "connectTitle": "Verbinde dein {{server}} Server",
+    "connectTitle": "Verbinden Sie Ihren {{server}}-Server",
     "connectDescription": "",
-    "linkPlexTitle": "Verbinde dein Plex Konto",
+    "linkPlexTitle": "Verknüpfen Sie Ihr Plex-Konto",
     "linkPlexDescription": "",
     "stepsLabel": "",
     "stepOfNamed": "",
     "steps": {
       "server": "",
-      "account": "Besitzer Konto",
+      "account": "Besitzerkonto",
       "connect": "",
       "import": ""
     },
     "stepStatus": {
-      "done": "Abgeschlossen",
+      "done": "abgeschlossen",
       "current": "",
       "upcoming": "nicht gestartet"
     },
     "signedInAs": "",
     "serverHint": "",
-    "ownerTitle": "Erstelle den Besitzer Konto",
+    "ownerTitle": "Erstellen Sie das Besitzerkonto",
     "ownerDescription": "",
     "ownerDescriptionSignIn": "",
     "plexWaitingDescription": "",
@@ -544,7 +544,7 @@
       "growthRate": "Wachstumsrate",
       "duplicates": "Duplikate",
       "staleContent": "Veralteter Inhalt",
-      "staleContentDesc": "Inhalt, der Kandidaten für die Entfernung sein könnte",
+      "staleContentDesc": "Inhalte, die entfernt werden könnten.",
       "storageTrend": "Speicher-Trend",
       "confidence": "Vertrauen",
       "confidenceHigh": "Hoch",
@@ -553,7 +553,7 @@
       "zeroGrowth": "0 GB/Monat",
       "predictions": "Vorhersagen",
       "contentROI": "",
-      "contentROIDesc": "Beobachtungswert je Speicherkosten",
+      "contentROIDesc": "Wiedergabewert im Verhältnis zu den Speicherkosten.",
       "avgHoursPerGB": "avg Stunden/GB",
       "insufficientData": "Unzureichende Daten",
       "failedToLoad": "Fehler beim Laden der Speicherdaten",
@@ -650,7 +650,7 @@
       "busiest": "",
       "quietest": "Ruhe:",
       "bingeHighlights": "Serienmarathon-Highlights",
-      "bingeHighlightsDesc": "Zeigt mit den intensivsten Ansichtsmustern",
+      "bingeHighlightsDesc": "Serien mit den intensivsten Wiedergabemustern.",
       "consecutivePlays": "Aufeinanderfolgende Wiedergaben",
       "noData": "Noch keine Wiedergabedaten",
       "noDataDesc": "Die Analyse wird hier angezeigt, sobald der Inhalt wiedergegeben wurde. Schauen Sie nach einer Aktivität wieder vorbei.",
@@ -705,7 +705,7 @@
       },
       "notSynced": {
         "title": "Bibliothek noch nicht synchronisiert",
-        "body": "Die Bibliotheksstatistiken werden hier angezeigt, sobald die Bibliothek synchronisiert wurde. Dies geschieht normalerweise automatisch jede Stunde."
+        "body": "Die Bibliotheksstatistiken werden hier angezeigt, sobald die Bibliothek synchronisiert wurde. Die Synchronisierung startet, wenn ein Server hinzugefügt wird, und wiederholt sich alle 12 Stunden."
       },
       "syncQueued": {
         "title": "",
@@ -1029,7 +1029,7 @@
         "ran": "Vertrauenswert geändert"
       },
       "kill_stream": {
-        "label": "Beende Stream",
+        "label": "Stream beenden",
         "description": "Den aktiven Stream beenden",
         "fields": {
           "cooldown_minutes": {
@@ -1037,7 +1037,7 @@
           },
           "delay_seconds": {
             "label": "",
-            "description": "Wartet so viele Sekunden und beendet den Stream dann nur, wenn die Automatisierung noch zutrifft. Bei 0 wird er direkt nach einer letzten Prüfung beendet."
+            "description": "Wartet so viele Sekunden und beendet den Stream dann nur, wenn die Automation noch zutrifft. Bei 0 wird er direkt nach einer letzten Prüfung beendet."
           },
           "target": {
             "description": "Welche Sitzungen beendet werden"
@@ -2649,7 +2649,7 @@
   },
   "debug": {
     "title": "Debug-Tools",
-    "description": "Verwaltungsprogramme für Fehlerbehebung und Datenmanagement",
+    "description": "Verwaltungswerkzeuge zur Fehlerbehebung und Datenverwaltung.",
     "overview": "Übersicht",
     "librarySnapshots": "Bibliotheks-Snapshots",
     "tasks": "Aufgaben",
@@ -2660,7 +2660,7 @@
     "environment": "Umgebung",
     "systemInformation": "Systeminformationen",
     "database": "Datenbank",
-    "databaseDesc": "Datenbankgröße und Tabellenstatistiken",
+    "databaseDesc": "Datenbankgröße und Tabellenstatistiken.",
     "totalSize": "Gesamtgröße",
     "maintenance": "Wartung",
     "destructiveActions": "Zerstörende Aktionen",
