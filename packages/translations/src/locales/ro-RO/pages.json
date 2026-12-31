@@ -2594,7 +2594,7 @@
     },
     "matrix": "Redare directă a video-ului după dispozitiv și format",
     "mostTranscoded": "Cel mai mult video transcodat",
-    "cell": "",
+    "cell": "{{device}}, {{format}}",
     "cellAudioOnly": "Doar sunetul la încă {{count, number}}",
     "mostly": {
       "resolution": "Mai ales {{from}} trimis ca {{to}}",
