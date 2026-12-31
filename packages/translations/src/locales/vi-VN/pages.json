@@ -2450,8 +2450,8 @@
     "noDeviceDataPeriod": "Không có dữ liệu thiết bị trong khoảng thời gian này",
     "legend": "Chú giải:",
     "directPlayHigh": "≥80% Direct Play",
-    "directPlayMid": "50-79%",
-    "directPlayLow": "<50%",
+    "directPlayMid": "",
+    "directPlayLow": "",
     "hours": {
       "day": "Số giờ phát mỗi ngày",
       "week": "Số giờ phát mỗi tuần",
@@ -2464,7 +2464,7 @@
     },
     "matrix": "Direct Play video theo thiết bị và định dạng",
     "mostTranscoded": "Chuyển mã video nhiều nhất",
-    "cell": "{{device}}, {{format}}",
+    "cell": "",
     "cellAudioOnly": "Chỉ âm thanh ở {{count, number}} lượt khác",
     "mostly": {
       "resolution": "Chủ yếu {{from}} được gửi dưới dạng {{to}}",
