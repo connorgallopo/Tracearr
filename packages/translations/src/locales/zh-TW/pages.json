@@ -2450,8 +2450,8 @@
     "noDeviceDataPeriod": "此期間沒有裝置資料",
     "legend": "圖例：",
     "directPlayHigh": "≥80% 直接播放",
-    "directPlayMid": "",
-    "directPlayLow": "",
+    "directPlayMid": "50-79%",
+    "directPlayLow": "<50%",
     "hours": {
       "day": "每日播放時數",
       "week": "每週播放時數",
