@@ -667,15 +667,15 @@
       "people_one": "{{count, number}} osoba",
       "people_few": "{{count, number}} osoby",
       "people_many": "{{count, number}} osób",
-      "people_other": "{{count, number}} osoby",
+      "people_other": "{{count, number}} osób",
       "departedPeople_one": "{{count, number}} osoba, dodana jako usunięte konto",
       "departedPeople_few": "{{count, number}} osoby, dodane jako usunięte konta",
       "departedPeople_many": "{{count, number}} osób, dodanych jako usunięte konta",
-      "departedPeople_other": "{{count, number}} osoby, dodane jako usunięte konta",
+      "departedPeople_other": "{{count, number}} osób, dodanych jako usunięte konta",
       "serverPlays_one": "{{count, number}} odtworzenie",
       "serverPlays_few": "{{count, number}} odtworzenia",
       "serverPlays_many": "{{count, number}} odtworzeń",
-      "serverPlays_other": "{{count, number}} odtworzenia"
+      "serverPlays_other": "{{count, number}} odtworzeń"
     },
     "movedServer": {
       "label": "To ten sam serwer sprzed przeniesienia lub ponownej instalacji",
@@ -684,7 +684,7 @@
       "sameNames_one": "{{count, number}} osoba w tej kopii zapasowej ma taką samą nazwę użytkownika jak konto na serwerze {{server}}, ale inny identyfikator konta. Zaznacz, aby dopasować ją po nazwie użytkownika. Bez tego jej odtworzenia zostaną pominięte.",
       "sameNames_few": "{{count, number}} osoby w tej kopii zapasowej mają takie same nazwy użytkownika jak konta na serwerze {{server}}, ale inne identyfikatory kont. Zaznacz, aby dopasować je po nazwie użytkownika. Bez tego ich odtworzenia zostaną pominięte.",
       "sameNames_many": "{{count, number}} osób w tej kopii zapasowej ma takie same nazwy użytkownika jak konta na serwerze {{server}}, ale inne identyfikatory kont. Zaznacz, aby dopasować je po nazwie użytkownika. Bez tego ich odtworzenia zostaną pominięte.",
-      "sameNames_other": "{{count, number}} osoby w tej kopii zapasowej mają takie same nazwy użytkownika jak konta na serwerze {{server}}, ale inne identyfikatory kont. Zaznacz, aby dopasować je po nazwie użytkownika. Bez tego ich odtworzenia zostaną pominięte."
+      "sameNames_other": "{{count, number}} osób w tej kopii zapasowej ma takie same nazwy użytkownika jak konta na serwerze {{server}}, ale inne identyfikatory kont. Zaznacz, aby dopasować je po nazwie użytkownika. Bez tego ich odtworzenia zostaną pominięte."
     },
     "overlapSkipped_one": "{{count}} pominięty jako nakładający się",
     "overlapSkipped_few": "{{count}} pominięte jako nakładające się",
@@ -758,19 +758,19 @@
     "multipleUnreachableSince_one": "{{count}} serwer nieosiągalny: {{servers}}.",
     "multipleUnreachableSince_few": "{{count}} serwery nieosiągalne: {{servers}}.",
     "multipleUnreachableSince_many": "{{count}} serwerów nieosiągalnych: {{servers}}.",
-    "multipleUnreachableSince_other": "{{count}} serwera nieosiągalnego: {{servers}}.",
+    "multipleUnreachableSince_other": "{{count}} serwerów nieosiągalnych: {{servers}}.",
     "streamsWerePlaying_one": "Odtwarzany był {{count}} strumień.",
     "streamsWerePlaying_few": "Odtwarzane były {{count}} strumienie.",
     "streamsWerePlaying_many": "Odtwarzanych było {{count}} strumieni.",
-    "streamsWerePlaying_other": "Odtwarzane było {{count}} strumienia.",
+    "streamsWerePlaying_other": "Odtwarzanych było {{count}} strumieni.",
     "manyUnreachable_one": "{{count}} serwer jest nieosiągalny.",
     "manyUnreachable_few": "{{count}} serwery są nieosiągalne.",
     "manyUnreachable_many": "{{count}} serwerów jest nieosiągalnych.",
-    "manyUnreachable_other": "{{count}} serwera jest nieosiągalne.",
+    "manyUnreachable_other": "{{count}} serwerów jest nieosiągalnych.",
     "manyUnreachableSince_one": "{{count}} serwer jest nieosiągalny, pierwszy od {{time}}.",
     "manyUnreachableSince_few": "{{count}} serwery są nieosiągalne, pierwszy od {{time}}.",
     "manyUnreachableSince_many": "{{count}} serwerów jest nieosiągalnych, pierwszy od {{time}}.",
-    "manyUnreachableSince_other": "{{count}} serwera jest nieosiągalne, pierwszy od {{time}}."
+    "manyUnreachableSince_other": "{{count}} serwerów jest nieosiągalnych, pierwszy od {{time}}."
   },
   "ipWarning": {
     "message": "Wygląda na to, że wszyscy użytkownicy korzystają z tego samego adresu IP lub z adresów sieci lokalnej. Może to wpływać na reguły oparte na lokalizacji lub adresach IP.",
