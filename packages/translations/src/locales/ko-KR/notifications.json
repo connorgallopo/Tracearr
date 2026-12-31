@@ -173,7 +173,7 @@
       "automationCreateFailed": "자동화를 생성하지 못했습니다",
       "automationUpdateFailed": "자동화를 업데이트하지 못했습니다",
       "automationDeleteFailed": "자동화를 삭제하지 못했습니다",
-      "streamTerminateFailed": "스트림을 중지하지 못했습니다.",
+      "streamTerminateFailed": "스트림을 중지하지 못했습니다",
       "serverUrlUpdateFailed": "서버 URL을 업데이트하지 못했습니다",
       "serverUpdateFailed": "서버를 업데이트하지 못했습니다",
       "serverLocationSaveFailed": "서버 위치를 저장할 수 없습니다",
