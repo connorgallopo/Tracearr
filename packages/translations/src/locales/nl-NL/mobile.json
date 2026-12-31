@@ -136,9 +136,9 @@
     "terminatedByName": "",
     "trustScoreConfirm": "",
     "trustScoreRange": "",
-    "moreLocations_one": "",
+    "moreLocations_one": "Nog {{count}} locatie",
     "moreLocations_other": "Nog {{count}} locaties",
-    "moreDevices_one": "",
+    "moreDevices_one": "Nog {{count}} apparaat",
     "moreDevices_other": "Nog {{count}} apparaten"
   },
   "violation": {
@@ -221,7 +221,7 @@
     "increaseTrustScore": "",
     "sortAscending": "",
     "sortDescending": "",
-    "alertsCount_one": "",
+    "alertsCount_one": "Waarschuwingen, {{count}} ongelezen",
     "alertsCount_other": "Waarschuwingen, {{count}} ongelezen",
     "filtersActive_one": "",
     "filtersActive_other": ""
