@@ -732,7 +732,7 @@
     "bannerDatabase": "",
     "bannerData": "",
     "showHow": "",
-    "hide": "",
+    "hide": "Piilota, kunnes Tracearr käynnistyy uudelleen",
     "titleDatabase": "",
     "titleData": "",
     "fields": {
@@ -772,6 +772,10 @@
       "fixData": ""
     },
     "faq": ""
+  },
+  "databaseMove": {
+    "space": "Tracearr ei voinut siirtää tietokantaansa PostgreSQL 18:aan. Siirto tarvitsee {{needed}} vapaata tilaa, ja vapaana on {{free}}. Kaikki toimii edelleen. Tracearr yrittää uudelleen seuraavassa käynnistyksessä.",
+    "failed": "Tracearr ei voinut siirtää tietokantaansa PostgreSQL 18:aan. Syy löytyy kontin lokista. Kaikki toimii edelleen."
   },
   "backup": {
     "title": "Varmuuskopiointi",
@@ -844,6 +848,7 @@
       "databaseImageFix": "",
       "databaseImageHelm": "",
       "databaseImageOwnServer": "",
+      "databaseImageOlder": "Palauta se tekemällä uusi, tyhjä asennus alla olevalla tietokantakuvalla ja palauttamalla varmuuskopio siellä. Vaihda sen jälkeen takaisin kuvaan, jota käytät nyt. Tracearr päivittää tietokannan sitten itse.",
       "copyImage": "",
       "warningSameInstall": "",
       "warningOtherInstall": ""
