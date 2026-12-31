@@ -520,11 +520,7 @@
       "hwDecode": "",
       "hwEncode": "",
       "speed": "",
-      "throttled": "",
-      "channelCount_one": "",
-      "channelCount_few": "",
-      "channelCount_many": "",
-      "channelCount_other": ""
+      "throttled": ""
     }
   },
   "library": {
@@ -617,16 +613,20 @@
       "failedToLoad": "Не вдалося завантажити дані сховища",
       "failedToLoadDesc": "Не вдалося отримати дані сховища. Будь ласка, спробуйте ще раз.",
       "duplicatesTitle": "",
-      "duplicatesSubtitle": "",
+      "duplicatesDesc": "Назви, що зберігаються більш ніж в одному файлі.",
+      "noneFound": "Немає",
       "growthPreChangeover": "",
       "duplicatesFailed": "",
       "noDuplicatesTitle": "",
-      "noDuplicatesDesc": "",
-      "colTitle": "",
-      "colMatchType": "",
-      "colCopies": "",
-      "colRecoverable": "",
-      "sameServer": "",
+      "colTitle": "Назва",
+      "colWhyUnsure": "Чому не точно",
+      "colUhdSize": "Розмір 4K",
+      "colUhdPlays": "Відтворення 4K",
+      "colSizeByResolution": "Розмір за роздільною здатністю",
+      "uhdPlaysNote": "Враховуються лише відтворення, відомі Tracearr.",
+      "sizeOfTotal": "{{size}} з {{total}}",
+      "colCopies": "Копії",
+      "colRecoverable": "Місце, яке можна звільнити",
       "mirror": "",
       "missingOnServer": "",
       "missingOnServerHint": "",
@@ -635,7 +635,7 @@
         "title": "",
         "columns": {
           "library": "",
-          "share": ""
+          "share": "Частка"
         },
         "serverFailed": ""
       },
@@ -676,7 +676,6 @@
       },
       "growthPerMonth": "",
       "dataDaysProgress": "",
-      "recoverableSize": "",
       "unusedSize": "",
       "roi": {
         "empty": {
@@ -688,19 +687,20 @@
           "lastWatched": ""
         }
       },
-      "matchBadge": {
-        "exact": "",
-        "likely": "",
-        "possible": "",
-        "fuzzy": "",
-        "versions": "",
-        "label": ""
+      "duplicateTabs": {
+        "duplicates": "Дублікати ({{count, number}})",
+        "possible": "Можливі ({{count, number}})",
+        "versions": "4K та інші версії ({{count, number}})"
+      },
+      "duplicateDoubt": {
+        "name": "Різні назви",
+        "year": "Інший рік у шляху",
+        "episode": "Інший епізод у назві файлу",
+        "part": "Інша частина в назві файлу",
+        "length": "Різна тривалість",
+        "unproven": "Збігається лише назва"
       },
       "shrinkPerMonth": "",
-      "groupCount_one": "",
-      "groupCount_few": "",
-      "groupCount_many": "",
-      "groupCount_other": "",
       "itemCount_one": "",
       "itemCount_few": "",
       "itemCount_many": "",
@@ -841,10 +841,10 @@
           "title": "",
           "description": ""
         },
-        "titles_one": "",
-        "titles_few": "",
-        "titles_many": "",
-        "titles_other": ""
+        "titles_one": "{{count, number}} назва",
+        "titles_few": "{{count, number}} назви",
+        "titles_many": "{{count, number}} назв",
+        "titles_other": "{{count, number}} назви"
       },
       "monthly": {
         "watchCount": ""
@@ -882,7 +882,7 @@
     "howUsersEngage": "Як користувачі взаємодіють із контентом",
     "howYouEngage": "",
     "playsVsSessions": "Відтворення та сеанси",
-    "playsVsSessionsDesc": "Лише повні перегляди: відтворення зараховується, коли загальний час перегляду охоплює всю тривалість вмісту",
+    "playsVsSessionsDesc": "Відтворення зараховується, коли назву переглянуто, і ще одне за кожну наступну повну тривалість перегляду",
     "activityByDayOfWeek": "Активність за днями тижня",
     "activityByHourOfDay": "Активність за годинами доби",
     "platforms": "Платформи",
@@ -3303,7 +3303,7 @@
     },
     "funnel": {
       "title": "",
-      "description": "",
+      "description": "«Переглянуто» визначається порогом перегляду в налаштуваннях, як і на сторінках бібліотеки. Запит має з'явитися й бути зіставлений із назвою, перш ніж Tracearr зможе це виміряти.",
       "requested": "",
       "landed": "",
       "watched": "",
