@@ -3086,7 +3086,7 @@ async function ensureUserMediaPlaysIndex(executor: Executor = db): Promise<void>
     INCLUDE (day, media_id, server_id, counted, any_watched)
     WHERE show_media_id IS NOT NULL
   `);
-  // The same keys without the columns a poster needs, from versions before 3.5.1
+  // The same keys without the columns a poster needs, from versions before 3.6.0
   await executor.execute(sql`
     DROP INDEX IF EXISTS _timescaledb_internal.idx_user_media_plays_show_user_chain
   `);
