@@ -424,7 +424,7 @@
     "externalUrlBanner": "Gebruik je een reverse proxy of wil je toegang op afstand? Stel je",
     "externalUrlBannerLink": "Externe URL",
     "externalUrlBannerSuffix": "in, zodat de mobiele app verbinding kan maken met je server.",
-    "pendingTokens_one": "",
+    "pendingTokens_one": "{{count}} openstaand koppeltoken",
     "pendingTokens_other": "{{count}} openstaande koppeltokens"
   },
   "tailscale": {
@@ -654,9 +654,9 @@
       "sameNames_one": "{{count, number}} persoon in deze backup heeft dezelfde gebruikersnaam als een account op {{server}}, maar een andere account-ID. Vink dit aan om deze persoon op gebruikersnaam te koppelen. Anders worden de weergaven van deze persoon overgeslagen.",
       "sameNames_other": "{{count, number}} mensen in deze backup hebben dezelfde gebruikersnamen als accounts op {{server}}, maar andere account-ID's. Vink dit aan om hen op gebruikersnaam te koppelen. Anders worden hun weergaven overgeslagen."
     },
-    "overlapSkipped_one": "",
+    "overlapSkipped_one": "{{count}} overgeslagen vanwege overlapping",
     "overlapSkipped_other": "{{count}} overgeslagen vanwege overlapping",
-    "duplicates_one": "",
+    "duplicates_one": "{{count}} duplicaat overgeslagen",
     "duplicates_other": "{{count}} duplicaten overgeslagen"
   },
   "plex": {
@@ -713,7 +713,7 @@
     "tokenRejected": "",
     "tokenRejectedSince": "{{serverName}} weigert de token van Tracearr sinds {{time}}.",
     "serverSince": "{{serverName}} sinds {{time}}",
-    "multipleUnreachable_one": "",
+    "multipleUnreachable_one": "{{count}} server onbereikbaar: {{serverNames}}",
     "multipleUnreachable_other": "{{count}} servers onbereikbaar: {{serverNames}}",
     "multipleUnreachableSince_one": "{{count}} server onbereikbaar: {{servers}}.",
     "multipleUnreachableSince_other": "{{count}} servers onbereikbaar: {{servers}}.",
