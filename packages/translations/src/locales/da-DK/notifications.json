@@ -79,7 +79,7 @@
         "message": ""
       },
       "streamTerminated": {
-        "title": "",
+        "title": "Stream Afsluttet",
         "message": "Afspilningssessionen er blevet stoppet"
       },
       "serverUrlUpdated": {
@@ -179,7 +179,7 @@
       "automationCreateFailed": "",
       "automationUpdateFailed": "",
       "automationDeleteFailed": "",
-      "streamTerminateFailed": "",
+      "streamTerminateFailed": "Kunne ikke afslutte stream",
       "serverUrlUpdateFailed": "Kunne ikke opdatere server-URL",
       "serverUpdateFailed": "Mislykkedes at opdatere server",
       "serverLocationSaveFailed": "",
