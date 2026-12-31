@@ -640,7 +640,7 @@
       "connectionLost": "Anslutningen bröts under uppladdningen.",
       "foreignAnswer": "Svaret på uppladdningen kom inte från Tracearr. Ladda om sidan och logga in igen.",
       "proxyLimit": "Filen är större än din omvända proxy tillåter. Höj dess uppladdningsgräns och försök igen.",
-      "people_one": "",
+      "people_one": "{{count, number}} person",
       "people_other": "{{count, number}} personer",
       "departedPeople_one": "{{count, number}} person, läggs till som borttaget konto",
       "departedPeople_other": "{{count, number}} personer, läggs till som borttagna konton",
