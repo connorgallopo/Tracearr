@@ -11,7 +11,7 @@
  * - Sync operations handle auto-linking by email
  */
 
-import { eq, and, sql, inArray, isNull, type SQL } from 'drizzle-orm';
+import { eq, and, ne, sql, inArray, isNull, type SQL } from 'drizzle-orm';
 import type { MediaUser } from './mediaServer/index.js';
 import { usernameAsEmail } from '@tracearr/shared';
 import { db } from '../db/client.js';
@@ -167,7 +167,8 @@ export async function getServerUserByPlexAccountId(
 
 /**
  * Get the server user with this username that holds no plex.tv id yet. Used as fallback for
- * linking Plex sync users to existing serverUsers: one that holds another id is another account.
+ * linking Plex sync users to existing serverUsers: one that holds another id is another account,
+ * and account 1 is the owner's, whoever shares the name.
  */
 async function getUnlinkedServerUserByUsername(
   serverId: string,
@@ -180,6 +181,7 @@ async function getUnlinkedServerUserByUsername(
       and(
         eq(serverUsers.serverId, serverId),
         eq(serverUsers.username, username),
+        ne(serverUsers.externalId, PLEX_OWNER_EXTERNAL_ID),
         isNull(serverUsers.plexAccountId)
       )
     )
@@ -313,7 +315,7 @@ function advancedActivityAt(reported: Date | undefined, current: Date | null): D
 export interface ServerAccounts {
   byExternalId: Map<string, ServerUser>;
   byPlexAccountId: Map<string, ServerUser>;
-  /** Only accounts without a plex.tv id: a username never matches one that has another id */
+  /** Never an account with a plex.tv id, which is another account's, nor the owner's account 1 */
   unlinkedByUsername: Map<string, ServerUser>;
   usersById: Map<string, User>;
 }
@@ -335,7 +337,9 @@ function indexAccount(accounts: ServerAccounts, row: ServerUser, replaced?: Serv
   }
   accounts.byExternalId.set(row.externalId, row);
   if (row.plexAccountId) accounts.byPlexAccountId.set(row.plexAccountId, row);
-  else accounts.unlinkedByUsername.set(row.username, row);
+  else if (row.externalId !== PLEX_OWNER_EXTERNAL_ID) {
+    accounts.unlinkedByUsername.set(row.username, row);
+  }
 }
 
 export async function loadServerAccounts(serverId: string): Promise<ServerAccounts> {
@@ -355,7 +359,9 @@ export async function loadServerAccounts(serverId: string): Promise<ServerAccoun
     if (row.plexAccountId && !accounts.byPlexAccountId.has(row.plexAccountId)) {
       accounts.byPlexAccountId.set(row.plexAccountId, row);
     }
-    if (!row.plexAccountId) accounts.unlinkedByUsername.getOrInsert(row.username, row);
+    if (!row.plexAccountId && row.externalId !== PLEX_OWNER_EXTERNAL_ID) {
+      accounts.unlinkedByUsername.getOrInsert(row.username, row);
+    }
   }
   return accounts;
 }
@@ -367,6 +373,8 @@ export async function loadServerAccounts(serverId: string): Promise<ServerAccoun
  */
 export interface ServerSyncBatch {
   accounts: ServerAccounts;
+  /** Every id in the list the server gave */
+  listedIds: ReadonlySet<string>;
   write: <T>(run: (tx: Tx) => Promise<T>) => Promise<T>;
   recompute: Set<string>;
   clearScopes: Set<string>;
@@ -391,6 +399,63 @@ function changesNothing(existing: ServerUser, changes: ServerUserChanges): boole
 }
 
 /**
+ * Frees account 1 of a Plex server for its owner when it holds another plex.tv id: that of somebody
+ * of the same name, whom an earlier match by username linked to it, or one the server no longer
+ * lists. Returns the account, or null when it stays as it is. A former owner holds account 1 by
+ * right, so it has to carry the present owner's name, or their email while its id is still listed.
+ */
+export async function releaseOwnerAccount(
+  batch: ServerSyncBatch,
+  mediaUsers: MediaUser[]
+): Promise<ServerUser | null> {
+  const { accounts, listedIds } = batch;
+  const owner = mediaUsers.find((user) => user.isAdmin);
+  const account = accounts.byExternalId.get(PLEX_OWNER_EXTERNAL_ID);
+  if (!owner || !account?.plexAccountId || accounts.byPlexAccountId.has(owner.id)) return null;
+  if (listedIds.has(account.plexAccountId)) {
+    const holder = mediaUsers.find((user) => user.id === account.plexAccountId);
+    const person = accounts.usersById.get(account.userId);
+    if (person?.email && person.email === holder?.email) return null;
+    const isOwners =
+      [account.username, person?.username].includes(owner.username) ||
+      (!!owner.email && person?.email === owner.email);
+    if (!isOwners) return null;
+  } else if (account.username !== owner.username) {
+    return null;
+  }
+
+  const [released] = await batch.write((tx) =>
+    tx
+      .update(serverUsers)
+      .set({ plexAccountId: null, updatedAt: new Date() })
+      .where(eq(serverUsers.id, account.id))
+      .returning()
+  );
+  if (!released) return null;
+  indexAccount(accounts, released, account);
+  return released;
+}
+
+/**
+ * The account of a person who registered again with Plex: their old plex.tv id is gone from the
+ * list and both username and email are the same.
+ */
+function accountRegisteredAgain(
+  { accounts, listedIds }: ServerSyncBatch,
+  { username, email }: MediaUser
+): ServerUser | null {
+  if (!email) return null;
+  const matches = [...accounts.byExternalId.values()].filter(
+    (row) =>
+      row.plexAccountId &&
+      !listedIds.has(row.plexAccountId) &&
+      row.username === username &&
+      row.email === email
+  );
+  return matches.length === 1 ? (matches[0] ?? null) : null;
+}
+
+/**
  * Sync a user from media server - handles auto-linking by email
  *
  * Flow for Jellyfin/Emby:
@@ -401,7 +466,8 @@ function changesNothing(existing: ServerUser, changes: ServerUserChanges): boole
  * Flow for Plex (isPlexServer=true):
  * 1. mediaUser.id is a plex.tv ID, NOT a local PMS ID
  * 2. Check if server_user exists by plexAccountId, then by externalId, the owner's being '1'
- * 3. If not found, try to match by username (link existing users created by poller)
+ * 3. If not found, try to match by username (link existing users created by poller), then by
+ *    username and email an account whose plex.tv ID is gone from the server's list
  * 4. If found: update metadata and set plexAccountId
  * 5. If new: skip creation (let poller create when user streams)
  *
@@ -477,16 +543,17 @@ export async function syncUserFromMediaServer(
     // holds another plex.tv ID is a former owner's: matching it would sign the new one in as them.
     const externalId = mediaUser.isAdmin ? PLEX_OWNER_EXTERNAL_ID : mediaUser.id;
     const unlinked = (row: ServerUser | null | undefined) => (row?.plexAccountId ? null : row);
-    const existing = known
-      ? (known.byPlexAccountId.get(mediaUser.id) ??
-        unlinked(known.byExternalId.get(externalId)) ??
-        known.byExternalId.get(mediaUser.id) ??
-        known.unlinkedByUsername.get(mediaUser.username) ??
-        null)
-      : ((await getServerUserByPlexAccountId(serverId, mediaUser.id)) ??
-        unlinked(await getServerUserByExternalId(serverId, externalId)) ??
-        (await getServerUserByExternalId(serverId, mediaUser.id)) ??
-        (await getUnlinkedServerUserByUsername(serverId, mediaUser.username)));
+    const existing =
+      batch && known
+        ? (known.byPlexAccountId.get(mediaUser.id) ??
+          unlinked(known.byExternalId.get(externalId)) ??
+          known.byExternalId.get(mediaUser.id) ??
+          known.unlinkedByUsername.get(mediaUser.username) ??
+          accountRegisteredAgain(batch, mediaUser))
+        : ((await getServerUserByPlexAccountId(serverId, mediaUser.id)) ??
+          unlinked(await getServerUserByExternalId(serverId, externalId)) ??
+          (await getServerUserByExternalId(serverId, mediaUser.id)) ??
+          (await getUnlinkedServerUserByUsername(serverId, mediaUser.username)));
 
     if (existing) {
       const nextJoinedAt = mediaUser.joinedAt ?? existing.joinedAt;
@@ -532,15 +599,23 @@ export async function syncUserFromMediaServer(
     // Create new Plex user; the owner should already exist from OAuth
     const result = await inTransaction(async (tx) => {
       let user: User | undefined;
+      let emailTaken = false;
 
       // Try to find existing user by email match
       if (mediaUser.email) {
-        const [existingUser] = await tx
-          .select()
+        const [match] = await tx
+          .select({ user: users, accountId: serverUsers.id })
           .from(users)
+          .leftJoin(
+            serverUsers,
+            and(eq(serverUsers.userId, users.id), eq(serverUsers.serverId, serverId))
+          )
           .where(eq(users.email, mediaUser.email))
           .limit(1);
-        user = existingUser;
+        // A person has one account per server, and this one may be somebody else's: a person of
+        // its own, without the email, which only one person can hold.
+        emailTaken = !!match?.accountId;
+        if (!emailTaken) user = match?.user;
       }
       const attachedToExistingIdentity = !!user;
 
@@ -551,7 +626,7 @@ export async function syncUserFromMediaServer(
           .values({
             username: mediaUser.username,
             name: null,
-            email: mediaUser.email ?? null,
+            email: emailTaken ? null : (mediaUser.email ?? null),
             thumbnail: mediaUser.thumb ?? null,
             // Sole account, so its own dates are the identity rollups.
             firstJoinedAt: mediaUser.joinedAt ?? null,

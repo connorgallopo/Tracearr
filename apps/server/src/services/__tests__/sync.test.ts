@@ -27,7 +27,10 @@ vi.mock('../userService.js', () => ({
   syncUserFromMediaServer: vi.fn(),
 }));
 vi.mock('../serverIdentity.js', () => ({ ensureServerIdentifier: vi.fn() }));
-vi.mock('../../lib/revoke.js', () => ({ revokeSessionsForServerUsers: vi.fn() }));
+vi.mock('../../lib/revoke.js', () => ({
+  revokeSessionsForServerUsers: vi.fn(),
+  revokeSessionsForUsers: vi.fn(),
+}));
 vi.mock('../../lib/scope.js', () => ({ clearScope: vi.fn() }));
 vi.mock('../profiles.js', () => ({ syncAccountProfiles: vi.fn() }));
 

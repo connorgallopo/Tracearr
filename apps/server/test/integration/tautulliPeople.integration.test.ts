@@ -204,20 +204,20 @@ describe('a Tautulli import', () => {
   });
 
   it('skips and reports a person the server lists but the sync could not store', async () => {
-    vi.spyOn(PlexClient, 'getAllUsersWithLibraries').mockResolvedValue([
-      OWNER,
-      { id: '9000', username: 'first', email: 'shared@example.com', isAdmin: false },
-      // One address for two accounts of a server: the second cannot be stored
-      { ...FRIEND, email: 'shared@example.com' },
-    ]);
+    // Account 1 is a former owner's, so there is no room for the account of the present one
+    await db
+      .update(serverUsers)
+      .set({ plexAccountId: '149' })
+      .where(eq(serverUsers.serverId, serverId));
+    vi.spyOn(PlexClient, 'getAllUsersWithLibraries').mockResolvedValue([OWNER, FRIEND]);
 
     const result = await TautulliService.importHistory(serverId);
 
     expect(result).toMatchObject({ imported: 3, departedAccounts: 1 });
     expect(result.skippedUsers).toEqual([
-      { tautulliUserId: 9001, username: 'friend at home', recordCount: 1 },
+      { tautulliUserId: Number(OWNER.id), username: expect.any(String), recordCount: 1 },
     ]);
     expect(result.message).not.toContain('not added');
-    expect((await accounts()).map((account) => account.externalId)).toEqual(['1', '555', '9000']);
+    expect((await accounts()).map((account) => account.externalId)).toEqual(['1', '555', '9001']);
   });
 });

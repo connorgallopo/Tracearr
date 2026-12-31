@@ -254,6 +254,166 @@ describe('userService integration tests', () => {
       return { updates: Number(result.rows[0]!.updates) };
     }
 
+    describe('for Plex', () => {
+      const owner: MediaUser = { id: '150', username: 'Sam', email: 'sam@x.org', isAdmin: true };
+      const namesake: MediaUser = { id: '777', username: 'Sam', isAdmin: false };
+
+      async function storeAccount(
+        person: Partial<typeof users.$inferInsert>,
+        account: { externalId: string; plexAccountId: string | null; email?: string }
+      ) {
+        const [user] = await db
+          .insert(users)
+          .values({ username: 'Sam', ...person })
+          .returning();
+        const [row] = await db
+          .insert(serverUsers)
+          .values({
+            userId: user!.id,
+            serverId: testServerId,
+            username: user!.username,
+            ...account,
+          })
+          .returning();
+        return row!;
+      }
+
+      const sync = (list: MediaUser[]) =>
+        syncServerUsers(testServerId, list, { isPlexServer: true });
+
+      const accounts = () =>
+        db
+          .select({
+            id: serverUsers.id,
+            userId: serverUsers.userId,
+            externalId: serverUsers.externalId,
+            plexAccountId: serverUsers.plexAccountId,
+            removedAt: serverUsers.removedAt,
+          })
+          .from(serverUsers)
+          .where(eq(serverUsers.serverId, testServerId))
+          .orderBy(serverUsers.externalId);
+
+      it.each([
+        { order: 'the owner first', list: [owner, namesake] },
+        { order: 'the namesake first', list: [namesake, owner] },
+      ])(
+        'gives account 1 back to the owner a namesake took it from, listing $order',
+        async ({ list }) => {
+          const taken = await storeAccount({}, { externalId: '1', plexAccountId: '777' });
+          const revoked = vi.spyOn(revoke, 'revokeSessionsForUsers').mockResolvedValue();
+
+          const { errors } = await sync(list);
+
+          expect(errors).toEqual([]);
+          const [first, second] = await accounts();
+          expect(first).toMatchObject({ id: taken.id, externalId: '1', plexAccountId: '150' });
+          expect(second).toMatchObject({ externalId: '777', plexAccountId: '777' });
+          expect(second!.userId).not.toBe(taken.userId);
+          expect(revoked).toHaveBeenCalledWith([taken.userId]);
+          expect(await accounts()).toHaveLength(2);
+          expect((await sync(list)).errors).toEqual([]);
+          expect(await accounts()).toEqual([first, second]);
+          revoked.mockRestore();
+        }
+      );
+
+      it('gives account 1 to the owner of its name when the server no longer lists its plex.tv id', async () => {
+        const stored = await storeAccount(
+          { email: 'old-address@x.org' },
+          { externalId: '1', plexAccountId: '149', email: 'old-address@x.org' }
+        );
+        await db
+          .update(serverUsers)
+          .set({ removedAt: new Date() })
+          .where(eq(serverUsers.id, stored.id));
+        const revoked = vi.spyOn(revoke, 'revokeSessionsForUsers').mockResolvedValue();
+
+        const { errors } = await sync([owner]);
+
+        expect(errors).toEqual([]);
+        expect(await accounts()).toMatchObject([
+          { id: stored.id, externalId: '1', plexAccountId: '150', removedAt: null },
+        ]);
+        expect(revoked).toHaveBeenCalledWith([stored.userId]);
+        revoked.mockRestore();
+      });
+
+      it.each([
+        { who: 'of another name who has left', name: 'Alex', listed: false },
+        { who: 'of another name who still has access', name: 'Alex', listed: true },
+        { who: 'of the same name who still has access', name: 'Sam', listed: true },
+      ])('leaves account 1 to a former owner $who', async ({ name, listed }) => {
+        const former = await storeAccount(
+          { username: name, email: 'former@x.org' },
+          { externalId: '1', plexAccountId: '777', email: 'former@x.org' }
+        );
+        const revoked = vi.spyOn(revoke, 'revokeSessionsForUsers').mockResolvedValue();
+
+        await sync(
+          listed ? [owner, { ...namesake, username: name, email: 'former@x.org' }] : [owner]
+        );
+
+        expect(await accounts()).toMatchObject([{ id: former.id, plexAccountId: '777' }]);
+        expect(revoked).not.toHaveBeenCalled();
+        revoked.mockRestore();
+      });
+
+      const returned: MediaUser = {
+        id: '901',
+        username: 'Kim',
+        email: 'kim@x.org',
+        isAdmin: false,
+      };
+      const kim = { username: 'Kim', email: 'kim@x.org' };
+
+      it('links a person who registered again with the same name and email', async () => {
+        const old = await storeAccount(kim, {
+          externalId: '900',
+          plexAccountId: '900',
+          email: 'kim@x.org',
+        });
+        await db
+          .update(serverUsers)
+          .set({ removedAt: new Date() })
+          .where(eq(serverUsers.id, old.id));
+
+        const { errors, restored } = await sync([owner, returned]);
+
+        expect(errors).toEqual([]);
+        expect(restored).toBe(1);
+        expect(await accounts()).toMatchObject([
+          { externalId: '1' },
+          { id: old.id, externalId: '900', plexAccountId: '901', removedAt: null },
+        ]);
+      });
+
+      it.each([
+        { why: 'the old account is still on the server', listed: true, name: 'Kim' },
+        { why: 'the name is another one', listed: false, name: 'Kimberly' },
+      ])('adds an account under a new person when $why', async ({ listed, name }) => {
+        const old = await storeAccount(kim, {
+          externalId: '900',
+          plexAccountId: '900',
+          email: 'kim@x.org',
+        });
+        const list = [owner, { ...returned, username: name }];
+        if (listed) list.push({ ...returned, id: '900' });
+
+        const { errors } = await sync(list);
+
+        expect(errors).toEqual([]);
+        const [, first, second] = await accounts();
+        expect(first).toMatchObject({ id: old.id, plexAccountId: '900' });
+        expect(second).toMatchObject({ externalId: '901', plexAccountId: '901' });
+        expect(second!.userId).not.toBe(old.userId);
+        const [person] = await db.select().from(users).where(eq(users.id, second!.userId));
+        expect(person).toMatchObject({ username: name, email: null });
+        expect((await sync(list)).errors).toEqual([]);
+        expect(await accounts()).toHaveLength(3);
+      });
+    });
+
     it('a second sync of unchanged accounts writes no server_users rows', async () => {
       const [jellyfin] = await db
         .insert(servers)

@@ -12,7 +12,7 @@ import { assertNever, type JellyfinEmbyServerType } from '@tracearr/shared';
 import { createRawPgClient, db, type Executor } from '../db/client.js';
 import * as schema from '../db/schema.js';
 import { servers, serverUsers, serverUserLinks } from '../db/schema.js';
-import { revokeSessionsForServerUsers } from '../lib/revoke.js';
+import { revokeSessionsForServerUsers, revokeSessionsForUsers } from '../lib/revoke.js';
 import { clearScope } from '../lib/scope.js';
 import { enqueueTofaProfileBackfillIfNeeded } from '../jobs/maintenanceQueue.js';
 import { publishServersChanged } from '../jobs/poller/database.js';
@@ -25,6 +25,7 @@ import {
 import {
   loadServerAccounts,
   recomputeIdentityAggregates,
+  releaseOwnerAccount,
   syncUserFromMediaServer,
   type ServerSyncBatch,
   type SyncUserOptions,
@@ -123,7 +124,8 @@ function batchWriter(client: pg.Client) {
  *
  * For Plex servers (isPlexServer=true):
  * - Matches by plexAccountId, then externalId (same for shared users, '1' for the owner), then
- *   the username of an account without a plexAccountId
+ *   the username of an account without a plexAccountId, then the username and email of one whose
+ *   plexAccountId is no longer in the list
  * - Creates new users with dual IDs: externalId (local PMS) + plexAccountId (plex.tv)
  * - For shared users: plex.tv ID = local PMS ID
  * - For owner: plex.tv ID ≠ local PMS ID (owner is always "1" locally)
@@ -159,8 +161,15 @@ export async function syncServerUsers(
     const recompute = new Set<string>();
     const clearScopes = new Set<string>();
     const lostAccessIds: string[] = [];
+    const takenBackFrom: string[] = [];
     const writer = batchWriter(client);
-    const batch: ServerSyncBatch = { accounts, write: writer.write, recompute, clearScopes };
+    const batch: ServerSyncBatch = {
+      accounts,
+      listedIds: new Set(mediaUsers.map((user) => user.id)),
+      write: writer.write,
+      recompute,
+      clearScopes,
+    };
     // A batch's follow-ups run as soon as its writes commit: once committed, the next sync sees
     // those accounts as unchanged and would never redo them.
     const commitBatch = async () => {
@@ -173,12 +182,20 @@ export async function syncServerUsers(
         errors.push(`Failed to recount ${recompute.size} identities: ${message}`);
       }
       if (lostAccessIds.length > 0) await revokeSessionsForServerUsers([...lostAccessIds]);
+      // Whoever held the account may be signed in as the person it belongs to.
+      if (takenBackFrom.length > 0) await revokeSessionsForUsers([...takenBackFrom]);
       // After commit, so a scope rebuilt meanwhile reads the new library access.
       for (const userId of clearScopes) await clearScope(userId);
       recompute.clear();
       clearScopes.clear();
       lostAccessIds.length = 0;
+      takenBackFrom.length = 0;
     };
+
+    if (options.isPlexServer) {
+      const released = await releaseOwnerAccount(batch, mediaUsers);
+      if (released) takenBackFrom.push(released.userId);
+    }
     for (const [index, mediaUser] of mediaUsers.entries()) {
       syncedExternalIds.push(mediaUser.id);
       try {
