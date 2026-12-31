@@ -12,6 +12,11 @@
       "text": "Browse and Library Genres open faster, most of all on large libraries"
     },
     {
+      "type": "improved",
+      "text": "searching Browse or History finds titles with accents when you type them without: test finds Tést",
+      "refs": ["#1603"]
+    },
+    {
       "type": "fix",
       "text": "Silo channels made from your library count as live TV, not as plays of the movie or episode on air",
       "refs": ["#1612"]

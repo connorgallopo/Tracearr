@@ -52,6 +52,65 @@ export function likePattern(search: string): string {
   return `%${search.replaceAll('\\', '\\\\').replaceAll('%', '\\%').replaceAll('_', '\\_')}%`;
 }
 
+/** Letters that Unicode does not take apart into a plain letter and a mark. */
+const PLAIN_LETTERS: Record<string, string> = { ø: 'o', Ø: 'O', ł: 'l', Ł: 'L', đ: 'd', Đ: 'D' };
+
+/** Latin and Greek only: in other scripts a mark makes a different letter. */
+function withoutAccents(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/([\p{Script=Latin}\p{Script=Greek}])\p{Mn}+/gu, '$1')
+    .normalize('NFC')
+    .replace(/[øØłŁđĐ]/g, (letter) => PLAIN_LETTERS[letter] ?? letter);
+}
+
+/** Every accented form of a plain lowercase letter, in both cases. */
+const ACCENTED_FORMS = new Map<string, string>();
+for (const [first, last] of [
+  [0xc0, 0x24f],
+  [0x370, 0x3ff],
+  [0x1e00, 0x1fff],
+] as const) {
+  for (let code = first; code <= last; code++) {
+    const letter = String.fromCodePoint(code);
+    const plain = withoutAccents(letter).toLowerCase();
+    if (plain === letter || !/^\p{L}$/u.test(plain)) continue;
+    ACCENTED_FORMS.set(plain, (ACCENTED_FORMS.get(plain) ?? '') + letter);
+  }
+}
+
+/** A regular expression for `plain` with any accents, or null when none of its letters has any. */
+function accentPattern(plain: string): string | null {
+  let accented = false;
+  const parts = Array.from(plain.toLowerCase(), (letter) => {
+    const forms = ACCENTED_FORMS.get(letter);
+    if (!forms) return letter.replace(/[\\^$.|?*+()[\]{}]/, '\\$&');
+    accented = true;
+    return `[${letter}${forms}][\u0300-\u036f]*`;
+  });
+  return accented ? parts.join('') : null;
+}
+
+/**
+ * Whether the text column contains `search`, with or without accents on either side. The regular
+ * expression only runs on text beyond ASCII. In a SQL_ASCII database, where it can't work, the
+ * two lengths are always equal. The CASE also keeps it off a trigram index, which it would read
+ * from end to end.
+ */
+export function containsText(column: SQL, search: string): SQL {
+  const plain = withoutAccents(search);
+  const matches = [...new Set([search, plain])].map(
+    (text) => sql`${column} ILIKE ${likePattern(text)}`
+  );
+  const pattern = accentPattern(plain);
+  if (pattern) {
+    matches.push(
+      sql`CASE WHEN octet_length(${column}) <> char_length(${column}) THEN ${column} ~* ${pattern} ELSE false END`
+    );
+  }
+  return sql`(${sql.join(matches, sql` OR `)})`;
+}
+
 /**
  * Resolve a calendar date to the start of that UTC day.
  *

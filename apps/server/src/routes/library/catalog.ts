@@ -64,7 +64,7 @@ import {
   type Scope,
   serverCacheSegment,
 } from '../../lib/scope.js';
-import { utcDayEnd, utcDayStart } from '../../utils/listQuery.js';
+import { containsText, utcDayEnd, utcDayStart } from '../../utils/listQuery.js';
 import { uuidArraySql } from '../../utils/sqlArrays.js';
 import { normalizeTitle } from '../../services/library/mediaMatchKey.js';
 import {
@@ -388,7 +388,7 @@ function buildCommonWhere(params: {
     AND (${genre}::text IS NULL OR ${genre} = ANY(m.genres))
     AND (${yearFrom}::int IS NULL OR m.year >= ${yearFrom})
     AND (${yearTo}::int IS NULL OR m.year <= ${yearTo})
-    AND (${searchNormalized}::text IS NULL OR m.normalized_title LIKE '%' || ${searchNormalized} || '%')
+    ${searchNormalized ? sql`AND ${containsText(sql`m.normalized_title`, searchNormalized)}` : sql``}
     AND EXISTS (
       SELECT 1 FROM library_items li
       WHERE li.media_id = m.id AND li.removed_at IS NULL ${serverFragmentLi}

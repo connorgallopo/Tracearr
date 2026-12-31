@@ -22,6 +22,7 @@ import {
   startedAtRange,
   whereClause,
 } from '../../db/sessions/index.js';
+import { containsText, likePattern } from '../../utils/listQuery.js';
 import { playbackDecisionSql, subtitleBurnInSql } from '../../utils/playbackDecisionSql.js';
 import type { Scope } from '../../lib/scope.js';
 import type { HistoryRow } from './historyRow.js';
@@ -104,12 +105,12 @@ export function buildHistoryFilterConditions(
 
   // Full-text search across multiple fields
   if (search) {
-    const searchPattern = `%${search}%`;
+    const searchPattern = likePattern(search);
     conditions.push(
       sql`(
-          s.media_title ILIKE ${searchPattern}
-          OR s.grandparent_title ILIKE ${searchPattern}
-          OR s.geo_city ILIKE ${searchPattern}
+          ${containsText(sql`s.media_title`, search)}
+          OR ${containsText(sql`s.grandparent_title`, search)}
+          OR ${containsText(sql`s.geo_city`, search)}
           OR s.geo_country ILIKE ${searchPattern}
           OR s.ip_address ILIKE ${searchPattern}
           OR s.platform ILIKE ${searchPattern}
@@ -118,7 +119,9 @@ export function buildHistoryFilterConditions(
             SELECT 1 FROM server_users su_search
             LEFT JOIN users u_search ON u_search.id = su_search.user_id
             WHERE su_search.id = s.server_user_id
-            AND (su_search.username ILIKE ${searchPattern} OR u_search.name ILIKE ${searchPattern} OR u_search.username ILIKE ${searchPattern})
+            AND (${containsText(sql`su_search.username`, search)}
+              OR ${containsText(sql`u_search.name`, search)}
+              OR ${containsText(sql`u_search.username`, search)})
           )
         )`
     );

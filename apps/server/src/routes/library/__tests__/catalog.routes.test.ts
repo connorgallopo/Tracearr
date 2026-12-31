@@ -163,11 +163,11 @@ describe('buildCatalogPageQuery', () => {
     expect(text).toContain('= ANY(m.genres)');
     expect(text).toContain('m.year >=');
     expect(text).toContain('m.year <=');
-    expect(text).toContain('m.normalized_title LIKE');
+    expect(text).toContain('m.normalized_title ILIKE');
     expect(text).toContain('liv.library_item_id = li.id');
     // resolution now compiles to a raw IN-list over bucket spellings, not a
     // bound param - the fragment assertion above covers it
-    expect(params).toEqual(expect.arrayContaining(['Action', 2000, 2020, 'dune']));
+    expect(params).toEqual(expect.arrayContaining(['Action', 2000, 2020, '%dune%']));
   });
 
   it('applies library, HDR and size-on-disk predicates', () => {
