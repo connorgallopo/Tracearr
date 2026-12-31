@@ -694,7 +694,7 @@
     "installedBadge": "",
     "latestBadge": "",
     "series": "",
-    "docs": "",
+    "docs": "Τεκμηρίωση",
     "source": "",
     "empty": "",
     "types": {
@@ -732,7 +732,7 @@
     "bannerDatabase": "",
     "bannerData": "",
     "showHow": "",
-    "hide": "",
+    "hide": "Απόκρυψη μέχρι την επανεκκίνηση του Tracearr",
     "titleDatabase": "",
     "titleData": "",
     "fields": {
@@ -772,6 +772,10 @@
       "fixData": ""
     },
     "faq": ""
+  },
+  "databaseMove": {
+    "space": "Το Tracearr δεν μπόρεσε να μεταφέρει τη βάση δεδομένων του στην PostgreSQL 18. Χρειάζεται {{needed}} ελεύθερου χώρου και υπάρχουν {{free}}. Όλα συνεχίζουν να λειτουργούν. Θα δοκιμάσει ξανά στην επόμενη εκκίνηση.",
+    "failed": "Το Tracearr δεν μπόρεσε να μεταφέρει τη βάση δεδομένων του στην PostgreSQL 18. Ο λόγος βρίσκεται στο αρχείο καταγραφής του κοντέινερ. Όλα συνεχίζουν να λειτουργούν."
   },
   "backup": {
     "title": "Αντίγραφα Ασφαλείας",
@@ -844,6 +848,7 @@
       "databaseImageFix": "",
       "databaseImageHelm": "",
       "databaseImageOwnServer": "",
+      "databaseImageOlder": "Για να το επαναφέρετε, δημιουργήστε μια νέα, κενή εγκατάσταση με την παρακάτω εικόνα βάσης δεδομένων και επαναφέρετε εκεί το αντίγραφο ασφαλείας. Μετά, αλλάξτε την εικόνα ξανά σε αυτήν που χρησιμοποιείτε τώρα. Το Tracearr ενημερώνει τότε μόνο του τη βάση δεδομένων.",
       "copyImage": "",
       "warningSameInstall": "",
       "warningOtherInstall": ""
