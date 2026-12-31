@@ -21,8 +21,8 @@
         "message": ""
       },
       "settingsUpdated": {
-        "title": "Definições atualizadas",
-        "message": "As suas definições foram guardadas"
+        "title": "Configurações atualizadas",
+        "message": "Suas configurações foram salvas"
       },
       "violationAcknowledged": {
         "title": "Violação reconhecida",
@@ -45,15 +45,15 @@
       },
       "loggedIn": {
         "title": "Sucesso",
-        "message": "Sessão iniciada com sucesso"
+        "message": "Login realizado com sucesso"
       },
       "plexAccountLinked": {
-        "title": "Conta Plex associada",
-        "message": "Agora pode adicionar servidores da sua conta Plex"
+        "title": "Conta Plex vinculada",
+        "message": "Agora você pode adicionar servidores da sua conta Plex"
       },
       "plexAccountUnlinked": {
-        "title": "Conta Plex desassociada",
-        "message": "A sua conta Plex foi desligada"
+        "title": "Conta Plex desvinculada",
+        "message": "Sua conta Plex foi desvinculada"
       },
       "plexAccountReauthorized": {
         "title": "",
@@ -80,7 +80,7 @@
       },
       "streamTerminated": {
         "title": "Transmissão terminada",
-        "message": "A sessão de reprodução foi interrompida"
+        "message": "A sessão de reprodução foi terminada"
       },
       "serverUrlUpdated": {
         "title": "URL do servidor atualizado",
@@ -114,12 +114,12 @@
         "message_other": "{{count}} violações descartadas"
       },
       "apiKeyGenerated": {
-        "title": "Chave API gerada",
-        "message": "A sua nova chave API está pronta a usar"
+        "title": "Chave de API gerada",
+        "message": "Sua nova chave de API está pronta para uso"
       },
       "mobileAccessEnabled": {
         "title": "Acesso móvel ativado",
-        "message": "Digitalize o código QR com a aplicação Tracearr"
+        "message": "Escaneie o código QR com o aplicativo móvel Tracearr para conectar"
       },
       "mobileAccessDisabled": {
         "title": "Acesso móvel desativado",
@@ -136,7 +136,7 @@
         "message_other": "{{count}} usuários redefinidos para 100"
       },
       "claimCodeValidated": {
-        "title": "Recuperar código validado",
+        "title": "Código de reivindicação validado",
         "message": "Agora você pode prosseguir com a configuração"
       },
       "usersMerged": {
@@ -171,7 +171,7 @@
       "serverSyncFailed": "Falha ao sincronizar servidor",
       "firstSyncFailed": "",
       "serverHistoricalFailed": "",
-      "settingsUpdateFailed": "Falha ao atualizar definições",
+      "settingsUpdateFailed": "Falha ao atualizar configurações",
       "copyManual": "",
       "acknowledgeFailed": "Falha ao reconhecer violação",
       "dismissFailed": "Falha ao descartar violação",
@@ -185,7 +185,7 @@
       "serverLocationSaveFailed": "",
       "serverReorderFailed": "Falha ao reordenar servidores",
       "sessionsDeleteFailed": "Falha ao excluir sessões",
-      "apiKeyGenerateFailed": "Falha ao gerar chave API",
+      "apiKeyGenerateFailed": "Falha ao gerar chave de API",
       "mobileAccessEnableFailed": "Falha ao ativar acesso móvel",
       "mobileAccessDisableFailed": "Falha ao desativar acesso móvel",
       "pairTokenGenerateFailed": "Falha ao gerar token de pareamento",
@@ -194,7 +194,7 @@
       "sessionsRevokeFailed": "Falha ao revogar sessões",
       "identityUpdateFailed": "",
       "trustScoresResetFailed": "Falha ao redefinir pontuações de confiança",
-      "plexUnlinkFailed": "Falha ao desassociar conta Plex",
+      "plexUnlinkFailed": "Falha ao desvincular conta Plex",
       "plexReauthorizeFailed": "",
       "jobAlreadyRunning": "Tarefa já em execução",
       "jobStartFailed": "Falha ao iniciar tarefa",
@@ -243,10 +243,10 @@
     }
   },
   "settings": {
-    "allSeverity": "Todas (Baixa, Aviso, Elevado)",
+    "allSeverity": "Todos (Baixo, Aviso, Elevado)",
     "warningAndHigh": "Apenas Aviso e Elevado",
     "highOnly": "Apenas severidade elevada",
-    "rateLimit": "Estado atual do ratelimit",
+    "rateLimit": "Status atual do limite de notificações",
     "perMinute": "Por minuto",
     "perHour": "Por hora",
     "enablePushNotifications": "",
