@@ -2,7 +2,7 @@
   "toast": {
     "success": {
       "serverAdded": {
-        "title": "サーバー追加済み",
+        "title": "サーバーを追加しました",
         "message": "{{name}} は正常に接続されました"
       },
       "serverRemoved": {
@@ -10,7 +10,7 @@
         "message": "サーバーが正常に削除されました"
       },
       "serverSynced": {
-        "title": "サーバー同期済み"
+        "title": "サーバーを同期しました"
       },
       "serverMarkedHistorical": {
         "title": "",
@@ -44,16 +44,16 @@
         "title": "セッションが取り消されました"
       },
       "loggedIn": {
-        "title": "成功",
-        "message": "ログインに成功しました"
+        "title": "成功しました",
+        "message": "サインインしました"
       },
       "plexAccountLinked": {
-        "title": "Plexアカウントがリンクされています",
-        "message": "Plexアカウントからサーバーを追加できるようになりました"
+        "title": "Plex アカウントをリンクしました",
+        "message": "Plex アカウントからサーバーを追加できるようになりました"
       },
       "plexAccountUnlinked": {
-        "title": "Plexアカウントのリンクが解除されました",
-        "message": "Plexアカウントが切断されました"
+        "title": "Plex アカウントのリンクが解除されました",
+        "message": "Plex アカウントが切断されました"
       },
       "plexAccountReauthorized": {
         "title": "",
@@ -63,7 +63,7 @@
         "message_other": ""
       },
       "jobCompleted": {
-        "title": "作業完了"
+        "title": "ジョブが完了しました"
       },
       "automationCreated": {
         "title": "",
@@ -86,7 +86,7 @@
         "message": "サーバー URL が正常に更新されました"
       },
       "serverUpdated": {
-        "title": "サーバー更新",
+        "title": "サーバーを更新しました",
         "message": ""
       },
       "serverLocationSaved": {
@@ -95,43 +95,43 @@
         "waiting": ""
       },
       "syncCompletedWithErrors": {
-        "title": "同期がエラーと共に完了しました"
+        "title": "同期は完了しましたが、エラーがありました"
       },
       "sessionsDeleted": {
-        "title": "削除されたセッション",
-        "message_other": "{{count}} セッションが削除されました"
+        "title": "セッションを削除しました",
+        "message_other": "{{count}} 件のセッションが削除されました"
       },
       "violationsAcknowledged": {
         "title": "違反を承認しました",
-        "message_other": "{{count}} 違反が承認されました"
+        "message_other": "{{count}} 件の違反を承認しました"
       },
       "violationsDismissed": {
         "title": "違反を却下しました",
         "message_other": "{{count}} 件の違反を却下しました"
       },
       "apiKeyGenerated": {
-        "title": "APIキーを生成しました",
-        "message": "新しいAPIキーを使用する準備ができました"
+        "title": "API キーを生成しました",
+        "message": "新しい API キーを使用する準備ができました"
       },
       "mobileAccessEnabled": {
-        "title": "モバイルアクセスが有効です",
-        "message": "TracearrモバイルアプリでQRコードをスキャンして接続します"
+        "title": "モバイルアクセスを有効にしました",
+        "message": "Tracearr モバイルアプリで QR コードをスキャンして接続します"
       },
       "mobileAccessDisabled": {
-        "title": "モバイルアクセスは無効です",
+        "title": "モバイルアクセスを無効にしました",
         "message": "すべてのモバイルセッションが取り消されました"
       },
       "pairTokenGenerated": {
         "title": "ペアトークンが生成されました",
-        "message": "モバイルデバイスでQRコードをスキャンしてペアリングします"
+        "message": "モバイルデバイスで QR コードをスキャンしてペアリングします"
       },
       "identityUpdated": "",
       "trustScoresReset": {
         "title": "信頼スコアをリセットしました",
-        "message_other": "{{count}} ユーザーが 100 にリセットされました"
+        "message_other": "{{count}} 人のユーザーの信頼スコアを 100 にリセットしました"
       },
       "claimCodeValidated": {
-        "title": "請求コードが検証されました",
+        "title": "所有者確認コードを確認しました",
         "message": "セットアップを続けることができます"
       },
       "usersMerged": {
@@ -188,7 +188,7 @@
       "sessionsRevokeFailed": "セッションの取り消しに失敗しました",
       "identityUpdateFailed": "",
       "trustScoresResetFailed": "信頼スコアのリセットに失敗しました",
-      "plexUnlinkFailed": "Plexアカウントのリンクを解除できませんでした",
+      "plexUnlinkFailed": "Plex アカウントのリンクを解除できませんでした",
       "plexReauthorizeFailed": "",
       "jobAlreadyRunning": "ジョブは既に実行されています",
       "jobStartFailed": "ジョブの開始に失敗しました",
@@ -198,7 +198,7 @@
       "mergeSuggestionDismissFailed": "",
       "mergeSuggestionRestoreFailed": "",
       "invalidClaimCode": {
-        "title": "無効な請求コードです",
+        "title": "所有者確認コードが無効です",
         "message": "サーバーのログを確認してください"
       },
       "destinationSaveFailed": "",
@@ -222,7 +222,7 @@
     },
     "warning": {
       "jobFailed": {
-        "title": "作業に失敗しました"
+        "title": "ジョブが失敗しました"
       }
     },
     "info": {
@@ -232,7 +232,7 @@
       },
       "violationDetected": {
         "title": "新しい違反: {{ruleName}}",
-        "message": "{{user}} が {{ruleType}}をトリガーしました"
+        "message": "{{user}} が {{ruleType}} をトリガーしました"
       }
     }
   },
@@ -241,8 +241,8 @@
     "warningAndHigh": "警告と高のみ",
     "highOnly": "重大度「高」のみ",
     "rateLimit": "現在のレート制限ステータス",
-    "perMinute": "1分あたり",
-    "perHour": "1時間あたり",
+    "perMinute": "1 分あたり",
+    "perHour": "1 時間あたり",
     "enablePushNotifications": "プッシュ通知を有効にする",
     "notificationEvents": "通知イベント",
     "violationDetected": "違反が検出されました",
@@ -252,11 +252,11 @@
     "newDevice": "新しいデバイス",
     "trustScoreChanged": "",
     "serverDown": "サーバーダウン",
-    "serverUp": "サーバー アップ",
+    "serverUp": "サーバー復旧",
     "minimumSeverity": "最小重大度",
     "quietHours": "サイレントタイム",
-    "enableQuietHours": "静かな時間を有効にする",
-    "overrideForCritical": "クリティカルを上書き",
+    "enableQuietHours": "サイレントタイムを有効にする",
+    "overrideForCritical": "重大な違反は例外として通知",
     "rateLimiting": "レート制限"
   }
 }
