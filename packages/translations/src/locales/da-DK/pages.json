@@ -474,9 +474,7 @@
       "hwDecode": "",
       "hwEncode": "",
       "speed": "",
-      "throttled": "",
-      "channelCount_one": "",
-      "channelCount_other": ""
+      "throttled": ""
     }
   },
   "library": {
@@ -559,16 +557,20 @@
       "failedToLoad": "Kunne ikke indlæse lagringsdata",
       "failedToLoadDesc": "Kunne ikke hente lagringsdata. Prøv venligst igen.",
       "duplicatesTitle": "",
-      "duplicatesSubtitle": "",
+      "duplicatesDesc": "Titler, der er gemt som mere end én fil.",
+      "noneFound": "Ingen",
       "growthPreChangeover": "",
       "duplicatesFailed": "",
       "noDuplicatesTitle": "",
-      "noDuplicatesDesc": "",
-      "colTitle": "",
-      "colMatchType": "",
-      "colCopies": "",
-      "colRecoverable": "",
-      "sameServer": "",
+      "colTitle": "Titel",
+      "colWhyUnsure": "Hvorfor usikkert",
+      "colUhdSize": "4K-størrelse",
+      "colUhdPlays": "4K-afspilninger",
+      "colSizeByResolution": "Størrelse efter opløsning",
+      "uhdPlaysNote": "Kun afspilninger, som Tracearr kender til, tælles med.",
+      "sizeOfTotal": "{{size}} af {{total}}",
+      "colCopies": "Kopier",
+      "colRecoverable": "Plads, der kan frigøres",
       "mirror": "",
       "missingOnServer": "",
       "missingOnServerHint": "",
@@ -577,7 +579,7 @@
         "title": "",
         "columns": {
           "library": "",
-          "share": ""
+          "share": "Andel"
         },
         "serverFailed": ""
       },
@@ -612,7 +614,6 @@
       },
       "growthPerMonth": "",
       "dataDaysProgress": "",
-      "recoverableSize": "",
       "unusedSize": "",
       "roi": {
         "empty": {
@@ -624,17 +625,20 @@
           "lastWatched": ""
         }
       },
-      "matchBadge": {
-        "exact": "",
-        "likely": "",
-        "possible": "",
-        "fuzzy": "",
-        "versions": "",
-        "label": ""
+      "duplicateTabs": {
+        "duplicates": "Duplikater ({{count, number}})",
+        "possible": "Mulige ({{count, number}})",
+        "versions": "4K og andre versioner ({{count, number}})"
+      },
+      "duplicateDoubt": {
+        "name": "Forskellige navne",
+        "year": "Andet år i stien",
+        "episode": "Andet afsnit i filnavnet",
+        "part": "Anden del i filnavnet",
+        "length": "Forskellig længde",
+        "unproven": "Kun navnet er ens"
       },
       "shrinkPerMonth": "",
-      "groupCount_one": "",
-      "groupCount_other": "",
       "itemCount_one": "",
       "itemCount_other": "",
       "predictedIn_one": "",
@@ -767,8 +771,8 @@
           "title": "",
           "description": ""
         },
-        "titles_one": "",
-        "titles_other": ""
+        "titles_one": "{{count, number}} titel",
+        "titles_other": "{{count, number}} titler"
       },
       "monthly": {
         "watchCount": ""
@@ -804,7 +808,7 @@
     "howUsersEngage": "Hvordan brugere engagerer sig med indhold",
     "howYouEngage": "",
     "playsVsSessions": "Afspilninger vs. sessioner",
-    "playsVsSessionsDesc": "Kun fuldførte visninger: tæller en afspilning, når den samlede visningstid dækker hele indholdets spilletid",
+    "playsVsSessionsDesc": "Tæller en afspilning, når en titel er set, og endnu en for hver yderligere fuld længde af visningstid",
     "activityByDayOfWeek": "Aktivitet efter ugedag",
     "activityByHourOfDay": "Aktivitet efter tidspunkt på dagen",
     "platforms": "Platforme",
@@ -3131,7 +3135,7 @@
     },
     "funnel": {
       "title": "",
-      "description": "",
+      "description": "Set følger grænsen for set i Indstillinger, som på bibliotekssiderne. En anmodning skal være ankommet og matchet med en titel, før Tracearr kan måle det.",
       "requested": "",
       "landed": "",
       "watched": "",
