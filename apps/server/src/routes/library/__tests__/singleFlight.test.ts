@@ -68,6 +68,22 @@ describe('withComputeSingleFlight', () => {
     expect(compute).not.toHaveBeenCalled();
   });
 
+  it('lets the next caller compute at once when the saved result was cleared', async () => {
+    const { redis, store } = fakeRedis();
+    const compute = vi.fn(async () => {
+      store.set(KEY, '7');
+      return 7;
+    });
+
+    await withComputeSingleFlight(redis, KEY, compute, parse);
+    store.delete(KEY);
+    const next = withComputeSingleFlight(redis, KEY, compute, parse);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(compute).toHaveBeenCalledTimes(2);
+    await expect(next).resolves.toBe(7);
+  });
+
   it('lets the next caller compute at once after a failure', async () => {
     const { redis } = fakeRedis();
     const compute = vi.fn(async () => 7).mockRejectedValueOnce(new Error('timed out'));

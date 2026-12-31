@@ -56,6 +56,7 @@ function createSpyRedis() {
       return 'OK';
     }),
     // Minimal SET NX EX mock: only the args the lock helper actually sends.
+    del: vi.fn(async (key: string) => Number(store.delete(key))),
     set: vi.fn(async (key: string, value: string, ...args: unknown[]) => {
       if (args.includes('NX') && store.has(key)) return null;
       store.set(key, value);

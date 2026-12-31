@@ -353,10 +353,9 @@ async function computeOrAwaitInstance<T>(
   if (acquiredLock) {
     try {
       return await compute();
-    } catch (error) {
-      // Nothing was saved, and the lock would have the next caller wait for it
+    } finally {
+      // With nothing saved, or a sync clearing it, the lock would have the next caller wait
       await redis.del(lockKey).catch(() => undefined);
-      throw error;
     }
   }
 
