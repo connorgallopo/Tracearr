@@ -676,7 +676,7 @@
     "installedBadge": "",
     "latestBadge": "",
     "series": "",
-    "docs": "",
+    "docs": "ドキュメント",
     "source": "",
     "empty": "",
     "types": {
@@ -708,7 +708,7 @@
     "bannerDatabase": "",
     "bannerData": "",
     "showHow": "",
-    "hide": "",
+    "hide": "Tracearr の再起動まで非表示",
     "titleDatabase": "",
     "titleData": "",
     "fields": {
@@ -748,6 +748,10 @@
       "fixData": ""
     },
     "faq": ""
+  },
+  "databaseMove": {
+    "space": "Tracearr はデータベースを PostgreSQL 18 に移行できませんでした。必要な空き容量は {{needed}} ですが、現在の空きは {{free}} です。すべて引き続き動作します。次回の起動時に再試行します。",
+    "failed": "Tracearr はデータベースを PostgreSQL 18 に移行できませんでした。原因はコンテナのログに記録されています。すべて引き続き動作します。"
   },
   "backup": {
     "title": "バックアップ",
@@ -820,6 +824,7 @@
       "databaseImageFix": "",
       "databaseImageHelm": "",
       "databaseImageOwnServer": "",
+      "databaseImageOlder": "復元するには、下記のデータベースイメージで新しい空の環境をインストールし、そこでバックアップを復元してください。その後、イメージを現在使用しているものに戻してください。データベースは Tracearr が自動で更新します。",
       "copyImage": "",
       "warningSameInstall": "",
       "warningOtherInstall": ""
