@@ -889,7 +889,7 @@ describe('an automation whose trigger comes round again in the same play', () =>
     await set(skipped.id, total.between);
     await runQueued();
     await pause(skipped.id);
-    expect(pendingWakeCount()).toBe(1);
+    await expect.poll(pendingWakeCount).toBe(1);
   });
 });
 

@@ -233,9 +233,15 @@ describe('windowLabel', () => {
   });
 });
 
-const year = new Date().getFullYear();
-
 describe('zonedDateLabel', () => {
+  const year = 2026;
+  beforeEach(() => {
+    vi.useFakeTimers({ now: new Date(Date.UTC(year, 5, 15)), toFake: ['Date'] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('formats the instant in the given zone with a plain space before the meridiem', () => {
     expect(zonedDateLabel(`${year}-09-14T13:00:00.000Z`, 'America/New_York')).toBe(
       'Sep 14, 9:00 AM'

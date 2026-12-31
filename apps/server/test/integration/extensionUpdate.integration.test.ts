@@ -361,7 +361,7 @@ describe('while Tracearr runs', () => {
 
   /** The health check of the next hour, and the start that it asks for, if it does. */
   async function hourPasses(): Promise<void> {
-    vi.spyOn(Date, 'now').mockReturnValue(realNow + ++hours * (HOUR + 1000));
+    vi.spyOn(Date, 'now').mockReturnValue(realNow + ++hours * (HOUR + TEST_TIMEOUT));
     const before = restarts;
     await runDatabaseHealthCheck(log as unknown as FastifyBaseLogger, {
       found: () => Promise.resolve(),

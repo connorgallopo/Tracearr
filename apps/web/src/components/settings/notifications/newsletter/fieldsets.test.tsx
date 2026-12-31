@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Server } from '@tracearr/shared';
@@ -97,7 +97,13 @@ describe('IdentityFields', () => {
 });
 
 describe('ScheduleFields', () => {
-  const year = new Date().getFullYear();
+  const year = 2026;
+  beforeEach(() => {
+    vi.useFakeTimers({ now: new Date(Date.UTC(year, 5, 15)), toFake: ['Date'] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
   it('switches kinds and keeps the time, explains the 28-day cap for monthly, and cron replaces the clock with an expression', async () => {
     const p = props();
