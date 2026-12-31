@@ -474,9 +474,7 @@
       "hwDecode": "",
       "hwEncode": "",
       "speed": "",
-      "throttled": "",
-      "channelCount_one": "",
-      "channelCount_other": ""
+      "throttled": ""
     }
   },
   "library": {
@@ -559,16 +557,20 @@
       "failedToLoad": "Αποτυχία φόρτωσης δεδομένων αποθήκευσης",
       "failedToLoadDesc": "Δεν ήταν δυνατή η λήψη δεδομένων αποθήκευσης. Παρακαλώ προσπαθήστε ξανά.",
       "duplicatesTitle": "",
-      "duplicatesSubtitle": "",
+      "duplicatesDesc": "Τίτλοι αποθηκευμένοι σε περισσότερα από ένα αρχεία.",
+      "noneFound": "Κανένα",
       "growthPreChangeover": "",
       "duplicatesFailed": "",
       "noDuplicatesTitle": "",
-      "noDuplicatesDesc": "",
-      "colTitle": "",
-      "colMatchType": "",
-      "colCopies": "",
-      "colRecoverable": "",
-      "sameServer": "",
+      "colTitle": "Τίτλος",
+      "colWhyUnsure": "Γιατί αβέβαιο",
+      "colUhdSize": "Μέγεθος 4K",
+      "colUhdPlays": "Αναπαραγωγές 4K",
+      "colSizeByResolution": "Μέγεθος ανά ανάλυση",
+      "uhdPlaysNote": "Μετρώνται μόνο οι αναπαραγωγές που γνωρίζει το Tracearr.",
+      "sizeOfTotal": "{{size}} από {{total}}",
+      "colCopies": "Αντίγραφα",
+      "colRecoverable": "Χώρος που ελευθερώνεται",
       "mirror": "",
       "missingOnServer": "",
       "missingOnServerHint": "",
@@ -577,7 +579,7 @@
         "title": "",
         "columns": {
           "library": "",
-          "share": ""
+          "share": "Μερίδιο"
         },
         "serverFailed": ""
       },
@@ -612,7 +614,6 @@
       },
       "growthPerMonth": "",
       "dataDaysProgress": "",
-      "recoverableSize": "",
       "unusedSize": "",
       "roi": {
         "empty": {
@@ -624,17 +625,20 @@
           "lastWatched": ""
         }
       },
-      "matchBadge": {
-        "exact": "",
-        "likely": "",
-        "possible": "",
-        "fuzzy": "",
-        "versions": "",
-        "label": ""
+      "duplicateTabs": {
+        "duplicates": "Διπλότυπα ({{count, number}})",
+        "possible": "Πιθανά ({{count, number}})",
+        "versions": "4K και άλλες εκδόσεις ({{count, number}})"
+      },
+      "duplicateDoubt": {
+        "name": "Διαφορετικά ονόματα",
+        "year": "Διαφορετικό έτος στη διαδρομή",
+        "episode": "Διαφορετικό επεισόδιο στο όνομα αρχείου",
+        "part": "Διαφορετικό μέρος στο όνομα αρχείου",
+        "length": "Διαφορετική διάρκεια",
+        "unproven": "Ταιριάζει μόνο το όνομα"
       },
       "shrinkPerMonth": "",
-      "groupCount_one": "",
-      "groupCount_other": "",
       "itemCount_one": "",
       "itemCount_other": "",
       "predictedIn_one": "",
@@ -767,8 +771,8 @@
           "title": "",
           "description": ""
         },
-        "titles_one": "",
-        "titles_other": ""
+        "titles_one": "{{count, number}} τίτλος",
+        "titles_other": "{{count, number}} τίτλοι"
       },
       "monthly": {
         "watchCount": ""
@@ -804,7 +808,7 @@
     "howUsersEngage": "Πώς αλληλεπιδρούν οι χρήστες με το περιεχόμενο",
     "howYouEngage": "",
     "playsVsSessions": "Αναπαραγωγές vs συνεδρίες",
-    "playsVsSessionsDesc": "Μόνο πλήρεις ολοκληρώσεις: μετράει μία αναπαραγωγή όταν ο συνολικός χρόνος παρακολούθησης καλύπτει ολόκληρη τη διάρκεια του περιεχομένου",
+    "playsVsSessionsDesc": "Μετράει μία αναπαραγωγή όταν ένας τίτλος έχει προβληθεί, και άλλη μία για κάθε επιπλέον πλήρη διάρκεια προβολής",
     "activityByDayOfWeek": "Δραστηριότητα ανά Ημέρα της Εβδομάδας",
     "activityByHourOfDay": "Δραστηριότητα ανά Ώρα της Ημέρας",
     "platforms": "Πλατφόρμες",
@@ -3131,7 +3135,7 @@
     },
     "funnel": {
       "title": "",
-      "description": "",
+      "description": "Το «Προβλήθηκε» ακολουθεί το όριο προβολής στις Ρυθμίσεις, όπως στις σελίδες της βιβλιοθήκης. Ένα αίτημα πρέπει να φτάσει και να αντιστοιχιστεί με τίτλο πριν μπορέσει το Tracearr να το μετρήσει.",
       "requested": "",
       "landed": "",
       "watched": "",
