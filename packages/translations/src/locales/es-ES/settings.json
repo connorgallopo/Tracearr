@@ -424,7 +424,7 @@
     "externalUrlBanner": "¿Usas un proxy inverso o accedes de forma remota? Configura tu",
     "externalUrlBannerLink": "URL externa",
     "externalUrlBannerSuffix": "para que la aplicación móvil pueda conectarse a tu servidor.",
-    "pendingTokens_one": "",
+    "pendingTokens_one": "{{count}} token de emparejamiento pendiente",
     "pendingTokens_other": "{{count}} tokens de emparejamiento pendientes"
   },
   "tailscale": {
@@ -713,7 +713,7 @@
     "tokenRejected": "",
     "tokenRejectedSince": "{{serverName}} rechaza el token de Tracearr desde: {{time}}.",
     "serverSince": "{{serverName}} desde: {{time}}",
-    "multipleUnreachable_one": "",
+    "multipleUnreachable_one": "{{count}} servidor no disponible: {{serverNames}}",
     "multipleUnreachable_other": "{{count}} servidores no disponibles: {{serverNames}}",
     "multipleUnreachableSince_one": "{{count}} servidor no disponible: {{servers}}.",
     "multipleUnreachableSince_other": "{{count}} servidores no disponibles: {{servers}}.",
