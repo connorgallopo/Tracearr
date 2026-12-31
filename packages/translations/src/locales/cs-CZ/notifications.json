@@ -81,7 +81,7 @@
         "message": ""
       },
       "streamTerminated": {
-        "title": "",
+        "title": "Stream ukončen",
         "message": "Přehrávání bylo zastaveno"
       },
       "serverUrlUpdated": {
@@ -191,7 +191,7 @@
       "automationCreateFailed": "",
       "automationUpdateFailed": "",
       "automationDeleteFailed": "",
-      "streamTerminateFailed": "",
+      "streamTerminateFailed": "Ukončení streamu se nezdařilo",
       "serverUrlUpdateFailed": "Aktualizace URL serveru se nezdařila",
       "serverUpdateFailed": "Nepodařilo se aktualizovat server",
       "serverLocationSaveFailed": "",
