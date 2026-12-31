@@ -2580,8 +2580,8 @@
     "noDeviceDataPeriod": "Нема података о уређајима у овом периоду",
     "legend": "Легенда:",
     "directPlayHigh": "≥80% директно",
-    "directPlayMid": "50-79%",
-    "directPlayLow": "<50%",
+    "directPlayMid": "",
+    "directPlayLow": "",
     "hours": {
       "day": "Сати репродукције по дану",
       "week": "Сати репродукције по недељи",
@@ -2594,7 +2594,7 @@
     },
     "matrix": "Директна репродукција видеа по уређају и формату",
     "mostTranscoded": "Највише транскодираног видеа",
-    "cell": "{{device}}, {{format}}",
+    "cell": "",
     "cellAudioOnly": "Само звук код још {{count, number}}",
     "mostly": {
       "resolution": "Углавном {{from}} послато као {{to}}",
