@@ -2659,7 +2659,7 @@
     },
     "matrix": "Přímé přehrávání videa podle zařízení a formátu",
     "mostTranscoded": "Nejvíce překódovaného videa",
-    "cell": "{{device}}, {{format}}",
+    "cell": "",
     "cellAudioOnly": "Pouze zvuk u dalších {{count, number}}",
     "mostly": {
       "resolution": "Většinou {{from}} odesláno jako {{to}}",
