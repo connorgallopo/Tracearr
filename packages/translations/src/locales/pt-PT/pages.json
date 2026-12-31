@@ -474,9 +474,7 @@
       "hwDecode": "",
       "hwEncode": "",
       "speed": "",
-      "throttled": "",
-      "channelCount_one": "{{count}} canal",
-      "channelCount_other": "{{count}} canais"
+      "throttled": ""
     }
   },
   "library": {
@@ -559,16 +557,20 @@
       "failedToLoad": "Falha ao carregar dados de armazenamento",
       "failedToLoadDesc": "Não foi possível obter dados de armazenamento. Por favor, tente novamente.",
       "duplicatesTitle": "Duplicados",
-      "duplicatesSubtitle": "",
+      "duplicatesDesc": "Títulos guardados em mais do que um ficheiro.",
+      "noneFound": "Nenhum",
       "growthPreChangeover": "",
       "duplicatesFailed": "",
       "noDuplicatesTitle": "",
-      "noDuplicatesDesc": "",
-      "colTitle": "",
-      "colMatchType": "",
-      "colCopies": "",
-      "colRecoverable": "",
-      "sameServer": "",
+      "colTitle": "Título",
+      "colWhyUnsure": "Porque é incerto",
+      "colUhdSize": "Tamanho 4K",
+      "colUhdPlays": "Reproduções 4K",
+      "colSizeByResolution": "Tamanho por resolução",
+      "uhdPlaysNote": "Só são contadas as reproduções que o Tracearr conhece.",
+      "sizeOfTotal": "{{size}} de {{total}}",
+      "colCopies": "Cópias",
+      "colRecoverable": "Espaço recuperável",
       "mirror": "",
       "missingOnServer": "",
       "missingOnServerHint": "",
@@ -577,7 +579,7 @@
         "title": "",
         "columns": {
           "library": "",
-          "share": ""
+          "share": "Proporção"
         },
         "serverFailed": ""
       },
@@ -612,7 +614,6 @@
       },
       "growthPerMonth": "",
       "dataDaysProgress": "",
-      "recoverableSize": "",
       "unusedSize": "",
       "roi": {
         "empty": {
@@ -624,17 +625,20 @@
           "lastWatched": ""
         }
       },
-      "matchBadge": {
-        "exact": "",
-        "likely": "",
-        "possible": "",
-        "fuzzy": "",
-        "versions": "",
-        "label": ""
+      "duplicateTabs": {
+        "duplicates": "Duplicados ({{count, number}})",
+        "possible": "Possíveis ({{count, number}})",
+        "versions": "4K e outras versões ({{count, number}})"
+      },
+      "duplicateDoubt": {
+        "name": "Nomes diferentes",
+        "year": "Outro ano no caminho",
+        "episode": "Outro episódio no nome do ficheiro",
+        "part": "Outra parte no nome do ficheiro",
+        "length": "Duração diferente",
+        "unproven": "Só o nome coincide"
       },
       "shrinkPerMonth": "",
-      "groupCount_one": "",
-      "groupCount_other": "",
       "itemCount_one": "",
       "itemCount_other": "",
       "predictedIn_one": "",
@@ -767,8 +771,8 @@
           "title": "",
           "description": ""
         },
-        "titles_one": "",
-        "titles_other": ""
+        "titles_one": "{{count, number}} título",
+        "titles_other": "{{count, number}} títulos"
       },
       "monthly": {
         "watchCount": ""
@@ -804,7 +808,7 @@
     "howUsersEngage": "Como os utilizadores interagem com o conteúdo",
     "howYouEngage": "",
     "playsVsSessions": "Reproduções vs. sessões",
-    "playsVsSessionsDesc": "Apenas reproduções completas: conta uma reprodução quando o tempo total de visualização cobre toda a duração do conteúdo",
+    "playsVsSessionsDesc": "Conta uma reprodução quando um título é visto, e outra por cada nova duração completa de tempo de visualização",
     "activityByDayOfWeek": "Atividade por Dia da Semana",
     "activityByHourOfDay": "Atividade por Hora do Dia",
     "platforms": "Plataformas",
@@ -3131,7 +3135,7 @@
     },
     "funnel": {
       "title": "",
-      "description": "",
+      "description": "Visto segue o limite definido nas Definições, como nas páginas da biblioteca. Um pedido tem de chegar e ser associado a um título antes de o Tracearr o poder medir.",
       "requested": "",
       "landed": "",
       "watched": "",
