@@ -13,7 +13,7 @@
     "retry": "Επανάληψη",
     "refresh": "Ανανέωση",
     "sync": "Συγχρονισμός",
-    "signIn": "Είσοδος",
+    "signIn": "Σύνδεση",
     "signOut": "Αποσύνδεση",
     "continue": "Συνέχεια",
     "back": "Πίσω",
@@ -60,8 +60,8 @@
     "unreachable": "Μη προσβάσιμος"
   },
   "playback": {
-    "playing": "Αναπαραγωγή",
-    "paused": "Παύση",
+    "playing": "Σε αναπαραγωγή",
+    "paused": "Σε παύση",
     "buffering": "",
     "endsAt": "",
     "stopped": "Διακόπηκε",
@@ -93,15 +93,15 @@
   },
   "time": {
     "today": "Σήμερα",
-    "allTime": "Όλη Την Ώρα",
+    "allTime": "Όλο το διάστημα",
     "ago": ""
   },
   "periods": {
     "last7Days": "Τελευταίες 7 Ημέρες",
     "last30Days": "Τελευταίες 30 Ημέρες",
     "lastYear": "Τελευταίοι 12 μήνες",
-    "byDay": "Κατά Ημέρα",
-    "byHour": "Κατά Ώρα",
+    "byDay": "Ανά ημέρα",
+    "byHour": "Ανά ώρα",
     "short7Days": "",
     "short30Days": "",
     "shortYear": "",
@@ -173,7 +173,7 @@
     "profileRemoved": ""
   },
   "search": {
-    "searchUsers": "Αναζήτηση χρηστη...",
+    "searchUsers": "Αναζήτηση χρηστών...",
     "searchTitles": "Αναζήτηση τίτλων, χρηστών..."
   },
   "table": {
@@ -222,7 +222,7 @@
     "pageNotFoundDesc": "Η σελίδα που ψάχνετε δεν υπάρχει ή έχει μετακινηθεί.",
     "somethingWentWrong": "Κάτι πήγε στραβά",
     "unexpectedError": "Παρουσιάστηκε μη αναμενόμενο σφάλμα. Παρακαλώ προσπαθήστε ξανά.",
-    "failedToLoad": "Αποτυχία φόρτωσης του {{item}}",
+    "failedToLoad": "Αποτυχία φόρτωσης: {{item}}",
     "connectionFailed": "Αποτυχία σύνδεσης"
   },
   "count": {
@@ -239,15 +239,15 @@
     "automation_one": "",
     "automation_other": "",
     "violation_one": "{{count}} παραβίαση",
-    "violation_other": "",
-    "usersAdded_one": "",
+    "violation_other": "{{count}} παραβιάσεις",
+    "usersAdded_one": "Προστέθηκε {{count}} χρήστης",
     "usersAdded_other": "Προστέθηκαν {{count}} χρήστες",
     "usersUpdated_one": "",
     "usersUpdated_other": "",
     "library_one": "",
     "library_other": "",
     "error_one": "{{count}} σφάλμα",
-    "error_other": "",
+    "error_other": "{{count}} σφάλματα",
     "alert_one": "",
     "alert_other": "",
     "location_one": "",
@@ -284,7 +284,7 @@
     "noLocationData": ""
   },
   "confirmations": {
-    "unsavedChanges": "Έχετε μη αποθηκευμένες αλλαγές. Είστε σίγουροι ότι θέλετε να φύγετε?"
+    "unsavedChanges": "Έχετε μη αποθηκευμένες αλλαγές. Είστε βέβαιοι ότι θέλετε να φύγετε;"
   },
   "beta": "βήτα",
   "or": "ή",
