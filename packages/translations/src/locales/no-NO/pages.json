@@ -2529,7 +2529,7 @@
     },
     "matrix": "Direkte avspilling av video etter enhet og format",
     "mostTranscoded": "Mest video transkodet",
-    "cell": "{{device}}, {{format}}",
+    "cell": "",
     "cellAudioOnly": "Kun lyden ved ytterligere {{count, number}}",
     "mostly": {
       "resolution": "Mest {{from}} sendt som {{to}}",
