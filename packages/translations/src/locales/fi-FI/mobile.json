@@ -2,13 +2,13 @@
   "pair": {
     "welcome": "Tervetuloa Tracearriin",
     "connectToServer": "Yhdistä palvelimeen",
-    "enterServerDetails": "Syötä Tracearr palvelimen URL ja mobiili käyttötunnus",
+    "enterServerDetails": "Syötä Tracearr-palvelimesi URL ja mobiilisovelluksen käyttöoikeustunniste",
     "serverUrl": "Palvelimen URL",
-    "accessToken": "Käyttöoikeus Pääsymerkki",
-    "scanQrCodeInstead": "Skannaa QR-koodi Sen sijaan",
-    "enterManually": "Syötä URL ja tunniste manuaalisesti",
+    "accessToken": "Käyttöoikeustunniste",
+    "scanQrCodeInstead": "Skannaa sen sijaan QR-koodi",
+    "enterManually": "Syötä URL-osoite ja käyttöoikeustunniste manuaalisesti",
     "cameraPermissionRequired": "Kameran käyttöoikeus vaaditaan QR-koodien skannaamiseen",
-    "scanQrInstructions": "Avaa asetukset → Mobiilisovellus Tracearr kojelaudalla ja skannaa QR-koodi",
+    "scanQrInstructions": "Avaa Tracearrin hallintapaneelissa Asetukset → Mobiilisovellus ja skannaa QR-koodi",
     "urlPlaceholder": "https://tracearr.example.com",
     "tokenPlaceholder": "trr_mob_...",
     "missingToken": "Puuttuva käyttöoikeustunniste",
@@ -17,7 +17,7 @@
   "errors": {
     "invalidUrl": "Virheellinen URL",
     "pleaseEnterValidUrl": "Anna kelvollinen palvelimen URL-osoite",
-    "pairingFailed": "Paritus Epäonnistui",
+    "pairingFailed": "Paritus epäonnistui",
     "unableToPair": "Yhteyden muodostaminen palvelimen kanssa epäonnistui",
     "invalidQrCode": "Virheellinen QR-koodi",
     "invalidQrCodeMissingData": "Virheellinen QR-koodi: puuttuvat paritustiedot",
@@ -39,22 +39,22 @@
     "docs": "Dokumentaatio",
     "readDocs": "Lue dokumentaatio",
     "website": "Verkkosivusto",
-    "visitWebsite": "Vieraile tracearr.com",
+    "visitWebsite": "Vieraile sivustolla tracearr.com",
     "github": "GitHub",
     "viewSourceCode": "Näytä lähdekoodi",
     "sponsor": "Sponsoroi",
     "supportDevelopment": "Tue kehitystyötä",
     "account": "Tili",
     "disconnect": "Katkaise yhteys",
-    "disconnectServer": "Katkaise Palvelin",
-    "disconnectConfirm": "Oletko varma, että haluat katkaista yhteyden \"{{serverName}}\"? Sinun täytyy muodostaa pari uudelleen käyttääksesi sovellusta.",
-    "disconnectConfirmGeneric": "Oletko varma, että haluat katkaista yhteyden? Sinun täytyy muodostaa pari uudelleen käyttääksesi sovellusta.",
-    "currentlyConnected": "Tällä hetkellä yhdistetty {{serverName}}",
+    "disconnectServer": "Katkaise yhteys palvelimeen",
+    "disconnectConfirm": "Haluatko varmasti katkaista yhteyden palvelimeen \"{{serverName}}\"? Laite on paritettava uudelleen, jotta voit käyttää sovellusta.",
+    "disconnectConfirmGeneric": "Haluatko varmasti katkaista yhteyden? Laite on paritettava uudelleen, jotta voit käyttää sovellusta.",
+    "currentlyConnected": "Tällä hetkellä yhdistetty palvelimeen {{serverName}}",
     "version": "Versio {{version}}",
-    "build": "Koonti"
+    "build": "Koonti {{build}}"
   },
   "navigation": {
-    "selectServer": "Valitse Palvelin",
+    "selectServer": "Valitse palvelin",
     "server": "Palvelin"
   },
   "resources": {
@@ -66,11 +66,11 @@
     "waiting": "Odotetaan palvelimen tilastoja..."
   },
   "notifications": {
-    "testSent": "Testi Lähetetty",
-    "testFailed": "Testi Epäonnistui",
+    "testSent": "Testi lähetetty",
+    "testFailed": "Testi epäonnistui",
     "failedToSendTest": "Testi-ilmoituksen lähettäminen epäonnistui",
     "loadingPreferences": "Ladataan asetuksia...",
-    "unableToLoadPreferences": "Asetuksia ei voi ladata",
+    "unableToLoadPreferences": "Asetuksia ei voitu ladata",
     "receiveAlerts": "Vastaanota hälytyksiä tähän laitteeseen",
     "ruleViolationTriggered": "Sääntörikkomus laukaistu",
     "newPlaybackBegan": "Uusi toisto aloitettu",
@@ -81,20 +81,20 @@
     "serverBackOnline": "Mediapalvelin takaisin verkossa",
     "allViolationTypes": "Kaikki rikkomustyypit",
     "notifyForEveryRule": "Ilmoita jokaisesta sääntötyypistä",
-    "severityDescription": "Ilmoitus vain tämän vakavuustason rikkomuksista tai niiden ylittymisestä",
+    "severityDescription": "Ilmoita vain rikkomuksista, joiden vakavuus on vähintään tämä taso",
     "quietHoursDescription": "Keskeytä muut kuin kriittiset ilmoitukset asetettuina tunteina",
     "startTime": "Aloitusaika",
     "endTime": "Lopetusaika",
-    "to": "mihin",
+    "to": "–",
     "timezoneLabel": "Aikavyöhyke: {{timezone}}",
     "criticalOverrideDescription": "Erittäin vakavat rikkomukset silti ilmoitetaan hiljaisena aikana",
-    "rateLimitDescription": "Rajoitukset estävät ilmoitustulvaa. Nykyiset rajat:  {{perMinute}}/min, {{perHour}}/h.",
+    "rateLimitDescription": "Rajoitukset estävät ilmoitustulvaa. Nykyiset rajat: {{perMinute}}/min, {{perHour}}/h.",
     "sendTestNotification": "Lähetä testi-ilmoitus",
     "testReach": "",
     "pushNotifications": "Push-ilmoitukset",
     "ruleTypes": {
       "accountInactivity": "Tilin passiivisuus",
-      "deviceVelocity": "Laitteen nopeus",
+      "deviceVelocity": "Laitteiden tiheä vaihtuminen",
       "geoRestriction": "Maantieteellinen rajoitus",
       "impossibleTravel": "Mahdoton matkustus",
       "simultaneousLocations": "Samanaikaiset sijainnit"
@@ -148,8 +148,8 @@
   "alerts": {
     "clearFilters": "Tyhjennä suodattimet",
     "acknowledgeAll": "Kuittaa kaikki",
-    "acknowledgeAllBody": "Jokainen odottava hälytys palvelimella {{servers}} merkitään kuitatuksi. Tätä ei voi perua.",
-    "acknowledgeAllBodySeverity": "Jokainen odottava hälytys vakavuudella {{severity}} palvelimella {{servers}} merkitään kuitatuksi. Tätä ei voi perua.",
+    "acknowledgeAllBody": "Kaikki odottavat hälytykset merkitään kuitatuiksi. Koskee: {{servers}}. Tätä ei voi perua.",
+    "acknowledgeAllBodySeverity": "Kaikki odottavat hälytykset, joiden vakavuus on {{severity}}, merkitään kuitatuiksi. Koskee: {{servers}}. Tätä ei voi perua.",
     "all": "Kaikki",
     "allClear": "Kaikki OK",
     "allServers": "Kaikki palvelimet",
@@ -195,7 +195,7 @@
   },
   "unauthenticated": {
     "connectionLost": "Yhteys katkesi",
-    "accessRevoked": "Käyttöoikeutesi palvelimella {{serverName}} on kumottu. Parita se uudelleen verkkosovelluksesta saatavalla uudella koodilla.",
+    "accessRevoked": "{{serverName}} ei enää hyväksy tätä laitetta. Parita se uudelleen verkkosovelluksesta saatavalla uudella koodilla.",
     "deviceRemoved": "Tämä laite poistettiin palvelimelta {{serverName}}. Parita se uudelleen verkkosovelluksesta saatavalla uudella koodilla.",
     "expired": "Palvelin {{serverName}} kirjasi tämän laitteen ulos 30 päivän käyttämättömyyden jälkeen. Parita se uudelleen verkkosovelluksesta saatavalla uudella koodilla.",
     "scanQrCode": "Skannaa QR-koodi"
@@ -238,7 +238,7 @@
       "policy": "Käytäntö"
     },
     "lastRun": "Viimeksi ajettu {{when}}",
-    "truncated": "Näytetään ensimmäiset {{shown}} {{total}} automaatiota. Loput ovat Tracearr web-sovelluksessa.",
+    "truncated": "Näytetään {{shown}} ensimmäistä automaatiota, yhteensä {{total}}. Loput ovat Tracearrin web-sovelluksessa.",
     "turnOffFailed": "Tätä ei voitu kytkeä pois päältä. Se on edelleen päällä.",
     "turnOnFailed": "Tätä ei voitu kytkeä päälle. Se on vielä pois käytöstä.",
     "unsupportedDescription": "Tämä palvelin raportoi version {{version}}. Päivitä Tracearr nähdäksesi automaatiot ja mitä ajettiin.",
@@ -248,7 +248,7 @@
     "conditions_other": "{{count}} ehtoa"
   },
   "charts": {
-    "weekOf": "{{date}} viikon aikana"
+    "weekOf": "Viikko alkaen {{date}}"
   },
   "push": {
     "violationTitle": "{{severity}} rikkomus"
@@ -278,7 +278,7 @@
     "transcodeDetails": "Transkoodauksen tiedot"
   },
   "widget": {
-    "asOf": "{{time}} alkaen",
+    "asOf": "tilanne {{time}}",
     "signedOut": "Avaa Tracearr parittaaksesi palvelimen.",
     "serversDown_one": "{{count}} palvelin alhaalla",
     "serversDown_other": "{{count}} palvelinta alhaalla",
