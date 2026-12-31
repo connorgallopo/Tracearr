@@ -78,7 +78,7 @@
         "message": ""
       },
       "streamTerminated": {
-        "title": "ストリームを終了しました",
+        "title": "",
         "message": "再生セッションが停止されました"
       },
       "serverUrlUpdated": {
@@ -173,7 +173,7 @@
       "automationCreateFailed": "",
       "automationUpdateFailed": "",
       "automationDeleteFailed": "",
-      "streamTerminateFailed": "ストリームの終了に失敗しました",
+      "streamTerminateFailed": "",
       "serverUrlUpdateFailed": "サーバー URL の更新に失敗しました",
       "serverUpdateFailed": "サーバーの更新に失敗しました",
       "serverLocationSaveFailed": "",
