@@ -26,7 +26,7 @@
     "plexExpired": "",
     "serverConnectFailed": "فشل الاتصال بالخادم",
     "createAccountFailed": "فشل في إنشاء الحساب",
-    "invalidCredentials": "البريد الإلكتروني أو كلمة المرور غير صالحة",
+    "invalidCredentials": "اسم المستخدم أو البريد الإلكتروني أو كلمة المرور غير صحيحة",
     "claimCodeRequired": "يتطلب الإعداد لأول مرة رمز المطالبة",
     "enterClaimCode": "أدخل رمز المطالبة",
     "claimCodeDescription": "تحقق من سجلات الخادم الخاص بك للحصول على رمز المطالبة للمضي قدما في الإعداد",
