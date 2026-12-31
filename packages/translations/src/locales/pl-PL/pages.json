@@ -520,11 +520,7 @@
       "hwDecode": "Dekodowanie sprzętowe",
       "hwEncode": "Kodowanie sprzętowe",
       "speed": "Prędkość",
-      "throttled": "(ograniczony)",
-      "channelCount_one": "{{count}} kan.",
-      "channelCount_few": "{{count}} kan.",
-      "channelCount_many": "{{count}} kan.",
-      "channelCount_other": "{{count}} kan."
+      "throttled": "(ograniczony)"
     }
   },
   "library": {
@@ -617,16 +613,20 @@
       "failedToLoad": "Nie udało się załadować danych o miejscu na dysku",
       "failedToLoadDesc": "Nie udało się pobrać danych o miejscu na dysku. Spróbuj ponownie.",
       "duplicatesTitle": "Duplikaty",
-      "duplicatesSubtitle": "Tytuły zapisane w więcej niż jednym fizycznym pliku – na różnych serwerach, w różnych bibliotekach i wersjach.",
+      "duplicatesDesc": "Tytuły zapisane w więcej niż jednym pliku.",
+      "noneFound": "Brak",
       "growthPreChangeover": "na podstawie historii sprzed aktualizacji",
       "duplicatesFailed": "Nie udało się załadować duplikatów",
       "noDuplicatesTitle": "Nie znaleziono duplikatów",
-      "noDuplicatesDesc": "Brak tytułów z więcej niż jednym fizycznym plikiem.",
       "colTitle": "Tytuł",
-      "colMatchType": "Rodzaj dopasowania",
+      "colWhyUnsure": "Skąd niepewność",
+      "colUhdSize": "Rozmiar 4K",
+      "colUhdPlays": "Odtworzenia 4K",
+      "colSizeByResolution": "Rozmiar według rozdzielczości",
+      "uhdPlaysNote": "Liczone są tylko odtworzenia znane Tracearr.",
+      "sizeOfTotal": "{{size}} z {{total}}",
       "colCopies": "Kopie",
       "colRecoverable": "Miejsce do odzyskania",
-      "sameServer": "Ten sam serwer",
       "mirror": "Kopia lustrzana",
       "missingOnServer": "Brak na serwerze",
       "missingOnServerHint": "Serwer nadal wyświetla ten plik, ale nie może go znaleźć na dysku. W Plex opróżnij kosz biblioteki, aby go usunąć.",
@@ -676,7 +676,6 @@
       },
       "growthPerMonth": "+{{size}}/mies.",
       "dataDaysProgress": "{{days}} z {{min}} dni",
-      "recoverableSize": "{{size}} możliwe do odzyskania",
       "unusedSize": "{{size}} nieużywane",
       "roi": {
         "empty": {
@@ -688,19 +687,20 @@
           "lastWatched": "Ostatnio oglądane"
         }
       },
-      "matchBadge": {
-        "exact": "Dokładne",
-        "likely": "Prawdopodobne",
-        "possible": "Możliwe",
-        "fuzzy": "Przybliżone",
-        "versions": "Wersje",
-        "label": "{{confidence}} ({{match}})"
+      "duplicateTabs": {
+        "duplicates": "Duplikaty ({{count, number}})",
+        "possible": "Możliwe ({{count, number}})",
+        "versions": "4K i inne wersje ({{count, number}})"
+      },
+      "duplicateDoubt": {
+        "name": "Różne nazwy",
+        "year": "Inny rok w ścieżce",
+        "episode": "Inny odcinek w nazwie pliku",
+        "part": "Inna część w nazwie pliku",
+        "length": "Różna długość",
+        "unproven": "Zgadza się tylko nazwa"
       },
       "shrinkPerMonth": "-{{size}}/mies.",
-      "groupCount_one": "{{count, number}} grupa",
-      "groupCount_few": "{{count, number}} grupy",
-      "groupCount_many": "{{count, number}} grup",
-      "groupCount_other": "{{count, number}} grupy",
       "itemCount_one": "{{count, number}} element",
       "itemCount_few": "{{count, number}} elementy",
       "itemCount_many": "{{count, number}} elementów",
@@ -882,7 +882,7 @@
     "howUsersEngage": "Jak użytkownicy angażują się w treści",
     "howYouEngage": "Jak angażujesz się w to, co oglądasz",
     "playsVsSessions": "Odtworzenia a sesje",
-    "playsVsSessionsDesc": "Tylko pełne obejrzenia – odtworzenie jest liczone, gdy łączny czas oglądania pokrywa cały czas trwania treści",
+    "playsVsSessionsDesc": "Liczy odtworzenie, gdy tytuł zostanie obejrzany, i kolejne za każdą następną pełną długość czasu oglądania",
     "activityByDayOfWeek": "Aktywność według dnia tygodnia",
     "activityByHourOfDay": "Aktywność według godziny dnia",
     "platforms": "Platformy",
@@ -3303,7 +3303,7 @@
     },
     "funnel": {
       "title": "Gdzie trafiają prośby",
-      "description": "Obejrzane oznacza, że ktoś dotarł do 85% treści – tak samo jak na stronach biblioteki. Prośba musi trafić do biblioteki i zostać dopasowana do tytułu, zanim Tracearr będzie mógł to zmierzyć.",
+      "description": "Obejrzane zależy od progu obejrzenia w Ustawieniach, tak samo jak na stronach biblioteki. Prośba musi trafić do biblioteki i zostać dopasowana do tytułu, zanim Tracearr będzie mógł to zmierzyć.",
       "requested": "Zgłoszone",
       "landed": "W bibliotece",
       "watched": "Obejrzane",
