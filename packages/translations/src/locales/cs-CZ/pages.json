@@ -520,11 +520,7 @@
       "hwDecode": "",
       "hwEncode": "",
       "speed": "",
-      "throttled": "",
-      "channelCount_one": "",
-      "channelCount_few": "",
-      "channelCount_many": "",
-      "channelCount_other": ""
+      "throttled": ""
     }
   },
   "library": {
@@ -617,16 +613,20 @@
       "failedToLoad": "Nepodařilo se načíst data o úložišti",
       "failedToLoadDesc": "Nelze načíst data o úložišti. Zkuste to prosím znovu.",
       "duplicatesTitle": "",
-      "duplicatesSubtitle": "",
+      "duplicatesDesc": "Tituly uložené ve více než jednom souboru.",
+      "noneFound": "Žádné",
       "growthPreChangeover": "",
       "duplicatesFailed": "",
       "noDuplicatesTitle": "",
-      "noDuplicatesDesc": "",
-      "colTitle": "",
-      "colMatchType": "",
-      "colCopies": "",
-      "colRecoverable": "",
-      "sameServer": "",
+      "colTitle": "Název",
+      "colWhyUnsure": "Proč nejisté",
+      "colUhdSize": "Velikost 4K",
+      "colUhdPlays": "Přehrání 4K",
+      "colSizeByResolution": "Velikost podle rozlišení",
+      "uhdPlaysNote": "Počítají se jen přehrání, o kterých Tracearr ví.",
+      "sizeOfTotal": "{{size}} z {{total}}",
+      "colCopies": "Kopie",
+      "colRecoverable": "Uvolnitelné místo",
       "mirror": "",
       "missingOnServer": "",
       "missingOnServerHint": "",
@@ -635,7 +635,7 @@
         "title": "",
         "columns": {
           "library": "",
-          "share": ""
+          "share": "Podíl"
         },
         "serverFailed": ""
       },
@@ -676,7 +676,6 @@
       },
       "growthPerMonth": "",
       "dataDaysProgress": "",
-      "recoverableSize": "",
       "unusedSize": "",
       "roi": {
         "empty": {
@@ -688,19 +687,20 @@
           "lastWatched": ""
         }
       },
-      "matchBadge": {
-        "exact": "",
-        "likely": "",
-        "possible": "",
-        "fuzzy": "",
-        "versions": "",
-        "label": ""
+      "duplicateTabs": {
+        "duplicates": "Duplikáty ({{count, number}})",
+        "possible": "Možné ({{count, number}})",
+        "versions": "4K a další verze ({{count, number}})"
+      },
+      "duplicateDoubt": {
+        "name": "Různé názvy",
+        "year": "Jiný rok v cestě",
+        "episode": "Jiná epizoda v názvu souboru",
+        "part": "Jiná část v názvu souboru",
+        "length": "Různá délka",
+        "unproven": "Shoduje se jen název"
       },
       "shrinkPerMonth": "",
-      "groupCount_one": "",
-      "groupCount_few": "",
-      "groupCount_many": "",
-      "groupCount_other": "",
       "itemCount_one": "",
       "itemCount_few": "",
       "itemCount_many": "",
@@ -841,10 +841,10 @@
           "title": "",
           "description": ""
         },
-        "titles_one": "",
-        "titles_few": "",
-        "titles_many": "",
-        "titles_other": ""
+        "titles_one": "{{count, number}} titul",
+        "titles_few": "{{count, number}} tituly",
+        "titles_many": "{{count, number}} titulu",
+        "titles_other": "{{count, number}} titulů"
       },
       "monthly": {
         "watchCount": ""
@@ -882,7 +882,7 @@
     "howUsersEngage": "Jak uživatelé sledují obsah",
     "howYouEngage": "",
     "playsVsSessions": "Přehrání vs. relace",
-    "playsVsSessionsDesc": "Pouze úplná dokončení: přehrání se započítá, když celkový čas sledování pokryje celou délku obsahu",
+    "playsVsSessionsDesc": "Přehrání se započítá, jakmile je titul zhlédnutý, a další za každou další celou délku sledování",
     "activityByDayOfWeek": "Aktivita podle dne v týdnu",
     "activityByHourOfDay": "Aktivita podle hodiny dne",
     "platforms": "Platformy",
@@ -3303,7 +3303,7 @@
     },
     "funnel": {
       "title": "",
-      "description": "",
+      "description": "Zhlédnuto se řídí prahem zhlédnutí v Nastavení, stejně jako na stránkách knihovny. Požadavek musí dorazit a být spárován s titulem, než to Tracearr dokáže změřit.",
       "requested": "",
       "landed": "",
       "watched": "",
