@@ -2515,8 +2515,8 @@
     "noDeviceDataPeriod": "Geen toesteldata in hierdie tydperk nie",
     "legend": "Sleutel:",
     "directPlayHigh": "≥80% direk",
-    "directPlayMid": "",
-    "directPlayLow": "",
+    "directPlayMid": "50-79%",
+    "directPlayLow": "<50%",
     "hours": {
       "day": "Ure gespeel per dag",
       "week": "Ure gespeel per week",
@@ -2529,7 +2529,7 @@
     },
     "matrix": "Direkte afspeling van video volgens toestel en formaat",
     "mostTranscoded": "Meeste video getranskodeer",
-    "cell": "",
+    "cell": "{{device}}, {{format}}",
     "cellAudioOnly": "Slegs die oudio by nog {{count, number}}",
     "mostly": {
       "resolution": "Meestal {{from}} gestuur as {{to}}",
