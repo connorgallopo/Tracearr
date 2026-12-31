@@ -26,7 +26,7 @@
     "plexExpired": "",
     "serverConnectFailed": "Conectarea la server a eșuat",
     "createAccountFailed": "Crearea contului a eșuat",
-    "invalidCredentials": "E-mail sau parolă nevalide",
+    "invalidCredentials": "Nume de utilizator, e-mail sau parolă nevalide",
     "claimCodeRequired": "Configurarea pentru prima dată necesită un cod de solicitare",
     "enterClaimCode": "Introduceți codul de solicitare",
     "claimCodeDescription": "Verificați jurnalele serverului pentru a solicita cod pentru a continua cu configurarea",
