@@ -539,6 +539,22 @@ describe('chain lookups', () => {
     vi.clearAllMocks();
   });
 
+  it.each(['plex', 'jellyfin', 'emby'] as const)(
+    'look for an open play of the item on the device whatever its file, on %s',
+    async (type) => {
+      const [openPlay, ...others] = await lookupWheres(type, null);
+      expect(others).toHaveLength(1);
+      expect(openPlay).toContain('sessions.device_id =');
+      expect(openPlay).toContain('sessions.stopped_at is null');
+      expect(openPlay).not.toContain('server_version_key');
+    }
+  );
+
+  it('look for an open play of the same file on tofa, and for none on Silo', async () => {
+    expect((await lookupWheres('tofa', null))[0]).toContain('server_version_key');
+    expect(await lookupWheres('silo', null)).toHaveLength(1);
+  });
+
   it('match the profile only on a server with profiles', async () => {
     const plex = await lookupWheres('plex', null);
     expect(plex).toHaveLength(2);

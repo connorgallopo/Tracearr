@@ -5,7 +5,7 @@
  * These functions have no side effects and are easily testable.
  */
 
-import type { ActiveSession } from '@tracearr/shared';
+import type { ActiveSession, Session } from '@tracearr/shared';
 import { normalizeClient } from '../../utils/platformNormalizer.js';
 
 export const parseJellyfinClient = normalizeClient;
@@ -53,21 +53,50 @@ export function isPrivateIP(ip: string): boolean {
 // ============================================================================
 
 /**
+ * Keeps one play of an item per account, profile and device: the session a rule looks at, else the
+ * newest. A server can list what a device left behind for half an hour beside the play it started
+ * over, and the leftover is no further stream. A play without a device id or an item is always kept.
+ */
+export function withoutReplacedPlays<T extends Session>(sessions: T[], subjectId?: string): T[] {
+  const kept = new Map<string, T>();
+  const replaced = new Set<T>();
+  for (const session of sessions) {
+    const { serverUserId, profileId, deviceId, ratingKey } = session;
+    if (!deviceId || !ratingKey) continue;
+    const key = JSON.stringify([serverUserId, profileId, deviceId, ratingKey]);
+    const other = kept.get(key);
+    const wins =
+      !other ||
+      session.id === subjectId ||
+      (other.id !== subjectId && new Date(session.startedAt) >= new Date(other.startedAt));
+    if (wins) kept.set(key, session);
+    const loser = wins ? other : session;
+    if (loser) replaced.add(loser);
+  }
+  return replaced.size === 0 ? sessions : sessions.filter((session) => !replaced.has(session));
+}
+
+/**
  * Drops sessions rule evaluation must not count: trailers (a preroll or
  * trailer ahead of a movie is not a second stream), grace-flagged ones (at
  * least one confirmed missed poll, the system's own signal that the stream
- * probably stopped) and unconfirmed pending ones. Counting grace-flagged or
- * pending sessions makes concurrent-stream rules fire on phantoms, e.g.
- * killing the stream a user just switched to. Sessions missing for the first
- * time in the current tick are not flagged yet and still count, which keeps
- * one anomalous poll from distorting detection. Returns the input array
- * untouched when nothing is excluded so hot-path callers avoid a copy.
+ * probably stopped), unconfirmed pending ones and plays their device has
+ * replaced (withoutReplacedPlays). Counting grace-flagged or pending sessions
+ * makes concurrent-stream rules fire on phantoms, e.g. killing the stream a
+ * user just switched to. Sessions missing for the first time in the current
+ * tick are not flagged yet and still count, which keeps one anomalous poll
+ * from distorting detection. Returns the input array untouched when nothing is
+ * excluded so hot-path callers avoid a copy.
  */
 export function excludeUncountableSessions(
   sessions: ActiveSession[],
-  graceSessionIds: Set<string>
+  graceSessionIds: Set<string>,
+  subjectId?: string
 ): ActiveSession[] {
   const countable = (s: ActiveSession) =>
     s.mediaType !== 'trailer' && !s.pending && !graceSessionIds.has(s.id);
-  return sessions.every(countable) ? sessions : sessions.filter(countable);
+  return withoutReplacedPlays(
+    sessions.every(countable) ? sessions : sessions.filter(countable),
+    subjectId
+  );
 }

@@ -360,6 +360,36 @@ describe('buildRuleContextSessions', () => {
     expect(result.map((s) => s.id)).toEqual(['other-id', 'triggering-id']);
   });
 
+  it('leaves the play a device started over out of the count and the targets, unless it is the trigger', async () => {
+    const { buildRuleContextSessions } = await import('../events/contextAssembly.js');
+    const { resolveTargetSessions } = await import('../executors/targeting.js');
+
+    const film = { serverUserId: 'viewer', deviceId: 'tv', ratingKey: 'film' };
+    const at = (minute: number) => new Date(Date.UTC(2026, 11, 31, 20, minute));
+    const leftover = createMockSession({ ...film, id: 'leftover', startedAt: at(0) });
+    const tablet = createMockSession({
+      id: 'tablet',
+      serverUserId: 'viewer',
+      deviceId: 'tablet',
+      ratingKey: 'episode',
+      startedAt: at(10),
+    });
+    const fresh = createMockSession({ ...film, id: 'fresh', startedAt: at(30) });
+    const oldestFor = (trigger: typeof leftover, listed: (typeof leftover)[]) => {
+      const activeSessions = buildRuleContextSessions(listed, trigger, null);
+      const [oldest] = resolveTargetSessions({
+        target: 'oldest',
+        triggeringSession: trigger,
+        serverUserId: trigger.serverUserId,
+        activeSessions,
+      });
+      return [activeSessions.map((s) => s.id), oldest?.id];
+    };
+
+    expect(oldestFor(fresh, [leftover, tablet])).toEqual([['tablet', 'fresh'], 'tablet']);
+    expect(oldestFor(leftover, [tablet, fresh])).toEqual([['tablet', 'leftover'], 'leftover']);
+  });
+
   it('is a no-op filter when stoppedTwinId is null or undefined', async () => {
     const { buildRuleContextSessions } = await import('../events/contextAssembly.js');
 

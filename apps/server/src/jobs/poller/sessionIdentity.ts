@@ -80,6 +80,31 @@ export function terminationSessionId(
 }
 
 /**
+ * What tells that a new play goes on from an open play of the same item by the same person, which
+ * then ends; null when the open one is a play of its own. Plex, Jellyfin and Emby can give one
+ * playback a new session id. The tofa client lists only the newest session of a device on a file,
+ * so an open play of that file has been replaced, and it folds nothing without a device id. Silo
+ * lists every session until it ends, so two open ones are two plays.
+ */
+export function replacesOpenPlayOf(
+  type: ServerType,
+  deviceId: string | null | undefined
+): 'device' | 'deviceAndFile' | null {
+  switch (type) {
+    case 'plex':
+    case 'jellyfin':
+    case 'emby':
+      return 'device';
+    case 'tofa':
+      return deviceId ? 'deviceAndFile' : null;
+    case 'silo':
+      return null;
+    default:
+      return assertNever(type);
+  }
+}
+
+/**
  * Some Plex clients (Plexamp) report no Session.id, and Plex cannot stop a playback without one.
  * tofa and Silo stop playback sessions only, so a live viewer listed without one cannot be stopped.
  */

@@ -751,6 +751,58 @@ describe('reverifyKillCondition', () => {
     });
   });
 
+  it.each([
+    ['killed', 1, 'playing'],
+    ['skipped_condition_cleared', 2, 'playing'],
+    ['skipped_condition_cleared', 2, 'stopped by this violation'],
+  ])(
+    'a paused play its device started over counts as that device, once: %s at more than %i streams, the new one %s',
+    async (outcome, value, newOne) => {
+      const actualEngine = await vi.importActual<typeof EngineModule>('../engine.js');
+      mockEvaluateRulesAsync.mockImplementation(actualEngine.evaluateRulesAsync);
+      const leftover = makeSessionRow({ state: 'paused' });
+      mockSessionFindFirst.mockResolvedValue(leftover);
+      const conditions = [
+        {
+          field: 'concurrent_streams',
+          operator: 'gt',
+          value,
+          params: { exclude_same_device: false },
+        },
+      ];
+      const ruleRow = makeRuleRow({ conditions: { groups: [{ conditions }] } });
+      mockRuleSelect(ruleRow);
+      mockBatchGetIdentityServerUserIds.mockResolvedValue(new Map());
+      mockBatchGetRecentUserSessions.mockResolvedValue(new Map());
+      const fresh = { ...leftover, id: 'fresh', startedAt: new Date(Date.now() + 1000) };
+      const otherDevice = { ...fresh, id: 'other', deviceId: 'device-other', ratingKey: '456' };
+      const isPlaying = newOne === 'playing';
+      mockGetCacheService.mockReturnValue({
+        getAllActiveSessions: vi
+          .fn()
+          .mockResolvedValue(isPlaying ? [leftover, fresh, otherDevice] : [leftover, otherDevice]),
+      } as never);
+      mockGetSessionsTerminatedByViolation.mockResolvedValue(
+        isPlaying ? [] : [fresh as unknown as Session]
+      );
+      mockTerminateSession.mockResolvedValue({
+        success: true,
+        terminationLogId: randomUUID(),
+        outcome: 'terminated',
+      });
+
+      const result = await reverifyKillCondition({
+        triggeringSessionId: leftover.id,
+        targetSessionId: leftover.id,
+        serverId: leftover.serverId,
+        ruleId: ruleRow.id,
+        violationId: randomUUID(),
+      });
+
+      expect(result.outcome).toBe(outcome);
+    }
+  );
+
   it('R1/R2: evaluates against the TRIGGER context, so a scoped enforceAcrossServers kill of a sibling-server target does not self-abort', async () => {
     const actualEngine = await vi.importActual<typeof EngineModule>('../engine.js');
     mockEvaluateRulesAsync.mockImplementation(actualEngine.evaluateRulesAsync);
