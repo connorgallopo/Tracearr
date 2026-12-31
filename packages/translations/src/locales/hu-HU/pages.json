@@ -474,9 +474,7 @@
       "hwDecode": "Hardveres dekódolás",
       "hwEncode": "Hardveres kódolás",
       "speed": "Sebesség",
-      "throttled": "(visszafogva)",
-      "channelCount_one": "{{count}} csatorna",
-      "channelCount_other": "{{count}} csatorna"
+      "throttled": "(visszafogva)"
     }
   },
   "library": {
@@ -559,16 +557,20 @@
       "failedToLoad": "Nem sikerült betölteni a tárhelyadatokat",
       "failedToLoadDesc": "Nem sikerült lekérni a tárhelyadatokat. Próbáld újra.",
       "duplicatesTitle": "Duplikátumok",
-      "duplicatesSubtitle": "Több fizikai fájlban tárolt címek szerverek, könyvtárak és változatok között.",
+      "duplicatesDesc": "Egynél több fájlban tárolt címek.",
+      "noneFound": "Nincs",
       "growthPreChangeover": "a frissítés előtti előzmények alapján",
       "duplicatesFailed": "Nem sikerült betölteni a duplikátumokat",
       "noDuplicatesTitle": "Nem található duplikátum",
-      "noDuplicatesDesc": "Nincs egynél több fizikai fájllal rendelkező cím.",
       "colTitle": "Cím",
-      "colMatchType": "Egyezés típusa",
+      "colWhyUnsure": "Miért bizonytalan",
+      "colUhdSize": "4K méret",
+      "colUhdPlays": "4K lejátszások",
+      "colSizeByResolution": "Méret felbontás szerint",
+      "uhdPlaysNote": "Csak a Tracearr által ismert lejátszások számítanak.",
+      "sizeOfTotal": "{{size}} / {{total}}",
       "colCopies": "Példányok",
       "colRecoverable": "Felszabadítható hely",
-      "sameServer": "Azonos szerver",
       "mirror": "Tükör",
       "missingOnServer": "Hiányzik a szerveren",
       "missingOnServerHint": "A szerver még listázza ezt a fájlt, de nem találja a lemezen. Plexen a könyvtár kukájának ürítése törli.",
@@ -612,7 +614,6 @@
       },
       "growthPerMonth": "+{{size}}/hó",
       "dataDaysProgress": "{{days}} / legalább {{min}} nap",
-      "recoverableSize": "{{size}} felszabadítható",
       "unusedSize": "{{size}} kihasználatlan",
       "roi": {
         "empty": {
@@ -624,17 +625,20 @@
           "lastWatched": "Utoljára nézve"
         }
       },
-      "matchBadge": {
-        "exact": "Pontos",
-        "likely": "Valószínű",
-        "possible": "Lehetséges",
-        "fuzzy": "Hozzávetőleges",
-        "versions": "Változatok",
-        "label": "{{confidence}} ({{match}})"
+      "duplicateTabs": {
+        "duplicates": "Duplikátumok ({{count, number}})",
+        "possible": "Lehetséges ({{count, number}})",
+        "versions": "4K és más változatok ({{count, number}})"
+      },
+      "duplicateDoubt": {
+        "name": "Eltérő nevek",
+        "year": "Más év az útvonalban",
+        "episode": "Más epizód a fájlnévben",
+        "part": "Más rész a fájlnévben",
+        "length": "Eltérő hossz",
+        "unproven": "Csak a név egyezik"
       },
       "shrinkPerMonth": "-{{size}}/hó",
-      "groupCount_one": "{{count, number}} csoport",
-      "groupCount_other": "{{count, number}} csoport",
       "itemCount_one": "{{count, number}} elem",
       "itemCount_other": "{{count, number}} elem",
       "predictedIn_one": "{{count}} nap múlva",
@@ -804,7 +808,7 @@
     "howUsersEngage": "Hogyan nézik a felhasználók a tartalmakat",
     "howYouEngage": "Hogyan nézed, amit nézel",
     "playsVsSessions": "Lejátszások és munkamenetek",
-    "playsVsSessionsDesc": "Csak teljes megtekintés – akkor számít lejátszásnak, ha az összes nézési idő eléri a tartalom teljes hosszát",
+    "playsVsSessionsDesc": "Egy lejátszást számol, amint egy címet megnéztek, és még egyet minden további teljes hossznyi nézési időért",
     "activityByDayOfWeek": "Aktivitás a hét napjai szerint",
     "activityByHourOfDay": "Aktivitás a nap órái szerint",
     "platforms": "Platformok",
@@ -3131,7 +3135,7 @@
     },
     "funnel": {
       "title": "Mi lesz a kérésekkel",
-      "description": "Megnézettnek az számít, ha valaki a 85%-áig eljutott, ahogy a könyvtároldalakon is. A kérésnek meg kell érkeznie és egy címhez kell kapcsolódnia, mielőtt a Tracearr mérni tudja.",
+      "description": "A megnézett állapot a Beállításokban megadott küszöböt követi, ahogy a könyvtároldalakon is. A kérésnek meg kell érkeznie és egy címhez kell kapcsolódnia, mielőtt a Tracearr mérni tudja.",
       "requested": "Kérve",
       "landed": "Megérkezett",
       "watched": "Megnézve",
