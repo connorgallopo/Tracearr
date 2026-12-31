@@ -79,7 +79,7 @@
         "message": ""
       },
       "streamTerminated": {
-        "title": "",
+        "title": "Reproducción terminada",
         "message": "Se detuvo la sesión de reproducción"
       },
       "serverUrlUpdated": {
@@ -179,7 +179,7 @@
       "automationCreateFailed": "",
       "automationUpdateFailed": "",
       "automationDeleteFailed": "",
-      "streamTerminateFailed": "",
+      "streamTerminateFailed": "Error al terminar la reproducción",
       "serverUrlUpdateFailed": "Error al actualizar la URL del servidor",
       "serverUpdateFailed": "Error al actualizar el servidor",
       "serverLocationSaveFailed": "",
