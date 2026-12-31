@@ -121,16 +121,16 @@
     "scopedSenders_other": ""
   },
   "session": {
-    "streamTerminated": "",
+    "streamTerminated": "Lecture interrompue",
     "sessionStopped": "La session de lecture a été interrompue.",
-    "failedToTerminate": ""
+    "failedToTerminate": "Échec de l'interruption"
   },
   "userDetail": {
     "userMayBeRemoved": "Cet utilisateur a peut-être été supprimé.",
     "noLocationsRecorded": "Aucun emplacement enregistré",
     "noDevicesRecorded": "Aucun appareil enregistré",
     "noViolations": "Aucune violation",
-    "noTerminations": "",
+    "noTerminations": "Aucune interruption de lecture",
     "lastSeen": "Vu la dernière fois {{relative}}",
     "terminatedBy": "Par @{{username}}",
     "terminatedByName": "",
