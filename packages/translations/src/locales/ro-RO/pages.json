@@ -497,10 +497,7 @@
       "hwDecode": "",
       "hwEncode": "",
       "speed": "",
-      "throttled": "",
-      "channelCount_one": "",
-      "channelCount_few": "",
-      "channelCount_other": ""
+      "throttled": ""
     }
   },
   "library": {
@@ -588,16 +585,20 @@
       "failedToLoad": "Încărcarea datelor de stocare a eșuat",
       "failedToLoadDesc": "Nu s-au putut prelua datele de stocare. Încearcă din nou.",
       "duplicatesTitle": "",
-      "duplicatesSubtitle": "",
+      "duplicatesDesc": "Titluri stocate în mai mult de un fișier.",
+      "noneFound": "Niciunul",
       "growthPreChangeover": "",
       "duplicatesFailed": "",
       "noDuplicatesTitle": "",
-      "noDuplicatesDesc": "",
-      "colTitle": "",
-      "colMatchType": "",
-      "colCopies": "",
-      "colRecoverable": "",
-      "sameServer": "",
+      "colTitle": "Titlu",
+      "colWhyUnsure": "De ce este nesigur",
+      "colUhdSize": "Dimensiune 4K",
+      "colUhdPlays": "Vizionări 4K",
+      "colSizeByResolution": "Dimensiune după rezoluție",
+      "uhdPlaysNote": "Se numără doar vizionările cunoscute de Tracearr.",
+      "sizeOfTotal": "{{size}} din {{total}}",
+      "colCopies": "Copii",
+      "colRecoverable": "Spațiu recuperabil",
       "mirror": "",
       "missingOnServer": "",
       "missingOnServerHint": "",
@@ -606,7 +607,7 @@
         "title": "",
         "columns": {
           "library": "",
-          "share": ""
+          "share": "Pondere"
         },
         "serverFailed": ""
       },
@@ -644,7 +645,6 @@
       },
       "growthPerMonth": "",
       "dataDaysProgress": "",
-      "recoverableSize": "",
       "unusedSize": "",
       "roi": {
         "empty": {
@@ -656,18 +656,20 @@
           "lastWatched": ""
         }
       },
-      "matchBadge": {
-        "exact": "",
-        "likely": "",
-        "possible": "",
-        "fuzzy": "",
-        "versions": "",
-        "label": ""
+      "duplicateTabs": {
+        "duplicates": "Duplicate ({{count, number}})",
+        "possible": "Posibile ({{count, number}})",
+        "versions": "4K și alte versiuni ({{count, number}})"
+      },
+      "duplicateDoubt": {
+        "name": "Nume diferite",
+        "year": "Alt an în cale",
+        "episode": "Alt episod în numele fișierului",
+        "part": "Altă parte în numele fișierului",
+        "length": "Durată diferită",
+        "unproven": "Doar numele se potrivește"
       },
       "shrinkPerMonth": "",
-      "groupCount_one": "",
-      "groupCount_few": "",
-      "groupCount_other": "",
       "itemCount_one": "",
       "itemCount_few": "",
       "itemCount_other": "",
@@ -804,9 +806,9 @@
           "title": "",
           "description": ""
         },
-        "titles_one": "",
-        "titles_few": "",
-        "titles_other": ""
+        "titles_one": "{{count, number}} titlu",
+        "titles_few": "{{count, number}} titluri",
+        "titles_other": "{{count, number}} de titluri"
       },
       "monthly": {
         "watchCount": ""
@@ -843,7 +845,7 @@
     "howUsersEngage": "Modul în care utilizatorii interacționează cu conținutul",
     "howYouEngage": "",
     "playsVsSessions": "Vizionări vs. sesiuni",
-    "playsVsSessionsDesc": "Doar vizionări complete: se numără o vizionare când timpul total de vizionare acoperă întreaga durată a conținutului",
+    "playsVsSessionsDesc": "Numără o vizionare când un titlu a fost vizionat și încă una pentru fiecare durată completă suplimentară",
     "activityByDayOfWeek": "Activitate după ziua săptămânii",
     "activityByHourOfDay": "Activitate după ora din zi",
     "platforms": "Platforme",
@@ -3217,7 +3219,7 @@
     },
     "funnel": {
       "title": "",
-      "description": "",
+      "description": "Vizionat urmează pragul de vizionare din Setări, ca pe paginile bibliotecii. O cerere trebuie să ajungă și să fie asociată cu un titlu înainte ca Tracearr să poată măsura asta.",
       "requested": "",
       "landed": "",
       "watched": "",
