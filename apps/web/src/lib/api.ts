@@ -1510,6 +1510,7 @@ class ApiClient {
     },
     platforms: async (timeRange?: StatsTimeRange, serverIds?: string[]) => {
       const params = this.buildStatsParamsMulti(timeRange ?? { period: 'month' }, serverIds);
+      params.set('includeMusic', 'true');
       const response = await this.request<{ data: { platform: string | null; count: number }[] }>(
         `/stats/platforms?${params.toString()}`
       );
@@ -1517,6 +1518,7 @@ class ApiClient {
     },
     quality: async (timeRange?: StatsTimeRange, serverIds?: string[]) => {
       const params = this.buildStatsParamsMulti(timeRange ?? { period: 'month' }, serverIds);
+      params.set('includeMusic', 'true');
       return this.request<QualityStats>(`/stats/quality?${params.toString()}`);
     },
     topContent: async (timeRange?: StatsTimeRange, serverIds?: string[], self = false) => {

@@ -12,7 +12,7 @@ import {
   users,
 } from '../../../db/schema.js';
 import { listDownloadRows } from '../../../services/downloads/queries.js';
-import { localSessionSql } from '../../../db/sessions/rules.js';
+import { deviceKeySql, localSessionSql } from '../../../db/sessions/rules.js';
 import { serverUserIdAnyFragment, type StartedAtWindow } from './plays.js';
 
 // Accept either the default db or a transaction context
@@ -78,6 +78,7 @@ export async function queryUserLocations(
 }
 
 interface DeviceSessionRow {
+  device_key: string;
   device_id: string | null;
   player_name: string | null;
   product: string | null;
@@ -108,14 +109,40 @@ function deviceLocationKey(
   return `${row.geo_city ?? ''}-${row.geo_region ?? ''}-${row.geo_country ?? ''}-${row.is_local}`;
 }
 
-function deviceKey(
-  row: Pick<DeviceSessionRow, 'device_id' | 'player_name' | 'product' | 'device' | 'platform'>
-): string {
-  return (
-    row.device_id ??
-    row.player_name ??
-    `${row.product ?? 'unknown'}-${row.device ?? 'unknown'}-${row.platform ?? 'unknown'}`
-  );
+const DEVICE_FIELDS = [
+  'device_id',
+  'player_name',
+  'product',
+  'device',
+  'platform',
+  'player_version',
+] as const;
+
+type DeviceField = (typeof DEVICE_FIELDS)[number];
+type DeviceDescription = Pick<DeviceSessionRow, DeviceField>;
+
+interface DeviceEntry {
+  /** For each field, the latest row that has it and its time */
+  latest: Partial<Record<DeviceField, { row: DeviceDescription; at: number }>>;
+  sessionCount: number;
+  downloadCount: number;
+  lastSeenAt: Date;
+  locationMap: Map<string, DeviceLocation>;
+}
+
+function newDevice(lastSeenAt: Date): DeviceEntry {
+  return { latest: {}, sessionCount: 0, downloadCount: 0, lastSeenAt, locationMap: new Map() };
+}
+
+// Takes milliseconds: comparing Dates themselves is slow over a long history
+function describeDevice({ latest }: DeviceEntry, row: DeviceDescription, at: number): void {
+  for (const field of DEVICE_FIELDS) {
+    if (row[field] && at > (latest[field]?.at ?? -Infinity)) latest[field] = { row, at };
+  }
+}
+
+function known({ latest }: DeviceEntry, field: DeviceField): string | null {
+  return latest[field]?.row[field] ?? null;
 }
 
 function newDeviceLocation(session: DeviceSessionRow & { started_at: Date }) {
@@ -141,17 +168,21 @@ export async function queryUserDevices(
 ): Promise<UserDevice[]> {
   const ids = Array.isArray(serverUserIds) ? serverUserIds : [serverUserIds];
   const result = await dbOrTx.execute(sql`
-    SELECT DISTINCT ON (COALESCE(reference_id, id))
-      device_id, player_name, product, device, platform, player_version, started_at,
-      geo_city, geo_region, geo_country,
-      ${localSessionSql('sessions')} AS is_local
-    FROM sessions
-    WHERE ${serverUserIdAnyFragment(ids)}
-      ${startedAtWindowSql(window)}
-    ORDER BY COALESCE(reference_id, id), started_at DESC
+    SELECT ${deviceKeySql('plays')} AS device_key, plays.*
+    FROM (
+      SELECT DISTINCT ON (COALESCE(reference_id, id))
+        device_id, player_name, product, device, platform, player_version, started_at,
+        geo_city, geo_region, geo_country,
+        ${localSessionSql('sessions')} AS is_local
+      FROM sessions
+      WHERE ${serverUserIdAnyFragment(ids)}
+        ${startedAtWindowSql(window)}
+      ORDER BY COALESCE(reference_id, id), started_at DESC
+    ) plays
   `);
   const downloadResult = await dbOrTx.execute(sql`
     SELECT
+      ${deviceKeySql('media_downloads')} AS device_key,
       device_id, player_name, product, device, platform,
       geo_city, geo_region, geo_country, is_local,
       count(*)::int AS download_count,
@@ -162,95 +193,32 @@ export async function queryUserDevices(
       geo_city, geo_region, geo_country, is_local
   `);
 
-  // Raw SQL returns timestamps as strings; coerce to Date for comparisons
-  const sessionData = (result.rows as unknown as DeviceSessionRow[]).map((r) => ({
-    ...r,
-    started_at: new Date(r.started_at),
-  }));
+  const deviceMap = new Map<string, DeviceEntry>();
 
-  const deviceMap = new Map<
-    string,
-    {
-      deviceId: string | null;
-      playerName: string | null;
-      product: string | null;
-      device: string | null;
-      platform: string | null;
-      versionPlay: DeviceSessionRow | null;
-      sessionCount: number;
-      downloadCount: number;
-      lastSeenAt: Date;
-      locationMap: Map<string, DeviceLocation>;
-    }
-  >();
+  for (const row of result.rows as unknown as DeviceSessionRow[]) {
+    // Raw SQL returns timestamps as strings
+    row.started_at = new Date(row.started_at);
+    const at = row.started_at.getTime();
+    const entry = deviceMap.getOrInsertComputed(row.device_key, () => newDevice(row.started_at));
+    entry.sessionCount++;
+    if (at > entry.lastSeenAt.getTime()) entry.lastSeenAt = row.started_at;
+    describeDevice(entry, row, at);
 
-  for (const session of sessionData) {
-    const key = deviceKey(session);
-
-    const existing = deviceMap.get(key);
-    if (existing) {
-      existing.sessionCount++;
-      if (
-        session.player_version &&
-        (!existing.versionPlay || session.started_at > existing.versionPlay.started_at)
-      ) {
-        existing.versionPlay = session;
-      }
-      if (session.started_at > existing.lastSeenAt) {
-        existing.lastSeenAt = session.started_at;
-        existing.playerName = session.player_name ?? existing.playerName;
-        existing.product = session.product ?? existing.product;
-        existing.device = session.device ?? existing.device;
-        existing.platform = session.platform ?? existing.platform;
-      }
-
-      const locKey = deviceLocationKey(session);
-      const existingLoc = existing.locationMap.get(locKey);
-      if (existingLoc) {
-        existingLoc.sessionCount++;
-        if (session.started_at > existingLoc.lastSeenAt) {
-          existingLoc.lastSeenAt = session.started_at;
-        }
-      } else {
-        existing.locationMap.set(locKey, newDeviceLocation(session));
-      }
+    const locationKey = deviceLocationKey(row);
+    const location = entry.locationMap.get(locationKey);
+    if (location) {
+      location.sessionCount++;
+      if (at > location.lastSeenAt.getTime()) location.lastSeenAt = row.started_at;
     } else {
-      const locationMap = new Map<string, DeviceLocation>();
-      locationMap.set(deviceLocationKey(session), newDeviceLocation(session));
-
-      deviceMap.set(key, {
-        deviceId: session.device_id,
-        playerName: session.player_name,
-        product: session.product,
-        device: session.device,
-        platform: session.platform,
-        versionPlay: session.player_version ? session : null,
-        sessionCount: 1,
-        downloadCount: 0,
-        lastSeenAt: session.started_at,
-        locationMap,
-      });
+      entry.locationMap.set(locationKey, newDeviceLocation(row));
     }
   }
 
   for (const row of downloadResult.rows as unknown as DeviceDownloadRow[]) {
-    const key = deviceKey(row);
     const lastSeenAt = new Date(row.last_seen_at);
-    let entry = deviceMap.get(key);
-    if (!entry) {
-      entry = {
-        deviceId: row.device_id,
-        playerName: row.player_name,
-        product: row.product,
-        device: row.device,
-        platform: row.platform,
-        versionPlay: null,
-        sessionCount: 0,
-        downloadCount: 0,
-        lastSeenAt,
-        locationMap: new Map(),
-      };
-      deviceMap.set(key, entry);
+    const entry = deviceMap.getOrInsertComputed(row.device_key, () => newDevice(lastSeenAt));
+    if (entry.sessionCount === 0) {
+      describeDevice(entry, { ...row, player_version: null }, lastSeenAt.getTime());
     }
     entry.downloadCount += row.download_count;
     if (lastSeenAt > entry.lastSeenAt) entry.lastSeenAt = lastSeenAt;
@@ -276,15 +244,15 @@ export async function queryUserDevices(
 
   return Array.from(deviceMap.values())
     .map((dev) => ({
-      deviceId: dev.deviceId,
-      playerName: dev.playerName,
-      product: dev.product,
-      device: dev.device,
-      platform: dev.platform,
+      deviceId: known(dev, 'device_id'),
+      playerName: known(dev, 'player_name'),
+      product: known(dev, 'product'),
+      device: known(dev, 'device'),
+      platform: known(dev, 'platform'),
       // A version belongs to its app, and a device can have moved on to another one
       playerVersion:
-        dev.versionPlay && dev.versionPlay.product === dev.product
-          ? dev.versionPlay.player_version
+        (dev.latest.player_version?.row.product || null) === known(dev, 'product')
+          ? known(dev, 'player_version')
           : null,
       sessionCount: dev.sessionCount,
       downloadCount: dev.downloadCount,

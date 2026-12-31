@@ -533,7 +533,7 @@ export const historyQuerySchema = z.object({
   subtitleBurnIn: booleanStringSchema.optional(),
 
   // Status filters
-  watched: booleanStringSchema.optional(), // 85%+ completion
+  watched: booleanStringSchema.optional(), // The stored watched flag
   excludeShortSessions: booleanStringSchema.optional(), // Exclude sessions the stats don't count
 
   // Sorting
@@ -822,6 +822,11 @@ export type PlaysMediaGroup = (typeof PLAYS_MEDIA_GROUPS)[number];
 // groupBy=mediaType splits an Activity series into one series per media group.
 export const playsBreakdownQuerySchema = statsQuerySchema.safeExtend({
   groupBy: z.literal('mediaType').optional(),
+});
+
+// Platforms and Stream Quality. includeMusic counts the plays the series count with groupBy.
+export const playsShareQuerySchema = statsQuerySchema.safeExtend({
+  includeMusic: booleanStringSchema.optional(),
 });
 
 export const SERIES_BUCKETS = ['hour', '6hours', 'day', 'week', 'month'] as const;

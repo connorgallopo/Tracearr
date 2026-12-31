@@ -32,7 +32,7 @@ import {
   PLAYS_MEDIA_TYPE_SQL_FILTER,
   WATCH_AND_LISTEN_MS,
 } from '../constants/index.js';
-import { countedSessionSql } from '../db/sessions/rules.js';
+import { activeSessionSql, countedSessionSql } from '../db/sessions/rules.js';
 
 export interface GetDashboardStatsOptions {
   /** Server IDs to filter by. undefined = all servers */
@@ -221,15 +221,15 @@ async function computeDashboardStats(
         )
         .then((r) => [{ count: (r.rows[0] as { count: number })?.count ?? 0 }]),
 
-      // Distinct identities (people), not accounts - a merged person with
-      // accounts on multiple selected servers counts once.
+      // Distinct identities (people) with a counted or running play, not accounts - a merged
+      // person with accounts on multiple selected servers counts once.
       db
         .select({
           count: sql<number>`count(DISTINCT ${serverUsers.userId})::int`,
         })
         .from(sessions)
         .innerJoin(serverUsers, eq(sessions.serverUserId, serverUsers.id))
-        .where(and(...buildSessionConditions(todayStart))),
+        .where(and(...buildSessionConditions(todayStart), activeSessionSql('sessions'))),
 
       db.execute(sql`
         SELECT COUNT(DISTINCT COALESCE(reference_id, id))::int as count

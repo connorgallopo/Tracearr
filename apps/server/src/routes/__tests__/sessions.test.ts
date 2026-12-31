@@ -1281,6 +1281,28 @@ describe('Session Routes', () => {
       expect(query).toContain("s.media_type <> 'trailer'");
     });
 
+    it('sorts by play for several servers only', async () => {
+      app = await buildTestApp(createOwnerUser());
+      const totals = {
+        play_count: 0,
+        total_watch_time_ms: '0',
+        listen_time_ms: '0',
+        unique_users: 0,
+        unique_content: 0,
+      };
+      mockDb.execute.mockResolvedValue({ rows: [totals] });
+
+      const one = `serverIds=${randomUUID()}`;
+      for (const query of [one, `${one}&serverIds=${randomUUID()}`, '']) {
+        await app.inject({ method: 'GET', url: `/sessions/history/aggregates?${query}` });
+      }
+
+      const sorted = mockDb.execute.mock.calls.map((call: unknown[]) =>
+        renderSql(call[0] as SQL).sql.includes('ORDER BY play_id')
+      );
+      expect(sorted).toEqual([false, true, true]);
+    });
+
     it('serves a second visit within the same minute from the cache', async () => {
       const store = new Map<string, string>();
       app = await buildTestApp(createOwnerUser(), {

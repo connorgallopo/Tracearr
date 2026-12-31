@@ -1659,7 +1659,8 @@ const UserStatsResponse = z
     top_genres: z.array(UserGenre).openapi({
       description:
         'Most-played genres across the identity, top 10 by play count. All-time regardless of ' +
-        'the windows; a multi-genre title contributes its plays to each of its genres',
+        'the windows; a multi-genre title contributes its plays to each of its genres, an episode ' +
+        'counts for the genres of its show, and music is left out',
     }),
   })
   .openapi('UserStatsResponse');

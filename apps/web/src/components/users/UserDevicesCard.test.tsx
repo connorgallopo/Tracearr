@@ -40,6 +40,13 @@ describe('UserDevicesCard', () => {
     expect(screen.getByText(/common:count.download/)).toHaveTextContent('"count":2');
   });
 
+  it('shows the platform once when a device has neither name nor app', () => {
+    render(<UserDevicesCard devices={[device({ playerName: null, product: null })]} />);
+
+    expect(screen.getByText('pages:userDetail.unknownDevice')).toBeInTheDocument();
+    expect(screen.getAllByText('Roku')).toHaveLength(1);
+  });
+
   it('labels the app version with the app, and says Version when the app is unknown or already the title', () => {
     const { rerender } = render(<UserDevicesCard devices={[device({})]} />);
     expect(screen.queryByText('8.31.2')).not.toBeInTheDocument();

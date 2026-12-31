@@ -20,6 +20,7 @@ import {
   type EngagementStats,
 } from '@tracearr/shared';
 import { db } from '../../db/client.js';
+import { dailyEngagementSql, ENGAGEMENT_COLUMNS_SQL } from '../../db/sessions/rules.js';
 import { resolveDateRange } from './utils.js';
 import { resolveServerIds } from '../../utils/serverFiltering.js';
 import { scopedServerFragment, viewScope } from '../../lib/scope.js';
@@ -46,19 +47,19 @@ export const engagementRoutes: FastifyPluginAsync = async (app) => {
 
     const resolvedIds = resolveServerIds(authUser, serverId, serverIds);
     const serverFilter = scopedServerFragment(resolvedIds, await viewScope(request));
-    // The aggregate buckets by UTC day: the start truncates to its bucket, and the exclusive
-    // end keeps every bucket that starts before it
-    const dailyStartFilter = dateRange.start
-      ? sql`day >= date_trunc('day', ${dateRange.start}::timestamptz)`
-      : sql`true`;
-    const dailyEndFilter = period === 'custom' ? sql`AND day < ${dateRange.end}` : sql``;
+    // Presets of a week or more are whole UTC days ending today. The last 24 hours and picked days,
+    // which arrive as the viewer's own midnights, are cut to the instant.
+    const engagement = dailyEngagementSql({
+      startDate: dateRange.start,
+      endDate: dateRange.end,
+      partialDays: period === 'day' || period === 'custom',
+    });
 
     // One statement computes filtered_daily and content_agg once, then branches into
     // tier_breakdown, user_profiles, and summary as JSON columns.
     const combinedResult = await db.execute(sql`
           WITH filtered_daily AS (
-            SELECT * FROM daily_content_engagement
-            WHERE ${dailyStartFilter} ${dailyEndFilter} ${serverFilter}
+            SELECT * FROM ${engagement} d WHERE true ${serverFilter}
           ),
           content_agg AS (
             SELECT
@@ -68,33 +69,7 @@ export const engagementRoutes: FastifyPluginAsync = async (app) => {
               SUM(watched_ms) AS cumulative_watched_ms,
               SUM(valid_session_count) AS valid_sessions,
               SUM(total_session_count) AS total_sessions,
-              CASE
-                WHEN MAX(content_duration_ms) > 0 THEN
-                  GREATEST(
-                    CASE WHEN COALESCE(MAX(max_progress_ms), 0) >= MAX(content_duration_ms) * 0.85 THEN 1
-                         WHEN SUM(watched_ms) >= MAX(content_duration_ms) * 0.85 THEN 1
-                         ELSE 0 END,
-                    FLOOR(SUM(watched_ms)::float / MAX(content_duration_ms))
-                  )::int
-                ELSE 0
-              END AS plays,
-              CASE
-                WHEN MAX(content_duration_ms) > 0 THEN
-                  ROUND(100.0 * GREATEST(COALESCE(MAX(max_progress_ms), 0), SUM(watched_ms)) / MAX(content_duration_ms), 1)
-                ELSE 0
-              END AS completion_pct,
-              CASE
-                WHEN MAX(content_duration_ms) > 0 THEN
-                  CASE
-                    WHEN SUM(watched_ms) >= MAX(content_duration_ms) * 2.0 THEN 'rewatched'
-                    WHEN COALESCE(MAX(max_progress_ms), 0) >= MAX(content_duration_ms) * 0.85 THEN 'watched'
-                    WHEN SUM(watched_ms) >= MAX(content_duration_ms) * 0.85 THEN 'watched'
-                    WHEN GREATEST(COALESCE(MAX(max_progress_ms), 0), SUM(watched_ms)) >= MAX(content_duration_ms) * 0.5 THEN 'engaged'
-                    WHEN GREATEST(COALESCE(MAX(max_progress_ms), 0), SUM(watched_ms)) >= MAX(content_duration_ms) * 0.2 THEN 'sampled'
-                    ELSE 'abandoned'
-                  END
-                ELSE 'unknown'
-              END AS engagement_tier
+              ${ENGAGEMENT_COLUMNS_SQL}
             FROM filtered_daily
             GROUP BY server_user_id, rating_key
           ),

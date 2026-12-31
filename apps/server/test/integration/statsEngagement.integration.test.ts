@@ -5,7 +5,7 @@
  * Run with: pnpm --filter @tracearr/server test:integration statsEngagement
  */
 
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { sql } from 'drizzle-orm';
 import type { EngagementStats } from '@tracearr/shared';
 import {
@@ -40,7 +40,8 @@ describe('GET /stats/engagement', () => {
       ratingKey: string,
       mediaType: 'movie' | 'episode',
       totalMinutes: number,
-      minutes: number
+      minutes: number,
+      watched = false
     ) =>
       createTestSession({
         serverId: server.id,
@@ -53,15 +54,16 @@ describe('GET /stats/engagement', () => {
         durationMs: minutes * MIN_MS,
         progressMs: minutes * MIN_MS,
         totalDurationMs: totalMinutes * MIN_MS,
+        watched,
       });
 
     // Alice watches 90% of a movie, samples 25% of an episode, and opens it again for a minute
-    await watch(alice, 'eng-movie', 'movie', 100, 90);
+    await watch(alice, 'eng-movie', 'movie', 100, 90, true);
     await watch(alice, 'eng-episode', 'episode', 40, 10);
     await watch(alice, 'eng-episode', 'episode', 40, 1);
     // Bob watches the movie through twice
-    await watch(bob, 'eng-movie', 'movie', 100, 100);
-    await watch(bob, 'eng-movie', 'movie', 100, 100);
+    await watch(bob, 'eng-movie', 'movie', 100, 100, true);
+    await watch(bob, 'eng-movie', 'movie', 100, 100, true);
     await db.execute(
       sql`CALL refresh_continuous_aggregate('daily_content_engagement'::regclass, NULL, NULL)`
     );
@@ -109,6 +111,82 @@ describe('GET /stats/engagement', () => {
       totalAllSessions: 5,
       sessionInflationPct: 66.7,
       avgCompletionRate: 105,
+    });
+  });
+
+  describe('one account', () => {
+    afterEach(() => vi.useRealTimers());
+
+    async function account() {
+      const server = await createTestServer({ type: 'plex' });
+      const user = await createTestUser({ role: 'member' });
+      const { id } = await createTestServerUser({ userId: user.id, serverId: server.id });
+      return (ratingKey: string, startedAt: Date, minutes: number, watched = false) =>
+        createTestSession({
+          serverId: server.id,
+          serverUserId: id,
+          ratingKey,
+          mediaType: 'movie',
+          state: 'stopped',
+          startedAt,
+          durationMs: minutes * MIN_MS,
+          progressMs: minutes * MIN_MS,
+          totalDurationMs: 100 * MIN_MS,
+          watched,
+        });
+    }
+
+    async function engagement(query: string): Promise<EngagementStats> {
+      await db.execute(
+        sql`CALL refresh_continuous_aggregate('daily_content_engagement'::regclass, NULL, NULL)`
+      );
+      const app = await ownerApp(engagementRoutes);
+      const res = await app.inject({ method: 'GET', url: `/engagement?${query}` });
+      await app.close();
+      return res.json<EngagementStats>();
+    }
+
+    it('takes watched from the stored flag, not from how much was played', async () => {
+      const play = await account();
+      const startedAt = new Date(Date.now() - 2 * DAY_MS);
+      await play('marked-at-75', startedAt, 75, true);
+      await play('unmarked-at-90', startedAt, 90);
+
+      const { engagementBreakdown, summary } = await engagement('period=month');
+      expect(engagementBreakdown.map((t) => [t.tier, t.count]).sort()).toEqual([
+        ['engaged', 1],
+        ['watched', 1],
+      ]);
+      expect(summary.totalPlays).toBe(1);
+
+      const view = await db.execute(sql`
+        SELECT rating_key, engagement_tier AS tier, plays FROM content_engagement_summary ORDER BY 1
+      `);
+      expect(view.rows).toEqual([
+        { rating_key: 'marked-at-75', tier: 'watched', plays: 1 },
+        { rating_key: 'unmarked-at-90', tier: 'engaged', plays: 0 },
+      ]);
+    });
+
+    it('covers 24 hours for a day, seven UTC days for a week, and picked days to the instant', async () => {
+      const play = await account();
+      for (const [key, startedAt] of [
+        ['a', '2026-11-03T23:00:00Z'],
+        ['b', '2026-11-04T01:00:00Z'],
+        ['c', '2026-11-09T19:00:00Z'],
+        ['d', '2026-11-09T21:00:00Z'],
+        ['e', '2026-11-10T10:00:00Z'],
+      ] as const) {
+        await play(key, new Date(startedAt), 60);
+      }
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-10T20:00:00Z') });
+
+      const sessions = async (query: string) => (await engagement(query)).summary.totalAllSessions;
+      expect(await sessions('period=day')).toBe(2);
+      expect(await sessions('period=week')).toBe(4);
+      expect(await sessions('period=all')).toBe(5);
+      const picked = 'startDate=2026-11-09T20:00:00.000Z&endDate=2026-11-10T09:00:00.000Z';
+      expect(await sessions(`period=custom&${picked}`)).toBe(1);
     });
   });
 });

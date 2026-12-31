@@ -35,8 +35,8 @@ export const TIER_COLORS: Record<string, string> = {
 const TIER_LABELS = {
   abandoned: { key: 'pages:yourStats.tier.abandoned', range: '<20%' },
   sampled: { key: 'pages:yourStats.tier.sampled', range: '20-49%' },
-  engaged: { key: 'pages:yourStats.tier.engaged', range: '50-84%' },
-  watched: { key: 'pages:yourStats.tier.watched', range: '85%+' },
+  engaged: { key: 'pages:yourStats.tier.engaged', range: '50%+' },
+  watched: { key: 'pages:yourStats.tier.watched', range: null },
   rewatched: { key: 'pages:yourStats.tier.rewatched', range: '200%+' },
   unknown: { key: 'common:labels.unknown', range: null },
 } as const satisfies Record<EngagementTier, { key: string; range: string | null }>;

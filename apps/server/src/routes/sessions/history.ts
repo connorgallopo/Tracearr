@@ -136,7 +136,7 @@ export function buildHistoryFilterConditions(
   }
   if (product) conditions.push(sql`s.product = ${product}`);
   if (device) conditions.push(sql`s.device = ${device}`);
-  if (playerName) conditions.push(sql`s.player_name ILIKE ${`%${playerName}%`}`);
+  if (playerName) conditions.push(sql`s.player_name ILIKE ${likePattern(playerName)}`);
   if (deviceKeys?.length) conditions.push(isAnyOf(deviceKeySql('s'), deviceKeys));
   if (videoCodecs?.length) conditions.push(isAnyOf(sql`s.source_video_codec`, videoCodecs));
 

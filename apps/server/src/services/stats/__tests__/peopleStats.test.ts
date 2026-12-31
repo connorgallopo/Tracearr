@@ -179,19 +179,16 @@ describe('buildIdentityPlaysSql', () => {
     expect(text).not.toContain('date_trunc');
   });
 
-  it('derives finished and abandoned from the 0.85 threshold per chain, once per chain', () => {
+  it('derives finished and abandoned from the watched flag, once per chain', () => {
     const text = identityPlaysText();
     expect(text).toContain(
       'SUM(CASE WHEN (COALESCE(s.duration_ms, 0) >= 120000 OR s.watched) THEN s.duration_ms ELSE 0 END) AS watched_ms'
     );
-    expect(text).toContain('MAX(s.progress_ms) AS max_progress_ms');
     expect(text).toContain('MAX(s.total_duration_ms) AS content_duration_ms');
+    expect(text).toContain('BOOL_OR(s.watched) AS any_watched');
+    expect(text).toContain('COUNT(*) FILTER (WHERE any_watched)::int AS finished');
     expect(text).toContain(
-      'COALESCE(max_progress_ms, 0) >= content_duration_ms * 0.85 OR watched_ms >= content_duration_ms * 0.85'
-    );
-    expect(text).toMatch(/COUNT\(\*\) FILTER \(WHERE counted AND content_duration_ms > 0 AND \(/);
-    expect(text).toMatch(
-      /COUNT\(\*\) FILTER \(WHERE counted AND content_duration_ms > 0 AND NOT \(/
+      'COUNT(*) FILTER (WHERE (any_watched OR (counted AND content_duration_ms > 0)) AND NOT any_watched)::int AS abandoned'
     );
   });
 });

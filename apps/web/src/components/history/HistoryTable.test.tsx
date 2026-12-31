@@ -70,7 +70,7 @@ function renderTable(
 
 describe('HistoryTable', () => {
   it('shows no percentage and no engagement badge for a play with a length but no position', () => {
-    renderTable({ progressMs: null });
+    renderTable({ progressMs: null, watched: false });
 
     expect(screen.getByText('Heat')).toBeInTheDocument();
     expect(screen.queryByText(/^\d+%$/)).not.toBeInTheDocument();
@@ -78,7 +78,7 @@ describe('HistoryTable', () => {
   });
 
   it('shows 0% and the abandoned badge for a play whose position is a measured 0', () => {
-    renderTable({ progressMs: 0 });
+    renderTable({ progressMs: 0, watched: false });
 
     expect(screen.getByText('0%')).toBeInTheDocument();
     expect(screen.getByText('pages:yourStats.tier.abandoned')).toBeInTheDocument();
@@ -96,6 +96,16 @@ describe('HistoryTable', () => {
 
     renderTable({ mediaType: 'episode', progressMs: 2_500_000, totalDurationMs: 2_700_000 });
     expect(screen.getByText('common:playback.watched')).toBeInTheDocument();
+  });
+
+  it('goes by the watched flag, not by how far the play got', () => {
+    const { unmount } = renderTable({ progressMs: 5_400_000, watched: true });
+    expect(screen.getByText('common:playback.watched')).toBeInTheDocument();
+    unmount();
+
+    renderTable({ progressMs: 6_480_000, watched: false });
+    expect(screen.getByText('pages:yourStats.tier.engaged')).toBeInTheDocument();
+    expect(screen.queryByText('common:playback.watched')).not.toBeInTheDocument();
   });
 
   it('marks a play with several segments by its count, and a single one not at all', () => {

@@ -604,6 +604,7 @@ export {
   PLAYS_MEDIA_GROUPS,
   SERIES_BUCKETS,
   playsBreakdownQuerySchema,
+  playsShareQuerySchema,
   playsQuerySchema,
   BANDWIDTH_PEAK_STREAMS,
   bandwidthPeakQuerySchema,

@@ -344,7 +344,7 @@ describe('library watch summary', () => {
     expect(summary.totalItems).toBe(6);
     expect(summary.watchedCount).toBe(4);
     expect(summary.watchedPct).toBe(66.7);
-    expect(summary.completion.movie).toEqual({ completed: 2, inProgress: 1, notStarted: 1 });
+    expect(summary.completion.movie).toEqual({ completed: 1, inProgress: 2, notStarted: 1 });
     expect(summary.completion.episode).toEqual({ completed: 1, inProgress: 0, notStarted: 1 });
   });
 

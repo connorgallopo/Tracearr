@@ -24,7 +24,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import { db } from '../../db/client.js';
 import { dailyPlaysSql, type PlayWindow } from '../../db/sessions/rules.js';
 import { resolveServerIds, buildMultiServerFragment } from '../../utils/serverFiltering.js';
-import { buildLibraryCacheKey, LI_HAS_KNOWN_IMAGE, resolveLocalLibraryWindow } from './utils.js';
+import { buildLibraryCacheKey, resolveLocalLibraryWindow, titleCopySql } from './utils.js';
 import { serverCacheSegment } from '../../lib/scope.js';
 
 type SortBy = TopContentQueryInput['sortBy'];
@@ -65,10 +65,8 @@ const SORT_COLUMNS: Record<SortBy, string> = {
   episodes_per_viewer: 'episodes_per_viewer',
 };
 
-// A chain counts as completed the way the watch summary counts it. The alias joins hash only
-// the merged rows (the partial index on merged_into_id) instead of probing media per play.
-const COMPLETED = sql`(p.any_watched OR p.max_progress_ms >= 0.85 * p.content_duration_ms)`;
-
+// The alias joins hash only the merged rows (the partial index on merged_into_id) instead of
+// probing media per play.
 function playsCte(type: 'movie' | 'show', input: TopContentQuery): SQL {
   const plays = dailyPlaysSql(input.window);
   const serverFilter = buildMultiServerFragment(input.serverIds, 'p.server_id');
@@ -76,7 +74,7 @@ function playsCte(type: 'movie' | 'show', input: TopContentQuery): SQL {
     return sql`
       SELECT COALESCE(pm.merged_into_id, p.media_id) AS ident,
         COALESCE(pm.merged_into_id, p.media_id) AS episode,
-        su.user_id, p.server_id, p.chain_id, p.counted, p.watched_ms, p.day, ${COMPLETED} AS completed
+        su.user_id, p.server_id, p.chain_id, p.counted, p.watched_ms, p.day, p.any_watched AS completed
       FROM ${plays} p
       JOIN server_users su ON su.id = p.server_user_id
       LEFT JOIN media pm ON pm.id = p.media_id AND pm.merged_into_id IS NOT NULL
@@ -85,7 +83,7 @@ function playsCte(type: 'movie' | 'show', input: TopContentQuery): SQL {
   return sql`
       SELECT COALESCE(sh.merged_into_id, p.show_media_id) AS ident,
         COALESCE(pm.merged_into_id, p.media_id) AS episode,
-        su.user_id, p.server_id, p.chain_id, p.counted, p.watched_ms, p.day, ${COMPLETED} AS completed
+        su.user_id, p.server_id, p.chain_id, p.counted, p.watched_ms, p.day, p.any_watched AS completed
       FROM ${plays} p
       JOIN server_users su ON su.id = p.server_user_id
       LEFT JOIN media pm ON pm.id = p.media_id AND pm.merged_into_id IS NOT NULL
@@ -105,7 +103,7 @@ function topContentCtes(type: 'movie' | 'show', input: TopContentQuery): SQL {
       SELECT ident, user_id, episode,
         COUNT(DISTINCT chain_id) FILTER (WHERE counted) AS plays,
         SUM(watched_ms) AS watched_ms,
-        BOOL_OR(completed) FILTER (WHERE counted) AS completed
+        BOOL_OR(completed) AS completed
       FROM plays
       GROUP BY ident, user_id, episode
     ),
@@ -162,15 +160,7 @@ export function buildTopContentQuery(type: 'movie' | 'show', input: TopContentQu
     ) t
     JOIN media md ON md.id = t.ident
     JOIN title_servers ts ON ts.ident = t.ident
-    LEFT JOIN LATERAL (
-      SELECT li.title, li.year, li.thumb_path, li.server_id
-      FROM library_items li
-      WHERE li.removed_at IS NULL AND li.media_type = ${type}
-        AND li.media_id IN (SELECT id FROM media WHERE id = t.ident OR merged_into_id = t.ident)
-        ${serverFilterOnLi}
-      ORDER BY ${LI_HAS_KNOWN_IMAGE} DESC, li.created_at, li.id
-      LIMIT 1
-    ) li ON true
+    LEFT JOIN LATERAL ${titleCopySql(type, sql`t.ident`, serverFilterOnLi)} li ON true
     CROSS JOIN summary s
     ORDER BY ${orderBy('t.')}`;
 }

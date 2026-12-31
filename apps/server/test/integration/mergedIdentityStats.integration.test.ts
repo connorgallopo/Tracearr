@@ -7,11 +7,12 @@
  * Run with: pnpm --filter @tracearr/server test:integration mergedIdentityStats
  */
 
+import { randomUUID } from 'node:crypto';
 import { describe, it, expect, beforeAll } from 'vitest';
 import Fastify from 'fastify';
 import sensible from '@fastify/sensible';
 import type { Redis } from 'ioredis';
-import type { PersonRow } from '@tracearr/shared';
+import type { PeopleResponse, PersonRow } from '@tracearr/shared';
 import {
   createTestUser,
   createTestServer,
@@ -25,6 +26,7 @@ import { bandwidthRoutes } from '../../src/routes/stats/bandwidth.js';
 import { contentRoutes } from '../../src/routes/stats/content.js';
 import { sessionRoutes } from '../../src/routes/sessions/index.js';
 import { libraryTopContentRoute } from '../../src/routes/library/topContent.js';
+import { buildUserRosterCountQuery, buildUserRosterSql } from '../../src/routes/users/list.js';
 import { mergeUsers } from '../../src/services/mergeService.js';
 import {
   resolveMediaForItem,
@@ -203,6 +205,63 @@ describe('merged identity stats', () => {
     });
   });
 
+  it('counts on People who Users lists, and still ranks people whose accounts are removed', async () => {
+    const [serverA, serverB] = [
+      await createTestServer({ type: 'plex' }),
+      await createTestServer({ type: 'jellyfin' }),
+    ];
+    const now = new Date();
+    const removedAt = new Date(now.getTime() - 86_400_000);
+    const longAgo = new Date(now.getTime() - 200 * 86_400_000);
+    const person = async (
+      accounts: { serverId: string; removedAt?: Date; lastActivityAt?: Date }[]
+    ) => {
+      const user = await createTestUser({ role: 'member' });
+      return Promise.all(
+        accounts.map((account) => createTestServerUser({ userId: user.id, ...account }))
+      );
+    };
+
+    const [leftOne] = await person([
+      { serverId: serverA.id, removedAt, lastActivityAt: now },
+      { serverId: serverB.id },
+    ]);
+    const [gone] = await person([{ serverId: serverA.id, removedAt, lastActivityAt: now }]);
+    await person([{ serverId: serverA.id, lastActivityAt: longAgo }]);
+    await person([{ serverId: serverA.id, removedAt, lastActivityAt: longAgo }]);
+    await createTestUser({ role: 'member' });
+    for (const account of [leftOne!, gone!]) {
+      await createTestSession({
+        serverId: serverA.id,
+        serverUserId: account.id,
+        startedAt: new Date(now.getTime() - 3_600_000),
+        durationMs: 600_000,
+      });
+    }
+
+    const summaryOf = async (serverIds: string[]) => {
+      const app = await buildApp(peopleRoutes);
+      const query = serverIds.map((id) => `&serverIds=${id}`).join('');
+      const response = await app.inject({ url: `/people?period=week&rank=plays${query}` });
+      await app.close();
+      return response.json<PeopleResponse>();
+    };
+    const usersTotal = async (serverIds: string[]) => {
+      const roster = buildUserRosterSql({ includeRemoved: false, serverIds }, ownerAuth('owner'));
+      const { rows } = await db.execute<{ total: number }>(buildUserRosterCountQuery(roster));
+      return rows[0]?.total;
+    };
+
+    const everywhere = await summaryOf([]);
+    expect(everywhere.summary).toMatchObject({ totalPeople: 2, activePeople: 1, quietPeople: 1 });
+    expect(everywhere.data.filter((row) => row.plays > 0)).toHaveLength(2);
+    expect(await usersTotal([serverA.id, serverB.id])).toBe(2);
+
+    const onServerA = await summaryOf([serverA.id]);
+    expect(onServerA.summary).toMatchObject({ totalPeople: 1, activePeople: 0, quietPeople: 1 });
+    expect(await usersTotal([serverA.id])).toBe(1);
+  });
+
   describe('dashboard active users', () => {
     it('counts a merged person once with no server filter (prepared-statement branch)', async () => {
       const admin = await createTestUser({ role: 'owner' });
@@ -372,6 +431,34 @@ describe('merged identity stats', () => {
       expect(body.playCount).toBe(2);
       // Different titles/rating keys on each server - only the merge fold collapses this to 1
       expect(body.uniqueContent).toBe(1);
+    });
+
+    it('tells episodes of the same name apart by show, with one server and with all', async () => {
+      const server = await createTestServer({ type: 'plex' });
+      const viewer = await createTestUser({ role: 'member' });
+      const account = await createTestServerUser({ userId: viewer.id, serverId: server.id });
+      const pilot = (grandparentTitle: string, mediaId?: string) =>
+        createTestSession({
+          serverId: server.id,
+          serverUserId: account.id,
+          mediaType: 'episode',
+          mediaTitle: 'Pilot',
+          grandparentTitle,
+          mediaId,
+          durationMs: 600_000,
+        });
+      await pilot('Harbor Lights', randomUUID());
+      await pilot('Copper Ridge', randomUUID());
+      await pilot('Night Ferry');
+      await pilot('Quiet Orchard');
+      await pilot('Quiet Orchard');
+
+      const app = await buildApp(sessionRoutes);
+      for (const query of ['', `?serverIds=${server.id}`]) {
+        const response = await app.inject({ method: 'GET', url: `/history/aggregates${query}` });
+        expect(response.json().uniqueContent).toBe(4);
+      }
+      await app.close();
     });
 
     it('counts an unstamped CJK-titled play on two servers as one unique title, not two', async () => {

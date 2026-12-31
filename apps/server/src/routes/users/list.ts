@@ -37,7 +37,7 @@ import {
 import { compareServers } from '../../utils/serverOrder.js';
 import {
   buildOrderBy,
-  likePattern,
+  containsText,
   utcDayEnd,
   utcDayStart,
   type SortDirection,
@@ -140,14 +140,13 @@ export function buildUserRosterSql(
   const identityConditions: SQL[] = [];
 
   if (filters.search) {
-    const pattern = likePattern(filters.search);
     // The person's name matches, and so does any account's username in scope: someone
     // who is bob_plex on Plex and robert on Jellyfin is findable as either.
     identityConditions.push(sql`(
-      ${personNameSql()} ILIKE ${pattern}
+      ${containsText(personNameSql(), filters.search)}
       OR EXISTS (
         SELECT 1 FROM server_users rsu
-        WHERE rsu.user_id = u.id AND rsu.username ILIKE ${pattern} ${serverScope('rsu')}
+        WHERE rsu.user_id = u.id AND ${containsText(sql`rsu.username`, filters.search)} ${serverScope('rsu')}
       )
     )`);
   }

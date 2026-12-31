@@ -550,7 +550,7 @@ export const sessions = pgTable(
     pausedDurationMs: bigint('paused_duration_ms', { mode: 'number' }).notNull().default(0), // Accumulated pause time
     // Session grouping for "resume where left off" tracking
     referenceId: uuid('reference_id'), // Links to first session in resume chain
-    watched: boolean('watched').notNull().default(false), // True if user watched 85%+
+    watched: boolean('watched').notNull().default(false), // Past the watched threshold when it stopped, or marked by the server
     forceStopped: boolean('force_stopped').notNull().default(false), // True if session was force-stopped due to inactivity
     shortSession: boolean('short_session').notNull().default(false), // True if session duration < MIN_PLAY_TIME_MS (120s)
     ipAddress: varchar('ip_address', { length: 45 }).notNull(),

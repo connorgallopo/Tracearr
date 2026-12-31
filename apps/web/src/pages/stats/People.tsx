@@ -105,7 +105,7 @@ export function StatsPeople() {
     );
   }
 
-  if (data && data.summary.activePeople === 0 && !search) {
+  if (data && data.summary.topThreeShare === null && !search) {
     return (
       <EmptyState
         icon={UsersIcon}

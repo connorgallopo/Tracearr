@@ -17,10 +17,15 @@ import {
 } from '@tracearr/shared';
 import { db } from '../../db/client.js';
 import { serverUsers, servers } from '../../db/schema.js';
-import { countedSessionSql, countedViewersSql, localSessionSql } from '../../db/sessions/rules.js';
+import {
+  countedSessionSql,
+  countedViewersSql,
+  deviceKeySql,
+  localSessionSql,
+} from '../../db/sessions/rules.js';
 import { buildMultiServerFragment } from '../../utils/serverFiltering.js';
 import { compareNames } from '../../utils/collation.js';
-import { likePattern } from '../../utils/listQuery.js';
+import { containsText } from '../../utils/listQuery.js';
 import { personNameSql, representativeAccountOrderSql } from '../../utils/representativeAccount.js';
 import {
   identityAccountsWhere,
@@ -43,10 +48,11 @@ import {
   type DateRange,
   type StatsPeriod,
 } from '../../routes/stats/utils.js';
+import { topGenresSql } from '../library/genreStats.js';
 import { isMainProfile } from '../profiles.js';
 import { getRequestCountsByPerson, type PersonRequestCounts } from '../requests/analytics.js';
 import {
-  FINISHED_SQL,
+  JUDGED_SQL,
   TREND_BUCKETS,
   alignToUtcDays,
   TREND_BUCKETS_SQL,
@@ -111,6 +117,12 @@ const BYTES_SQL = sql.raw(
 );
 const CHAIN_S = sql.raw('COALESCE(s.reference_id, s.id)');
 
+/** The column's value on the latest play `p` that has one, as queryUserDevices names a device. */
+function lastKnownSql(column: 'player_name' | 'product' | 'device' | 'platform'): SQL {
+  const value = sql.raw(`NULLIF(p.${column}, '')`);
+  return sql`last(${value}, p.started_at) FILTER (WHERE ${value} IS NOT NULL)`;
+}
+
 function sessionBoundsSql(start: Date | null, end: Date): SQL {
   const lower = start ? sql`AND s.started_at >= ${start}` : sql``;
   return sql`${lower} AND s.started_at < ${end}`;
@@ -152,8 +164,8 @@ function identityChainsCte(input: IdentityScope & DateRange): SQL {
         MAX(s.server_id::text) AS server_id,
         BOOL_OR(${countedSessionSql('s')}) AS counted,
         SUM(CASE WHEN ${countedSessionSql('s')} THEN s.duration_ms ELSE 0 END) AS watched_ms,
-        MAX(s.progress_ms) AS max_progress_ms,
-        MAX(s.total_duration_ms) AS content_duration_ms
+        MAX(s.total_duration_ms) AS content_duration_ms,
+        BOOL_OR(s.watched) AS any_watched
       FROM sessions s
       WHERE ${identitySessionsWhere(input, input)}
       GROUP BY 1
@@ -167,8 +179,8 @@ export function buildIdentityPlaysSql(input: IdentityScope & DateRange): SQL {
     SELECT
       COUNT(DISTINCT chain_id) FILTER (WHERE counted)::int AS plays,
       COALESCE(SUM(watched_ms), 0)::bigint AS watch_ms,
-      COUNT(*) FILTER (WHERE counted AND content_duration_ms > 0 AND (${FINISHED_SQL}))::int AS finished,
-      COUNT(*) FILTER (WHERE counted AND content_duration_ms > 0 AND NOT (${FINISHED_SQL}))::int AS abandoned,
+      COUNT(*) FILTER (WHERE any_watched)::int AS finished,
+      COUNT(*) FILTER (WHERE ${JUDGED_SQL} AND NOT any_watched)::int AS abandoned,
       COUNT(*) FILTER (WHERE counted AND media_type = 'movie')::int AS movie,
       COUNT(*) FILTER (WHERE counted AND media_type = 'episode')::int AS episode,
       COUNT(*) FILTER (WHERE counted AND media_type = 'track')::int AS track,
@@ -224,7 +236,7 @@ function identityMostFinishedSql(input: IdentityScope & DateRange) {
       SELECT COALESCE(show_media_id, media_id) AS media_id, COUNT(*)::int AS finished,
              MAX(server_id) AS server_id
       FROM chains
-      WHERE counted AND content_duration_ms > 0 AND (${FINISHED_SQL})
+      WHERE any_watched
       GROUP BY 1
     ),
     top_media AS (
@@ -248,27 +260,6 @@ function identityMostFinishedSql(input: IdentityScope & DateRange) {
       ORDER BY li.created_at DESC LIMIT 1
     ) poster ON true
     ORDER BY tm.finished DESC, tm.title
-  `;
-}
-
-function identityTopGenresSql(input: IdentityScope & DateRange) {
-  return sql`
-    WITH ${identityChainsCte(input)},
-    per_media AS (
-      SELECT COALESCE(show_media_id, media_id) AS media_id, COUNT(*) AS plays
-      FROM chains
-      WHERE counted
-      GROUP BY 1
-    )
-    SELECT genre, SUM(pm.plays)::int AS plays
-    FROM per_media pm
-    JOIN media pmr ON pmr.id = pm.media_id
-    JOIN media canon ON canon.id = COALESCE(pmr.merged_into_id, pmr.id)
-    , unnest(canon.genres) AS genre
-    WHERE canon.media_type IN ('movie', 'show')
-    GROUP BY genre
-    ORDER BY plays DESC, genre
-    LIMIT 6
   `;
 }
 
@@ -339,7 +330,9 @@ export async function queryIdentityRangeStats(input: {
     prior ? db.execute(buildIdentityPlaysSql({ ...scope, ...prior })) : null,
     hasProfiles ? db.execute<ProfilePlaysRow>(identityProfilePlaysSql(current)) : null,
     db.execute(identityMostFinishedSql(current)),
-    db.execute(identityTopGenresSql(current)),
+    db.execute(
+      topGenresSql(sql`WITH ${identityChainsCte(current)} SELECT * FROM chains WHERE counted`, 6)
+    ),
     db.execute(sql`
       SELECT
         ${BYTES_SQL} AS bytes,
@@ -351,15 +344,25 @@ export async function queryIdentityRangeStats(input: {
       WHERE ${where}
     `),
     db.execute(sql`
+      WITH plays AS (
+        SELECT DISTINCT ON (${CHAIN_S})
+          s.device_id, s.player_name, s.product, s.device, s.platform, s.started_at,
+          BOOL_OR(${TRANSCODED_SQL}) OVER (PARTITION BY ${CHAIN_S}) AS transcoded
+        FROM sessions s
+        WHERE ${where}
+        ORDER BY ${CHAIN_S}, s.started_at DESC
+      )
       SELECT
-        COALESCE(NULLIF(s.device, ''), NULLIF(s.product, ''), 'Unknown') AS device,
-        s.platform,
-        COUNT(DISTINCT ${CHAIN_S})::int AS sessions,
-        COUNT(DISTINCT ${CHAIN_S}) FILTER (WHERE ${TRANSCODED_SQL})::int AS transcodes,
-        MAX(s.started_at) AS last_seen_at
-      FROM sessions s
-      WHERE ${where}
-      GROUP BY 1, 2
+        ${deviceKeySql('p')} AS device_key,
+        ${lastKnownSql('player_name')} AS player_name,
+        ${lastKnownSql('product')} AS product,
+        ${lastKnownSql('device')} AS device,
+        ${lastKnownSql('platform')} AS platform,
+        COUNT(*)::int AS sessions,
+        COUNT(*) FILTER (WHERE transcoded)::int AS transcodes,
+        MAX(p.started_at) AS last_seen_at
+      FROM plays p
+      GROUP BY 1
       ORDER BY sessions DESC, last_seen_at DESC
       LIMIT 5
     `),
@@ -510,13 +513,19 @@ export async function queryIdentityRangeStats(input: {
     })),
     devices: (
       devices.rows as {
-        device: string;
+        device_key: string;
+        player_name: string | null;
+        product: string | null;
+        device: string | null;
         platform: string | null;
         sessions: number;
         transcodes: number;
         last_seen_at: Date | string | null;
       }[]
     ).map((row) => ({
+      deviceKey: row.device_key,
+      playerName: row.player_name,
+      product: row.product,
       device: row.device,
       platform: row.platform,
       sessions: row.sessions,
@@ -576,22 +585,24 @@ function peopleRowsCte(input: PeopleRowsInput): SQL {
     { length: TREND_BUCKETS },
     (_, i) => sql`COUNT(*) FILTER (WHERE counted AND bucket = ${sql.raw(String(i + 1))})`
   );
-  const pattern = search ? likePattern(search) : null;
-  const matched = pattern
-    ? sql`(${personNameSql()} ILIKE ${pattern} OR EXISTS (
+  const matched = search
+    ? sql`(${containsText(personNameSql(), search)} OR EXISTS (
         SELECT 1 FROM server_users msu
         WHERE msu.user_id = u.id ${buildMultiServerFragment(resolvedServerIds, 'msu.server_id')}
-          AND msu.username ILIKE ${pattern}))`
+          AND ${containsText(sql`msu.username`, search)}))`
     : sql`true`;
 
   return sql`
     WITH accounts AS (
-      SELECT su.id, su.user_id, su.last_activity_at
+      SELECT su.id, su.user_id, su.last_activity_at, su.removed_at
       FROM server_users su
       WHERE true ${accountServers}
     ),
     people AS (
-      SELECT user_id, MAX(last_activity_at) AS last_play_at FROM accounts GROUP BY user_id
+      SELECT user_id, MAX(last_activity_at) AS last_play_at,
+        BOOL_OR(removed_at IS NULL) AS has_account
+      FROM accounts
+      GROUP BY user_id
     ),
     chains AS (
       SELECT
@@ -644,6 +655,7 @@ function peopleRowsCte(input: PeopleRowsInput): SQL {
         COALESCE(rt.requested, 0) AS requests,
         COALESCE(rt.watched, 0) AS requests_watched,
         pp.last_play_at,
+        pp.has_account,
         ${matched} AS matched
       FROM people pp
       JOIN users u ON u.id = pp.user_id
@@ -673,19 +685,23 @@ export function buildPeopleRowsSql(
   `;
 }
 
+/**
+ * The people counted are those who still have an account on the resolved servers, as on Users.
+ * The rows, and the shares of plays, also hold people whose accounts are all removed.
+ */
 function buildPeopleSummarySql(input: PeopleRowsInput): SQL {
   const quietCutoff = new Date(input.window.now.getTime() - QUIET_DAYS * TIME_MS.DAY);
   return sql`
     ${peopleRowsCte(input)}
     SELECT
-      COUNT(*)::int AS total_people,
+      COUNT(*) FILTER (WHERE has_account)::int AS total_people,
       COUNT(*) FILTER (WHERE matched)::int AS matched_people,
-      COUNT(*) FILTER (WHERE plays > 0)::int AS active_people,
+      COUNT(*) FILTER (WHERE has_account AND plays > 0)::int AS active_people,
       COALESCE(SUM(plays), 0)::int AS total_plays,
       (SELECT COALESCE(SUM(plays), 0) FROM (SELECT plays FROM rows ORDER BY plays DESC LIMIT 3) top)::int AS top_three_plays,
       COALESCE(SUM(transcodes), 0)::int AS total_transcodes,
       COALESCE(MAX(transcodes), 0)::int AS top_transcoder_count,
-      COUNT(*) FILTER (WHERE last_play_at < ${quietCutoff})::int AS quiet_people
+      COUNT(*) FILTER (WHERE has_account AND last_play_at < ${quietCutoff})::int AS quiet_people
     FROM rows
   `;
 }

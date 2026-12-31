@@ -1063,7 +1063,10 @@ export interface UserRangeStats {
   }[];
   /** Top 5 by sessions */
   devices: {
-    device: string;
+    deviceKey: string;
+    playerName: string | null;
+    product: string | null;
+    device: string | null;
     platform: string | null;
     sessions: number;
     directPlayRate: number | null;
@@ -2606,12 +2609,12 @@ export interface RunningTasksResponse {
 // Engagement Tracking Types
 // =============================================================================
 
-// Engagement tier based on cumulative watch completion percentage
+// How far one person got with a title: the stored watched flag, else a share of its length
 export type EngagementTier =
   | 'abandoned' // < 20%
   | 'sampled' // 20-49%
-  | 'engaged' // 50-84%
-  | 'watched' // 85%+ (matches WATCH_COMPLETION_THRESHOLD)
+  | 'engaged' // 50%+
+  | 'watched' // Marked watched
   | 'rewatched' // 200%+
   | 'unknown'; // Missing duration data
 

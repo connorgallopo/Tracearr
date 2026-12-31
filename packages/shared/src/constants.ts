@@ -208,7 +208,7 @@ export const REDIS_KEYS = {
     return `${_redisPrefix}tracearr:library:storage:v3`;
   },
   get LIBRARY_WATCH() {
-    return `${_redisPrefix}tracearr:library:watch:v2`;
+    return `${_redisPrefix}tracearr:library:watch:v3`;
   },
   get LIBRARY_ROI() {
     return `${_redisPrefix}tracearr:library:roi:v2`;
@@ -217,10 +217,10 @@ export const REDIS_KEYS = {
     return `${_redisPrefix}tracearr:library:patterns:v2`;
   },
   get LIBRARY_TOP_MOVIES() {
-    return `${_redisPrefix}tracearr:library:top-movies:v2`;
+    return `${_redisPrefix}tracearr:library:top-movies:v3`;
   },
   get LIBRARY_TOP_SHOWS() {
-    return `${_redisPrefix}tracearr:library:top-shows:v2`;
+    return `${_redisPrefix}tracearr:library:top-shows:v3`;
   },
   get LIBRARY_CODECS() {
     return `${_redisPrefix}tracearr:library:codecs:v2`;
@@ -235,7 +235,7 @@ export const REDIS_KEYS = {
     return `${_redisPrefix}tracearr:requests:analytics:v2`;
   },
   get LIBRARY_GENRES() {
-    return `${_redisPrefix}tracearr:library:genres`;
+    return `${_redisPrefix}tracearr:library:genres:v2`;
   },
   get LIBRARY_CATALOG_LETTERS() {
     return `${_redisPrefix}tracearr:library:catalog-letters:v2`;

@@ -60,36 +60,40 @@ function LastThirtyDays({
   const { t } = useTranslation(['pages', 'common']);
   const [now] = useState(() => new Date(Math.floor(Date.now() / 60_000) * 60_000));
   const windows = useMemo(() => periodWindows({ period: 'month' }, now), [now]);
-  const current = useHistoryAggregates({ serverIds, self: true, ...windows.current });
-  const previous = useHistoryAggregates({ serverIds, self: true, ...windows.previous });
+  // Watch time is every session's, as in History; plays and titles leave out the starts too short
+  // to count, as the person's own page does
+  const own = { serverIds, self: true };
+  const time = useHistoryAggregates({ ...own, ...windows.current });
+  const timeBefore = useHistoryAggregates({ ...own, ...windows.previous });
+  const counted = { ...own, excludeShortSessions: true };
+  const plays = useHistoryAggregates({ ...counted, ...windows.current });
+  const playsBefore = useHistoryAggregates({ ...counted, ...windows.previous });
 
   // With no heading to ride, the toggle keeps a row of its own so the admin view stays reachable
   const actionsRow = actions ? <ActionsRow>{actions}</ActionsRow> : null;
-  if (current.isError) {
+  const failed = [time, plays].find((read) => read.isError);
+  if (failed) {
     return (
       <section className="space-y-3">
         {actionsRow}
-        <InlineErrorState message={current.error.message} onRetry={() => void current.refetch()} />
+        <InlineErrorState
+          message={failed.error?.message ?? t('common:errors.unexpectedError')}
+          onRetry={() => void failed.refetch()}
+        />
       </section>
     );
   }
-  if (current.data?.playCount === 0) return actionsRow;
+  if (plays.data?.playCount === 0) return actionsRow;
 
-  const totals = current.data;
-  const before = previous.isPlaceholderData ? undefined : previous.data;
+  const settled = (read: typeof time) => (read.isPlaceholderData ? undefined : read.data);
   const watchMs = (agg: HistoryAggregates | undefined) =>
     agg ? agg.totalWatchTimeMs - agg.listenTimeMs : undefined;
-  const listenMs = totals?.listenTimeMs ?? 0;
-  const watchNow = watchMs(totals);
-  const watchBefore = watchMs(before);
-  const watchDelta =
-    watchNow === undefined || watchBefore === undefined
-      ? null
-      : deltaPercent(watchNow, watchBefore);
-  const playsDelta =
-    totals === undefined || before === undefined
-      ? null
-      : deltaPercent(totals.playCount, before.playCount);
+  const change = (now: number | undefined, before: number | undefined) => {
+    const delta = now === undefined || before === undefined ? null : deltaPercent(now, before);
+    return delta === null ? undefined : { value: delta, label: t('userDetail.cards.vsPrior') };
+  };
+  const listenMs = time.data?.listenTimeMs ?? 0;
+  const watchNow = watchMs(time.data);
 
   return (
     <section>
@@ -106,12 +110,8 @@ function LastThirtyDays({
           icon={Clock}
           label={t('dashboard.watchTime')}
           value={formatWatchTime(watchNow ?? 0)}
-          delta={
-            watchDelta === null
-              ? undefined
-              : { value: watchDelta, label: t('userDetail.cards.vsPrior') }
-          }
-          isLoading={!totals}
+          delta={change(watchNow, watchMs(settled(timeBefore)))}
+          isLoading={!time.data}
           subValue={
             listenMs > 0
               ? `${t('common:labels.listenTime')} ${formatWatchTime(listenMs)}`
@@ -121,19 +121,15 @@ function LastThirtyDays({
         <StatCard
           icon={Play}
           label={t('dashboard.plays')}
-          value={totals?.playCount ?? 0}
-          isLoading={!totals}
-          delta={
-            playsDelta === null
-              ? undefined
-              : { value: playsDelta, label: t('userDetail.cards.vsPrior') }
-          }
+          value={plays.data?.playCount ?? 0}
+          isLoading={!plays.data}
+          delta={change(plays.data?.playCount, settled(playsBefore)?.playCount)}
         />
         <StatCard
           icon={Film}
           label={t('yourStats.titles')}
-          value={totals?.uniqueContent ?? 0}
-          isLoading={!totals}
+          value={plays.data?.uniqueContent ?? 0}
+          isLoading={!plays.data}
         />
         {streak > 0 && (
           <StatCard

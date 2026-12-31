@@ -40,6 +40,7 @@ async function seedAroundTheRange(): Promise<string> {
       mediaType: 'movie',
       platform: 'Roku',
       startedAt: new Date(startedAt),
+      durationMs: 600_000,
     });
   }
   return server.id;

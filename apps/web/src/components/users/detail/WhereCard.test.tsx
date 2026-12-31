@@ -13,10 +13,23 @@ describe('WhereCard', () => {
       <WhereCard
         devices={[
           {
+            deviceKey: 'abc',
+            playerName: null,
+            product: 'Infuse',
             device: 'Apple TV',
             platform: 'tvOS',
             sessions: 4,
             directPlayRate: 75,
+            lastSeenAt: null,
+          },
+          {
+            deviceKey: '[null, null]',
+            playerName: null,
+            product: null,
+            device: null,
+            platform: 'Web',
+            sessions: 1,
+            directPlayRate: 100,
             lastSeenAt: null,
           },
         ]}
@@ -49,7 +62,10 @@ describe('WhereCard', () => {
       />
     );
 
-    expect(screen.getByText('Apple TV')).toBeInTheDocument();
+    expect(screen.getByText('Infuse - Apple TV')).toBeInTheDocument();
+    expect(screen.getByText('pages:userDetail.unknownDevice')).toHaveTextContent(
+      'pages:userDetail.unknownDevice · Web'
+    );
     expect(screen.getByText(/Denver/)).toBeInTheDocument();
     expect(screen.getByText('pages:userDetail.overview.localShare')).toBeInTheDocument();
 

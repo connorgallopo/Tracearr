@@ -38,6 +38,11 @@ function primaryMediaFilter(allMediaTypes: boolean | undefined): SQL {
   return allMediaTypes ? sql`` : MEDIA_TYPE_SQL_FILTER;
 }
 
+/** Movies and episodes, with music when asked, like the series groupBy=mediaType returns. */
+function musicFilter(includeMusic: boolean | undefined): SQL {
+  return includeMusic ? PLAYS_MEDIA_TYPE_SQL_FILTER : MEDIA_TYPE_SQL_FILTER;
+}
+
 /**
  * The pieces groupBy=mediaType adds to an Activity query: a media_group column, the filter
  * widened to music, and media_group as the last GROUP BY and ORDER BY key. Without it the
@@ -718,24 +723,22 @@ export interface PlatformRow {
   count: number;
 }
 
-/**
- * Session counts grouped by client platform, sorted by count descending.
- * Does not apply engagement filtering - counts all sessions in the range.
- */
+/** Play counts grouped by client platform, sorted by count descending. */
 export async function queryPlatforms(params: {
   rangeStart: Date | null;
   rangeEnd?: Date;
   serverFilter: SQL;
+  includeMusic?: boolean;
 }): Promise<PlatformRow[]> {
-  const { rangeStart, rangeEnd, serverFilter } = params;
+  const { rangeStart, rangeEnd, serverFilter, includeMusic } = params;
 
   const result = await db.execute(sql`
     SELECT
       platform,
       COUNT(DISTINCT COALESCE(reference_id, id))::int AS count
     FROM sessions
-    WHERE true
-    ${MEDIA_TYPE_SQL_FILTER}
+    WHERE ${countedSessionSql()}
+    ${musicFilter(includeMusic)}
     ${serverFilter}
     ${rangeStart ? sql`AND started_at >= ${rangeStart}` : sql``}
     ${rangeEnd ? sql`AND started_at < ${rangeEnd}` : sql``}
@@ -750,18 +753,12 @@ export async function queryPlatforms(params: {
 // Quality Breakdown
 // ============================================================================
 
-export interface QualityRow {
+interface QualityRow {
   tier: string;
   count: number;
 }
 
-export type QualityBreakdown = QualityStats;
-
-/**
- * Compute quality breakdown with percentages from raw tier counts.
- * Shared between the raw SQL path and the prepared statement path in quality.ts.
- */
-export function computeQualityBreakdown(qualityRows: QualityRow[]): QualityBreakdown {
+function computeQualityBreakdown(qualityRows: QualityRow[]): QualityStats {
   const directPlay = qualityRows.find((q) => q.tier === 'directplay')?.count ?? 0;
   const directStream = qualityRows.find((q) => q.tier === 'copy')?.count ?? 0;
   const audioTranscode = qualityRows.find((q) => q.tier === 'audio_transcode')?.count ?? 0;
@@ -782,24 +779,22 @@ export function computeQualityBreakdown(qualityRows: QualityRow[]): QualityBreak
   };
 }
 
-/**
- * Direct play / direct stream / transcode breakdown with percentages.
- * Does not apply engagement filtering - counts all sessions in the range.
- */
+/** Direct play / direct stream / transcode split of the plays. */
 export async function queryQualityBreakdown(params: {
   rangeStart: Date | null;
   rangeEnd?: Date;
   serverFilter: SQL;
-}): Promise<QualityBreakdown> {
-  const { rangeStart, rangeEnd, serverFilter } = params;
+  includeMusic?: boolean;
+}): Promise<QualityStats> {
+  const { rangeStart, rangeEnd, serverFilter, includeMusic } = params;
 
   const result = await db.execute(sql`
     SELECT
       ${playbackDecisionSql()} AS tier,
       COUNT(DISTINCT COALESCE(reference_id, id))::int AS count
     FROM sessions
-    WHERE true
-    ${MEDIA_TYPE_SQL_FILTER}
+    WHERE ${countedSessionSql()}
+    ${musicFilter(includeMusic)}
     ${serverFilter}
     ${rangeStart ? sql`AND started_at >= ${rangeStart}` : sql``}
     ${rangeEnd ? sql`AND started_at < ${rangeEnd}` : sql``}

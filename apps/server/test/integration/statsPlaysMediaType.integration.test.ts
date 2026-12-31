@@ -18,8 +18,11 @@ import {
   createTestServerUser,
   createTestSession,
 } from '@tracearr/test-utils/factories';
+import { platformsRoutes } from '../../src/routes/stats/platforms.js';
 import { playsRoutes } from '../../src/routes/stats/plays.js';
+import { qualityRoutes } from '../../src/routes/stats/quality.js';
 import { permissionGuard } from '../../src/lib/scope.js';
+import { ownerApp } from './ownerApp.js';
 
 function ownerAuth(): AuthUser {
   return { userId: 'owner', username: 'owner', role: 'owner', serverIds: [] };
@@ -85,5 +88,39 @@ describe('GET /stats/plays mediaType filter', () => {
 
     expect(totalCount(unfiltered.json().data as PlaysRow[])).toBe(2);
     expect(totalCount(movieOnly.json().data as PlaysRow[])).toBe(1);
+  });
+});
+
+describe('GET /stats/platforms and /stats/quality', () => {
+  it('count the plays the charts beside them count, with music only when asked', async () => {
+    const server = await createTestServer({ type: 'plex' });
+    const user = await createTestUser({ role: 'member' });
+    const account = await createTestServerUser({ userId: user.id, serverId: server.id });
+    const play = (over: Partial<Parameters<typeof createTestSession>[0]>) =>
+      createTestSession({
+        serverId: server.id,
+        serverUserId: account.id,
+        platform: 'Roku',
+        durationMs: 150_000,
+        ...over,
+      });
+    await play({ mediaType: 'movie' });
+    await play({ mediaType: 'episode', durationMs: 40_000 });
+    await play({ mediaType: 'track', durationMs: 90_000, watched: true });
+    await play({ mediaType: 'live' });
+
+    const app = await ownerApp(playsRoutes, platformsRoutes, qualityRoutes);
+    const read = async (url: string) => (await app.inject({ method: 'GET', url })).json();
+    for (const query of ['period=month', `period=month&serverId=${server.id}`]) {
+      for (const [charts, pies, count] of [
+        [query, query, 1],
+        [`${query}&groupBy=mediaType`, `${query}&includeMusic=true`, 2],
+      ] as const) {
+        expect(totalCount((await read(`/plays?${charts}`)).data)).toBe(count);
+        expect((await read(`/platforms?${pies}`)).data).toEqual([{ platform: 'Roku', count }]);
+        expect((await read(`/quality?${pies}`)).total).toBe(count);
+      }
+    }
+    await app.close();
   });
 });
