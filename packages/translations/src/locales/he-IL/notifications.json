@@ -80,7 +80,7 @@
         "message": "האוטומציה נמחקה בהצלחה"
       },
       "streamTerminated": {
-        "title": "",
+        "title": "ההזרמה נעצרה",
         "message": "סשן הצפייה הופסק"
       },
       "serverUrlUpdated": {
@@ -185,7 +185,7 @@
       "automationCreateFailed": "יצירת האוטומציה נכשלה",
       "automationUpdateFailed": "עדכון האוטומציה נכשל",
       "automationDeleteFailed": "מחיקת האוטומציה נכשלה",
-      "streamTerminateFailed": "",
+      "streamTerminateFailed": "עצירת ההזרמה נכשלה",
       "serverUrlUpdateFailed": "עדכון כתובת השרת נכשל",
       "serverUpdateFailed": "עדכון השרת נכשל",
       "serverLocationSaveFailed": "שמירת מיקום השרת נכשלה",
