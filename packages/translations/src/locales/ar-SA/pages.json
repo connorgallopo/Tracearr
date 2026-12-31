@@ -2773,7 +2773,7 @@
   },
   "devices": {
     "noDeviceDataPeriod": "لا توجد بيانات الجهاز في هذه الفترة",
-    "legend": "اسطوري:",
+    "legend": "المفتاح:",
     "directPlayHigh": "> 80% مباشر",
     "directPlayMid": "",
     "directPlayLow": "",
