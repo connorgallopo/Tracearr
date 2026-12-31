@@ -99,7 +99,7 @@
   "periods": {
     "last7Days": "Ultimi 7 Giorni",
     "last30Days": "Ultimi 30 Giorni",
-    "lastYear": "Anno Scorso",
+    "lastYear": "Ultimi 12 mesi",
     "byDay": "Per Giorno",
     "byHour": "Per Ora",
     "short7Days": "",
@@ -123,7 +123,7 @@
     "media": "",
     "started": "Avviato",
     "stopped": "Arrestato",
-    "joined": "Unito",
+    "joined": "Iscrizione",
     "server": "",
     "device": "Dispositivo",
     "player": "Lettore",
