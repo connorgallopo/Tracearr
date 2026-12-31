@@ -345,9 +345,9 @@
     "userNotFound": "Používateľ sa nenašiel",
     "sessions": "Relácie",
     "violations": "Porušenia",
-    "terminationHistory": "História ukončení",
+    "terminationHistory": "Zastavené streamy",
     "noViolationsFound": "Pre tohto používateľa sa nenašli žiadne porušenia.",
-    "noTerminationsFound": "Pre tohto používateľa sa nenašli žiadne ukončenia streamov.",
+    "noTerminationsFound": "Pre tohto používateľa nie sú žiadne zastavené streamy.",
     "byRule": "Kto / Pravidlo",
     "manual": "Manuálne",
     "unknownRule": "Neznáme pravidlo",
@@ -1119,18 +1119,18 @@
         "ran": "Skóre dôveryhodnosti bolo zmenené"
       },
       "kill_stream": {
-        "label": "Ukončiť stream",
-        "description": "Ukončiť aktívny stream",
+        "label": "Zastaviť stream",
+        "description": "Zastaviť aktívny stream",
         "fields": {
           "cooldown_minutes": {
-            "description": "Minimálny čas medzi ukončeniami pre toho istého používateľa"
+            "description": "Minimálny čas medzi zastaveniami pre toho istého používateľa"
           },
           "delay_seconds": {
             "label": "Okno zotrvania",
-            "description": "Čaká zadaný počet sekúnd a potom ukončí stream iba v prípade, že automatizácia stále platí. Hodnota 0 ho ukončí hneď po záverečnej kontrole."
+            "description": "Čaká zadaný počet sekúnd a potom zastaví stream iba v prípade, že automatizácia stále platí. Hodnota 0 ho zastaví hneď po záverečnej kontrole."
           },
           "target": {
-            "description": "Ktoré relácie sa majú ukončiť"
+            "description": "Ktoré relácie sa majú zastaviť"
           },
           "message": {
             "placeholder": "Voliteľná správa"
@@ -1141,7 +1141,7 @@
       "message_client": {
         "label": "Odoslať správu klientovi",
         "description": "Odoslať správu do prehrávača médií",
-        "hint": "Iba pre Jellyfin, Emby a Silo. Prehrávač Silo bez živého pripojenia k serveru Silo správu nezachytí. Plex a tofa zobrazia správu iba pri ukončení streamu.",
+        "hint": "Iba pre Jellyfin, Emby a Silo. Prehrávač Silo bez živého pripojenia k serveru Silo správu nezachytí. Plex a tofa zobrazia správu iba pri zastavení streamu.",
         "fields": {
           "target": {
             "description": "Ktorým reláciám sa má správa odoslať"
@@ -2376,13 +2376,13 @@
     "deleteAutomation_other": "Odstrániť {{count}} automatizácií"
   },
   "terminateStream": {
-    "title": "Ukončiť stream",
+    "title": "Zastaviť stream",
     "stopMedia": "Zastaviť „{{mediaTitle}}“ pre používateľa @{{username}}?",
     "stopMediaFor": "Zastaviť „{{mediaTitle}}“ pre {{name}}?",
     "messageLabel": "Správa pre používateľa (voliteľné)",
     "messagePlaceholder": "napr. Prosím, nezdieľajte svoj účet",
     "messageHint": "Táto správa sa mu zobrazí počas prehrávania",
-    "terminating": "Ukončovanie..."
+    "terminating": "Zastavuje sa..."
   },
   "settings": {
     "plex": {
@@ -2660,7 +2660,7 @@
     "matrix": "Priame prehrávanie videa podľa zariadenia a formátu",
     "mostTranscoded": "Najviac transkódovaného videa",
     "cell": "{{device}}, {{format}}",
-    "cellAudioOnly": "Iba zvuk pri ďalších {{count, number}}",
+    "cellAudioOnly": "Iba zvuk ešte pri {{count, number}}",
     "mostly": {
       "resolution": "Väčšinou {{from}} odoslané ako {{to}}",
       "bitrate": "Väčšinou odoslané s nižším dátovým tokom",
@@ -2793,7 +2793,7 @@
     "tasks": "Úlohy",
     "logs": "Záznamy",
     "plexAccounts": "Účty Plex",
-    "terminations": "Ukončenia",
+    "terminations": "Zastavené streamy",
     "libraryItems": "Položky knižnice",
     "environment": "Prostredie",
     "systemInformation": "Systémové informácie",
@@ -2810,7 +2810,7 @@
     "clearViolations": "Vymazať porušenia",
     "clearAutomations": "Odstrániť všetky automatizácie a spustenia",
     "clearAutomationsConfirm": "Odstrániť každú automatizáciu a všetky jej spustenia?",
-    "clearTerminationLogs": "Vymazať záznamy ukončení",
+    "clearTerminationLogs": "Vymazať záznamy zastavených streamov",
     "clearLibraryCache": "Vymazať vyrovnávaciu pamäť knižnice",
     "clearSessions": "Vymazať relácie",
     "clearUsers": "Vymazať používateľov",
