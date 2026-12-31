@@ -862,7 +862,7 @@
       "relatedSessions_one": "{{count}} sessão relacionada",
       "relatedSessions_other": "{{count}} sessões relacionadas"
     },
-    "selectAllViolations_one": "",
+    "selectAllViolations_one": "Selecionar {{count}} violação que corresponde aos filtros",
     "selectAllViolations_other": "Selecionar todas as {{count}} violações que correspondem aos filtros",
     "dismissViolations_one": "Descartar {{count}} violação",
     "dismissViolations_other": "Descartar {{count}} violações",
@@ -2315,9 +2315,9 @@
       "deleteServersFirst": "Primeiro elimine os servidores ativos ligados através desta conta ou marque-os como históricos",
       "unlinkPlexAccount": "Desvincular a conta Plex",
       "unlinkConfirm": "Tem a certeza de que pretende desvincular esta conta Plex? Não poderá adicionar servidores desta conta até a vincular novamente.",
-      "connectionsAvailable_one": "",
+      "connectionsAvailable_one": "{{count}} ligação disponível",
       "connectionsAvailable_other": "{{count}} ligações disponíveis",
-      "moreConnections_one": "",
+      "moreConnections_one": "+{{count}} ligação",
       "moreConnections_other": "+{{count}} ligações",
       "serversConnected_one": "{{count}} servidor ligado",
       "serversConnected_other": "{{count}} servidores ligados"
