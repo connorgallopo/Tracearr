@@ -26,7 +26,7 @@
     "plexExpired": "",
     "serverConnectFailed": "サーバーへの接続に失敗しました",
     "createAccountFailed": "アカウントの作成に失敗しました",
-    "invalidCredentials": "メールアドレスまたはパスワードが正しくありません",
+    "invalidCredentials": "ユーザー名、メールアドレス、またはパスワードが正しくありません",
     "claimCodeRequired": "初回セットアップには請求コードが必要です",
     "enterClaimCode": "請求コードを入力",
     "claimCodeDescription": "セットアップを続行するには、サーバーのログに要求コードがないか確認してください",
