@@ -766,7 +766,7 @@
     "installedBadge": "",
     "latestBadge": "",
     "series": "",
-    "docs": "",
+    "docs": "التوثيق",
     "source": "",
     "empty": "",
     "types": {
@@ -828,7 +828,7 @@
     "bannerDatabase": "",
     "bannerData": "",
     "showHow": "",
-    "hide": "",
+    "hide": "إخفاء حتى إعادة تشغيل Tracearr",
     "titleDatabase": "",
     "titleData": "",
     "fields": {
@@ -868,6 +868,10 @@
       "fixData": ""
     },
     "faq": ""
+  },
+  "databaseMove": {
+    "space": "لم يتمكن Tracearr من نقل قاعدة بياناته إلى PostgreSQL 18. يحتاج النقل إلى مساحة خالية قدرها {{needed}}، والمتاح منها {{free}}. كل شيء يستمر في العمل. سيحاول Tracearr مجددًا عند التشغيل التالي.",
+    "failed": "لم يتمكن Tracearr من نقل قاعدة بياناته إلى PostgreSQL 18. السبب موجود في سجل الحاوية. كل شيء يستمر في العمل."
   },
   "backup": {
     "title": "النسخ الاحتياطي",
@@ -940,6 +944,7 @@
       "databaseImageFix": "",
       "databaseImageHelm": "",
       "databaseImageOwnServer": "",
+      "databaseImageOlder": "لاستعادتها، أنشئ تثبيتًا جديدًا فارغًا باستخدام صورة قاعدة البيانات أدناه واستعد النسخة الاحتياطية هناك. بعد ذلك، أعد الصورة إلى التي تستخدمها الآن. سيحدّث Tracearr قاعدة البيانات بنفسه.",
       "copyImage": "",
       "warningSameInstall": "",
       "warningOtherInstall": ""
