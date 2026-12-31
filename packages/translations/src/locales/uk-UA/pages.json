@@ -2644,7 +2644,7 @@
   "devices": {
     "noDeviceDataPeriod": "Немає даних пристрою в цей період",
     "legend": "Умовні позначення:",
-    "directPlayHigh": "≥80% пряме",
+    "directPlayHigh": "від 80% до прямого",
     "directPlayMid": "",
     "directPlayLow": "",
     "hours": {
@@ -2659,7 +2659,7 @@
     },
     "matrix": "Пряме відтворення відео за пристроєм і форматом",
     "mostTranscoded": "Найбільше перекодування відео",
-    "cell": "{{device}}, {{format}}",
+    "cell": "",
     "cellAudioOnly": "Лише аудіо: ще {{count, number}}",
     "mostly": {
       "resolution": "Переважно {{from}} надіслано як {{to}}",
