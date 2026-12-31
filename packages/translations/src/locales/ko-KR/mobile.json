@@ -118,16 +118,16 @@
     "scopedSenders_other": "그중 {{count}}개는 한 서버에만 적용됩니다."
   },
   "session": {
-    "streamTerminated": "",
+    "streamTerminated": "스트림 중지됨",
     "sessionStopped": "재생 세션이 중지되었습니다.",
-    "failedToTerminate": ""
+    "failedToTerminate": "스트림을 중지하지 못했습니다."
   },
   "userDetail": {
     "userMayBeRemoved": "이 사용자는 삭제되었을 수 있습니다.",
     "noLocationsRecorded": "위치 기록이 없습니다",
     "noDevicesRecorded": "기기 기록이 없습니다",
     "noViolations": "위반이 없습니다",
-    "noTerminations": "",
+    "noTerminations": "중지된 스트림이 없습니다.",
     "lastSeen": "마지막 확인: {{relative}}",
     "terminatedBy": "@{{username}}이(가) 종료함",
     "terminatedByName": "{{name}}에 의해 종료됨",
