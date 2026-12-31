@@ -2514,7 +2514,7 @@
   "devices": {
     "noDeviceDataPeriod": "No hay datos de dispositivo en este período",
     "legend": "Leyenda:",
-    "directPlayHigh": "80% Directo",
+    "directPlayHigh": "≥80% directo",
     "directPlayMid": "",
     "directPlayLow": "",
     "hours": {
@@ -2529,7 +2529,7 @@
     },
     "matrix": "Reproducción directa de vídeo por dispositivo y formato",
     "mostTranscoded": "Más vídeo transcodificado",
-    "cell": "",
+    "cell": "{{device}}, {{format}}",
     "cellAudioOnly": "Solo el audio en {{count, number}} más",
     "mostly": {
       "resolution": "Sobre todo {{from}} enviado como {{to}}",
