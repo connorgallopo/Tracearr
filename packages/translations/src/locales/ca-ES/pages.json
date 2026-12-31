@@ -26,7 +26,7 @@
     "plexExpired": "Aquesta sessió de Plex ha caducat. Torna a iniciar-la.",
     "serverConnectFailed": "No s'ha pogut connectar al servidor",
     "createAccountFailed": "Ha fallat la creació del compte",
-    "invalidCredentials": "Correu electrònic o contrasenya incorrectes",
+    "invalidCredentials": "Nom d'usuari, correu electrònic o contrasenya incorrectes",
     "claimCodeRequired": "La configuració per primera vegada requereix un codi de vinculació",
     "enterClaimCode": "Introduïu el codi de vinculació",
     "claimCodeDescription": "Comproveu els registres del vostre servidor per trobar el codi de vinculació per continuar amb la configuració",
@@ -705,7 +705,7 @@
       },
       "notSynced": {
         "title": "La biblioteca encara no està sincronitzada",
-        "body": "Les estadístiques de la biblioteca apareixeran aquí quan s'hagi sincronitzat la biblioteca. Normalment això passa automàticament cada hora."
+        "body": "Les estadístiques de la biblioteca apareixeran aquí quan s'hagi sincronitzat la biblioteca. La sincronització comença quan s'afegeix un servidor i es repeteix cada 12 hores."
       },
       "syncQueued": {
         "title": "Sincronització de la biblioteca en cua",
@@ -1188,7 +1188,7 @@
       "clearSelection": "Neteja la selecció",
       "scope": {
         "label": "A qui s'aplica",
-        "global": "Global",
+        "global": "Tothom",
         "server": "Un servidor",
         "account": "Un compte",
         "person": "Una persona",
