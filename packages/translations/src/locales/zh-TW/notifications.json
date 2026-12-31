@@ -7,7 +7,7 @@
       },
       "serverRemoved": {
         "title": "已移除伺服器",
-        "message": "已成功刪除伺服器"
+        "message": "已成功移除伺服器"
       },
       "serverSynced": {
         "title": "已同步伺服器"
@@ -25,8 +25,8 @@
         "message": "已儲存你的設定"
       },
       "violationAcknowledged": {
-        "title": "已確認違規行為",
-        "message": "違規行為已被標記為已確認"
+        "title": "已確認違規",
+        "message": "違規已被標記為已確認"
       },
       "violationDismissed": {
         "title": "已忽略違規",
@@ -41,19 +41,19 @@
         "message": "已更新裝置名稱"
       },
       "sessionsRevoked": {
-        "title": "會話已取消"
+        "title": "已撤銷會話"
       },
       "loggedIn": {
         "title": "",
         "message": "成功登入"
       },
       "plexAccountLinked": {
-        "title": "已連接 Plex 帳號",
+        "title": "已連結 Plex 帳號",
         "message": "你現在可以從 Plex 帳號新增伺服器"
       },
       "plexAccountUnlinked": {
-        "title": "未連接 Plex 帳號",
-        "message": "你的 Plex 帳號已中斷連接"
+        "title": "已取消連結 Plex 帳號",
+        "message": "你的 Plex 帳號已取消連結"
       },
       "plexAccountReauthorized": {
         "title": "",
@@ -79,7 +79,7 @@
       },
       "streamTerminated": {
         "title": "已終止串流",
-        "message": "已停止播放會話"
+        "message": "播放會話已終止"
       },
       "serverUrlUpdated": {
         "title": "已更新伺服器網址",
@@ -102,36 +102,36 @@
         "message_other": "已刪除 {{count}} 個會話"
       },
       "violationsAcknowledged": {
-        "title": "已確認違規行為",
-        "message_other": "{{count}} 個已確認的違規行為"
+        "title": "已確認違規",
+        "message_other": "已確認 {{count}} 項違規"
       },
       "violationsDismissed": {
         "title": "已忽略違規",
-        "message_other": "已忽略 {{count}} 個違規"
+        "message_other": "已忽略 {{count}} 項違規"
       },
       "apiKeyGenerated": {
-        "title": "已生成 API 密鑰",
-        "message": "你的新 API 密鑰已準備好使用"
+        "title": "已產生 API 金鑰",
+        "message": "你的新 API 金鑰已可使用"
       },
       "mobileAccessEnabled": {
-        "title": "已啟用移動裝置存取",
+        "title": "已啟用行動裝置存取",
         "message": "使用 Tracearr 手機應用程式掃描 QR 碼來連接"
       },
       "mobileAccessDisabled": {
-        "title": "已停用移動裝置存取",
-        "message": "已撤銷所有移動裝置的會話"
+        "title": "已停用行動裝置存取",
+        "message": "已撤銷所有行動裝置的會話"
       },
       "pairTokenGenerated": {
-        "title": "已生成配對憑證",
+        "title": "已產生配對憑證",
         "message": "使用你的行動裝置掃描 QR 碼來進行配對"
       },
       "identityUpdated": "",
       "trustScoresReset": {
-        "title": "重置信任分數",
-        "message_other": "{{count}} 個使用者重置為 100"
+        "title": "已重置信任分數",
+        "message_other": "已將 {{count}} 個使用者的信任分數重置為 100"
       },
       "claimCodeValidated": {
-        "title": "已驗證申請碼",
+        "title": "已驗證認領碼",
         "message": "你現在可以繼續設定"
       },
       "usersMerged": {
@@ -179,26 +179,26 @@
       "serverLocationSaveFailed": "",
       "serverReorderFailed": "無法重新排序伺服器",
       "sessionsDeleteFailed": "無法刪除會話",
-      "apiKeyGenerateFailed": "無法生成 API 金鑰",
-      "mobileAccessEnableFailed": "無法啟用移動裝置存取",
-      "mobileAccessDisableFailed": "無法停用移動裝置存取",
-      "pairTokenGenerateFailed": "無法生成配對憑證",
+      "apiKeyGenerateFailed": "無法產生 API 金鑰",
+      "mobileAccessEnableFailed": "無法啟用行動裝置存取",
+      "mobileAccessDisableFailed": "無法停用行動裝置存取",
+      "pairTokenGenerateFailed": "無法產生配對憑證",
       "deviceRemoveFailed": "無法移除裝置",
       "deviceRenameFailed": "無法重新命名裝置",
       "sessionsRevokeFailed": "無法撤銷會話",
       "identityUpdateFailed": "",
       "trustScoresResetFailed": "無法重置信任分數",
-      "plexUnlinkFailed": "無法取消連接 Plex 帳號",
+      "plexUnlinkFailed": "無法取消連結 Plex 帳號",
       "plexReauthorizeFailed": "",
-      "jobAlreadyRunning": "任務已在運行",
+      "jobAlreadyRunning": "任務已在執行中",
       "jobStartFailed": "無法啟動任務",
-      "jobLoadFailed": "無法加載維護任務",
+      "jobLoadFailed": "無法載入維護任務",
       "userMergeFailed": "",
       "serverUserSplitFailed": "",
       "mergeSuggestionDismissFailed": "",
       "mergeSuggestionRestoreFailed": "",
       "invalidClaimCode": {
-        "title": "無效的申請碼",
+        "title": "無效的認領碼",
         "message": "請檢查伺服器日誌"
       },
       "destinationSaveFailed": "",
@@ -237,15 +237,15 @@
     }
   },
   "settings": {
-    "allSeverity": "所有 (低,警告,高)",
+    "allSeverity": "全部（低、警告、高）",
     "warningAndHigh": "僅警告和高",
     "highOnly": "僅限高嚴重度",
-    "rateLimit": "當前速率限制狀態",
+    "rateLimit": "目前速率限制狀態",
     "perMinute": "每分鐘",
     "perHour": "每小時",
-    "enablePushNotifications": "啟用推送通知",
+    "enablePushNotifications": "啟用推播通知",
     "notificationEvents": "",
-    "violationDetected": "檢測到違規",
+    "violationDetected": "偵測到違規",
     "streamStarted": "串流已開始",
     "streamStopped": "串流已停止",
     "concurrentStreams": "並行串流",
@@ -256,7 +256,7 @@
     "minimumSeverity": "最低嚴重度",
     "quietHours": "勿擾時段",
     "enableQuietHours": "啟用勿擾時段",
-    "overrideForCritical": "覆蓋臨界值",
+    "overrideForCritical": "重大違規時仍通知",
     "rateLimiting": ""
   }
 }
