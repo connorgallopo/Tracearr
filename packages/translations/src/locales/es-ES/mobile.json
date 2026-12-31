@@ -2,10 +2,10 @@
   "pair": {
     "welcome": "Bienvenido a Tracearr",
     "connectToServer": "Conectar con un servidor",
-    "enterServerDetails": "Introduzca la URL de su servidor Tracearr y el token de acceso móvil",
+    "enterServerDetails": "Introduce la URL de tu servidor Tracearr y el token de acceso móvil",
     "serverUrl": "URL del servidor",
     "accessToken": "Token de acceso",
-    "scanQrCodeInstead": "Escanear código QR ",
+    "scanQrCodeInstead": "Escanear el código QR en su lugar",
     "enterManually": "Introducir URL y token manualmente",
     "cameraPermissionRequired": "Se requiere permiso de cámara para escanear códigos QR",
     "scanQrInstructions": "Abre Ajustes → App móvil en tu panel de Tracearr y escanea el código QR",
@@ -15,13 +15,13 @@
     "pleaseEnterToken": ""
   },
   "errors": {
-    "invalidUrl": "URL invalida",
+    "invalidUrl": "URL inválida",
     "pleaseEnterValidUrl": "Por favor, introduce una URL válida del servidor",
     "pairingFailed": "Fallo de emparejamiento",
     "unableToPair": "",
     "invalidQrCode": "Código QR inválido",
     "invalidQrCodeMissingData": "Código QR inválido: faltan datos de emparejamiento",
-    "invalidQrCodeFormat": "Formato de código QR inválido. Por favor, genere un nuevo código.",
+    "invalidQrCodeFormat": "Formato de código QR inválido. Por favor, genera un nuevo código.",
     "invalidQrCodeMissingUrl": "Código QR inválido: falta la URL del servidor",
     "invalidQrCodeMissingToken": "Código QR inválido: falta el token de emparejamiento",
     "errorDetails": "",
@@ -35,7 +35,7 @@
     "language": "",
     "community": "Comunidad",
     "discord": "",
-    "joinCommunity": "Únase a la comunidad",
+    "joinCommunity": "Únete a la comunidad",
     "docs": "",
     "readDocs": "",
     "website": "",
@@ -46,7 +46,7 @@
     "supportDevelopment": "",
     "account": "Cuenta",
     "disconnect": "",
-    "disconnectServer": "Desconectar Servidor",
+    "disconnectServer": "Desconectarse del servidor",
     "disconnectConfirm": "¿Estás seguro de que quieres desconectarte de \"{{serverName}}\"? Necesitarás emparejarte de nuevo para usar la aplicación.",
     "disconnectConfirmGeneric": "¿Estás seguro de que quieres desconectarte? Tendrás que emparejarte de nuevo para usar la aplicación.",
     "currentlyConnected": "Actualmente conectado a {{serverName}}",
@@ -54,7 +54,7 @@
     "build": ""
   },
   "navigation": {
-    "selectServer": "Seleccionar Servidor",
+    "selectServer": "Seleccionar servidor",
     "server": "Servidor"
   },
   "resources": {
@@ -66,11 +66,11 @@
     "waiting": ""
   },
   "notifications": {
-    "testSent": "Test enviado",
-    "testFailed": "Test fallido",
+    "testSent": "Prueba enviada",
+    "testFailed": "Prueba fallida",
     "failedToSendTest": "No se ha podido enviar la notificación de prueba",
     "loadingPreferences": "Cargando preferencias...",
-    "unableToLoadPreferences": "No se pueden cargar preferencias",
+    "unableToLoadPreferences": "No se pueden cargar las preferencias",
     "receiveAlerts": "",
     "ruleViolationTriggered": "",
     "newPlaybackBegan": "",
@@ -188,7 +188,7 @@
     "selectUser": ""
   },
   "activity": {
-    "playsOverTime": "Reproducciones con el tiempo",
+    "playsOverTime": "Reproducciones a lo largo del tiempo",
     "concurrentStreams": "Reproducciones simultáneas",
     "platforms": "Plataformas",
     "playbackQuality": ""
