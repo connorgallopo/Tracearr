@@ -121,16 +121,16 @@
     "scopedSenders_other": "{{count}} közülük egy szerverre van korlátozva"
   },
   "session": {
-    "streamTerminated": "",
+    "streamTerminated": "Lejátszás leállítva",
     "sessionStopped": "A lejátszási munkamenetet leállították.",
-    "failedToTerminate": ""
+    "failedToTerminate": "Nem sikerült leállítani"
   },
   "userDetail": {
     "userMayBeRemoved": "Lehet, hogy ezt a felhasználót eltávolították.",
     "noLocationsRecorded": "Nincs rögzített helyszín",
     "noDevicesRecorded": "Nincs rögzített eszköz",
     "noViolations": "Nincs szabálysértés",
-    "noTerminations": "",
+    "noTerminations": "Nem volt leállított lejátszás",
     "lastSeen": "Utoljára látva: {{relative}}",
     "terminatedBy": "Leállította: @{{username}}",
     "terminatedByName": "Leállította: {{name}}",
