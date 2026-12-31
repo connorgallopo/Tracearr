@@ -676,7 +676,7 @@
     "installedBadge": "",
     "latestBadge": "",
     "series": "",
-    "docs": "",
+    "docs": "Tài liệu",
     "source": "",
     "empty": "",
     "types": {
@@ -708,7 +708,7 @@
     "bannerDatabase": "",
     "bannerData": "",
     "showHow": "",
-    "hide": "",
+    "hide": "Ẩn cho đến khi Tracearr khởi động lại",
     "titleDatabase": "",
     "titleData": "",
     "fields": {
@@ -748,6 +748,10 @@
       "fixData": ""
     },
     "faq": ""
+  },
+  "databaseMove": {
+    "space": "Tracearr không thể chuyển cơ sở dữ liệu sang PostgreSQL 18. Cần {{needed}} dung lượng trống và hiện còn trống {{free}}. Mọi thứ vẫn hoạt động. Tracearr sẽ thử lại ở lần khởi động tiếp theo.",
+    "failed": "Tracearr không thể chuyển cơ sở dữ liệu sang PostgreSQL 18. Lý do nằm trong nhật ký của container. Mọi thứ vẫn hoạt động."
   },
   "backup": {
     "title": "",
@@ -820,6 +824,7 @@
       "databaseImageFix": "",
       "databaseImageHelm": "",
       "databaseImageOwnServer": "",
+      "databaseImageOlder": "Để khôi phục, hãy tạo một bản cài đặt mới, trống với image cơ sở dữ liệu bên dưới và khôi phục bản sao lưu tại đó. Sau đó, đổi image về image bạn đang dùng hiện nay. Tracearr sẽ tự cập nhật cơ sở dữ liệu.",
       "copyImage": "",
       "warningSameInstall": "",
       "warningOtherInstall": ""
