@@ -773,6 +773,10 @@
     },
     "faq": "Miért lassúak a felhasználói megosztások"
   },
+  "databaseMove": {
+    "space": "A Tracearr nem tudta átköltöztetni az adatbázisát PostgreSQL 18-ra. {{needed}} szabad hely kell hozzá, és {{free}} szabad. Minden működik tovább. A következő induláskor újra megpróbálja.",
+    "failed": "A Tracearr nem tudta átköltöztetni az adatbázisát PostgreSQL 18-ra. Az ok a konténer naplójában található. Minden működik tovább."
+  },
   "backup": {
     "title": "Biztonsági mentés",
     "backToBackups": "Vissza a mentésekhez",
@@ -844,6 +848,7 @@
       "databaseImageFix": "A visszaállításhoz cseréld le az adatbázis képfájlját az alábbira, indítsd el újra ugyanúgy, ahogy a telepítéskor, majd indítsd újra a visszaállítást. A jelenlegi adataid megmaradnak.",
       "databaseImageHelm": "Helm esetén frissítsd a chartot. Ha a képfájl címkéjét magad adod meg, vagy a régi marad, állítsd erre:",
       "databaseImageOwnServer": "Ha a PostgreSQL-szervert magad kezeled, a képfájl cseréje helyett arra telepítsd a TimescaleDB {{version}} verzióját.",
+      "databaseImageOlder": "A visszaállításhoz készíts egy új, üres telepítést az alábbi adatbázis-képfájllal, és ott állítsd vissza a mentést. Utána állítsd vissza a képfájlt arra, amelyet most használsz. A Tracearr ezután magától frissíti az adatbázist.",
       "copyImage": "Képfájl másolása ehhez: {{setup}}",
       "warningSameInstall": "Ha a mentés ezen a telepítésen készült, a jelenlegi jelszavak és az API-kulcs megmaradnak, a kijelentkeztetett telefonok és böngészők pedig kijelentkeztetve maradnak. Akiket a mentés óta letiltottál, töröltél vagy leválasztottál, újra beléphetnek.",
       "warningOtherInstall": "Ha másik telepítésen készült, jelentkezz be egy ottani fiókkal, majd a Mobileszközök alatt távolítsd el azokat a telefonokat, amelyekre már nincs szükséged."
