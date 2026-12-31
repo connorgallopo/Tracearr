@@ -45,14 +45,14 @@
       },
       "loggedIn": {
         "title": "Succes",
-        "message": "Conectat cu succes"
+        "message": "Te-ai autentificat cu succes"
       },
       "plexAccountLinked": {
         "title": "Cont Plex legat",
         "message": "Acum poți adăuga servere din contul tău Plex"
       },
       "plexAccountUnlinked": {
-        "title": "Cont Plex Nelegat",
+        "title": "Cont Plex deconectat",
         "message": "Contul tău Plex a fost deconectat"
       },
       "plexAccountReauthorized": {
@@ -65,7 +65,7 @@
         "message_other": ""
       },
       "jobCompleted": {
-        "title": "Lucrare Finalizată"
+        "title": "Sarcină finalizată"
       },
       "automationCreated": {
         "title": "",
@@ -84,7 +84,7 @@
         "message": "Sesiunea de redare a fost oprită"
       },
       "serverUrlUpdated": {
-        "title": "URL Server actualizat",
+        "title": "URL server actualizat",
         "message": "URL-ul serverului a fost actualizat cu succes"
       },
       "serverUpdated": {
@@ -102,20 +102,20 @@
       "sessionsDeleted": {
         "title": "Sesiuni șterse",
         "message_one": "{{count}} sesiune ștearsă",
-        "message_few": "",
-        "message_other": "{{count}} sesiuni șterse"
+        "message_few": "{{count}} sesiuni șterse",
+        "message_other": "{{count}} de sesiuni șterse"
       },
       "violationsAcknowledged": {
         "title": "Încălcări confirmate",
         "message_one": "{{count}} încălcare confirmată",
-        "message_few": "",
-        "message_other": "{{count}} încălcări confirmate"
+        "message_few": "{{count}} încălcări confirmate",
+        "message_other": "{{count}} de încălcări confirmate"
       },
       "violationsDismissed": {
         "title": "Încălcări respinse",
         "message_one": "{{count}} încălcare respinsă",
-        "message_few": "",
-        "message_other": "{{count}} încălcări respinse"
+        "message_few": "{{count}} încălcări respinse",
+        "message_other": "{{count}} de încălcări respinse"
       },
       "apiKeyGenerated": {
         "title": "Cheie API generată",
@@ -123,7 +123,7 @@
       },
       "mobileAccessEnabled": {
         "title": "Acces mobil activat",
-        "message": "Scanați codul QR cu aplicația pentru mobil Tracearr pentru a vă conecta"
+        "message": "Scanează codul QR cu aplicația mobilă Tracearr pentru a te conecta"
       },
       "mobileAccessDisabled": {
         "title": "Acces mobil dezactivat",
@@ -131,18 +131,18 @@
       },
       "pairTokenGenerated": {
         "title": "Token de asociere generat",
-        "message": "Scanați codul QR cu dispozitivul dvs. mobil pentru a se asocia"
+        "message": "Scanează codul QR cu dispozitivul mobil pentru a-l asocia"
       },
       "identityUpdated": "",
       "trustScoresReset": {
-        "title": "Resetarea scorurilor de încredere",
-        "message_one": "{{count}} utilizator resetează la 100",
-        "message_few": "",
-        "message_other": "{{count}} utilizatori resetați la 100"
+        "title": "Scoruri de încredere resetate",
+        "message_one": "{{count}} utilizator resetat la 100",
+        "message_few": "{{count}} utilizatori resetați la 100",
+        "message_other": "{{count}} de utilizatori resetați la 100"
       },
       "claimCodeValidated": {
-        "title": "Solicitare cod validat",
-        "message": "Acum puteţi continua cu configurarea"
+        "title": "Cod de revendicare validat",
+        "message": "Acum poți continua configurarea"
       },
       "usersMerged": {
         "title": "",
@@ -173,7 +173,7 @@
     },
     "error": {
       "serverAddFailed": "Adăugarea serverului a eșuat",
-      "serverRemoveFailed": "Ștergerea serverului a eșuat",
+      "serverRemoveFailed": "Eliminarea serverului a eșuat",
       "serverSyncFailed": "Sincronizarea serverului a eșuat",
       "firstSyncFailed": "",
       "serverHistoricalFailed": "",
@@ -195,23 +195,23 @@
       "mobileAccessEnableFailed": "Activarea accesului mobil a eșuat",
       "mobileAccessDisableFailed": "Dezactivarea accesului mobil a eșuat",
       "pairTokenGenerateFailed": "Generarea tokenului de asociere a eșuat",
-      "deviceRemoveFailed": "Ștergerea dispozitivului a eșuat",
+      "deviceRemoveFailed": "Eliminarea dispozitivului a eșuat",
       "deviceRenameFailed": "Eroare la redenumirea dispozitivului",
       "sessionsRevokeFailed": "Eroare la revocarea sesiunilor",
       "identityUpdateFailed": "",
       "trustScoresResetFailed": "Resetarea scorurilor de încredere a eșuat",
       "plexUnlinkFailed": "Deconectarea contului Plex a eșuat",
       "plexReauthorizeFailed": "",
-      "jobAlreadyRunning": "Job ruleaza deja",
-      "jobStartFailed": "Pornirea jobului a eșuat",
-      "jobLoadFailed": "Încărcarea lucrărilor de întreținere a eșuat",
+      "jobAlreadyRunning": "Sarcina rulează deja",
+      "jobStartFailed": "Pornirea sarcinii a eșuat",
+      "jobLoadFailed": "Încărcarea sarcinilor de mentenanță a eșuat",
       "userMergeFailed": "",
       "serverUserSplitFailed": "",
       "mergeSuggestionDismissFailed": "",
       "mergeSuggestionRestoreFailed": "",
       "invalidClaimCode": {
-        "title": "Cod de solicitare nevalid",
-        "message": "Vă rugăm să verificaţi jurnalele serverului"
+        "title": "Cod de revendicare invalid",
+        "message": "Verifică jurnalele serverului"
       },
       "destinationSaveFailed": "",
       "destinationDeleteFailed": "",
@@ -234,7 +234,7 @@
     },
     "warning": {
       "jobFailed": {
-        "title": "Lucrare Eșuată"
+        "title": "Sarcină eșuată"
       }
     },
     "info": {
@@ -243,16 +243,16 @@
         "message": "Tracearr {{version}} este disponibil"
       },
       "violationDetected": {
-        "title": "Incalcare noua: {{ruleName}}",
+        "title": "Încălcare nouă: {{ruleName}}",
         "message": "{{user}} a declanșat {{ruleType}}"
       }
     }
   },
   "settings": {
-    "allSeverity": "Toate (Low, Atentie, High)",
+    "allSeverity": "Toate (Scăzut, Avertisment, Ridicat)",
     "warningAndHigh": "Doar Avertisment și Ridicat",
     "highOnly": "Doar severitate ridicată",
-    "rateLimit": "Rată limită curentă",
+    "rateLimit": "Starea curentă a limitei de frecvență",
     "perMinute": "Pe minut",
     "perHour": "Pe oră",
     "enablePushNotifications": "Activează notificările push",
@@ -260,15 +260,15 @@
     "violationDetected": "Încălcare detectată",
     "streamStarted": "Stream pornit",
     "streamStopped": "Stream oprit",
-    "concurrentStreams": "Stream-uri Concurente",
+    "concurrentStreams": "Stream-uri concurente",
     "newDevice": "Dispozitiv nou",
     "trustScoreChanged": "Scorul de încredere schimbat",
-    "serverDown": "Server Jos",
-    "serverUp": "Server-ul Sus",
+    "serverDown": "Server inaccesibil",
+    "serverUp": "Server din nou accesibil",
     "minimumSeverity": "Severitate minimă",
-    "quietHours": "Ore de linişte",
-    "enableQuietHours": "Activare Ore de linişte",
-    "overrideForCritical": "Suprascrie critica",
-    "rateLimiting": "Rata de limitare"
+    "quietHours": "Ore de liniște",
+    "enableQuietHours": "Activează orele de liniște",
+    "overrideForCritical": "Excepție pentru cele critice",
+    "rateLimiting": "Limitarea frecvenței"
   }
 }
