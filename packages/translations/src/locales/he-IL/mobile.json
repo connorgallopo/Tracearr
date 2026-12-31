@@ -124,16 +124,16 @@
     "scopedSenders_other": "{{count}} מהן מוגבלות לשרת אחד"
   },
   "session": {
-    "streamTerminated": "",
+    "streamTerminated": "ההזרמה נעצרה",
     "sessionStopped": "סשן הצפייה הופסק.",
-    "failedToTerminate": ""
+    "failedToTerminate": "העצירה נכשלה"
   },
   "userDetail": {
     "userMayBeRemoved": "ייתכן שהמשתמש הזה הוסר.",
     "noLocationsRecorded": "לא תועדו מיקומים",
     "noDevicesRecorded": "לא תועדו מכשירים",
     "noViolations": "אין הפרות",
-    "noTerminations": "",
+    "noTerminations": "לא נעצרו הזרמות",
     "lastSeen": "נראה לאחרונה {{relative}}",
     "terminatedBy": "על ידי @{{username}}",
     "terminatedByName": "על ידי {{name}}",
