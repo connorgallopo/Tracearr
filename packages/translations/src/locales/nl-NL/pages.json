@@ -2514,7 +2514,7 @@
   "devices": {
     "noDeviceDataPeriod": "Geen apparaatgegevens in deze periode",
     "legend": "Legenda:",
-    "directPlayHigh": "≥80% direct",
+    "directPlayHigh": "Code.org 80% Direct",
     "directPlayMid": "",
     "directPlayLow": "",
     "hours": {
@@ -2529,7 +2529,7 @@
     },
     "matrix": "Video direct afspelen per apparaat en formaat",
     "mostTranscoded": "Meeste video getranscodeerd",
-    "cell": "{{device}}, {{format}}",
+    "cell": "",
     "cellAudioOnly": "Alleen de audio bij nog {{count, number}}",
     "mostly": {
       "resolution": "Meestal {{from}} verzonden als {{to}}",
