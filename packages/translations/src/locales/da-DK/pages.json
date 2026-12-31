@@ -26,7 +26,7 @@
     "plexExpired": "",
     "serverConnectFailed": "Kunne ikke forbinde til serveren",
     "createAccountFailed": "Kunne ikke oprette konto",
-    "invalidCredentials": "Ugyldig e-mail eller adgangskode",
+    "invalidCredentials": "Ugyldigt brugernavn, e-mail eller adgangskode",
     "claimCodeRequired": "Første opsætning kræver en fordringskode",
     "enterClaimCode": "Indtast Krav Kode",
     "claimCodeDescription": "Tjek din server logs for påstand kode til at fortsætte med opsætning",
