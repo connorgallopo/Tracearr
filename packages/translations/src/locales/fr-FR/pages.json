@@ -26,7 +26,7 @@
     "plexExpired": "L'authentification Plex a expiré. Démarrer là de nouveau.",
     "serverConnectFailed": "Échec de la connexion au serveur",
     "createAccountFailed": "Échec de la création du compte",
-    "invalidCredentials": "Adresse email ou mot de passe invalide",
+    "invalidCredentials": "Nom d'utilisateur, adresse e-mail ou mot de passe invalide",
     "claimCodeRequired": "La première configuration nécessite un code de réclamation",
     "enterClaimCode": "Entrez le code de réclamation",
     "claimCodeDescription": "Vérifiez le code de réclamation dans les journaux de votre serveur pour poursuivre la configuration",
@@ -544,7 +544,7 @@
       "growthRate": "Taux de croissance",
       "duplicates": "Doublons",
       "staleContent": "Contenu de l'histoire",
-      "staleContentDesc": "Contenu pouvant être des candidats à la suppression",
+      "staleContentDesc": "Contenu qui pourrait être supprimé.",
       "storageTrend": "Tendance de stockage",
       "confidence": "Confiance",
       "confidenceHigh": "Élevée",
@@ -553,13 +553,13 @@
       "zeroGrowth": "0 Go/mois",
       "predictions": "Prédictions",
       "contentROI": "Content ROI",
-      "contentROIDesc": "Regarder la valeur par coût de stockage",
+      "contentROIDesc": "Valeur de visionnage par coût de stockage.",
       "avgHoursPerGB": "heure moyenne/Go",
       "insufficientData": "Données insuffisantes",
       "failedToLoad": "Impossible de charger les données de stockage",
       "failedToLoadDesc": "Impossible de récupérer les données de stockage. Veuillez réessayer.",
       "duplicatesTitle": "Doublons",
-      "duplicatesSubtitle": "Titres stockés en tant que plus d'un fichier physique, entre les serveurs, les bibliothèques et les versions",
+      "duplicatesSubtitle": "Titres stockés dans plusieurs fichiers physiques, tous serveurs, bibliothèques et versions confondus.",
       "growthPreChangeover": "basé sur l'historique de pré-mise à jour",
       "duplicatesFailed": "Échec du chargement des doublons",
       "noDuplicatesTitle": "Aucun doublon trouvé",
@@ -650,7 +650,7 @@
       "busiest": "Mouvementé:",
       "quietest": "Silencieux:",
       "bingeHighlights": "Temps forts des marathons",
-      "bingeHighlightsDesc": "Montre avec les modèles de visualisation les plus intenses",
+      "bingeHighlightsDesc": "Séries avec les habitudes de visionnage les plus intensives.",
       "consecutivePlays": "",
       "noData": "Aucune donnée de surveillance pour le moment",
       "noDataDesc": "Les analyses de visionnage apparaîtront ici une fois que du contenu aura été lu. Revenez après un peu d'activité de visionnage.",
@@ -705,7 +705,7 @@
       },
       "notSynced": {
         "title": "Bibliothèque pas encore synchronisée",
-        "body": "Les statistiques de la bibliothèque apparaîtront ici une fois celle-ci synchronisée. Cela se produit généralement automatiquement chaque heure."
+        "body": "Les statistiques de la bibliothèque apparaîtront ici une fois celle-ci synchronisée. La synchronisation démarre à l'ajout d'un serveur et se répète toutes les 12 heures."
       },
       "syncQueued": {
         "title": "",
@@ -1030,17 +1030,17 @@
       },
       "kill_stream": {
         "label": "Interrompre la lecture",
-        "description": "Terminer le flux actif",
+        "description": "Interrompre le flux actif",
         "fields": {
           "cooldown_minutes": {
             "description": "Temps minimum entre les interruptions pour le même utilisateur"
           },
           "delay_seconds": {
             "label": "Fenêtre de support",
-            "description": "Attend ce nombre de secondes, puis interrompt le flux uniquement si l'automatisation est toujours valide. 0 interruption immédiatement après une dernière vérification."
+            "description": "Attend ce nombre de secondes, puis interrompt le flux uniquement si l'automatisation correspond toujours. Avec 0, le flux est interrompu juste après une dernière vérification."
           },
           "target": {
-            "description": "Quelles sessions arrêter"
+            "description": "Quelles sessions interrompre"
           },
           "message": {
             "placeholder": "Message facultatif"
@@ -1529,7 +1529,7 @@
       "more_one": "+{{count}} de plus",
       "more_other": "+{{count}} de plus"
     },
-    "description": "Les automatisations surveillent vos serveurs et agissent quand leurs conditions correspondent",
+    "description": "Les automatisations surveillent vos serveurs et agissent quand leurs conditions correspondent.",
     "detail": {
       "notFound": "Automatisation non trouvée",
       "title": "Automatisation",
@@ -2274,7 +2274,7 @@
     "messageLabel": "Message à l'utilisateur (facultatif)",
     "messagePlaceholder": "ex. : Merci de ne pas partager ton compte",
     "messageHint": "Ce message sera affiché lors de la lecture",
-    "terminating": "Arrêt en cours..."
+    "terminating": "Interruption en cours..."
   },
   "settings": {
     "plex": {
@@ -2530,7 +2530,7 @@
     "matrix": "Lecture directe de la vidéo par appareil et format",
     "mostTranscoded": "Le plus de vidéo transcodée",
     "cell": "{{device}}, {{format}}",
-    "cellAudioOnly": "Seulement l'audio sur {{count, number}} de plus",
+    "cellAudioOnly": "Audio seul : {{count, number}} de plus",
     "mostly": {
       "resolution": "Surtout {{from}} envoyé en {{to}}",
       "bitrate": "Surtout envoyé avec un débit inférieur",
@@ -2549,8 +2549,8 @@
     "cellNothingTranscoded": "Aucune vidéo n'a été transcodée ici",
     "cellDirectPlay_one": "{{device}}, {{format}} : lecture directe de la vidéo pour {{percent}} % de {{count, number}} lecture",
     "cellDirectPlay_other": "{{device}}, {{format}} : lecture directe de la vidéo pour {{percent}} % de {{count, number}} lectures",
-    "cellSummary_one": "Vidéo transcodée sur {{transcoded, number}} de {{count, number}} lecture",
-    "cellSummary_other": "Vidéo transcodée sur {{transcoded, number}} des {{count, number}} lectures"
+    "cellSummary_one": "Vidéo transcodée : {{transcoded, number}} sur {{count, number}} lecture",
+    "cellSummary_other": "Vidéo transcodée : {{transcoded, number}} sur {{count, number}} lectures"
   },
   "downloads": {
     "dataDownloaded": "",
@@ -2649,7 +2649,7 @@
   },
   "debug": {
     "title": "Outils de débogage",
-    "description": "Utilitaires d'administration pour le dépannage et la gestion des données",
+    "description": "Utilitaires d'administration pour le dépannage et la gestion des données.",
     "overview": "Vue d'ensemble",
     "librarySnapshots": "Instantanés de la bibliothèque",
     "tasks": "Tâches",
@@ -2660,7 +2660,7 @@
     "environment": "Environnement",
     "systemInformation": "Informations du système",
     "database": "Base de données",
-    "databaseDesc": "Taille de la base de données et statistiques du tableau",
+    "databaseDesc": "Taille de la base de données et statistiques des tables.",
     "totalSize": "Taille totale",
     "maintenance": "Entretien",
     "destructiveActions": "Actions Destructives",
