@@ -520,11 +520,7 @@
       "hwDecode": "HW dekódovanie",
       "hwEncode": "HW kódovanie",
       "speed": "Rýchlosť",
-      "throttled": "(obmedzené)",
-      "channelCount_one": "{{count}} kan.",
-      "channelCount_few": "{{count}} kan.",
-      "channelCount_many": "{{count}} kan.",
-      "channelCount_other": "{{count}} kan."
+      "throttled": "(obmedzené)"
     }
   },
   "library": {
@@ -617,16 +613,20 @@
       "failedToLoad": "Nepodarilo sa načítať údaje o úložisku",
       "failedToLoadDesc": "Údaje o úložisku sa nepodarilo načítať. Skúste to znova.",
       "duplicatesTitle": "Duplicity",
-      "duplicatesSubtitle": "Tituly uložené vo viacerých fyzických súboroch naprieč servermi, knižnicami a verziami.",
+      "duplicatesDesc": "Tituly uložené vo viac ako jednom súbore.",
+      "noneFound": "Žiadne",
       "growthPreChangeover": "na základe histórie pred aktualizáciou",
       "duplicatesFailed": "Nepodarilo sa načítať duplicity",
       "noDuplicatesTitle": "Nenašli sa žiadne duplicity",
-      "noDuplicatesDesc": "Neboli zistené žiadne tituly s viac ako jedným fyzickým súborom.",
       "colTitle": "Názov",
-      "colMatchType": "Typ zhody",
+      "colWhyUnsure": "Prečo neisté",
+      "colUhdSize": "Veľkosť 4K",
+      "colUhdPlays": "Prehratia 4K",
+      "colSizeByResolution": "Veľkosť podľa rozlíšenia",
+      "uhdPlaysNote": "Počítajú sa len prehratia, o ktorých Tracearr vie.",
+      "sizeOfTotal": "{{size}} z {{total}}",
       "colCopies": "Kópie",
       "colRecoverable": "Uvoľniteľné miesto",
-      "sameServer": "Rovnaký server",
       "mirror": "Zrkadlo",
       "missingOnServer": "Chýba na serveri",
       "missingOnServerHint": "Server tento súbor stále eviduje, ale nevie ho nájsť na disku. V službe Plex ho odstránite vyprázdnením koša knižnice.",
@@ -676,7 +676,6 @@
       },
       "growthPerMonth": "+{{size}}/mes.",
       "dataDaysProgress": "{{days}} z {{min}} dní",
-      "recoverableSize": "{{size}} uvoľniteľných",
       "unusedSize": "{{size}} nevyužitých",
       "roi": {
         "empty": {
@@ -688,19 +687,20 @@
           "lastWatched": "Naposledy sledované"
         }
       },
-      "matchBadge": {
-        "exact": "Presná",
-        "likely": "Pravdepodobná",
-        "possible": "Možná",
-        "fuzzy": "Približná",
-        "versions": "Verzie",
-        "label": "{{confidence}} ({{match}})"
+      "duplicateTabs": {
+        "duplicates": "Duplicity ({{count, number}})",
+        "possible": "Možné ({{count, number}})",
+        "versions": "4K a ďalšie verzie ({{count, number}})"
+      },
+      "duplicateDoubt": {
+        "name": "Rôzne názvy",
+        "year": "Iný rok v ceste",
+        "episode": "Iná epizóda v názve súboru",
+        "part": "Iná časť v názve súboru",
+        "length": "Rôzna dĺžka",
+        "unproven": "Zhoduje sa len názov"
       },
       "shrinkPerMonth": "-{{size}}/mes.",
-      "groupCount_one": "{{count, number}} skupina",
-      "groupCount_few": "{{count, number}} skupiny",
-      "groupCount_many": "{{count, number}} skupiny",
-      "groupCount_other": "{{count, number}} skupín",
       "itemCount_one": "{{count, number}} položka",
       "itemCount_few": "{{count, number}} položky",
       "itemCount_many": "{{count, number}} položky",
@@ -882,7 +882,7 @@
     "howUsersEngage": "Ako používatelia interagujú s obsahom",
     "howYouEngage": "Ako interagujete s tým, čo sledujete",
     "playsVsSessions": "Prehratia vs. relácie",
-    "playsVsSessionsDesc": "Len úplné dokončenia — prehratie sa započíta vtedy, keď celkový čas sledovania pokryje celú dĺžku obsahu",
+    "playsVsSessionsDesc": "Prehratie sa započíta, keď je titul pozretý, a ďalšie za každú ďalšiu celú dĺžku sledovania",
     "activityByDayOfWeek": "Aktivita podľa dňa v týždni",
     "activityByHourOfDay": "Aktivita podľa hodiny dňa",
     "platforms": "Platformy",
@@ -3303,7 +3303,7 @@
     },
     "funnel": {
       "title": "Kde končia požiadavky",
-      "description": "Pozreté znamená, že niekto dopozeral 85 % obsahu, čo je rovnaká hranica ako na stránkach knižnice. Požiadavka sa musí najprv stiahnuť a spárovať s titulom, kým to Tracearr dokáže zmerať.",
+      "description": "Pozreté sa riadi prahom pozretia v Nastaveniach, rovnako ako na stránkach knižnice. Požiadavka sa musí najprv stiahnuť a spárovať s titulom, kým to Tracearr dokáže zmerať.",
       "requested": "Vyžiadané",
       "landed": "Stiahnuté",
       "watched": "Pozreté",
