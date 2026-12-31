@@ -694,7 +694,7 @@
     "installedBadge": "",
     "latestBadge": "",
     "series": "",
-    "docs": "",
+    "docs": "Belgeler",
     "source": "",
     "empty": "",
     "types": {
@@ -732,7 +732,7 @@
     "bannerDatabase": "",
     "bannerData": "",
     "showHow": "",
-    "hide": "",
+    "hide": "Tracearr yeniden başlayana kadar gizle",
     "titleDatabase": "",
     "titleData": "",
     "fields": {
@@ -772,6 +772,10 @@
       "fixData": ""
     },
     "faq": ""
+  },
+  "databaseMove": {
+    "space": "Tracearr veritabanını PostgreSQL 18 sürümüne taşıyamadı. {{needed}} boş alan gerekiyor, şu anda {{free}} boş. Her şey çalışmaya devam ediyor. Tracearr bir sonraki başlatmada yeniden deneyecek.",
+    "failed": "Tracearr veritabanını PostgreSQL 18 sürümüne taşıyamadı. Nedeni konteynerin günlüğünde yazıyor. Her şey çalışmaya devam ediyor."
   },
   "backup": {
     "title": "",
@@ -844,6 +848,7 @@
       "databaseImageFix": "",
       "databaseImageHelm": "",
       "databaseImageOwnServer": "",
+      "databaseImageOlder": "Geri yüklemek için aşağıdaki veritabanı imajıyla yeni ve boş bir kurulum yapın ve yedeği orada geri yükleyin. Ardından imajı şu anda kullandığınız imajla değiştirin. Tracearr veritabanını kendisi günceller.",
       "copyImage": "",
       "warningSameInstall": "",
       "warningOtherInstall": ""
