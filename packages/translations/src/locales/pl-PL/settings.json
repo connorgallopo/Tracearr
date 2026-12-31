@@ -32,9 +32,9 @@
     "descriptions": {
       "appearance": "Motyw i kolor akcentu, przechowywane w tej przeglądarce.",
       "locale": "Język, zegar i jednostki używane w całej aplikacji.",
-      "behavior": "Jak często Tracearr odpytuje Twoje serwery i co jest przechowywane w pamięci podręcznej.",
+      "behavior": "Jak często Tracearr odpytuje Twoje serwery i sprawdza aktualizacje.",
       "connections": "Serwery multimediów, z których Tracearr odczytuje sesje i biblioteki.",
-      "posters": "Serwer, którego plakat ma pierwszeństwo, gdy tytuł istnieje na więcej niż jednym serwerze.",
+      "posters": "Z którego serwera pochodzą grafiki, gdy tytuł istnieje na więcej niż jednym, czy plakaty są zapisywane w pamięci podręcznej z wyprzedzeniem i co się w niej znajduje.",
       "plexAccounts": "Konta Plex.tv, które Tracearr wykorzystuje do wykrywania i autoryzacji serwerów.",
       "destinations": "Gdzie przekazywane są powiadomienia i newslettery.",
       "memberLogin": "Kto i w jaki sposób może się logować do Tracearr.",
@@ -313,7 +313,7 @@
       "description": "Gdy tytuł jest na więcej niż jednym serwerze, używany jest plakat z tego serwera. Jeśli go nie ma, użyjemy ostatnio dodanej kopii.",
       "automatic": "Automatyczne (najnowsze)",
       "emptyHint": "Dodaj serwer, aby wybrać preferowane źródło plakatów.",
-      "ownerOnly": "Tylko właściciel może wybrać preferowane źródło plakatów.",
+      "ownerOnly": "Tylko właściciel może zmieniać ustawienia plakatów.",
       "precache": "Buforowanie plakatów po synchronizacji biblioteki",
       "precacheDescription": "Pobiera plakaty dla nowych i zmienionych tytułów po każdej synchronizacji, więc strony biblioteki nie czekają na serwer multimediów. Gdy wyłączone, plakaty są buforowane, gdy ktoś otwiera stronę, która je pokazuje."
     },
