@@ -712,7 +712,7 @@
     "installedBadge": "",
     "latestBadge": "",
     "series": "",
-    "docs": "",
+    "docs": "Documentație",
     "source": "",
     "empty": "",
     "types": {
@@ -756,7 +756,7 @@
     "bannerDatabase": "",
     "bannerData": "",
     "showHow": "",
-    "hide": "",
+    "hide": "Ascunde până la repornirea Tracearr",
     "titleDatabase": "",
     "titleData": "",
     "fields": {
@@ -796,6 +796,10 @@
       "fixData": ""
     },
     "faq": ""
+  },
+  "databaseMove": {
+    "space": "Tracearr nu și-a putut muta baza de date pe PostgreSQL 18. Are nevoie de {{needed}} de spațiu liber și sunt liberi {{free}}. Totul funcționează în continuare. Tracearr încearcă din nou la următoarea pornire.",
+    "failed": "Tracearr nu și-a putut muta baza de date pe PostgreSQL 18. Motivul se află în jurnalul containerului. Totul funcționează în continuare."
   },
   "backup": {
     "title": "",
@@ -868,6 +872,7 @@
       "databaseImageFix": "",
       "databaseImageHelm": "",
       "databaseImageOwnServer": "",
+      "databaseImageOlder": "Pentru a o restabili, creează o instalare nouă, goală, cu imaginea bazei de date de mai jos și restabilește acolo copia de rezervă. Apoi revino la imaginea pe care o folosești acum. Tracearr actualizează apoi singur baza de date.",
       "copyImage": "",
       "warningSameInstall": "",
       "warningOtherInstall": ""
