@@ -694,7 +694,7 @@
     "installedBadge": "",
     "latestBadge": "",
     "series": "",
-    "docs": "",
+    "docs": "Documentatie",
     "source": "",
     "empty": "",
     "types": {
@@ -732,7 +732,7 @@
     "bannerDatabase": "",
     "bannerData": "",
     "showHow": "",
-    "hide": "",
+    "hide": "Verbergen tot Tracearr opnieuw start",
     "titleDatabase": "",
     "titleData": "",
     "fields": {
@@ -772,6 +772,10 @@
       "fixData": ""
     },
     "faq": ""
+  },
+  "databaseMove": {
+    "space": "Tracearr kon zijn database niet naar PostgreSQL 18 overzetten. Er is {{needed}} vrije ruimte nodig en er is {{free}} vrij. Alles blijft werken. Tracearr probeert het opnieuw bij de volgende start.",
+    "failed": "Tracearr kon zijn database niet naar PostgreSQL 18 overzetten. De reden staat in het logboek van de container. Alles blijft werken."
   },
   "backup": {
     "title": "",
@@ -844,6 +848,7 @@
       "databaseImageFix": "",
       "databaseImageHelm": "",
       "databaseImageOwnServer": "",
+      "databaseImageOlder": "Maak om deze terug te zetten een nieuwe, lege installatie met de database-image hieronder en zet de backup daar terug. Zet daarna de image terug naar de image die je nu gebruikt. Tracearr werkt de database dan zelf bij.",
       "copyImage": "",
       "warningSameInstall": "",
       "warningOtherInstall": ""
