@@ -285,7 +285,7 @@
     "signInOff": "",
     "signedInAgo": "",
     "neverSignedIn": "",
-    "selectAllUsers_one": "",
+    "selectAllUsers_one": "Seleccionar {{count}} usuario",
     "selectAllUsers_other": "Seleccionar los {{count}} usuarios",
     "resetTrustScoreTitle_one": "Restablecer la puntuación de confianza de {{count}} usuario",
     "resetTrustScoreTitle_other": "Restablecer la puntuación de confianza de {{count}} usuarios",
@@ -722,7 +722,7 @@
         "title": "Generando datos históricos...",
         "fallbackBody": "Creando instantáneas a partir del historial de la biblioteca. Esto puede tardar unos minutos.",
         "progress": "{{processed}} de {{total}} bibliotecas",
-        "snapshotsSuffix_one": "",
+        "snapshotsSuffix_one": " ({{count}} instantánea)",
         "snapshotsSuffix_other": " ({{count}} instantáneas)"
       },
       "multiServer": {
@@ -860,9 +860,9 @@
       "actual": "",
       "actionResults": "",
       "relatedSessions_one": "{{count}} sesión relacionada",
-      "relatedSessions_other": ""
+      "relatedSessions_other": "{{count}} sesiones relacionadas"
     },
-    "selectAllViolations_one": "",
+    "selectAllViolations_one": "Seleccionar {{count}} infracción que coincide con los filtros",
     "selectAllViolations_other": "Seleccionar las {{count}} infracciones que coinciden con los filtros",
     "dismissViolations_one": "Descartar {{count}} infracción",
     "dismissViolations_other": "Descartar {{count}} infracciones",
@@ -2315,9 +2315,9 @@
       "deleteServersFirst": "Primero elimina los servidores activos conectados a través de esta cuenta o márcalos como históricos",
       "unlinkPlexAccount": "Desvincular cuenta de Plex",
       "unlinkConfirm": "¿Estás seguro de que quieres desvincular esta cuenta de Plex? No podrás añadir servidores de esta cuenta hasta que la vincules de nuevo.",
-      "connectionsAvailable_one": "",
+      "connectionsAvailable_one": "{{count}} conexión disponible",
       "connectionsAvailable_other": "{{count}} conexiones disponibles",
-      "moreConnections_one": "",
+      "moreConnections_one": "+{{count}} conexión más",
       "moreConnections_other": "+{{count}} conexiones más",
       "serversConnected_one": "{{count}} servidor conectado",
       "serversConnected_other": "{{count}} servidores conectados"
@@ -2765,7 +2765,7 @@
         "newEpisodes_other": "{{count}} episodios nuevos",
         "replacedEpisodes_one": "",
         "replacedEpisodes_other": "",
-        "newEpisodesChip_one": "",
+        "newEpisodesChip_one": "{{count}} nuevo",
         "newEpisodesChip_other": "{{count}} nuevos"
       },
       "deadWeight": {
