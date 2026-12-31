@@ -33,7 +33,7 @@
     "import": "Importera",
     "view": "Visa",
     "showLess": "Visa mindre",
-    "goHome": "Gå hem",
+    "goHome": "Till startsidan",
     "tryAgain": "Försök igen",
     "viewProfile": "Visa profil",
     "viewOnGithub": "Visa på GitHub",
@@ -99,7 +99,7 @@
   "periods": {
     "last7Days": "Senaste 7 dagarna",
     "last30Days": "Senaste 30 dagarna",
-    "lastYear": "Förra året",
+    "lastYear": "Senaste 12 månaderna",
     "byDay": "Efter dag",
     "byHour": "Efter timme",
     "short7Days": "",
