@@ -2529,7 +2529,7 @@
     },
     "matrix": "Reproducció directa de vídeo per dispositiu i format",
     "mostTranscoded": "Més vídeo transcodificat",
-    "cell": "",
+    "cell": "{{device}}, {{format}}",
     "cellAudioOnly": "Només l'àudio en {{count, number}} més",
     "mostly": {
       "resolution": "Majoritàriament {{from}} enviat com a {{to}}",
