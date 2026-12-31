@@ -34,7 +34,7 @@
       },
       "deviceRemoved": {
         "title": "Apparaat verwijderd",
-        "message": "Het apparaat is losgekoppeld"
+        "message": "Het apparaat is ontkoppeld"
       },
       "deviceRenamed": {
         "title": "Apparaat hernoemd",
@@ -56,10 +56,10 @@
         "message": "Je Plex-account is ontkoppeld"
       },
       "plexAccountReauthorized": {
-        "title": "Plex account opnieuw geautoriseerd",
+        "title": "Plex-account opnieuw geautoriseerd",
         "messageNoServers": "Accounttoken bijgewerkt",
-        "partial": "Token bijgewerkt, maar {{names}} weigerde het nog steeds",
-        "unmatched": "Token bijgewerkt, maar {{names}} kon niet opnieuw gekoppeld worden",
+        "partial": "Token bijgewerkt, maar nog steeds geweigerd door {{names}}",
+        "unmatched": "Token bijgewerkt, maar opnieuw koppelen van {{names}} is mislukt",
         "message_one": "{{count}} server opnieuw verbonden",
         "message_other": "{{count}} servers hebben opnieuw verbinding gemaakt"
       },
@@ -71,16 +71,16 @@
         "message": "De automatisering is succesvol aangemaakt"
       },
       "automationUpdated": {
-        "title": "Automatisering geüpdatet",
-        "message": "De automatisering is succesvol aangemaakt"
+        "title": "Automatisering bijgewerkt",
+        "message": "De automatisering is succesvol bijgewerkt"
       },
       "automationDeleted": {
         "title": "Automatisering verwijderd",
-        "message": "De automatisering is succesvol verwijdert"
+        "message": "De automatisering is succesvol verwijderd"
       },
       "streamTerminated": {
         "title": "Stream afgebroken",
-        "message": "De afspeelsessie is gestopt"
+        "message": "De afspeelsessie is afgebroken"
       },
       "serverUrlUpdated": {
         "title": "Server-URL bijgewerkt",
@@ -104,7 +104,7 @@
         "message_other": "{{count}} sessies verwijderd"
       },
       "violationsAcknowledged": {
-        "title": "Overtreding bevestigd",
+        "title": "Overtredingen bevestigd",
         "message_one": "{{count}} overtreding bevestigd",
         "message_other": "{{count}} overtredingen bevestigd"
       },
@@ -131,26 +131,26 @@
       },
       "identityUpdated": "",
       "trustScoresReset": {
-        "title": "Vertrouwensscores hersteld",
-        "message_one": "{{count}} gebruiker hersteld naar 100",
-        "message_other": "{{count}} gebruikers hersteld naar 100"
+        "title": "Vertrouwensscores gereset",
+        "message_one": "{{count}} gebruiker gereset naar 100",
+        "message_other": "{{count}} gebruikers gereset naar 100"
       },
       "claimCodeValidated": {
-        "title": "Claimcode geverifiëerd",
+        "title": "Claimcode geverifieerd",
         "message": "Je kunt nu doorgaan met instellen"
       },
       "usersMerged": {
         "title": "Gebruikers samengevoegd",
-        "automationsKept": "Versie van doel verwijderd: {{names}}"
+        "automationsKept": "Versie van het doel behouden: {{names}}"
       },
       "serverUserSplit": {
-        "title": "Account opgesplitst naar een aparte gebruiker"
+        "title": "Account afgesplitst naar een aparte gebruiker"
       },
       "mergeSuggestionDismissed": "",
       "mergeSuggestionRestored": "",
       "destinationSaved": "Bestemming opgeslagen",
-      "destinationDeleted": "Bestemming verwijdert",
-      "destinationTestSent": "Test notificatie verzonden",
+      "destinationDeleted": "Bestemming verwijderd",
+      "destinationTestSent": "Testmelding verzonden",
       "destinationTestSentTo": "",
       "newsletterSaved": "",
       "newsletterDeleted": "",
@@ -193,22 +193,22 @@
       "deviceRenameFailed": "Apparaat hernoemen mislukt",
       "sessionsRevokeFailed": "Sessies intrekken mislukt",
       "identityUpdateFailed": "",
-      "trustScoresResetFailed": "Vertrouwensscores herstellen mislukt",
-      "plexUnlinkFailed": "Ontkoppelen Plex-account mislukt",
-      "plexReauthorizeFailed": "Het opnieuw autoriseren van het Plex account is mislukt",
+      "trustScoresResetFailed": "Vertrouwensscores resetten mislukt",
+      "plexUnlinkFailed": "Plex-account ontkoppelen mislukt",
+      "plexReauthorizeFailed": "Plex-account opnieuw autoriseren mislukt",
       "jobAlreadyRunning": "Taak wordt al uitgevoerd",
       "jobStartFailed": "Taak starten mislukt",
       "jobLoadFailed": "Onderhoudstaken laden mislukt",
       "userMergeFailed": "Het samenvoegen van gebruikers is mislukt",
-      "serverUserSplitFailed": "Splitsen van het account is mislukt",
+      "serverUserSplitFailed": "Account afsplitsen mislukt",
       "mergeSuggestionDismissFailed": "",
       "mergeSuggestionRestoreFailed": "",
       "invalidClaimCode": {
         "title": "Ongeldige claimcode",
         "message": "Controleer het serverlogboek"
       },
-      "destinationSaveFailed": "Niet gelukt bestemming op te slaan: {{error}}",
-      "destinationDeleteFailed": "Niet gelukt bestemming te verwijderen: {{error}}",
+      "destinationSaveFailed": "Bestemming opslaan mislukt: {{error}}",
+      "destinationDeleteFailed": "Bestemming verwijderen mislukt: {{error}}",
       "destinationTestFailed": "Test niet geslaagd: {{error}}",
       "destinationInUse": "Nog in gebruik door: {{rules}}",
       "destinationUsedByNewsletters": "",
@@ -262,7 +262,7 @@
     "minimumSeverity": "Minimale ernst",
     "quietHours": "Stille uren",
     "enableQuietHours": "Stille uren inschakelen",
-    "overrideForCritical": "Overschrijven indien kritiek",
+    "overrideForCritical": "Uitzondering voor kritieke meldingen",
     "rateLimiting": "Aanvraaglimiet"
   }
 }
