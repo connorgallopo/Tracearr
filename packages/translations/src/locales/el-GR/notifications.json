@@ -79,7 +79,7 @@
         "message": ""
       },
       "streamTerminated": {
-        "title": "Η Ροή Τερματίστηκε",
+        "title": "",
         "message": "Η συνεδρία αναπαραγωγής έχει διακοπεί"
       },
       "serverUrlUpdated": {
@@ -179,7 +179,7 @@
       "automationCreateFailed": "",
       "automationUpdateFailed": "",
       "automationDeleteFailed": "",
-      "streamTerminateFailed": "Αποτυχία τερματισμού ροής",
+      "streamTerminateFailed": "",
       "serverUrlUpdateFailed": "Αποτυχία ενημέρωσης του διακομιστή URL",
       "serverUpdateFailed": "Αποτυχία ενημέρωσης διακομιστή",
       "serverLocationSaveFailed": "",
