@@ -79,7 +79,7 @@
         "message": "Az automatizálás sikeresen törölve"
       },
       "streamTerminated": {
-        "title": "",
+        "title": "Lejátszás leállítva",
         "message": "A lejátszási munkamenet leállítva"
       },
       "serverUrlUpdated": {
@@ -179,7 +179,7 @@
       "automationCreateFailed": "Nem sikerült létrehozni az automatizálást",
       "automationUpdateFailed": "Nem sikerült frissíteni az automatizálást",
       "automationDeleteFailed": "Nem sikerült törölni az automatizálást",
-      "streamTerminateFailed": "",
+      "streamTerminateFailed": "Nem sikerült leállítani a lejátszást",
       "serverUrlUpdateFailed": "Nem sikerült frissíteni a szerver URL-címét",
       "serverUpdateFailed": "Nem sikerült frissíteni a szervert",
       "serverLocationSaveFailed": "Nem sikerült elmenteni a szerver helyszínét",
