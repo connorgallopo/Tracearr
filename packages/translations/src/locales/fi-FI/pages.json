@@ -2529,7 +2529,7 @@
     },
     "matrix": "Videon suora toisto laitteen ja muodon mukaan",
     "mostTranscoded": "Eniten transkoodattua videota",
-    "cell": "{{device}}, {{format}}",
+    "cell": "",
     "cellAudioOnly": "Vain ääni lisäksi: {{count, number}}",
     "mostly": {
       "resolution": "Enimmäkseen {{from}} lähetetty muodossa {{to}}",
