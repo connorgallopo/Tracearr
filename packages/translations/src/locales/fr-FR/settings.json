@@ -732,7 +732,7 @@
     "bannerDatabase": "",
     "bannerData": "",
     "showHow": "",
-    "hide": "",
+    "hide": "Masquer jusqu'au redémarrage de Tracearr",
     "titleDatabase": "",
     "titleData": "",
     "fields": {
@@ -772,6 +772,10 @@
       "fixData": ""
     },
     "faq": ""
+  },
+  "databaseMove": {
+    "space": "Tracearr n'a pas pu faire passer sa base de données à PostgreSQL 18. Il faut {{needed}} d'espace libre et il y en a {{free}}. Tout continue de fonctionner. Tracearr réessaiera au prochain démarrage.",
+    "failed": "Tracearr n'a pas pu faire passer sa base de données à PostgreSQL 18. La raison se trouve dans les logs du conteneur. Tout continue de fonctionner."
   },
   "backup": {
     "title": "Sauvegarde",
@@ -844,6 +848,7 @@
       "databaseImageFix": "",
       "databaseImageHelm": "",
       "databaseImageOwnServer": "",
+      "databaseImageOlder": "Pour la restaurer, créez une nouvelle installation vide avec l'image de base de données ci-dessous et restaurez-y la sauvegarde. Remettez ensuite l'image que vous utilisez actuellement. Tracearr met alors la base de données à jour tout seul.",
       "copyImage": "",
       "warningSameInstall": "",
       "warningOtherInstall": ""
