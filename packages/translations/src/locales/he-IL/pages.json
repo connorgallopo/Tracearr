@@ -1085,7 +1085,7 @@
             "description": "ממתין מספר שניות זה, ואז עוצר את ההזרמה רק אם האוטומציה עדיין מתאימה. 0 עוצר אותה מיד לאחר בדיקה אחרונה."
           },
           "target": {
-            "description": "אילו הפעלות לעצור"
+            "description": "אילו סשנים לעצור"
           },
           "message": {
             "placeholder": ""
@@ -2588,14 +2588,14 @@
       "month": "שעות ניגון בחודש",
       "short": "שעות ניגון",
       "video": "⁧וידאו קודד מחדש⁩",
-      "audioOnly": "⁧אודיו בלבד⁩",
-      "either": "⁧וידאו או אודיו⁩",
+      "audioOnly": "⁧שמע בלבד⁩",
+      "either": "⁧וידאו או שמע⁩",
       "notTranscoded": "⁧ללא קידוד מחדש⁩"
     },
     "matrix": "ניגון ישיר של וידאו לפי מכשיר ופורמט",
     "mostTranscoded": "הכי הרבה קידוד וידאו מחדש",
     "cell": "{{device}}, {{format}}",
-    "cellAudioOnly": "רק האודיו בעוד {{count, number}}",
+    "cellAudioOnly": "רק השמע בעוד {{count, number}}",
     "mostly": {
       "resolution": "⁧לרוב ⁦{{from}}⁩ נשלח כ-⁦{{to}}⁩⁩",
       "bitrate": "לרוב נשלח בקצב סיביות נמוך יותר",
@@ -2832,7 +2832,7 @@
       "card": {
         "addedCompactAgo": "",
         "newEpisodes_one": "{{count}} פרק חדש",
-        "newEpisodes_two": "",
+        "newEpisodes_two": "{{count}} פרקים חדשים",
         "newEpisodes_other": "{{count}} פרקים חדשים",
         "replacedEpisodes_one": "",
         "replacedEpisodes_two": "",
@@ -3062,7 +3062,7 @@
       "versionsChip": "",
       "moreServers": "",
       "viewers_one": "{{count}} צופה",
-      "viewers_two": "",
+      "viewers_two": "{{count}} צופים",
       "viewers_other": "{{count}} צופים",
       "versions_one": "",
       "versions_two": "",
