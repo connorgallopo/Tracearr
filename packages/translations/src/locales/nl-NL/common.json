@@ -3,12 +3,12 @@
     "save": "Opslaan",
     "cancel": "Annuleren",
     "delete": "Verwijderen",
-    "edit": "Aanpassen",
+    "edit": "Bewerken",
     "add": "Toevoegen",
     "update": "Bijwerken",
     "remove": "Verwijderen",
     "connect": "Verbinden",
-    "disconnect": "Verbreken",
+    "disconnect": "Ontkoppelen",
     "close": "Sluiten",
     "retry": "Opnieuw proberen",
     "refresh": "Vernieuwen",
@@ -26,7 +26,7 @@
     "sort": "Sorteren",
     "clear": "Wissen",
     "apply": "Toepassen",
-    "reset": "Herstellen",
+    "reset": "Resetten",
     "selectAll": "Alles selecteren",
     "deselectAll": "Alles deselecteren",
     "export": "Exporteren",
@@ -81,13 +81,13 @@
   },
   "trust": {
     "trusted": "Vertrouwd",
-    "caution": "Voorzichtig",
+    "caution": "Let op",
     "untrusted": "Niet vertrouwd"
   },
   "tasks": {
-    "title": "Lopende Taken",
-    "running": "Uitvoeren",
-    "waiting": "Wachten",
+    "title": "Lopende taken",
+    "running": "Actief",
+    "waiting": "Wachtend",
     "queued": "In de wachtrij",
     "startedAgo": "Gestart {{time}}"
   },
@@ -154,12 +154,12 @@
     "name": "Naam",
     "product": "Product",
     "version": "Versie",
-    "deviceId": "Apparaat ID",
+    "deviceId": "Apparaat-ID",
     "total": "totaal",
-    "mediaLength": "Media lengte",
+    "mediaLength": "Medialengte",
     "streamDetails": "Streamdetails",
     "transcodeReason": "Reden voor transcoderen",
-    "loadMore": "Laad Meer",
+    "loadMore": "Meer laden",
     "playback": "Weergave",
     "plays": "Weergaven",
     "weekOf": "Week van {{date}}",
@@ -188,7 +188,7 @@
   "filters": {
     "clearAll": "Alles wissen",
     "done": "Klaar",
-    "remove": "Verwijder {{label}} filter",
+    "remove": "Filter {{label}} verwijderen",
     "clearSearch": "Zoekopdracht wissen",
     "anyDate": "Elke datum",
     "dateAfter": "Na {{date}}",
@@ -222,7 +222,7 @@
     "pageNotFoundDesc": "De pagina die je zoekt, bestaat niet of is verplaatst.",
     "somethingWentWrong": "Er is iets misgegaan",
     "unexpectedError": "Er is een onverwachte fout opgetreden. Probeer het opnieuw.",
-    "failedToLoad": "Laden {{item}} mislukt",
+    "failedToLoad": "Laden van {{item}} mislukt",
     "connectionFailed": "Verbinding mislukt"
   },
   "count": {
@@ -291,7 +291,7 @@
   "serverSelector": {
     "all": "Alle servers",
     "some": "{{count}} van {{total}} servers",
-    "search": "Zoek servers...",
+    "search": "Servers zoeken...",
     "noMatches": "Geen servers gevonden",
     "historical": "Historisch"
   }
