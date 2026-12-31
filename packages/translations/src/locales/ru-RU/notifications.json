@@ -3,14 +3,14 @@
     "success": {
       "serverAdded": {
         "title": "Сервер добавлен",
-        "message": "{{name}} был успешно подключен"
+        "message": "{{name}} был успешно подключён"
       },
       "serverRemoved": {
-        "title": "Сервер удален",
-        "message": "Сервер был успешно удален"
+        "title": "Сервер удалён",
+        "message": "Сервер был успешно удалён"
       },
       "serverSynced": {
-        "title": "Синхронизация с сервером"
+        "title": "Сервер синхронизирован"
       },
       "serverMarkedHistorical": {
         "title": "Сервер отмечен как архивный",
@@ -25,7 +25,7 @@
         "message": "Ваши настройки были сохранены"
       },
       "violationAcknowledged": {
-        "title": "Подтверждено нарушение",
+        "title": "Нарушение подтверждено",
         "message": "Нарушение отмечено как подтверждённое"
       },
       "violationDismissed": {
@@ -41,7 +41,7 @@
         "message": "Имя устройства обновлено"
       },
       "sessionsRevoked": {
-        "title": "Сеансы отозваны"
+        "title": "Сессии отозваны"
       },
       "loggedIn": {
         "title": "Успешно",
@@ -53,7 +53,7 @@
       },
       "plexAccountUnlinked": {
         "title": "Аккаунт Plex отвязан",
-        "message": "Ваша учетная запись Plex была отключена"
+        "message": "Ваш аккаунт Plex был отключён"
       },
       "plexAccountReauthorized": {
         "title": "Аккаунт Plex авторизован повторно",
@@ -66,7 +66,7 @@
         "message_other": "{{count}} серверов переподключено"
       },
       "jobCompleted": {
-        "title": "Вакансия выполнена"
+        "title": "Задание выполнено"
       },
       "automationCreated": {
         "title": "Автоматизация создана",
@@ -81,16 +81,16 @@
         "message": "Автоматизация успешно удалена"
       },
       "streamTerminated": {
-        "title": "Поток завершен",
-        "message": "Сеанс воспроизведения остановлен"
+        "title": "Поток завершён",
+        "message": "Сессия воспроизведения остановлена"
       },
       "serverUrlUpdated": {
-        "title": "URL сервера обновлен",
-        "message": "URL сервера был успешно обновлен"
+        "title": "URL сервера обновлён",
+        "message": "URL сервера был успешно обновлён"
       },
       "serverUpdated": {
-        "title": "Сервер обновлен",
-        "message": "Сервер был успешно обновлен"
+        "title": "Сервер обновлён",
+        "message": "Сервер был успешно обновлён"
       },
       "serverLocationSaved": {
         "title": "Местоположение сервера сохранено",
@@ -126,11 +126,11 @@
         "message": "Ваш новый ключ API готов к использованию"
       },
       "mobileAccessEnabled": {
-        "title": "Мобильный доступ включен",
+        "title": "Мобильный доступ включён",
         "message": "Сканируйте QR-код с помощью мобильного приложения Tracearr для подключения"
       },
       "mobileAccessDisabled": {
-        "title": "Мобильный доступ отключен",
+        "title": "Мобильный доступ отключён",
         "message": "Все мобильные сессии были отозваны"
       },
       "pairTokenGenerated": {
@@ -139,15 +139,15 @@
       },
       "identityUpdated": "Профиль обновлён",
       "trustScoresReset": {
-        "title": "Сброс баллов доверия",
+        "title": "Баллы доверия сброшены",
         "message_one": "Балл сброшен до 100 у {{count}} пользователя",
         "message_few": "Балл сброшен до 100 у {{count}} пользователей",
         "message_many": "Балл сброшен до 100 у {{count}} пользователей",
         "message_other": "Балл сброшен до 100 у {{count}} пользователей"
       },
       "claimCodeValidated": {
-        "title": "Код подтверждения подтвержден",
-        "message": "Теперь вы можете продолжить установку"
+        "title": "Код подтверждения принят",
+        "message": "Теперь вы можете продолжить настройку"
       },
       "usersMerged": {
         "title": "Пользователи объединены",
@@ -208,7 +208,7 @@
       "trustScoresResetFailed": "Не удалось сбросить баллы доверия",
       "plexUnlinkFailed": "Не удалось отвязать аккаунт Plex",
       "plexReauthorizeFailed": "Не удалось повторно авторизовать аккаунт Plex",
-      "jobAlreadyRunning": "Вакансия уже запущена",
+      "jobAlreadyRunning": "Задание уже выполняется",
       "jobStartFailed": "Не удалось запустить задание",
       "jobLoadFailed": "Не удалось загрузить задания по техническому обслуживанию",
       "userMergeFailed": "Не удалось объединить пользователей",
@@ -216,7 +216,7 @@
       "mergeSuggestionDismissFailed": "Не удалось отклонить предложение",
       "mergeSuggestionRestoreFailed": "Не удалось восстановить предложение",
       "invalidClaimCode": {
-        "title": "Неверный код владения",
+        "title": "Неверный код подтверждения",
         "message": "Пожалуйста, проверьте журналы сервера"
       },
       "destinationSaveFailed": "Не удалось сохранить канал доставки: {{error}}",
@@ -240,28 +240,28 @@
     },
     "warning": {
       "jobFailed": {
-        "title": "Работа не удалась"
+        "title": "Не удалось выполнить задание"
       }
     },
     "info": {
       "updateAvailable": {
         "title": "Доступно обновление",
-        "message": "Доступно Tracearr {{version}}"
+        "message": "Доступен Tracearr {{version}}"
       },
       "violationDetected": {
         "title": "Новое нарушение: {{ruleName}}",
-        "message": "{{user}} вызвал {{ruleType}}"
+        "message": "{{user}}: сработало правило {{ruleType}}"
       }
     }
   },
   "settings": {
-    "allSeverity": "Все (Ну, предупреждение, Высокое)",
-    "warningAndHigh": "Только высокий уровень предупреждения",
+    "allSeverity": "Любая (низкая, предупреждение, высокая)",
+    "warningAndHigh": "Только предупреждение и высокая серьёзность",
     "highOnly": "Только высокая серьёзность",
     "rateLimit": "Статус текущего лимита",
     "perMinute": "В минуту",
-    "perHour": "За час",
-    "enablePushNotifications": "Включить Push-уведомления",
+    "perHour": "В час",
+    "enablePushNotifications": "Включить push-уведомления",
     "notificationEvents": "События уведомлений",
     "violationDetected": "Обнаружено нарушение",
     "streamStarted": "Поток начат",
@@ -271,10 +271,10 @@
     "trustScoreChanged": "Балл доверия изменён",
     "serverDown": "Сервер недоступен",
     "serverUp": "Сервер доступен",
-    "minimumSeverity": "Минимальная Серьезность",
+    "minimumSeverity": "Минимальная серьёзность",
     "quietHours": "Тихие часы",
     "enableQuietHours": "Включить тихие часы",
-    "overrideForCritical": "Переопределить критические",
-    "rateLimiting": "Ограничение тарифа"
+    "overrideForCritical": "Исключение для критических",
+    "rateLimiting": "Ограничение частоты"
   }
 }
