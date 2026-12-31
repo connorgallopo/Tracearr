@@ -797,6 +797,10 @@
     },
     "faq": "למה user shares איטיים"
   },
+  "databaseMove": {
+    "space": "Tracearr לא הצליח להעביר את מסד הנתונים שלו ל-PostgreSQL 18. נדרש מקום פנוי של {{needed}}, ויש {{free}} פנויים. הכול ממשיך לעבוד. Tracearr ינסה שוב בהפעלה הבאה.",
+    "failed": "Tracearr לא הצליח להעביר את מסד הנתונים שלו ל-PostgreSQL 18. הסיבה נמצאת בלוג של הקונטיינר. הכול ממשיך לעבוד."
+  },
   "backup": {
     "title": "גיבוי",
     "backToBackups": "חזרה לגיבויים",
@@ -868,6 +872,7 @@
       "databaseImageFix": "",
       "databaseImageHelm": "",
       "databaseImageOwnServer": "",
+      "databaseImageOlder": "כדי לשחזר אותו, הקימו התקנה חדשה וריקה עם אימג' מסד הנתונים שלמטה ושחזרו בה את הגיבוי. לאחר מכן החזירו את האימג' לזה שבשימוש כעת. Tracearr יעדכן אז את מסד הנתונים בעצמו.",
       "copyImage": "",
       "warningSameInstall": "",
       "warningOtherInstall": ""
