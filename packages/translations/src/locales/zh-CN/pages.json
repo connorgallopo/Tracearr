@@ -26,7 +26,7 @@
     "plexExpired": "此 Plex 登录已过期。请重新开始。",
     "serverConnectFailed": "无法连接至服务器",
     "createAccountFailed": "创建账户失败",
-    "invalidCredentials": "无效的电子邮件或密码",
+    "invalidCredentials": "用户名、电子邮件或密码无效",
     "claimCodeRequired": "首次设置需要一个索赔码",
     "enterClaimCode": "输入索赔码",
     "claimCodeDescription": "请检查您的服务器日志请求代码以继续设置",
@@ -670,7 +670,7 @@
       },
       "notSynced": {
         "title": "库尚未同步",
-        "body": "库同步后，库统计将显示在这里。通常每小时自动发生。"
+        "body": "库同步后，库统计将显示在这里。添加服务器时会开始同步，之后每 12 小时重复一次。"
       },
       "syncQueued": {
         "title": "媒体库同步已排队",
