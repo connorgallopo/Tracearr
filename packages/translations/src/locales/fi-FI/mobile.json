@@ -121,16 +121,16 @@
     "scopedSenders_other": ""
   },
   "session": {
-    "streamTerminated": "",
+    "streamTerminated": "Striimi lopetettu",
     "sessionStopped": "Toiston istunto on pysäytetty.",
-    "failedToTerminate": ""
+    "failedToTerminate": "Lopettaminen epäonnistui"
   },
   "userDetail": {
     "userMayBeRemoved": "Tämä käyttäjä on ehkä poistettu.",
     "noLocationsRecorded": "Ei tallennettuja sijainteja",
     "noDevicesRecorded": "Ei tallennettuja laitteita",
     "noViolations": "Ei rikkomuksia",
-    "noTerminations": "",
+    "noTerminations": "Ei lopetettuja striimejä",
     "lastSeen": "Viimeksi nähty {{relative}}",
     "terminatedBy": "Tekijä: @{{username}}",
     "terminatedByName": "",
