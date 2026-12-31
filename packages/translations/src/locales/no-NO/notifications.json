@@ -79,7 +79,7 @@
         "message": ""
       },
       "streamTerminated": {
-        "title": "",
+        "title": "Strømmen er avsluttet",
         "message": "Avspillingsøkten har blitt stoppet"
       },
       "serverUrlUpdated": {
@@ -179,7 +179,7 @@
       "automationCreateFailed": "",
       "automationUpdateFailed": "",
       "automationDeleteFailed": "",
-      "streamTerminateFailed": "",
+      "streamTerminateFailed": "Kan ikke avslutte strømmen",
       "serverUrlUpdateFailed": "Klarte ikke å oppdatere nettadressen til serveren",
       "serverUpdateFailed": "Kunne ikke oppdatere serveren",
       "serverLocationSaveFailed": "",
