@@ -79,7 +79,7 @@
         "message": "Automaatio on poistettu onnistuneesti"
       },
       "streamTerminated": {
-        "title": "",
+        "title": "Striimi lopetettu",
         "message": "Toiston istunto on pysäytetty"
       },
       "serverUrlUpdated": {
@@ -179,7 +179,7 @@
       "automationCreateFailed": "Automaation luonti epäonnistui",
       "automationUpdateFailed": "Automaation päivitys epäonnistui",
       "automationDeleteFailed": "Automaation poisto epäonnistui",
-      "streamTerminateFailed": "",
+      "streamTerminateFailed": "Striimin lopettaminen epäonnistui",
       "serverUrlUpdateFailed": "Palvelimen URL-osoitteen päivitys epäonnistui",
       "serverUpdateFailed": "Palvelimen päivitys epäonnistui",
       "serverLocationSaveFailed": "Palvelimen sijaintia ei voitu tallentaa",
