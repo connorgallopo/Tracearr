@@ -474,9 +474,7 @@
       "hwDecode": "",
       "hwEncode": "",
       "speed": "",
-      "throttled": "",
-      "channelCount_one": "",
-      "channelCount_other": ""
+      "throttled": ""
     }
   },
   "library": {
@@ -559,16 +557,20 @@
       "failedToLoad": "",
       "failedToLoadDesc": "",
       "duplicatesTitle": "",
-      "duplicatesSubtitle": "",
+      "duplicatesDesc": "Titels wat as meer as een lêer gestoor is.",
+      "noneFound": "Geen",
       "growthPreChangeover": "",
       "duplicatesFailed": "",
       "noDuplicatesTitle": "",
-      "noDuplicatesDesc": "",
-      "colTitle": "",
-      "colMatchType": "",
-      "colCopies": "",
-      "colRecoverable": "",
-      "sameServer": "",
+      "colTitle": "Titel",
+      "colWhyUnsure": "Waarom onseker",
+      "colUhdSize": "4K-grootte",
+      "colUhdPlays": "4K-afspelings",
+      "colSizeByResolution": "Grootte volgens resolusie",
+      "uhdPlaysNote": "Slegs afspelings waarvan Tracearr weet, word getel.",
+      "sizeOfTotal": "{{size}} van {{total}}",
+      "colCopies": "Kopieë",
+      "colRecoverable": "Herwinbare spasie",
       "mirror": "",
       "missingOnServer": "",
       "missingOnServerHint": "",
@@ -577,7 +579,7 @@
         "title": "",
         "columns": {
           "library": "",
-          "share": ""
+          "share": "Aandeel"
         },
         "serverFailed": ""
       },
@@ -612,7 +614,6 @@
       },
       "growthPerMonth": "",
       "dataDaysProgress": "",
-      "recoverableSize": "",
       "unusedSize": "",
       "roi": {
         "empty": {
@@ -624,17 +625,20 @@
           "lastWatched": ""
         }
       },
-      "matchBadge": {
-        "exact": "",
-        "likely": "",
-        "possible": "",
-        "fuzzy": "",
-        "versions": "",
-        "label": ""
+      "duplicateTabs": {
+        "duplicates": "Duplikate ({{count, number}})",
+        "possible": "Moontlik ({{count, number}})",
+        "versions": "4K en ander weergawes ({{count, number}})"
+      },
+      "duplicateDoubt": {
+        "name": "Verskillende name",
+        "year": "Ander jaar in pad",
+        "episode": "Ander episode in lêernaam",
+        "part": "Ander deel in lêernaam",
+        "length": "Verskillende lengte",
+        "unproven": "Net die naam stem ooreen"
       },
       "shrinkPerMonth": "",
-      "groupCount_one": "",
-      "groupCount_other": "",
       "itemCount_one": "",
       "itemCount_other": "",
       "predictedIn_one": "",
@@ -767,8 +771,8 @@
           "title": "",
           "description": ""
         },
-        "titles_one": "",
-        "titles_other": ""
+        "titles_one": "{{count, number}} titel",
+        "titles_other": "{{count, number}} titels"
       },
       "monthly": {
         "watchCount": ""
@@ -804,7 +808,7 @@
     "howUsersEngage": "",
     "howYouEngage": "",
     "playsVsSessions": "",
-    "playsVsSessionsDesc": "",
+    "playsVsSessionsDesc": "Tel 'n speelbeurt sodra 'n titel gekyk is, en nog een vir elke verdere volle lengte se kyktyd",
     "activityByDayOfWeek": "",
     "activityByHourOfDay": "",
     "platforms": "",
@@ -3131,7 +3135,7 @@
     },
     "funnel": {
       "title": "",
-      "description": "",
+      "description": "Gekyk volg die gekyk-drempel in Instellings, soos op die biblioteekbladsye. 'n Versoek moet aankom en by 'n titel pas voordat Tracearr dit kan meet.",
       "requested": "",
       "landed": "",
       "watched": "",
