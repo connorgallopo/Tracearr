@@ -308,7 +308,7 @@
     "selectAllUsers_many": "",
     "selectAllUsers_other": "Vybrat všech {{count}} uživatelů",
     "resetTrustScoreTitle_one": "Resetovat skóre důvěryhodnosti pro {{count}} uživatele",
-    "resetTrustScoreTitle_few": "",
+    "resetTrustScoreTitle_few": "Resetovat skóre důvěryhodnosti pro {{count}} uživatele",
     "resetTrustScoreTitle_many": "",
     "resetTrustScoreTitle_other": "Resetovat skóre důvěryhodnosti pro {{count}} uživatelů",
     "mergeMoves_one": "",
