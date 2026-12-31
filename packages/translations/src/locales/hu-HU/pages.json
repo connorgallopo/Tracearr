@@ -309,7 +309,7 @@
     "userNotFound": "A felhasználó nem található",
     "sessions": "Munkamenetek",
     "violations": "Szabálysértések",
-    "terminationHistory": "Leállítási előzmények",
+    "terminationHistory": "Leállított lejátszások",
     "noViolationsFound": "Ennek a felhasználónak nincs szabálysértése.",
     "noTerminationsFound": "Ennek a felhasználónak nem volt leállított lejátszása.",
     "byRule": "Ki / szabály",
@@ -1030,7 +1030,7 @@
       },
       "kill_stream": {
         "label": "Lejátszás leállítása",
-        "description": "Az aktív lejátszás megszakítása",
+        "description": "Az aktív lejátszás leállítása",
         "fields": {
           "cooldown_minutes": {
             "description": "Legkisebb időköz ugyanannak a felhasználónak a leállításai között"
@@ -2532,13 +2532,13 @@
     "cell": "{{device}}, {{format}}",
     "cellAudioOnly": "Csak a hang további {{count, number}} esetben",
     "mostly": {
-      "resolution": "Többnyire {{from}} elküldve mint {{to}}",
+      "resolution": "Többnyire {{from}} helyett {{to}} felbontásban elküldve",
       "bitrate": "Többnyire alacsonyabb bitrátával elküldve",
       "subtitles": "Többnyire beégetett felirattal",
       "sameQuality": "Többnyire más formátumra váltva, azonos minőség"
     },
     "change": {
-      "resolution": "{{from}} elküldve mint {{to}}",
+      "resolution": "{{from}} helyett {{to}} felbontásban elküldve",
       "bitrate": "Alacsonyabb bitráta",
       "subtitles": "Beégetett felirat",
       "sameQuality": "Más formátum, azonos minőség"
@@ -2655,7 +2655,7 @@
     "tasks": "Feladatok",
     "logs": "Naplók",
     "plexAccounts": "Plex-fiókok",
-    "terminations": "Leállítások",
+    "terminations": "Leállított lejátszások",
     "libraryItems": "Könyvtárelemek",
     "environment": "Környezet",
     "systemInformation": "Rendszerinformáció",
@@ -2672,7 +2672,7 @@
     "clearViolations": "Szabálysértések törlése",
     "clearAutomations": "Minden automatizálás és futás törlése",
     "clearAutomationsConfirm": "Törlöd az összes automatizálást és minden futásukat?",
-    "clearTerminationLogs": "Leállítási naplók törlése",
+    "clearTerminationLogs": "Leállított lejátszások naplóinak törlése",
     "clearLibraryCache": "Könyvtár-gyorsítótár törlése",
     "clearSessions": "Munkamenetek törlése",
     "clearUsers": "Felhasználók törlése",
