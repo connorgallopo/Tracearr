@@ -26,7 +26,7 @@
     "plexExpired": "",
     "serverConnectFailed": "Connessione al server non riuscita",
     "createAccountFailed": "Creazione account non riuscita",
-    "invalidCredentials": "Email o password non valide",
+    "invalidCredentials": "Nome utente, email o password non validi",
     "claimCodeRequired": "La prima configurazione richiede un codice di rivendicazione",
     "enterClaimCode": "Inserisci Codice Reclamo",
     "claimCodeDescription": "Controlla i log del tuo server per il codice di reclamo per procedere con la configurazione",
