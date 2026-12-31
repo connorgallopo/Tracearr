@@ -26,7 +26,7 @@
     "plexExpired": "",
     "serverConnectFailed": "Det gick inte att ansluta till servern",
     "createAccountFailed": "Kunde inte skapa konto",
-    "invalidCredentials": "Ogiltig e-postadress eller lösenord",
+    "invalidCredentials": "Ogiltigt användarnamn, e-postadress eller lösenord",
     "claimCodeRequired": "Första-tiden kräver en kravkod",
     "enterClaimCode": "Ange Anspråkskod",
     "claimCodeDescription": "Kontrollera dina serverloggar efter kravkoden för att fortsätta med installationen",
