@@ -2,54 +2,69 @@
   "version": "3.6.0",
   "date": "2026-12-30",
   "headline": "What makes your server transcode, when it was down, and more of your history",
+  "upgradeWarning": "All-in-one image: the first start moves your database to PostgreSQL 18. Back up first, and don't go back to an older image afterwards.",
   "highlights": [
     {
       "title": "What makes your server transcode",
-      "body": "Stats → Devices shows how many of the hours played were transcoded, which devices and formats need it most, and whose devices they are. Each device says what changed, such as 4K sent as 1080p, and opens those plays in History."
+      "body": "Stats → Devices shows which devices and formats transcode most, whose they are, and what changed, such as 4K sent as 1080p."
     },
     {
       "title": "When your servers were down",
-      "body": "Tracearr now records outages, starting with this version. Connections lists the last 30 days and points out a pattern, such as every day around 3 AM. The banner says since when a server has been down and how many streams were playing, and the back online message says for how long.",
+      "body": "Connections lists the outages of the last 30 days, on record from this version on. The banner says since when a server has been down, and the back online message for how long.",
       "docs": "https://docs.tracearr.com/configuration/servers#when-a-server-was-unreachable"
     },
     {
       "title": "More of your history comes along",
-      "body": "Import a Jellystat 2 backup (.bac), and see what a backup holds before the import starts. Imports from Tautulli, Jellystat, tofa and Silo keep the plays of people who left, under removed accounts. History from before you moved or reinstalled a server can come in too.",
+      "body": "Import Jellystat 2 backups, keep the plays of people who left, and bring in history from before you moved or reinstalled a server.",
       "docs": "https://docs.tracearr.com/getting-started/import"
     }
   ],
   "changes": [
     {
       "type": "new",
-      "text": "Session Details and a person's device list show the app's version for new plays"
+      "text": "people watching live TV on Silo show on the Dashboard and in History (Silo 0.24.2 or newer)"
+    },
+    {
+      "type": "new",
+      "text": "Session Details shows the app version for new plays"
     },
     {
       "type": "improved",
-      "text": "movies and shows in Browse and Library Genres open faster, most of all in large libraries"
+      "text": "Storage duplicates open in seconds, count only sure matches, and no longer count 4K beside 1080p",
+      "refs": ["#1371", "#1615"]
     },
     {
       "type": "improved",
-      "text": "searching Browse or History finds titles with accents when you type them without: test finds Tést",
+      "text": "the all-in-one image runs PostgreSQL 18 and is a third smaller to download",
+      "docs": "https://docs.tracearr.com/getting-started/installation/supervised#the-move-to-postgresql-18"
+    },
+    {
+      "type": "improved",
+      "text": "Browse and Library Genres open faster in large libraries"
+    },
+    {
+      "type": "improved",
+      "text": "search finds names with accents when you type them without",
       "refs": ["#1603"]
     },
     {
       "type": "improved",
-      "text": "new plays over Tailscale show Tailscale / CGNAT as their location, and count as remote",
+      "text": "new plays over Tailscale show as Tailscale / CGNAT and count as remote",
       "refs": ["#1608"]
     },
     {
       "type": "fix",
-      "text": "Browse counts and sorts by plays, viewers and watch time from all time, not only the last 30 days",
+      "text": "Browse counts plays, viewers and watch time from all time, not only the last 30 days",
       "refs": ["#1609"]
     },
     {
       "type": "fix",
-      "text": "Silo channels made from your library count as live TV, not as plays of the movie or episode on air",
+      "text": "Silo channels made from your library count as live TV",
       "refs": ["#1612"]
     },
     {
       "type": "note",
-      "text": "direct play rates on Stats → Devices can shift: short plays no longer count and a resumed play counts once"
+      "text": "some totals shift a little, as more pages now count plays and watched titles the same way"
     }
   ]
 }
