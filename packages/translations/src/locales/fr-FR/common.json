@@ -17,7 +17,7 @@
     "signOut": "Déconnexion",
     "continue": "Continuer",
     "back": "Retour",
-    "skip": "",
+    "skip": "Passer",
     "next": "Suivant",
     "acknowledge": "Reconnaître",
     "dismiss": "Ignorer",
@@ -63,7 +63,7 @@
     "playing": "Lecture en cours",
     "paused": "En pause",
     "buffering": "Mise en mémoire tampon",
-    "endsAt": "",
+    "endsAt": "Se termine à {{time}}",
     "stopped": "Arrêté",
     "directPlay": "Lecture directe",
     "directStream": "Flux direct",
@@ -94,12 +94,12 @@
   "time": {
     "today": "Aujourd'hui",
     "allTime": "Tout le temps",
-    "ago": ""
+    "ago": "il y a {{age}}"
   },
   "periods": {
     "last7Days": "7 derniers jours",
     "last30Days": "30 derniers jours",
-    "lastYear": "L'année dernière",
+    "lastYear": "12 derniers mois",
     "byDay": "Par jour",
     "byHour": "Par heure",
     "short7Days": "7 j",
@@ -115,7 +115,7 @@
     "platform": "Plateforme",
     "location": "Localisation",
     "local": "Local",
-    "moreInfo": "",
+    "moreInfo": "Plus d'informations",
     "ipAddress": "Adresse IP",
     "quality": "Qualité",
     "status": "État",
@@ -148,7 +148,7 @@
     "sessions": "Sessions",
     "apiKey": "Clé API",
     "rank": "Rang",
-    "data": "Donnée",
+    "data": "Données",
     "size": "Taille",
     "items": "Éléments",
     "name": "Nom",
@@ -160,17 +160,17 @@
     "streamDetails": "Détails du flux",
     "transcodeReason": "Raison du transcodage",
     "loadMore": "Charger plus",
-    "playback": "Reprise",
+    "playback": "Lecture",
     "plays": "Lectures",
     "weekOf": "Semaine du {{date}}",
-    "soFar": "",
-    "viewers": "Auditeurs",
-    "watchHours": "Heures d'écoute",
+    "soFar": "jusqu'à présent",
+    "viewers": "Spectateurs",
+    "watchHours": "Heures de visionnage",
     "completion": "Complétion",
     "serverLegend": "Légende du serveur",
-    "profile": "",
-    "profiles": "",
-    "profileRemoved": ""
+    "profile": "Profil",
+    "profiles": "Profils",
+    "profileRemoved": "{{name}} (supprimé)"
   },
   "search": {
     "searchUsers": "Rechercher des utilisateurs...",
@@ -182,8 +182,8 @@
     "pageOf": "Page {{page, number}} sur {{total, number}}",
     "pagination": "Pagination",
     "goToPage": "Aller à la page {{page}}",
-    "sortedAscending": "",
-    "sortedDescending": ""
+    "sortedAscending": "Trié par {{column}}, ordre croissant",
+    "sortedDescending": "Trié par {{column}}, ordre décroissant"
   },
   "filters": {
     "clearAll": "Tout effacer",
@@ -280,7 +280,7 @@
     "noSessionsFound": "Aucune session trouvée",
     "noUserData": "Aucune donnée utilisateur disponible",
     "noPlayData": "Aucune donnée de lecture disponible",
-    "nothingPlayedInRange": "",
+    "nothingPlayedInRange": "Aucune lecture sur cette période",
     "noLocationData": "Aucune donnée d'emplacement disponible"
   },
   "confirmations": {
@@ -290,7 +290,7 @@
   "or": "ou",
   "serverSelector": {
     "all": "Tous les serveurs",
-    "some": "{{count}} des serveurs {{total}}",
+    "some": "{{count}} serveurs sur {{total}}",
     "search": "Rechercher des serveurs...",
     "noMatches": "Aucun serveur trouvé",
     "historical": "Archivé"
