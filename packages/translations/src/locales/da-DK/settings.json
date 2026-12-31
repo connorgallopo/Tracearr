@@ -640,7 +640,7 @@
       "connectionLost": "Forbindelsen gik tabt under uploaden.",
       "foreignAnswer": "Svaret på uploaden kom ikke fra Tracearr. Genindlæs siden, og log ind igen.",
       "proxyLimit": "Filen er større, end din omvendte proxy tillader. Hæv dens uploadgrænse, og prøv igen.",
-      "people_one": "",
+      "people_one": "{{count, number}} person",
       "people_other": "{{count, number}} personer",
       "departedPeople_one": "{{count, number}} person, tilføjes som fjernet konto",
       "departedPeople_other": "{{count, number}} personer, tilføjes som fjernede konti",
