@@ -676,7 +676,7 @@
     "installedBadge": "",
     "latestBadge": "",
     "series": "",
-    "docs": "",
+    "docs": "文件",
     "source": "",
     "empty": "",
     "types": {
@@ -708,7 +708,7 @@
     "bannerDatabase": "",
     "bannerData": "",
     "showHow": "",
-    "hide": "",
+    "hide": "隱藏直到 Tracearr 重新啟動",
     "titleDatabase": "",
     "titleData": "",
     "fields": {
@@ -748,6 +748,10 @@
       "fixData": ""
     },
     "faq": ""
+  },
+  "databaseMove": {
+    "space": "Tracearr 無法將其資料庫遷移到 PostgreSQL 18。遷移需要 {{needed}} 可用空間，目前可用 {{free}}。一切照常運作。Tracearr 會在下次啟動時重試。",
+    "failed": "Tracearr 無法將其資料庫遷移到 PostgreSQL 18。原因記錄在容器日誌中。一切照常運作。"
   },
   "backup": {
     "title": "備份",
@@ -820,6 +824,7 @@
       "databaseImageFix": "",
       "databaseImageHelm": "",
       "databaseImageOwnServer": "",
+      "databaseImageOlder": "若要還原此備份，請使用下方的資料庫映像檔建立一個全新的空白安裝，並在該處還原備份。之後，將映像檔改回您目前使用的映像檔。Tracearr 隨後會自行更新資料庫。",
       "copyImage": "",
       "warningSameInstall": "",
       "warningOtherInstall": ""
