@@ -2,7 +2,7 @@
   "actions": {
     "save": "Salva",
     "cancel": "Annulla",
-    "delete": "Cancella",
+    "delete": "Elimina",
     "edit": "Modifica",
     "add": "Aggiungi",
     "update": "Aggiorna",
@@ -14,7 +14,7 @@
     "refresh": "Aggiorna",
     "sync": "Sincronizza",
     "signIn": "Accedi",
-    "signOut": "Disconnettiti",
+    "signOut": "Esci",
     "continue": "Continua",
     "back": "Indietro",
     "skip": "",
@@ -24,9 +24,9 @@
     "terminate": "Termina",
     "search": "Cerca",
     "sort": "Ordina",
-    "clear": "Pulisci",
+    "clear": "Cancella",
     "apply": "Applica",
-    "reset": "Ripristina",
+    "reset": "Reimposta",
     "selectAll": "Seleziona Tutto",
     "deselectAll": "Deseleziona Tutto",
     "export": "Esporta",
@@ -60,8 +60,8 @@
     "unreachable": "Irraggiungibile"
   },
   "playback": {
-    "playing": "Riproduzione",
-    "paused": "Pausa",
+    "playing": "In riproduzione",
+    "paused": "In pausa",
     "buffering": "",
     "endsAt": "",
     "stopped": "Fermato",
@@ -75,9 +75,9 @@
     "played": ""
   },
   "severity": {
-    "low": "Basso",
+    "low": "Bassa",
     "warning": "Attenzione",
-    "high": "Alto"
+    "high": "Alta"
   },
   "trust": {
     "trusted": "",
@@ -93,7 +93,7 @@
   },
   "time": {
     "today": "Oggi",
-    "allTime": "Tutto Il Tempo",
+    "allTime": "Da sempre",
     "ago": ""
   },
   "periods": {
@@ -147,7 +147,7 @@
     "totalSessions": "Totale Sessioni",
     "sessions": "Sessioni",
     "apiKey": "Chiave API",
-    "rank": "Rango",
+    "rank": "Posizione",
     "data": "Dati",
     "size": "Dimensione",
     "items": "Oggetti",
@@ -234,8 +234,8 @@
     "download_other": "",
     "stream_one": "",
     "stream_other": "",
-    "server_one": "Server {{count}}",
-    "server_other": "",
+    "server_one": "{{count}} server",
+    "server_other": "{{count}} server",
     "automation_one": "",
     "automation_other": "",
     "violation_one": "",
@@ -275,8 +275,8 @@
   "empty": {
     "noResults": "Nessun risultato trovato",
     "noData": "Nessun dato disponibile",
-    "noDeviceData": "Nessun dato del dispositivo disponibile",
-    "noJobHistory": "Ancora nessuna cronologia dei lavori",
+    "noDeviceData": "Nessun dato sui dispositivi disponibile",
+    "noJobHistory": "Ancora nessuna cronologia delle operazioni",
     "noSessionsFound": "Nessuna sessione trovata",
     "noUserData": "Nessun dato utente disponibile",
     "noPlayData": "",
