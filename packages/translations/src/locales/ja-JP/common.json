@@ -33,7 +33,7 @@
     "import": "インポート",
     "view": "表示",
     "showLess": "縮小表示",
-    "goHome": "帰還する",
+    "goHome": "ホームに戻る",
     "tryAgain": "もう一度試す",
     "viewProfile": "プロフィールを表示",
     "viewOnGithub": "GitHubで見る",
@@ -99,7 +99,7 @@
   "periods": {
     "last7Days": "過去 7 日間",
     "last30Days": "過去 30 日間",
-    "lastYear": "昨年の",
+    "lastYear": "過去 12 か月間",
     "byDay": "日順",
     "byHour": "時間",
     "short7Days": "",
@@ -128,11 +128,11 @@
     "device": "デバイス",
     "player": "プレイヤー",
     "unknown": "不明",
-    "never": "一切なし",
+    "never": "なし",
     "when": "日時",
     "severity": "重大度",
     "type": "タイプ",
-    "reason": "理由：",
+    "reason": "理由",
     "filters": "フィルタ",
     "trustScore": "信頼スコア",
     "lastActivity": "前回のアクティビティ",
@@ -214,12 +214,12 @@
   },
   "validation": {
     "required": "このフィールドは必須項目です",
-    "maxLength": "{{max}} 文字以上でなければなりません"
+    "maxLength": "{{max}} 文字以内で入力してください"
   },
   "errors": {
     "generic": "エラーが発生",
     "pageNotFound": "ページが見つかりません",
-    "pageNotFoundDesc": "お探しのページは存在しないか、移動されていません。",
+    "pageNotFoundDesc": "お探しのページは存在しないか、移動されました。",
     "somethingWentWrong": "問題が発生しました",
     "unexpectedError": "予期しないエラーが発生しました。もう一度やり直してください。",
     "failedToLoad": "{{item}} の読み込みに失敗しました",
