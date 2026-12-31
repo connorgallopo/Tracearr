@@ -26,7 +26,7 @@
     "plexExpired": "",
     "serverConnectFailed": "Yhteyden muodostaminen palvelimeen epäonnistui",
     "createAccountFailed": "Tiliä ei voitu luoda",
-    "invalidCredentials": "Virheellinen sähköpostiosoite tai salasana",
+    "invalidCredentials": "Virheellinen käyttäjänimi, sähköpostiosoite tai salasana",
     "claimCodeRequired": "Ensimmäinen määritys vaatii lunastuskoodin",
     "enterClaimCode": "Syötä lunastuskoodi",
     "claimCodeDescription": "Tarkista palvelimen lokitiedot saadaksesi vaaditun koodin, jotta voit jatkaa asetuksia",
@@ -705,7 +705,7 @@
       },
       "notSynced": {
         "title": "Kirjastoa ei ole vielä synkronoitu",
-        "body": "Kirjaston tilastot näkyvät täällä, kun kirjasto on synkronoitu. Tämä tapahtuu yleensä automaattisesti tunnin välein."
+        "body": "Kirjaston tilastot näkyvät täällä, kun kirjasto on synkronoitu. Synkronointi alkaa, kun palvelin lisätään, ja toistuu 12 tunnin välein."
       },
       "syncQueued": {
         "title": "",
@@ -1006,7 +1006,7 @@
             "description": "Vähimmäisaika ilmoitusten välillä"
           },
           "priority": {
-            "description": "Käytetään Pushoverissa, Gotifyssa ja ntfy:ssä"
+            "description": "Käytetään Pushoverissa, Gotifyssa, ntfy:ssä ja Telegramissa"
           }
         },
         "ran": "Ilmoitus lähetettiin"
