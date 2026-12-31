@@ -121,16 +121,16 @@
     "scopedSenders_other": ""
   },
   "session": {
-    "streamTerminated": "",
+    "streamTerminated": "Stream afgebroken",
     "sessionStopped": "De afspeelsessie is gestopt.",
-    "failedToTerminate": ""
+    "failedToTerminate": "Het beëindigen is mislukt"
   },
   "userDetail": {
     "userMayBeRemoved": "Deze gebruiker is mogelijk verwijderd.",
     "noLocationsRecorded": "Geen locaties geregistreerd",
     "noDevicesRecorded": "Geen apparaten geregistreerd",
     "noViolations": "Geen overtredingen",
-    "noTerminations": "",
+    "noTerminations": "Geen afgebroken streams",
     "lastSeen": "",
     "terminatedBy": "",
     "terminatedByName": "",
