@@ -2529,7 +2529,7 @@
     },
     "matrix": "Cihaz ve biçime göre doğrudan video oynatma",
     "mostTranscoded": "En çok video kodu dönüştürme",
-    "cell": "",
+    "cell": "{{device}}, {{format}}",
     "cellAudioOnly": "{{count, number}} oynatmada daha yalnızca ses",
     "mostly": {
       "resolution": "Çoğunlukla {{from}}, {{to}} olarak gönderildi",
