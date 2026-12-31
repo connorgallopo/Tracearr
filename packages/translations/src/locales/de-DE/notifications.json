@@ -79,7 +79,7 @@
         "message": "Die Automatisierung wurde erfolgreich gelöscht"
       },
       "streamTerminated": {
-        "title": "Stream beendet",
+        "title": "",
         "message": "Die Wiedergabesitzung wurde gestoppt"
       },
       "serverUrlUpdated": {
@@ -179,7 +179,7 @@
       "automationCreateFailed": "",
       "automationUpdateFailed": "",
       "automationDeleteFailed": "Löschen der Automatisierung fehlgeschlagen",
-      "streamTerminateFailed": "Stream konnte nicht beendet werden",
+      "streamTerminateFailed": "",
       "serverUrlUpdateFailed": "Server-URL aktualisieren fehlgeschlagen",
       "serverUpdateFailed": "Server aktualisieren fehlgeschlagen",
       "serverLocationSaveFailed": "",
