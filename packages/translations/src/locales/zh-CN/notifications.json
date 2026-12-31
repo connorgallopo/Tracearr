@@ -10,7 +10,7 @@
         "message": "服务器已成功删除"
       },
       "serverSynced": {
-        "title": "服务器同步"
+        "title": "服务器已同步"
       },
       "serverMarkedHistorical": {
         "title": "服务器已标记为历史",
@@ -41,32 +41,32 @@
         "message": "设备名称已更新"
       },
       "sessionsRevoked": {
-        "title": "会话已取消"
+        "title": "会话已撤销"
       },
       "loggedIn": {
         "title": "成功",
         "message": "登录成功"
       },
       "plexAccountLinked": {
-        "title": "Plex 账户已链接",
-        "message": "您现在可以从Plex帐户添加服务器"
+        "title": "Plex 账户已关联",
+        "message": "您现在可以从 Plex 账户添加服务器"
       },
       "plexAccountUnlinked": {
-        "title": "Plex账户未链接",
-        "message": "您的Plex帐户已断开连接"
+        "title": "Plex 账户已取消关联",
+        "message": "您的 Plex 账户已断开连接"
       },
       "plexAccountReauthorized": {
         "title": "Plex账户已重新授权",
-        "messageNoServers": "帐户令牌已更新",
-        "partial": "Token已更新，但{{names}}仍拒绝了它",
-        "unmatched": "令牌已更新，但 {{names}} 无法重新链接",
+        "messageNoServers": "账户令牌已更新",
+        "partial": "令牌已更新，但 {{names}} 仍拒绝了它",
+        "unmatched": "令牌已更新，但 {{names}} 无法重新关联",
         "message_other": "{{count}} 台服务器已连接"
       },
       "jobCompleted": {
         "title": "任务已完成"
       },
       "automationCreated": {
-        "title": "自动化操作已创建",
+        "title": "自动化已创建",
         "message": "已成功创建自动化"
       },
       "automationUpdated": {
@@ -74,7 +74,7 @@
         "message": "已成功更新自动化"
       },
       "automationDeleted": {
-        "title": "自动化操作已删除",
+        "title": "自动化已删除",
         "message": "已成功删除自动化"
       },
       "streamTerminated": {
@@ -86,8 +86,8 @@
         "message": "服务器URL已成功更新"
       },
       "serverUpdated": {
-        "title": "服务器更新",
-        "message": "该服务器被成功删除"
+        "title": "服务器已更新",
+        "message": "服务器已成功更新"
       },
       "serverLocationSaved": {
         "title": "服务器位置已保存",
@@ -95,14 +95,14 @@
         "waiting": "当前任务完成后，过往的本地会话将会更新。"
       },
       "syncCompletedWithErrors": {
-        "title": "同步完成时发生错误"
+        "title": "同步已完成，但有错误"
       },
       "sessionsDeleted": {
         "title": "会话已删除",
-        "message_other": "{{count}}会话已删除"
+        "message_other": "已删除 {{count}} 个会话"
       },
       "violationsAcknowledged": {
-        "title": "确认违规行为",
+        "title": "违规已确认",
         "message_other": "已确认 {{count}} 条违规"
       },
       "violationsDismissed": {
@@ -127,11 +127,11 @@
       },
       "identityUpdated": "个人资料已更新",
       "trustScoresReset": {
-        "title": "重置信任分数",
-        "message_other": "{{count}}用户重置为100"
+        "title": "信任分数已重置",
+        "message_other": "已将 {{count}} 个用户重置为 100"
       },
       "claimCodeValidated": {
-        "title": "验证认领码",
+        "title": "认领码已验证",
         "message": "您现在可以继续设置"
       },
       "usersMerged": {
@@ -145,16 +145,16 @@
       "mergeSuggestionRestored": "建议已恢复",
       "destinationSaved": "目标已保存",
       "destinationDeleted": "目标已删除",
-      "destinationTestSent": "发送测试通知",
+      "destinationTestSent": "测试通知已发送",
       "destinationTestSentTo": "测试已发送至 {{address}}",
       "newsletterSaved": "通讯已保存",
       "newsletterDeleted": "通讯已删除",
       "newsletterDuplicated": "通讯已复制",
       "newsletterTestQueued": "测试已排队发送至 {{address}}",
-      "newsletterSendQueued": "发送队列中",
-      "brandingSaved": "邮件标记已保存",
-      "suppressionAdded": "地址添加到抑制列表",
-      "suppressionRemoved": "地址已从抑制列表中删除",
+      "newsletterSendQueued": "已加入发送队列",
+      "brandingSaved": "邮件品牌设置已保存",
+      "suppressionAdded": "地址已添加到退订名单",
+      "suppressionRemoved": "地址已从退订名单中移除",
       "ownerAccountLinked": "账户已链接",
       "ownerAccountUnlinked": "账户已断开链接",
       "newsletterRetryQueued_other": "正在重试 {{count}} 位收件人"
@@ -179,31 +179,31 @@
       "serverLocationSaveFailed": "无法保存服务器位置",
       "serverReorderFailed": "服务器重新排序失败",
       "sessionsDeleteFailed": "删除会话失败",
-      "apiKeyGenerateFailed": "API 密钥重置失败",
+      "apiKeyGenerateFailed": "生成 API 密钥失败",
       "mobileAccessEnableFailed": "启用移动访问失败",
       "mobileAccessDisableFailed": "禁用移动访问失败",
       "pairTokenGenerateFailed": "生成配对令牌失败",
       "deviceRemoveFailed": "无法删除设备",
       "deviceRenameFailed": "无法重命名设备",
       "sessionsRevokeFailed": "撤销会话失败",
-      "identityUpdateFailed": "无法更新配置文件",
+      "identityUpdateFailed": "无法更新个人资料",
       "trustScoresResetFailed": "重置信任分数失败",
-      "plexUnlinkFailed": "取消链接Plex帐户失败",
-      "plexReauthorizeFailed": "取消链接Plex帐户失败",
+      "plexUnlinkFailed": "取消关联 Plex 账户失败",
+      "plexReauthorizeFailed": "重新授权 Plex 账户失败",
       "jobAlreadyRunning": "任务已在运行",
       "jobStartFailed": "启动任务失败",
       "jobLoadFailed": "加载维护任务失败",
       "userMergeFailed": "合并用户失败",
-      "serverUserSplitFailed": "分割帐户失败",
+      "serverUserSplitFailed": "拆分账户失败",
       "mergeSuggestionDismissFailed": "无法忽略该建议",
       "mergeSuggestionRestoreFailed": "无法还原建议",
       "invalidClaimCode": {
-        "title": "无效的索赔码",
+        "title": "认领码无效",
         "message": "请检查服务器日志"
       },
       "destinationSaveFailed": "保存目标失败：{{error}}",
       "destinationDeleteFailed": "删除目标失败：{{error}}",
-      "destinationTestFailed": "测试失败{{error}}",
+      "destinationTestFailed": "测试失败：{{error}}",
       "destinationInUse": "仍被以下规则使用：{{rules}}",
       "destinationUsedByNewsletters": "仍被通讯使用：{{names}}",
       "newsletterSaveFailed": "无法保存通讯：{{error}}",
@@ -228,7 +228,7 @@
     "info": {
       "updateAvailable": {
         "title": "有可用更新",
-        "message": "Tracearr{{version}}可用"
+        "message": "Tracearr {{version}} 可用"
       },
       "violationDetected": {
         "title": "新违规：{{ruleName}}",
@@ -251,12 +251,12 @@
     "concurrentStreams": "并发流",
     "newDevice": "新设备",
     "trustScoreChanged": "信任分数已更改",
-    "serverDown": "服务器关闭",
-    "serverUp": "服务器已启动",
+    "serverDown": "服务器离线",
+    "serverUp": "服务器恢复在线",
     "minimumSeverity": "最低严重程度",
-    "quietHours": "安静时段",
-    "enableQuietHours": "启用安静时间",
-    "overrideForCritical": "覆盖临界值",
+    "quietHours": "免打扰时段",
+    "enableQuietHours": "启用免打扰时段",
+    "overrideForCritical": "严重程度为高时仍通知",
     "rateLimiting": "速率限制"
   }
 }
