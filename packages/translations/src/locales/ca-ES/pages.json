@@ -474,9 +474,7 @@
       "hwDecode": "Descodificació HW",
       "hwEncode": "Codificació HW",
       "speed": "Velocitat",
-      "throttled": "(limitada)",
-      "channelCount_one": "{{count}} canal",
-      "channelCount_other": "{{count}} canals"
+      "throttled": "(limitada)"
     }
   },
   "library": {
@@ -559,16 +557,20 @@
       "failedToLoad": "No s'han pogut carregar les dades d'emmagatzematge",
       "failedToLoadDesc": "No s'han pogut obtenir les dades d'emmagatzematge. Torneu-ho a provar.",
       "duplicatesTitle": "Duplicats",
-      "duplicatesSubtitle": "Títols emmagatzemats en més d'un fitxer físic, entre servidors, biblioteques i versions.",
+      "duplicatesDesc": "Títols desats en més d'un fitxer.",
+      "noneFound": "Cap",
       "growthPreChangeover": "basat en l'històric anterior a l'actualització",
       "duplicatesFailed": "No s'han pogut carregar els duplicats",
       "noDuplicatesTitle": "No s'ha trobat cap duplicat",
-      "noDuplicatesDesc": "No s'ha detectat cap títol amb més d'un fitxer físic.",
       "colTitle": "Títol",
-      "colMatchType": "Tipus de coincidència",
+      "colWhyUnsure": "Per què és incert",
+      "colUhdSize": "Mida 4K",
+      "colUhdPlays": "Reproduccions 4K",
+      "colSizeByResolution": "Mida per resolució",
+      "uhdPlaysNote": "Només es compten les reproduccions que Tracearr coneix.",
+      "sizeOfTotal": "{{size}} de {{total}}",
       "colCopies": "Còpies",
       "colRecoverable": "Espai recuperable",
-      "sameServer": "Mateix servidor",
       "mirror": "Rèplica",
       "missingOnServer": "Falta al servidor",
       "missingOnServerHint": "El servidor encara mostra aquest fitxer, però no el troba al disc. A Plex, buideu la paperera de la biblioteca per netejar-ho.",
@@ -612,7 +614,6 @@
       },
       "growthPerMonth": "+{{size}}/mes",
       "dataDaysProgress": "{{days}} de {{min}} dies",
-      "recoverableSize": "{{size}} recuperables",
       "unusedSize": "{{size}} sense utilitzar",
       "roi": {
         "empty": {
@@ -624,17 +625,20 @@
           "lastWatched": "Darrera visualització"
         }
       },
-      "matchBadge": {
-        "exact": "Exacta",
-        "likely": "Probable",
-        "possible": "Possible",
-        "fuzzy": "Aproximada",
-        "versions": "Versions",
-        "label": "{{confidence}} ({{match}})"
+      "duplicateTabs": {
+        "duplicates": "Duplicats ({{count, number}})",
+        "possible": "Possibles ({{count, number}})",
+        "versions": "4K i altres versions ({{count, number}})"
+      },
+      "duplicateDoubt": {
+        "name": "Noms diferents",
+        "year": "Any diferent al camí",
+        "episode": "Episodi diferent al nom del fitxer",
+        "part": "Part diferent al nom del fitxer",
+        "length": "Durada diferent",
+        "unproven": "Només coincideix el nom"
       },
       "shrinkPerMonth": "-{{size}}/mes",
-      "groupCount_one": "{{count, number}} grup",
-      "groupCount_other": "{{count, number}} grups",
       "itemCount_one": "{{count, number}} element",
       "itemCount_other": "{{count, number}} elements",
       "predictedIn_one": "D'aquí a {{count}} dia",
@@ -804,7 +808,7 @@
     "howUsersEngage": "Com interactuen els usuaris amb el contingut",
     "howYouEngage": "Com interactueu amb el que mireu",
     "playsVsSessions": "Reproduccions vs. sessions",
-    "playsVsSessionsDesc": "Només visionats complets: compta una reproducció quan el temps total de visionament cobreix tota la durada d'un contingut",
+    "playsVsSessionsDesc": "Compta una reproducció quan un títol s'ha vist, i una altra per cada durada completa addicional de temps de visionament",
     "activityByDayOfWeek": "Activitat per dia de la setmana",
     "activityByHourOfDay": "Activitat per hora del dia",
     "platforms": "Plataformes",
@@ -3131,7 +3135,7 @@
     },
     "funnel": {
       "title": "On acaben les sol·licituds",
-      "description": "«Vist» vol dir que algú n'ha superat el 85 %, el mateix llindar que fan servir les pàgines de la biblioteca. Una sol·licitud ha d'arribar i coincidir amb un títol perquè Tracearr ho pugui mesurar.",
+      "description": "«Vist» segueix el llindar de visionament de Configuració, com a les pàgines de la biblioteca. Una sol·licitud ha d'arribar i coincidir amb un títol perquè Tracearr ho pugui mesurar.",
       "requested": "Sol·licitats",
       "landed": "Arribats",
       "watched": "Vist",
