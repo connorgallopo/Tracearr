@@ -640,7 +640,7 @@
       "connectionLost": "Tilkoblingen ble brutt under opplastingen.",
       "foreignAnswer": "Svaret på opplastingen kom ikke fra Tracearr. Last inn siden på nytt og logg inn igjen.",
       "proxyLimit": "Filen er større enn den omvendte proxyen din tillater. Øk opplastingsgrensen og prøv igjen.",
-      "people_one": "{{count, number}} person",
+      "people_one": "",
       "people_other": "{{count, number}} personer",
       "departedPeople_one": "{{count, number}} person, legges til som fjernet konto",
       "departedPeople_other": "{{count, number}} personer, legges til som fjernede kontoer",
