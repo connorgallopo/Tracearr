@@ -1,29 +1,29 @@
 {
   "pair": {
-    "welcome": "مرحبا بكم في Tracearr",
+    "welcome": "مرحبًا بك في Tracearr",
     "connectToServer": "الاتصال بالخادم",
-    "enterServerDetails": "أدخل عنوان خادم Tracearr الخاص بك ورمز الوصول إلى الجوال",
-    "serverUrl": "رابط الخادم",
+    "enterServerDetails": "أدخل عنوان URL لخادم Tracearr ورمز الوصول عبر الجوال",
+    "serverUrl": "عنوان URL للخادم",
     "accessToken": "رمز الوصول",
     "scanQrCodeInstead": "مسح رمز QR بدلاً من ذلك",
     "enterManually": "أدخل عنوان URL والرمز المميز يدوياً",
     "cameraPermissionRequired": "إذن الكاميرا مطلوب لمسح رموز QR",
-    "scanQrInstructions": "فتح الإعدادات → تطبيق الجوال في لوحة التحكم الخاصة بك Tracearr ومسح رمز QR",
+    "scanQrInstructions": "افتح الإعدادات ← تطبيق الجوال في لوحة تحكم Tracearr وامسح رمز QR",
     "urlPlaceholder": "",
     "tokenPlaceholder": "",
     "missingToken": "",
     "pleaseEnterToken": ""
   },
   "errors": {
-    "invalidUrl": "رابط غير صالح",
-    "pleaseEnterValidUrl": "الرجاء إدخال رابط خادم صالح",
-    "pairingFailed": "فشل الاقتران",
+    "invalidUrl": "عنوان URL غير صالح",
+    "pleaseEnterValidUrl": "أدخل عنوان URL صالحًا للخادم",
+    "pairingFailed": "فشل الإقران",
     "unableToPair": "",
     "invalidQrCode": "",
-    "invalidQrCodeMissingData": "رمز QR غير صالح: بيانات الاقتران المفقودة",
+    "invalidQrCodeMissingData": "رمز QR غير صالح: بيانات الإقران مفقودة",
     "invalidQrCodeFormat": "تنسيق رمز QR غير صالح. الرجاء إنشاء رمز جديد.",
-    "invalidQrCodeMissingUrl": "رمز QR غير صالح: رابط الخادم مفقود",
-    "invalidQrCodeMissingToken": "رمز QR غير صالح: رمز الاقتران مفقود",
+    "invalidQrCodeMissingUrl": "رمز QR غير صالح: عنوان URL للخادم مفقود",
+    "invalidQrCodeMissingToken": "رمز QR غير صالح: رمز الإقران مفقود",
     "errorDetails": "",
     "connectionLost": "",
     "failedToLoadSession": ""
@@ -41,13 +41,13 @@
     "website": "",
     "visitWebsite": "",
     "github": "",
-    "viewSourceCode": "عرض رمز المصدر",
+    "viewSourceCode": "عرض الشفرة المصدرية",
     "sponsor": "",
     "supportDevelopment": "",
-    "account": "حساب",
+    "account": "الحساب",
     "disconnect": "",
-    "disconnectServer": "قطع اتصال الخادم",
-    "disconnectConfirm": "هل أنت متأكد من أنك تريد قطع الاتصال من \"{{serverName}}\"؟ ستحتاج إلى الإقران مرة أخرى لاستخدام التطبيق.",
+    "disconnectServer": "قطع الاتصال بالخادم",
+    "disconnectConfirm": "هل أنت متأكد من أنك تريد قطع الاتصال بـ \"{{serverName}}\"؟ ستحتاج إلى الإقران مرة أخرى لاستخدام التطبيق.",
     "disconnectConfirmGeneric": "هل أنت متأكد من أنك تريد قطع الاتصال؟ سوف تحتاج إلى الإقران مرة أخرى لاستخدام التطبيق.",
     "currentlyConnected": "متصل حاليا بـ {{serverName}}",
     "version": "",
@@ -55,7 +55,7 @@
   },
   "navigation": {
     "selectServer": "حدد الخادم",
-    "server": "خادم"
+    "server": "الخادم"
   },
   "resources": {
     "cpu": "المعالج",
@@ -66,10 +66,10 @@
     "waiting": ""
   },
   "notifications": {
-    "testSent": "تم ارسال الاختبار",
+    "testSent": "تم إرسال الاختبار",
     "testFailed": "فشل الاختبار",
     "failedToSendTest": "فشل في إرسال إشعار الاختبار",
-    "loadingPreferences": "جاري تحميل التفضيلات...",
+    "loadingPreferences": "جارٍ تحميل التفضيلات...",
     "unableToLoadPreferences": "تعذر تحميل التفضيلات",
     "receiveAlerts": "",
     "ruleViolationTriggered": "",
@@ -220,7 +220,7 @@
     "selectUser": ""
   },
   "activity": {
-    "playsOverTime": "تشغيل عبر الوقت",
+    "playsOverTime": "مرات التشغيل عبر الوقت",
     "concurrentStreams": "البث المتزامن",
     "platforms": "المنصات",
     "playbackQuality": ""
