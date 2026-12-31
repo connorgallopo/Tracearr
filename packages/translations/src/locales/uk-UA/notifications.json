@@ -34,26 +34,26 @@
       },
       "deviceRemoved": {
         "title": "Пристрій видалено",
-        "message": "Пристрій відключено"
+        "message": "Пристрій від'єднано"
       },
       "deviceRenamed": {
         "title": "Пристрій перейменовано",
         "message": "Назву пристрою оновлено"
       },
       "sessionsRevoked": {
-        "title": "Сеанси знято"
+        "title": "Сеанси відкликано"
       },
       "loggedIn": {
         "title": "Успішно",
-        "message": "Успішно ввійшли"
+        "message": "Вхід виконано успішно"
       },
       "plexAccountLinked": {
-        "title": "Plex обліковий запис пов’язаний",
-        "message": "Тепер ви можете додати сервери з вашого акаунту Plex"
+        "title": "Обліковий запис Plex пов'язано",
+        "message": "Тепер ви можете додавати сервери зі свого облікового запису Plex"
       },
       "plexAccountUnlinked": {
-        "title": "Plex обліковий запис від'єднано",
-        "message": "Ваш обліковий запис Plex відключено"
+        "title": "Обліковий запис Plex від'єднано",
+        "message": "Ваш обліковий запис Plex від'єднано"
       },
       "plexAccountReauthorized": {
         "title": "Обліковий запис Plex повторно авторизовано",
@@ -66,7 +66,7 @@
         "message_other": ""
       },
       "jobCompleted": {
-        "title": "Завдання завершене"
+        "title": "Завдання завершено"
       },
       "automationCreated": {
         "title": "",
@@ -82,7 +82,7 @@
       },
       "streamTerminated": {
         "title": "Потік завершено",
-        "message": "Сеанс відтворення зупинено"
+        "message": "Сеанс відтворення завершено"
       },
       "serverUrlUpdated": {
         "title": "URL-адресу сервера оновлено",
@@ -103,31 +103,31 @@
       "sessionsDeleted": {
         "title": "Сеанси видалено",
         "message_one": "{{count}} сеанс видалено",
-        "message_few": "",
-        "message_many": "",
-        "message_other": "Видалено {{count}} сеансів"
+        "message_few": "{{count}} сеанси видалено",
+        "message_many": "{{count}} сеансів видалено",
+        "message_other": "{{count}} сеансів видалено"
       },
       "violationsAcknowledged": {
         "title": "Порушення підтверджено",
         "message_one": "{{count}} порушення підтверджено",
-        "message_few": "",
-        "message_many": "",
-        "message_other": "{{count}} порушення підтвердженні"
+        "message_few": "{{count}} порушення підтверджено",
+        "message_many": "{{count}} порушень підтверджено",
+        "message_other": "{{count}} порушень підтверджено"
       },
       "violationsDismissed": {
         "title": "Порушення відхилено",
         "message_one": "{{count}} порушення відхилено",
-        "message_few": "",
-        "message_many": "",
-        "message_other": "{{count}} порушення відхилені"
+        "message_few": "{{count}} порушення відхилено",
+        "message_many": "{{count}} порушень відхилено",
+        "message_other": "{{count}} порушень відхилено"
       },
       "apiKeyGenerated": {
-        "title": "API-ключ згенеровано",
-        "message": "Ваш новий API-ключ готовий до використання"
+        "title": "Ключ API згенеровано",
+        "message": "Ваш новий ключ API готовий до використання"
       },
       "mobileAccessEnabled": {
         "title": "Мобільний доступ увімкнено",
-        "message": "Відскануйте QR-код за допомогою мобільного додатку Tracearr для підключення"
+        "message": "Відскануйте QR-код мобільним додатком Tracearr, щоб підключитися"
       },
       "mobileAccessDisabled": {
         "title": "Мобільний доступ вимкнено",
@@ -140,17 +140,17 @@
       "identityUpdated": "Профіль оновлено",
       "trustScoresReset": {
         "title": "Рейтинги довіри скинуто",
-        "message_one": "Користувача {{count}} скинуто до 100",
-        "message_few": "",
-        "message_many": "",
-        "message_other": "Змінено на 100 користувачів {{count}}"
+        "message_one": "Рейтинг {{count}} користувача скинуто до 100",
+        "message_few": "Рейтинг {{count}} користувачів скинуто до 100",
+        "message_many": "Рейтинг {{count}} користувачів скинуто до 100",
+        "message_other": "Рейтинг {{count}} користувачів скинуто до 100"
       },
       "claimCodeValidated": {
-        "title": "Підтверджено код запиту",
-        "message": "Ви можете зараз продовжити установку"
+        "title": "Код підтвердження прийнято",
+        "message": "Тепер ви можете продовжити налаштування"
       },
       "usersMerged": {
-        "title": "Користувачі об’єднані",
+        "title": "Користувачів об'єднано",
         "automationsKept": ""
       },
       "serverUserSplit": {
@@ -198,25 +198,25 @@
       "serverReorderFailed": "Не вдалося змінити порядок серверів",
       "sessionsDeleteFailed": "Не вдалося видалити сеанси",
       "apiKeyGenerateFailed": "Не вдалося згенерувати ключ API",
-      "mobileAccessEnableFailed": "Не вдалося увімкнути доступ до мобільного зв'язку",
-      "mobileAccessDisableFailed": "Не вдалося вимкнути доступ до мережі",
+      "mobileAccessEnableFailed": "Не вдалося увімкнути мобільний доступ",
+      "mobileAccessDisableFailed": "Не вдалося вимкнути мобільний доступ",
       "pairTokenGenerateFailed": "Не вдалося згенерувати токен парування",
       "deviceRemoveFailed": "Не вдалося видалити пристрій",
       "deviceRenameFailed": "Не вдалося перейменувати пристрій",
-      "sessionsRevokeFailed": "Не вдалося скасувати сеанси",
+      "sessionsRevokeFailed": "Не вдалося відкликати сеанси",
       "identityUpdateFailed": "",
-      "trustScoresResetFailed": "Не вдалося скинути рейтинг довіри",
+      "trustScoresResetFailed": "Не вдалося скинути рейтинги довіри",
       "plexUnlinkFailed": "Не вдалося від'єднати обліковий запис Plex",
       "plexReauthorizeFailed": "",
       "jobAlreadyRunning": "Завдання вже виконується",
-      "jobStartFailed": "Не вдалося розпочати роботу",
+      "jobStartFailed": "Не вдалося запустити завдання",
       "jobLoadFailed": "Не вдалося завантажити завдання технічного обслуговування",
       "userMergeFailed": "",
       "serverUserSplitFailed": "",
       "mergeSuggestionDismissFailed": "",
       "mergeSuggestionRestoreFailed": "",
       "invalidClaimCode": {
-        "title": "Невірний код взяття",
+        "title": "Недійсний код підтвердження",
         "message": "Будь ласка, перевірте логи сервера"
       },
       "destinationSaveFailed": "",
@@ -240,7 +240,7 @@
     },
     "warning": {
       "jobFailed": {
-        "title": "Невдала спроба"
+        "title": "Завдання не виконано"
       }
     },
     "info": {
@@ -250,19 +250,19 @@
       },
       "violationDetected": {
         "title": "Нове порушення: {{ruleName}}",
-        "message": "{{user}} запустив {{ruleType}}"
+        "message": "{{user}}: спрацювало правило {{ruleType}}"
       }
     }
   },
   "settings": {
     "allSeverity": "Усі (низька, попередження, висока)",
-    "warningAndHigh": "Попередження і високі",
-    "highOnly": "Лише високий рівень",
-    "rateLimit": "Статус поточного ліміту частот",
+    "warningAndHigh": "Лише попередження і висока",
+    "highOnly": "Лише висока серйозність",
+    "rateLimit": "Поточний стан обмеження частоти",
     "perMinute": "За хвилину",
     "perHour": "За годину",
     "enablePushNotifications": "Увімкнути push-сповіщення",
-    "notificationEvents": "Події повідомлень",
+    "notificationEvents": "Події сповіщень",
     "violationDetected": "Виявлено порушення",
     "streamStarted": "Потік розпочато",
     "streamStopped": "Потік зупинено",
@@ -274,7 +274,7 @@
     "minimumSeverity": "Мінімальна серйозність",
     "quietHours": "Тихі години",
     "enableQuietHours": "Увімкнути тихі години",
-    "overrideForCritical": "Нагадування критичного",
+    "overrideForCritical": "Виняток для критичних",
     "rateLimiting": "Обмеження частоти"
   }
 }
