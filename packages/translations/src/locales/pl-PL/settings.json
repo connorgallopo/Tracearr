@@ -821,6 +821,10 @@
     },
     "faq": "Dlaczego udziały użytkownika są wolne"
   },
+  "databaseMove": {
+    "space": "Tracearr nie mógł przenieść swojej bazy danych do PostgreSQL 18. Potrzeba {{needed}} wolnego miejsca, a wolne jest {{free}}. Wszystko działa dalej. Tracearr spróbuje ponownie przy następnym uruchomieniu.",
+    "failed": "Tracearr nie mógł przenieść swojej bazy danych do PostgreSQL 18. Przyczynę znajdziesz w logach kontenera. Wszystko działa dalej."
+  },
   "backup": {
     "title": "Kopia zapasowa",
     "backToBackups": "Wróć do kopii zapasowych",
@@ -892,6 +896,7 @@
       "databaseImageFix": "Aby ją przywrócić, zmień obraz bazy danych na podany poniżej, uruchom bazę ponownie tak samo jak przy instalacji i ponów przywracanie. Twoje obecne dane zostaną zachowane.",
       "databaseImageHelm": "W przypadku Helm zaktualizuj chart. Jeśli tag obrazu ustawiasz samodzielnie lub pozostaje on stary, ustaw go na:",
       "databaseImageOwnServer": "Na serwerze PostgreSQL, którym zarządzasz samodzielnie, zainstaluj zamiast tego TimescaleDB {{version}}.",
+      "databaseImageOlder": "Aby ją przywrócić, utwórz nową, pustą instalację z podanym poniżej obrazem bazy danych i przywróć tam kopię zapasową. Potem zmień obraz z powrotem na ten, którego używasz teraz. Tracearr sam zaktualizuje wtedy bazę danych.",
       "copyImage": "Kopiuj obraz dla {{setup}}",
       "warningSameInstall": "Jeśli kopia zapasowa została utworzona w tej instalacji, Twoje obecne hasła i klucz API pozostają bez zmian, a wylogowane telefony i przeglądarki pozostają wylogowane. Osoby, które od tego czasu zostały zablokowane, usunięte lub odłączone, mogą znów uzyskać dostęp.",
       "warningOtherInstall": "Jeśli została utworzona w innej instalacji, zaloguj się kontem z tamtej instalacji, a następnie w sekcji Urządzenia mobilne usuń telefony, których już nie chcesz."
