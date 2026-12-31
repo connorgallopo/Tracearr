@@ -33,7 +33,7 @@
     "import": "Importovat",
     "view": "Zobrazit",
     "showLess": "Zobrazit méně",
-    "goHome": "Návrat domů",
+    "goHome": "Přejít na úvodní stránku",
     "tryAgain": "Zkuste to znovu",
     "viewProfile": "Zobrazit profil",
     "viewOnGithub": "Zobrazit na GitHub",
@@ -99,7 +99,7 @@
   "periods": {
     "last7Days": "Posledních 7 dní",
     "last30Days": "Posledních 30 dní",
-    "lastYear": "Minulý rok",
+    "lastYear": "Posledních 12 měsíců",
     "byDay": "Podle dne",
     "byHour": "Podle Hodiny",
     "short7Days": "",
@@ -109,7 +109,7 @@
     "timeRange": ""
   },
   "labels": {
-    "date": "Datum:",
+    "date": "Datum",
     "user": "Uživatel",
     "content": "Obsah",
     "platform": "Platforma",
@@ -203,18 +203,18 @@
     "movie_plural": "Filmy",
     "episode": "Epizoda",
     "episode_plural": "Epizody",
-    "track": "Stopa",
+    "track": "Skladba",
     "track_plural": "Skladby",
     "artist_plural": "",
     "liveTV": "Živá televize",
     "photo": "Fotografie",
-    "tv": "Telefon",
+    "tv": "TV",
     "tvShows": "TV seriály",
     "music": "Hudba"
   },
   "validation": {
     "required": "Toto pole je povinné",
-    "maxLength": "Nejvýše musí být {{max}} znaků"
+    "maxLength": "Může mít nejvýše {{max}} znaků"
   },
   "errors": {
     "generic": "Došlo k chybě",
@@ -269,7 +269,7 @@
     "error_one": "Chyba {{count}}",
     "error_few": "",
     "error_many": "",
-    "error_other": "Chyby {{count}}",
+    "error_other": "{{count}} chyb",
     "alert_one": "",
     "alert_few": "",
     "alert_many": "",
@@ -316,7 +316,7 @@
     "noResults": "Nebyly nalezeny žádné výsledky",
     "noData": "Nejsou k dispozici žádná data",
     "noDeviceData": "Žádná data zařízení nejsou k dispozici",
-    "noJobHistory": "Zatím žádná historie pracovních míst",
+    "noJobHistory": "Zatím žádná historie úloh",
     "noSessionsFound": "Nenalezeny žádné relace",
     "noUserData": "Nejsou k dispozici žádná uživatelská data",
     "noPlayData": "",
