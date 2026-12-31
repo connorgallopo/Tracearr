@@ -1,4 +1,5 @@
 import {
+  formatMediaTech,
   joinListParam,
   type DeviceChange,
   type DeviceFormatPlays,
@@ -7,17 +8,29 @@ import {
 } from '@tracearr/shared';
 
 /** Under this many plays a device and format say too little to be graded. */
-export const MIN_CELL_PLAYS = 5;
+const MIN_CELL_PLAYS = 5;
 
-/** One device type and video format, both as the server sent them. */
-export interface DeviceCell {
+/** One device type, and one video format by the name its column has. */
+export interface PickedCell {
   device: string;
   codec: string;
 }
 
+/** A cell with the stored codecs its name stands for, which the server and History go by. */
+export interface DeviceCell extends PickedCell {
+  rawCodecs: string[];
+}
+
+export type CellPlays = Pick<DeviceFormatPlays, 'plays' | 'videoTranscoded' | 'audioOnly'>;
+
+export interface MatrixCell extends CellPlays {
+  directPct: number;
+  rawCodecs: string[];
+}
+
 export interface DeviceMatrixData {
   codecs: string[];
-  devices: { device: string; codecs: Record<string, { plays: number; directPct: number }> }[];
+  devices: { device: string; codecs: Record<string, MatrixCell> }[];
 }
 
 const byPlays = (totals: Map<string, number>) =>
@@ -30,15 +43,38 @@ function directShare(plays: number, videoTranscoded: number): number {
   return Math.min(99, Math.max(1, Math.round((100 * (plays - videoTranscoded)) / plays)));
 }
 
-/** Rows and columns by the plays of the cells they show, the most first. */
+const sumOf = (rows: DeviceFormatPlays[], field: keyof CellPlays) =>
+  rows.reduce((sum, row) => sum + row[field], 0);
+
+/**
+ * Rows and columns by the plays of the cells they show, the most first. Stored codecs of one name,
+ * such as VC1 and WMV3, are one column.
+ */
 export function deviceMatrixOf(rows: DeviceFormatPlays[]): DeviceMatrixData {
   const cellsOf = new Map<string, DeviceMatrixData['devices'][number]['codecs']>();
   const devicePlays = new Map<string, number>();
   const codecPlays = new Map<string, number>();
-  for (const { platform, codec, plays, videoTranscoded } of rows) {
+  const byCell = new Map<string, { platform: string; codec: string; same: DeviceFormatPlays[] }>();
+  for (const row of rows) {
+    const { platform } = row;
+    const codec = formatMediaTech(row.codec);
+    const key = JSON.stringify([platform, codec]);
+    const entry = byCell.get(key) ?? { platform, codec, same: [] };
+    entry.same.push(row);
+    byCell.set(key, entry);
+  }
+  for (const { platform, codec, same } of byCell.values()) {
+    const plays = sumOf(same, 'plays');
     if (plays < MIN_CELL_PLAYS) continue;
+    const videoTranscoded = sumOf(same, 'videoTranscoded');
     const cells = cellsOf.get(platform) ?? {};
-    cells[codec] = { plays, directPct: directShare(plays, videoTranscoded) };
+    cells[codec] = {
+      plays,
+      videoTranscoded,
+      audioOnly: sumOf(same, 'audioOnly'),
+      directPct: directShare(plays, videoTranscoded),
+      rawCodecs: same.map((row) => row.codec).sort(),
+    };
     cellsOf.set(platform, cells);
     devicePlays.set(platform, (devicePlays.get(platform) ?? 0) + plays);
     codecPlays.set(codec, (codecPlays.get(codec) ?? 0) + plays);
@@ -88,7 +124,7 @@ export function devicePlaysHref(
     devices: joinListParam([deviceKey]),
     ...(cell && {
       platforms: joinListParam([cell.device]),
-      formats: joinListParam([cell.codec]),
+      formats: joinListParam(cell.rawCodecs),
     }),
     transcodeDecisions: 'transcode',
     minLength: '2m',

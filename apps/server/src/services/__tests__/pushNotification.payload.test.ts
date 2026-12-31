@@ -208,7 +208,7 @@ describe('push text', () => {
       })
     );
 
-    expect(sent[0]?.body).toBe('connor (Kids): Bluey');
+    expect(sent[0]?.body).toBe('connor (Kids): Bluey - 2024');
     expect(sent[0]?.data).toMatchObject({ profile: KIDS });
   });
 
@@ -222,7 +222,7 @@ describe('push text', () => {
       })
     );
 
-    expect(sent[0]?.body).toBe('connor: Bluey');
+    expect(sent[0]?.body).toBe('connor: Bluey - 2024');
     expect(sent[0]?.data).toMatchObject({ profile: null });
   });
 });

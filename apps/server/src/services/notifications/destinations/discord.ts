@@ -3,8 +3,10 @@ import {
   DESTINATION_TYPES,
   escapeFor,
   fitText,
+  getMediaDisplay,
   isPlacedLocal,
   LOCAL_NETWORK_COUNTRY,
+  namesShow,
 } from '@tracearr/shared';
 import {
   addedEpisodesLine,
@@ -15,22 +17,13 @@ import {
 import { formatPluginUpdateMessage } from '../formatters/pluginUpdate.js';
 import { formatServerUpMessage } from '../formatters/serverUp.js';
 import { formatServerUpdateMessage, formatTracearrUpdateMessage } from '../formatters/updates.js';
-import {
-  formatViolationDetailsForDiscord,
-  getSeverityInfo,
-  type DiscordField,
-} from '../formatters/violation.js';
+import { getSeverityInfo, violationFinding } from '../formatters/violation.js';
 import { buildMediaLinks } from '../mediaLinks.js';
 import { toNotificationPayload } from '../types.js';
 import { deliverFetch } from './fetch.js';
 import { ownText, textOf } from './overrides.js';
 import { fetchPoster, posterFilename, type Poster } from './poster.js';
-import {
-  formatDuration,
-  getMediaDisplay,
-  getPlaybackType,
-  getUserDisplayName,
-} from './sessionText.js';
+import { formatDuration, getPlaybackType, getUserDisplayName } from './sessionText.js';
 import type {
   ActiveSession,
   MediaAddedContext,
@@ -47,6 +40,10 @@ import type { DeliverContext, DestinationType } from './types.js';
 
 const PROFILE = DESTINATION_TEXT_PROFILES.discord;
 const EMBED_TOTAL = 6000;
+// Discord refuses an embed with a field value over 1024 characters
+const FIELD_VALUE_LIMIT = { max: 1000, unit: 'chars' } as const;
+/** Zero-width characters and those that turn the text direction around */
+const INVISIBLE = /[\u200B-\u200D\uFEFF\u202A-\u202E]/g;
 
 export interface DiscordConfig {
   webhookUrl: string;
@@ -60,6 +57,12 @@ export interface DiscordConfig {
  */
 const AVATAR_URL =
   'https://raw.githubusercontent.com/connorgallopo/Tracearr/main/apps/web/public/web-app-manifest-192x192-transparent.png';
+
+interface DiscordField {
+  name: string;
+  value: string;
+  inline?: boolean;
+}
 
 export interface DiscordEmbed {
   title: string;
@@ -79,14 +82,13 @@ export interface DiscordMessage {
   poster?: Poster;
 }
 
-function buildViolationEmbed(payload: NotificationPayload, ctx: ViolationContext): DiscordEmbed {
+async function buildViolationEmbed(
+  payload: NotificationPayload,
+  ctx: ViolationContext
+): Promise<DiscordEmbed> {
   const { violation } = ctx;
   const { label: severityLabel, color } = getSeverityInfo(violation.severity);
-  const detailFields = formatViolationDetailsForDiscord(
-    violation.rule.type,
-    violation.data,
-    violation.userNames
-  );
+  const finding = await violationFinding(violation);
 
   const text = textOf(payload, { title: payload.title, message: '' });
 
@@ -110,20 +112,36 @@ function buildViolationEmbed(payload: NotificationPayload, ctx: ViolationContext
         value: severityLabel,
         inline: true,
       },
-      ...detailFields,
+      ...(finding
+        ? [
+            {
+              name: 'Details',
+              value: fitText(escapeFor(PROFILE)(finding.replace(INVISIBLE, '')), FIELD_VALUE_LIMIT),
+              inline: false,
+            },
+          ]
+        : []),
     ],
   };
 }
 
+/** Names the field that holds the second line of a play. */
+function subtitleLabel(session: ActiveSession): string {
+  if (namesShow(session)) return 'Episode';
+  if (session.mediaType === 'live') return 'Channel';
+  if (session.mediaType === 'track') return session.artistName ? 'Artist' : 'Album';
+  return 'Year';
+}
+
 function sessionFields(session: ActiveSession): DiscordField[] {
-  const { title, subtitle, subtitleLabel } = getMediaDisplay(session);
+  const { title, subtitle } = getMediaDisplay(session);
   return [
     { name: 'User', value: getUserDisplayName(session), inline: true },
     ...(session.nonMainProfile
       ? [{ name: 'Profile', value: session.nonMainProfile.name, inline: true }]
       : []),
     { name: 'Media', value: title, inline: true },
-    ...(subtitle ? [{ name: subtitleLabel, value: subtitle, inline: true }] : []),
+    ...(subtitle ? [{ name: subtitleLabel(session), value: subtitle, inline: true }] : []),
   ];
 }
 
@@ -362,11 +380,11 @@ async function buildMessage(payload: NotificationPayload): Promise<DiscordMessag
   const message =
     payload.context.type === 'media_added' || payload.context.type === 'media_upgraded'
       ? await buildMediaMessage(payload, payload.context)
-      : { embed: buildEmbed(payload) };
+      : { embed: await buildEmbed(payload) };
   return { ...message, embed: fitEmbed(message.embed) };
 }
 
-function buildEmbed(payload: NotificationPayload): DiscordEmbed {
+async function buildEmbed(payload: NotificationPayload): Promise<DiscordEmbed> {
   switch (payload.context.type) {
     case 'violation_detected':
       return buildViolationEmbed(payload, payload.context);

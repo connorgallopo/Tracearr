@@ -87,48 +87,66 @@ export function collectViolationSessions(violation: ViolationWithDetails): Viola
   return sessions;
 }
 
-/**
- * Format violation data into a readable description based on rule type.
- * Returns a single-line human-readable summary of what the violation represents.
- */
-export function getViolationDescription(
-  violation: ViolationWithDetails,
-  unitSystem: UnitSystem = 'metric'
-): string {
+type ViolationFacts = Pick<ViolationWithDetails, 'data' | 'evidence' | 'rule' | 'server'>;
+
+/** The API lifts the evidence out of the data; a violation on its way to a notification has it inside. */
+function evidenceOf({ evidence, data }: ViolationFacts): GroupEvidence[] | undefined {
+  if (evidence) return evidence;
+  return Array.isArray(data?.evidence) ? (data.evidence as GroupEvidence[]) : undefined;
+}
+
+const firstNumber = (...values: unknown[]): number | undefined =>
+  values.find((value) => typeof value === 'number');
+
+export interface FindingOptions {
+  /** Display names by id: the people of a user list are named with it and counted without it */
+  userNames?: Record<string, string>;
+  /** Stands in for the id a server condition found */
+  serverName?: string;
+  /** Say what a value was compared with where the sentence does not, such as the allowed countries */
+  withLists?: boolean;
+}
+
+/** What a rule hit found, in one line. Null when the violation says no more than the rule's name. */
+export function describeViolationFinding(
+  violation: ViolationFacts,
+  unitSystem: UnitSystem = 'metric',
+  options: FindingOptions = {}
+): string | null {
   const data = violation.data;
   const ruleType = violation.rule?.type;
 
   // V2 custom rules don't have a type — check for evidence or custom message in data
   if (!ruleType) {
-    if (violation.evidence) {
-      return formatEvidenceDescription(violation.evidence, unitSystem);
+    const evidence = evidenceOf(violation);
+    if (evidence?.some((group) => group.conditions.some((condition) => condition.matched))) {
+      return formatEvidenceDescription(evidence, unitSystem, {
+        serverName: violation.server?.name,
+        ...options,
+      });
     }
-    if (data?.message && typeof data.message === 'string') {
-      return data.message;
-    }
-    if (violation.rule?.name) {
-      return `Triggered rule: ${violation.rule.name}`;
-    }
-    return 'Custom rule violation detected';
+    return data?.message && typeof data.message === 'string' ? data.message : null;
   }
 
-  if (!data) return 'Rule violation detected';
+  if (!data) return null;
 
   switch (ruleType) {
     case 'impossible_travel': {
-      const from = data.fromCity || data.fromLocation || 'unknown location';
-      const to = data.toCity || data.toLocation || 'unknown location';
-      const speed =
-        typeof data.calculatedSpeedKmh === 'number'
-          ? formatSpeed(data.calculatedSpeedKmh, unitSystem)
-          : 'impossible speed';
+      const from = formatLocationValue(
+        data.fromCity || data.fromLocation || data.previousLocation || 'unknown location'
+      );
+      const to = formatLocationValue(
+        data.toCity || data.toLocation || data.currentLocation || 'unknown location'
+      );
+      const speedKmh = firstNumber(data.calculatedSpeedKmh, data.calculatedSpeed);
+      const speed = speedKmh === undefined ? 'impossible speed' : formatSpeed(speedKmh, unitSystem);
       return `Traveled from ${from} to ${to} at ${speed}`;
     }
     case 'simultaneous_locations': {
-      const locations = data.locations as string[] | undefined;
+      const locations = data.locations as unknown[] | undefined;
       const count = data.locationCount as number | undefined;
       if (locations && locations.length > 0) {
-        return `Active from ${locations.length} locations: ${locations.slice(0, 2).join(', ')}${locations.length > 2 ? '...' : ''}`;
+        return `Active from ${locations.length} locations: ${locations.slice(0, 2).map(formatLocationValue).join(', ')}${locations.length > 2 ? '...' : ''}`;
       }
       if (count) {
         return `Streaming from ${count} different locations simultaneously`;
@@ -136,7 +154,7 @@ export function getViolationDescription(
       return 'Streaming from multiple locations simultaneously';
     }
     case 'device_velocity': {
-      const ipCount = data.ipCount as number | undefined;
+      const ipCount = firstNumber(data.ipCount, data.uniqueIpCount);
       const windowHours = data.windowHours as number | undefined;
       if (ipCount && windowHours) {
         return `${ipCount} different IPs used in ${windowHours}h window`;
@@ -144,8 +162,8 @@ export function getViolationDescription(
       return 'Too many unique devices in short period';
     }
     case 'concurrent_streams': {
-      const streamCount = data.streamCount as number | undefined;
-      const maxStreams = data.maxStreams as number | undefined;
+      const streamCount = firstNumber(data.streamCount, data.activeStreamCount);
+      const maxStreams = firstNumber(data.maxStreams, data.maxAllowedStreams);
       if (streamCount && maxStreams) {
         return `${streamCount} concurrent streams (limit: ${maxStreams})`;
       }
@@ -174,8 +192,26 @@ export function getViolationDescription(
       return 'Account has been inactive';
     }
     default:
-      return 'Rule violation detected';
+      return null;
   }
+}
+
+/**
+ * Format violation data into a readable description based on rule type.
+ * Returns a single-line human-readable summary of what the violation represents.
+ */
+export function getViolationDescription(
+  violation: ViolationWithDetails,
+  unitSystem: UnitSystem = 'metric',
+  options: FindingOptions = {}
+): string {
+  const finding = describeViolationFinding(violation, unitSystem, options);
+  if (finding) return finding;
+  if (violation.rule?.type) return 'Rule violation detected';
+  if (evidenceOf(violation)) return NOTHING_MEASURED;
+  return violation.rule?.name
+    ? `Triggered rule: ${violation.rule.name}`
+    : 'Custom rule violation detected';
 }
 
 /**
@@ -208,10 +244,7 @@ export function getViolationDetails(
   const ruleType = violation.rule?.type;
 
   if (!ruleType) {
-    if (violation.evidence) {
-      return formatEvidenceDetails(violation.evidence, unitSystem);
-    }
-    return {};
+    return formatEvidenceDetails(evidenceOf(violation) ?? [], unitSystem);
   }
 
   if (!data) {
@@ -230,8 +263,9 @@ export function getViolationDetails(
         details['Previous Location'] = formatLocationValue(data.previousLocation);
       if (data.currentLocation)
         details['Current Location'] = formatLocationValue(data.currentLocation);
-      if (typeof data.calculatedSpeedKmh === 'number') {
-        details['Calculated Speed'] = formatSpeed(data.calculatedSpeedKmh, unitSystem);
+      const speedKmh = firstNumber(data.calculatedSpeedKmh, data.calculatedSpeed);
+      if (speedKmh !== undefined) {
+        details['Calculated Speed'] = formatSpeed(speedKmh, unitSystem);
       }
       if (typeof data.distanceKm === 'number') {
         details['Distance'] = formatDistance(data.distanceKm, unitSystem);
@@ -262,17 +296,21 @@ export function getViolationDetails(
       break;
     }
     case 'device_velocity': {
-      if (typeof data.ipCount === 'number') details['IP Count'] = data.ipCount;
+      const ipCount = firstNumber(data.ipCount, data.uniqueIpCount);
+      if (ipCount !== undefined) details['IP Count'] = ipCount;
       if (typeof data.windowHours === 'number')
         details['Time Window'] = `${data.windowHours} hours`;
-      if (Array.isArray(data.ipAddresses)) {
-        details['IP Addresses'] = data.ipAddresses;
+      const addresses = data.ipAddresses ?? data.ips;
+      if (Array.isArray(addresses)) {
+        details['IP Addresses'] = addresses;
       }
       break;
     }
     case 'concurrent_streams': {
-      if (typeof data.streamCount === 'number') details['Current Streams'] = data.streamCount;
-      if (typeof data.maxStreams === 'number') details['Max Streams'] = data.maxStreams;
+      const streamCount = firstNumber(data.streamCount, data.activeStreamCount);
+      const maxStreams = firstNumber(data.maxStreams, data.maxAllowedStreams);
+      if (streamCount !== undefined) details['Current Streams'] = streamCount;
+      if (maxStreams !== undefined) details['Max Streams'] = maxStreams;
       break;
     }
     case 'geo_restriction': {
@@ -322,6 +360,9 @@ function formatConditionActual(condition: ConditionEvidence, unitSystem: UnitSys
     case 'current_pause_minutes':
     case 'total_pause_minutes':
       return typeof actual === 'number' ? `${Math.round(actual)} minutes` : String(actual);
+    case 'download_bytes_in_window':
+    case 'file_size_after':
+      return typeof actual === 'number' ? `${Number(actual.toFixed(1))} GB` : String(actual);
     default:
       return String(actual);
   }
@@ -341,6 +382,7 @@ const MEASURED: Partial<Record<ConditionField, (value: string) => string>> = {
   current_pause_minutes: (minutes) => `Paused for ${minutes}`,
   total_pause_minutes: (minutes) => `Paused for ${minutes} in total`,
   account_age_days: (days) => `Account is ${days} old`,
+  download_bytes_in_window: (size) => `Downloaded ${size}`,
 };
 
 const YES_NO: Partial<Record<ConditionField, { yes: string; no: string }>> = {
@@ -358,27 +400,59 @@ const LIMIT: Partial<Record<string, (threshold: string) => string>> = {
   neq: (threshold) => ` (not ${threshold})`,
 };
 
-function describeCondition(condition: ConditionEvidence, unitSystem: UnitSystem): string {
+/** What a sentence shows of a list before it counts the rest. */
+const MAX_LISTED = 15;
+
+/** Fields whose values are ids, which say nothing to a reader. */
+const ID_FIELDS: readonly ConditionField[] = ['user_id', 'server_id'];
+
+/** The other side of a comparison whose operator has no wording in LIMIT, unless it repeats `found`. */
+function comparedWith(
+  { operator, threshold }: ConditionEvidence,
+  found: string,
+  shown: (value: unknown) => string
+): string {
+  const value = Array.isArray(threshold)
+    ? listCapped(threshold.map(shown), MAX_LISTED)
+    : shown(threshold);
+  return value === found ? '' : ` (${OPERATOR_LABELS[operator] ?? operator} ${value})`;
+}
+
+function describeCondition(
+  condition: ConditionEvidence,
+  unitSystem: UnitSystem,
+  { userNames, serverName, withLists }: FindingOptions
+): string {
   const { field, operator, threshold, actual } = condition;
   const label = CONDITION_FIELD_LABELS[field] ?? field;
-  const found = formatConditionActual(condition, unitSystem);
+  const found =
+    (field === 'server_id' && serverName) || formatConditionActual(condition, unitSystem);
 
   if (field === 'user_id' && (operator === 'in' || operator === 'not_in')) {
+    if (userNames && Array.isArray(threshold)) {
+      const names = formatUserList(threshold.map(String), userNames, { max: MAX_LISTED });
+      return `${label}: ${found} (${OPERATOR_LABELS[operator]} ${names})`;
+    }
     const count = Array.isArray(threshold) ? threshold.length : 0;
     return `${label}: ${found} (${counted(String(count), 'excluded user', 'excluded users')})`;
   }
+
+  if (ID_FIELDS.includes(field)) return `${label}: ${found}`;
 
   const yesNo = YES_NO[field];
   if (yesNo && typeof actual === 'boolean') return actual ? yesNo.yes : yesNo.no;
 
   const phrase =
     typeof actual === 'number' ? (MEASURED[field]?.(found) ?? `${label} ${found}`) : null;
-  const limit = Array.isArray(threshold)
-    ? ''
-    : (LIMIT[operator]?.(formatConditionActual({ ...condition, actual: threshold }, unitSystem)) ??
-      '');
+  const shown = (value: unknown) =>
+    formatConditionActual({ ...condition, actual: value }, unitSystem);
+  const limit =
+    (Array.isArray(threshold) ? undefined : LIMIT[operator]?.(shown(threshold))) ??
+    (withLists ? comparedWith(condition, found, shown) : '');
   return `${phrase ?? `${label}: ${found}`}${limit}`;
 }
+
+const NOTHING_MEASURED = 'Rule conditions matched';
 
 /**
  * Build a human-readable description from evidence groups.
@@ -386,14 +460,15 @@ function describeCondition(condition: ConditionEvidence, unitSystem: UnitSystem)
  */
 export function formatEvidenceDescription(
   evidence: GroupEvidence[],
-  unitSystem: UnitSystem = 'metric'
+  unitSystem: UnitSystem = 'metric',
+  options: FindingOptions = {}
 ): string {
   const parts = evidence.flatMap((group) =>
     group.conditions
       .filter((condition) => condition.matched)
-      .map((condition) => describeCondition(condition, unitSystem))
+      .map((condition) => describeCondition(condition, unitSystem, options))
   );
-  return parts.length > 0 ? parts.join(', ') : 'Rule conditions matched';
+  return parts.length > 0 ? parts.join(', ') : NOTHING_MEASURED;
 }
 
 /**
@@ -445,6 +520,12 @@ export function formatEvidenceDetails(
   return details;
 }
 
+/** The first `max` values, then how many more there are. */
+function listCapped(values: string[], max = values.length): string {
+  const listed = values.slice(0, max).join(', ');
+  return values.length > max ? `${listed} +${values.length - max} more` : listed;
+}
+
 /**
  * Render a list of server-user IDs as display names.
  * Falls back to "unknown user" for IDs missing from the map.
@@ -457,16 +538,10 @@ export function formatUserList(
 ): string {
   if (ids.length === 0) return 'no users';
 
-  const resolved = ids.map((id) => names[id] ?? 'unknown user');
-  const max = opts?.max;
-
-  if (!max || resolved.length <= max) {
-    return resolved.join(', ');
-  }
-
-  const shown = resolved.slice(0, max);
-  const remaining = resolved.length - max;
-  return `${shown.join(', ')} +${remaining} more`;
+  return listCapped(
+    ids.map((id) => names[id] ?? 'unknown user'),
+    opts?.max
+  );
 }
 
 export { CONDITION_FIELD_LABELS, OPERATOR_LABELS };

@@ -34,7 +34,6 @@ import {
   cn,
   formatLocationCompact,
   getCountryName,
-  getMediaDisplay,
   getMediaLinks,
   getSessionProgress,
 } from '@/lib/utils';
@@ -47,6 +46,7 @@ import { AvatarWithProfile } from '@/components/sessions/AvatarWithProfile';
 import { TIER_COLORS } from '@/components/charts/EngagementChart';
 import {
   PLAYBACK_DECISION_LABEL_KEYS,
+  getMediaDisplay,
   verbKeysFor,
   type SessionWithDetails,
   type SessionState,

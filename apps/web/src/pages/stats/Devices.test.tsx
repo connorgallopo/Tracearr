@@ -466,6 +466,25 @@ describe('StatsDevices', () => {
     expect(scroll).not.toHaveBeenCalled();
   });
 
+  it('opens a cell of several stored codecs by its name or by one of them', async () => {
+    formats.mockResolvedValue({
+      data: [
+        { ...ROKU_HEVC, codec: 'WMV3', plays: 6, videoTranscoded: 6 },
+        { ...ROKU_HEVC, codec: 'VC1', plays: 4, videoTranscoded: 0 },
+      ],
+    });
+    renderPage('&device=Roku&format=WMV3');
+
+    expect(await title('Roku, VC-1')).toBeInTheDocument();
+    expect(screen.getAllByRole('columnheader')).toHaveLength(2);
+    expect(await matrixCell('Roku, VC-1')).toHaveTextContent('40%10');
+    expect(cellDevices.mock.calls[0]?.[0]).toMatchObject({ rawCodecs: ['VC1', 'WMV3'] });
+    expect(await screen.findByRole('link', { name: /^Kemi 4K sent/ })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/formats=VC1%2CWMV3/)
+    );
+  });
+
   it('drops device and format from the URL when the pick is cleared or its cell is gone', async () => {
     const user = renderPage();
     const cell = await matrixCell('Roku, HEVC');

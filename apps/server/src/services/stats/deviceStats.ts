@@ -399,7 +399,7 @@ function changesOf(rows: CellRow[]): DeviceChange[] {
  * them, since each played it.
  */
 export async function queryFormatDevices(
-  params: PlaysRange & { platform: string; codec: string }
+  params: PlaysRange & { platform: string; codecs: string[] }
 ): Promise<FormatDevice[]> {
   const { rows: cell } = await db.execute<CellRow>(sql`
       SELECT
@@ -425,7 +425,7 @@ export async function queryFormatDevices(
         ${countedPlays(
           params,
           sql`${DEVICE_SOURCE}, s.reference_id, s.id, ${CHANGE_CODE} AS change_code`,
-          sql`${PLATFORM} = ${params.platform} AND s.source_video_codec = ${params.codec}`
+          sql`${PLATFORM} = ${params.platform} AND s.source_video_codec = ANY(${sql.param(params.codecs)}::text[])`
         )}
         GROUP BY 1, 2, ${PLAY_ID}
         HAVING ${TELLS_VIDEO}

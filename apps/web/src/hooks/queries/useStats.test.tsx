@@ -10,8 +10,8 @@ const formatDevices = vi.spyOn(api.stats, 'formatDevices');
 
 const RANGE = { period: 'month' } as const;
 const SERVERS = ['server-1', 'server-2'];
-const ROKU: DeviceCell = { device: 'Roku', codec: 'HEVC' };
-const TVOS: DeviceCell = { device: 'tvOS', codec: 'HEVC' };
+const ROKU: DeviceCell = { device: 'Roku', codec: 'HEVC', rawCodecs: ['HEVC'] };
+const TVOS: DeviceCell = { device: 'tvOS', codec: 'HEVC', rawCodecs: ['HEVC'] };
 
 function renderCell(initialProps: DeviceCell | null) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

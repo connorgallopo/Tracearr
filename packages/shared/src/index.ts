@@ -973,6 +973,7 @@ export { imageForOldBackup, runsHaImageOn18 } from './oldBackupImage.js';
 // Violation utilities
 export {
   collectViolationSessions,
+  describeViolationFinding,
   getViolationDescription,
   getViolationDetails,
   formatEvidenceDescription,
@@ -980,15 +981,18 @@ export {
   formatUserList,
   CONDITION_FIELD_LABELS,
   OPERATOR_LABELS,
+  type FindingOptions,
 } from './violations.js';
 
 // Media display utilities
 export {
   formatEpisodeLabel,
+  getMediaDisplay,
   isDirectAvatarUrl,
   isProxiableAvatarUrl,
   namesShow,
   type FormatEpisodeLabelOptions,
+  type MediaDisplayFields,
 } from './media.js';
 
 // Alphabet rail letters

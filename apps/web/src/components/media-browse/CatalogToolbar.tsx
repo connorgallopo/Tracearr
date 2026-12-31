@@ -240,7 +240,7 @@ function CodecSelect({ label, allLabel, value, options, onChange }: CodecSelectP
           <SelectItem value={ALL_SENTINEL}>{allLabel}</SelectItem>
           {items.map((codec) => (
             <SelectItem key={codec} value={codec}>
-              {formatMediaTech(codec)}
+              {codec}
             </SelectItem>
           ))}
         </SelectContent>
@@ -510,7 +510,7 @@ export function CatalogToolbar({
     if (filters.audioChannels) {
       list.push({
         key: 'audioChannels',
-        label: formatMediaTech(filters.audioChannels),
+        label: filters.audioChannels,
         onRemove: () => onFiltersChange({ ...filters, audioChannels: undefined }),
       });
     }

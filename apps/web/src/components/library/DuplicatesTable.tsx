@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Copy } from 'lucide-react';
 import {
   formatEpisodeLabel,
+  getMediaDisplay,
   type DuplicateDoubt,
   type DuplicateGroup,
   type DuplicateKind,
@@ -13,7 +14,6 @@ import { nextSortOrder, type SortOrder } from '@/components/ui/sortable-table-he
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DUPLICATES_PAGE_SIZE, useLibraryDuplicates } from '@/hooks/queries/useLibrary';
 import { formatBytes, formatNumber, formatPercent } from '@/lib/formatters';
-import { getMediaDisplay } from '@/lib/utils';
 import { copiesOf, distinctCopies, qualityOf, resolutionColor } from './duplicateCopies';
 import { DuplicateFiles } from './DuplicateFiles';
 import { InlineErrorState } from './ErrorState';

@@ -3,7 +3,11 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { formatDistanceToNow } from 'date-fns';
 import { Bot, User as UserIcon, XCircle } from 'lucide-react';
-import type { TerminationLogWithDetails, ViolationWithDetails } from '@tracearr/shared';
+import {
+  getMediaDisplay,
+  type TerminationLogWithDetails,
+  type ViolationWithDetails,
+} from '@tracearr/shared';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -19,7 +23,6 @@ import {
 import { ServerColumnCell } from '@/components/server';
 import { SeverityBadge } from '@/components/violations/SeverityBadge';
 import { useUserTerminations, useViolations } from '@/hooks/queries';
-import { getMediaDisplay } from '@/lib/utils';
 import { usePagerLabels } from './usePagerLabels';
 
 const PAGE_SIZE = 10;

@@ -217,7 +217,7 @@ export function HistoryFiltersBar({
       active.push({
         key: 'videoCodecs',
         label: t('pages:history.stream.format'),
-        value: listSummary(filters.videoCodecs.map(formatMediaTech)),
+        value: listSummary([...new Set(filters.videoCodecs.map(formatMediaTech))]),
         icon: FileVideo,
       });
     }

@@ -3,7 +3,13 @@
  * the show and where in it the episode sits, and everything else names itself.
  */
 
-import { BYTES_PER_GB, formatEpisodeLabel, normalizeResolutionLabel } from '@tracearr/shared';
+import {
+  BYTES_PER_GB,
+  formatAudioChannels,
+  formatEpisodeLabel,
+  formatMediaTech,
+  normalizeResolutionLabel,
+} from '@tracearr/shared';
 import type { MediaQuality } from '../../automations/types.js';
 import type { MediaEventPayload, MediaUpgradedPayload } from '../events.js';
 
@@ -116,9 +122,8 @@ export function formatMediaAddedMessage(ctx: MediaEventPayload): string {
 }
 
 /**
- * Values as a message shows them: bytes in GB, a resolution in its display spelling.
- * A null renders empty, since it reaches this only as a `{{media.to.*}}` substitution -
- * a field counts as moved only when both sides hold a value.
+ * Values as `{{media.to.*}}` prints them in owners' templates: bytes in GB, a resolution in its
+ * display spelling, a codec as the server spells it, and nothing for a null.
  */
 export function qualityText(field: keyof MediaQuality, value: string | number | null): string {
   if (value === null) return '';
@@ -126,6 +131,14 @@ export function qualityText(field: keyof MediaQuality, value: string | number | 
   if (field === 'resolution') return normalizeResolutionLabel(String(value)) ?? String(value);
   if (field === 'audioChannels') return `${String(value)}ch`;
   return String(value);
+}
+
+/** Values as Tracearr's own texts show them, with codecs and channels named as on the web. */
+export function qualityName(field: keyof MediaQuality, value: string | number | null): string {
+  if (value === null) return '';
+  if (field === 'audioChannels') return formatAudioChannels(Number(value)) ?? '';
+  if (field === 'fileSize' || field === 'resolution') return qualityText(field, value);
+  return formatMediaTech(String(value));
 }
 
 /** Field names as a message spells them, rather than the camelCase the column uses. */
@@ -138,6 +151,13 @@ export const QUALITY_FIELD_LABELS: Record<keyof MediaQuality, string> = {
   fileSize: 'Size',
 };
 
+/** Two spellings of one codec, such as PCM_S16LE and PCM_S24LE, are shown as they are stored. */
+function qualityMove(field: keyof MediaQuality, ctx: MediaUpgradedPayload): string {
+  const [from, to] = [ctx.from[field], ctx.to[field]];
+  const text = qualityName(field, from) === qualityName(field, to) ? qualityText : qualityName;
+  return `${text(field, from)} → ${text(field, to)}`;
+}
+
 /** Every field that moved, resolution first when it is among them. */
 export function qualityMoves(ctx: MediaUpgradedPayload): { label: string; move: string }[] {
   const ordered = ctx.changed.toSorted((a, b) =>
@@ -145,7 +165,7 @@ export function qualityMoves(ctx: MediaUpgradedPayload): { label: string; move: 
   );
   return ordered.map((field) => ({
     label: QUALITY_FIELD_LABELS[field],
-    move: `${qualityText(field, ctx.from[field])} → ${qualityText(field, ctx.to[field])}`,
+    move: qualityMove(field, ctx),
   }));
 }
 

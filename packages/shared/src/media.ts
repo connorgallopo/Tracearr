@@ -40,6 +40,47 @@ export function namesShow(media: {
   return (media.mediaType === 'episode' || media.mediaType === 'live') && !!media.grandparentTitle;
 }
 
+/** What the name of a play is built from; library items add show, artist and album to the types */
+export interface MediaDisplayFields {
+  mediaType: string | null;
+  mediaTitle: string | null;
+  grandparentTitle?: string | null;
+  seasonNumber?: number | null;
+  episodeNumber?: number | null;
+  year?: number | null;
+  artistName?: string | null;
+  albumName?: string | null;
+  channelTitle?: string | null;
+}
+
+const joinParts = (parts: (string | null | undefined)[]): string | null =>
+  parts.filter(Boolean).join(' · ') || null;
+
+/** The title and second line of a play, the same on every page and in every notification. */
+export function getMediaDisplay(media: MediaDisplayFields): {
+  title: string;
+  subtitle: string | null;
+} {
+  // Jellyfin and Emby name the channel as the title when no program is known
+  const channel =
+    media.mediaType === 'live' && media.channelTitle !== media.mediaTitle
+      ? media.channelTitle
+      : null;
+  if (namesShow(media)) {
+    const episode = formatEpisodeLabel(media.seasonNumber, media.episodeNumber, { spaced: true });
+    return {
+      title: media.grandparentTitle,
+      subtitle: joinParts([episode, media.mediaTitle, channel]),
+    };
+  }
+  const title = media.mediaTitle ?? '';
+  if (media.mediaType === 'live') return { title, subtitle: channel || null };
+  if (media.mediaType === 'track') {
+    return { title, subtitle: joinParts([media.artistName, media.albumName]) };
+  }
+  return { title, subtitle: media.year ? String(media.year) : null };
+}
+
 /**
  * An avatar the browser may load straight from where it lives. plex.tv serves Plex account
  * avatars; any other absolute address would let whoever set it see who opens the page, so those

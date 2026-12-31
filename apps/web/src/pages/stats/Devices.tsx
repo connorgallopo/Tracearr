@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
+import { formatMediaTech } from '@tracearr/shared';
 import { DeviceMatrix } from '@/components/charts/DeviceMatrix';
 import { PlaybackHoursChart, playbackHoursNameKey } from '@/components/charts/PlaybackHoursChart';
 import { InlineErrorState } from '@/components/library/ErrorState';
@@ -14,7 +15,7 @@ import {
 } from '@/hooks/queries';
 import { useServer } from '@/hooks/useServer';
 import { useTimeRange } from '@/hooks/useTimeRange';
-import { deviceMatrixOf, MIN_CELL_PLAYS, type DeviceCell } from '@/lib/deviceStats';
+import { deviceMatrixOf, type PickedCell } from '@/lib/deviceStats';
 import { cn } from '@/lib/utils';
 
 /**
@@ -37,7 +38,10 @@ export function StatsDevices() {
   const [searchParams, setSearchParams] = useSearchParams();
   const pickedDevice = searchParams.get('device');
   const pickedCodec = searchParams.get('format');
-  const picked = pickedDevice && pickedCodec ? { device: pickedDevice, codec: pickedCodec } : null;
+  const picked =
+    pickedDevice && pickedCodec
+      ? { device: pickedDevice, codec: formatMediaTech(pickedCodec) }
+      : null;
   const matrixCard = useRef<HTMLDivElement>(null);
   const listCard = useRef<HTMLDivElement>(null);
   const wasJustPicked = useRef(false);
@@ -49,14 +53,10 @@ export function StatsDevices() {
   const rows = formats.data?.data;
   const matrix = useMemo(() => rows && deviceMatrixOf(rows), [rows]);
   const pickedPlays =
-    picked &&
-    rows?.find(
-      ({ platform, codec, plays }) =>
-        platform === picked.device && codec === picked.codec && plays >= MIN_CELL_PLAYS
-    );
+    picked && matrix?.devices.find(({ device }) => device === picked.device)?.codecs[picked.codec];
 
   const setPicked = useCallback(
-    (next: DeviceCell | null) => {
+    (next: PickedCell | null) => {
       setSearchParams(
         (current) => {
           const params = new URLSearchParams(current);
@@ -80,7 +80,10 @@ export function StatsDevices() {
     if (isPickGone) setPicked(null);
   }, [isPickGone, setPicked]);
 
-  const cell = picked && pickedPlays ? { cell: picked, plays: pickedPlays } : null;
+  const cell =
+    picked && pickedPlays
+      ? { cell: { ...picked, rawCodecs: pickedPlays.rawCodecs }, plays: pickedPlays }
+      : null;
   const inCell = useFormatDevices(
     cell && cell.plays.videoTranscoded > 0 ? cell.cell : null,
     apiParams,
@@ -100,7 +103,7 @@ export function StatsDevices() {
     listCard.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [cellKey]);
 
-  const pick = (next: DeviceCell | null) => {
+  const pick = (next: PickedCell | null) => {
     wasJustPicked.current = next !== null;
     setPicked(next);
   };

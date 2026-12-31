@@ -20,15 +20,15 @@ vi.mock('@/lib/api', async (importOriginal) => ({
 const LIBRARY: LibraryCodecsResponse = {
   video: {
     codecs: [
-      { codec: 'h264', count: 8772, percentage: 51.8, movies: 1000, episodes: 7772 },
-      { codec: 'hevc', count: 6901, percentage: 40.8, movies: 6901, episodes: 0 },
-      { codec: 'Other', count: 12, percentage: 0.1, movies: 2, episodes: 10, includes: ['vc1'] },
+      { codec: 'H.264', count: 8772, percentage: 51.8, movies: 1000, episodes: 7772 },
+      { codec: 'HEVC', count: 6901, percentage: 40.8, movies: 6901, episodes: 0 },
+      { codec: 'Other', count: 12, percentage: 0.1, movies: 2, episodes: 10, includes: ['VC-1'] },
     ],
     total: 16921,
   },
-  audio: { codecs: [{ codec: 'aac', count: 7851, percentage: 46.4 }], total: 16921 },
+  audio: { codecs: [{ codec: 'AAC', count: 7851, percentage: 46.4 }], total: 16921 },
   channels: { codecs: [{ codec: '5.1', count: 9329, percentage: 55.1 }], total: 16921 },
-  music: { codecs: [{ codec: 'flac', count: 4355, percentage: 100 }], total: 4355 },
+  music: { codecs: [{ codec: 'FLAC', count: 4355, percentage: 100 }], total: 4355 },
 };
 
 function renderSection(count: number) {
@@ -72,7 +72,7 @@ describe('CodecDistributionSection', () => {
             .map((row) => row.textContent)
         )
     ).toEqual([
-      ['H.2648,77251.8%', 'HEVC6,90140.8%', 'OTHERVC-1120.1%'],
+      ['H.2648,77251.8%', 'HEVC6,90140.8%', 'OtherVC-1120.1%'],
       ['AAC7,85146.4%'],
       ['5.19,32955.1%'],
     ]);
@@ -122,12 +122,12 @@ describe('CodecDistributionSection', () => {
       within(table)
         .getAllByRole('columnheader')
         .map((header) => header.textContent)
-    ).toEqual(['labels.server', 'common:labels.items', 'H.264', 'HEVC', 'OTHER']);
+    ).toEqual(['labels.server', 'common:labels.items', 'H.264', 'HEVC', 'Other']);
     expect(cells(within(table).getByRole('row', { name: /^Server 1 / }))).toEqual([
       '16,921',
       'H.2648,77251.8%',
       'HEVC6,90140.8%',
-      'OTHER120.1%',
+      'Other120.1%',
     ]);
 
     await userEvent.click(within(table).getByRole('button', { name: 'Server 2' }));
@@ -151,10 +151,10 @@ describe('CodecDistributionSection', () => {
     await userEvent.click(bar);
     const links = screen.getAllByRole('menuitem');
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
-      '/media/browse?videoCodec=h264&serverId=srv-1',
-      '/media/browse?type=show&videoCodec=h264&serverId=srv-1',
+      '/media/browse?videoCodec=H.264&serverId=srv-1',
+      '/media/browse?type=show&videoCodec=H.264&serverId=srv-1',
     ]);
-    expect(screen.queryByRole('button', { name: /OTHER.*12/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Other.*12/ })).not.toBeInTheDocument();
   });
 
   it('says so when a codec that has a column is folded into Other on a server', async () => {
@@ -163,7 +163,7 @@ describe('CodecDistributionSection', () => {
         id === 'srv-2'
           ? {
               ...LIBRARY,
-              video: { codecs: [{ codec: 'vc1', count: 5, percentage: 100 }], total: 5 },
+              video: { codecs: [{ codec: 'VC-1', count: 5, percentage: 100 }], total: 5 },
             }
           : LIBRARY
       )
@@ -177,7 +177,7 @@ describe('CodecDistributionSection', () => {
       'H.2648,77251.8%',
       'HEVC6,90140.8%',
       'library.quality.codec.inOther',
-      'OTHER120.1%',
+      'Other120.1%',
     ]);
     expect(cells(within(table).getByRole('row', { name: /^Server 2 / }))).toEqual([
       '5',

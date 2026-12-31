@@ -9,6 +9,7 @@ import type {
   ConditionEvidence,
 } from '@tracearr/shared';
 import {
+  getMediaDisplay,
   getViolationDescription,
   getViolationDetails,
   collectViolationSessions,
@@ -35,7 +36,7 @@ import { ActionResultsList } from '@/components/violations/ActionResultsList';
 import { getAvatarUrl } from '@/components/users/utils';
 import { LocalBadge } from '@/components/sessions/LocalBadge';
 import { fieldLabel, operatorLabel } from '@/lib/automations';
-import { getCountryName, getMediaDisplay, getMediaLinks } from '@/lib/utils';
+import { getCountryName, getMediaLinks } from '@/lib/utils';
 import { formatDate } from '@/lib/dateFormat';
 import { lazyPage } from '@/lib/lazyPage';
 import { locationKey } from '@/components/map/locationKey';
@@ -408,7 +409,9 @@ export function ViolationDetail() {
     [violation.user.id]: userDisplayName,
   };
 
-  const rawDescription = getViolationDescription(violation, unitSystem);
+  const rawDescription = getViolationDescription(violation, unitSystem, {
+    userNames: violation.userNames,
+  });
   const description = rawDescription.split(violation.user.id).join(userDisplayName);
 
   const rawDetails = getViolationDetails(violation, unitSystem);

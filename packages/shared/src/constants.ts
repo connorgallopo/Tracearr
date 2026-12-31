@@ -763,57 +763,78 @@ const MEDIA_TECH_DISPLAY: Record<string, string> = {
   hevc: 'HEVC',
   h265: 'HEVC',
   x265: 'HEVC',
+  hev1: 'HEVC',
   h264: 'H.264',
   avc: 'H.264',
+  avc1: 'H.264',
   x264: 'H.264',
   av1: 'AV1',
+  av01: 'AV1',
   vp9: 'VP9',
+  vp09: 'VP9',
   vp8: 'VP8',
   'mpeg-4': 'MPEG-4',
   mpeg4: 'MPEG-4',
+  mp4v: 'MPEG-4',
+  divx: 'MPEG-4',
+  xvid: 'MPEG-4',
   'mpeg-2': 'MPEG-2',
   mpeg2: 'MPEG-2',
   mpeg2video: 'MPEG-2',
+  mpg2: 'MPEG-2',
+  h262: 'MPEG-2',
   'mpeg-1': 'MPEG-1',
   mpeg1: 'MPEG-1',
+  mpeg1video: 'MPEG-1',
+  mpg1: 'MPEG-1',
   'vc-1': 'VC-1',
   vc1: 'VC-1',
-  wmv: 'WMV',
+  wvc1: 'VC-1',
+  wmv3: 'VC-1',
   theora: 'Theora',
-  prores: 'ProRes',
-  dnxhd: 'DNxHD',
   // Audio codecs
   aac: 'AAC',
+  aac_latm: 'AAC',
+  mp4a: 'AAC',
+  'he-aac': 'AAC',
+  heaac: 'AAC',
   ac3: 'AC3',
   'ac-3': 'AC3',
+  a52: 'AC3',
   eac3: 'EAC3',
   'e-ac-3': 'EAC3',
-  truehd: 'TrueHD',
+  ec3: 'EAC3',
+  'ec-3': 'EAC3',
+  ddp: 'EAC3',
+  mlp: 'TrueHD',
   atmos: 'Atmos',
   dts: 'DTS',
   dca: 'DTS',
   'dts-hd': 'DTS-HD',
+  dtshd: 'DTS-HD',
   'dts-hd ma': 'DTS-HD MA',
+  dtshd_ma: 'DTS-HD MA',
   'dca-ma': 'DTS-HD MA',
   'dts-hd hra': 'DTS-HD HRA',
+  'dts-hd hi res': 'DTS-HD HRA',
+  dtshd_hra: 'DTS-HD HRA',
   'dts:x': 'DTS:X',
   dtsx: 'DTS:X',
   flac: 'FLAC',
   alac: 'ALAC',
   mp2: 'MP2',
   mp3: 'MP3',
+  mp3float: 'MP3',
+  libmp3lame: 'MP3',
   opus: 'Opus',
   vorbis: 'Vorbis',
+  libvorbis: 'Vorbis',
   pcm: 'PCM',
   lpcm: 'PCM',
-  pcm_s16le: 'PCM',
-  pcm_s24le: 'PCM',
-  pcm_s32le: 'PCM',
   aiff: 'AIFF',
   wav: 'WAV',
-  wma: 'WMA',
-  wmav2: 'WMA',
   wmapro: 'WMA Pro',
+  'wma pro': 'WMA Pro',
   // Container formats
   mkv: 'MKV',
   matroska: 'MKV',
@@ -838,13 +859,30 @@ const MEDIA_TECH_DISPLAY: Record<string, string> = {
   cc: 'CC',
 };
 
-/** Display casing for a resolution, codec or dynamic range; a resolution comes back as its tier name. */
+/** Codecs whose spellings carry a version or a sample format, such as wmav2 and pcm_s24le. */
+const MEDIA_TECH_FAMILIES: readonly (readonly [RegExp, string])[] = [
+  [/truehd/, 'TrueHD'],
+  [/prores/, 'ProRes'],
+  [/dnxh/, 'DNxHD'],
+  [/^pcm_/, 'PCM'],
+  [/^wma/, 'WMA'],
+  [/^wmv/, 'WMV'],
+];
+
+/**
+ * Display casing for a resolution, codec or dynamic range; a resolution comes back as its tier name.
+ * A name it returned for a codec comes back unchanged, which the codec filter relies on.
+ */
 export function formatMediaTech(value: string | null | undefined): string {
   if (!value) return 'Unknown';
   const tier = normalizeResolutionLabel(value);
   if (tier) return tier;
   const lower = value.toLowerCase().trim();
-  return MEDIA_TECH_DISPLAY[lower] ?? value.toUpperCase();
+  return (
+    MEDIA_TECH_DISPLAY[lower] ??
+    MEDIA_TECH_FAMILIES.find(([family]) => family.test(lower))?.[1] ??
+    value.toUpperCase()
+  );
 }
 
 export type { ResolutionLabel };
@@ -897,11 +935,25 @@ export function formatResolutionDisplay(
   return '—';
 }
 
+const AUDIO_CHANNELS_DISPLAY: Record<number, string> = {
+  1: 'Mono',
+  2: 'Stereo',
+  3: '2.1',
+  4: '4.0',
+  5: '4.1',
+  6: '5.1',
+  7: '6.1',
+  8: '7.1',
+  10: '7.1.2',
+  12: '7.1.4',
+  16: '7.1.4+',
+};
+
 /**
  * Format audio channels for display.
  *
  * @param channels - Number of audio channels
- * @returns Formatted string: "7.1", "5.1", "Stereo", "Mono", or "Nch"
+ * @returns The layout ("7.1", "5.1", "Stereo", "Mono"), or "Nch" for a count without one
  *
  * @example
  * formatAudioChannels(8) // "7.1"
@@ -911,11 +963,7 @@ export function formatResolutionDisplay(
  */
 export function formatAudioChannels(channels: number | null | undefined): string | null {
   if (!channels) return null;
-  if (channels === 8) return '7.1';
-  if (channels === 6) return '5.1';
-  if (channels === 2) return 'Stereo';
-  if (channels === 1) return 'Mono';
-  return `${channels}ch`;
+  return AUDIO_CHANNELS_DISPLAY[channels] ?? `${channels}ch`;
 }
 
 // Server color palette (40-60% HSL lightness, visible on both dark and light backgrounds)

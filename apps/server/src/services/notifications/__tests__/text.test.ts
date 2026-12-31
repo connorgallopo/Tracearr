@@ -12,9 +12,11 @@ import { toNotificationPayload } from '../types.js';
 import {
   KIDS,
   kidsSession,
+  measuredViolation,
   mediaAdded,
   mediaUpgraded,
   mergedEpisodesAdded,
+  namedPlays,
   session,
   violation,
   serverUpAfterOutage,
@@ -101,6 +103,20 @@ describe('renderText text', () => {
       title: 'Violation Detected',
       message: 'User Test User triggered Test Rule (High severity)',
     });
+  });
+
+  it('keeps the readings of a rule hit to itself', async () => {
+    const text = await render({ type: 'violation', payload: measuredViolation });
+    expect(text.message).toBe('User Test User triggered Test Rule (High severity)');
+  });
+
+  it('names a play by the lines the web shows', async () => {
+    for (const { play, title, subtitle } of namedPlays) {
+      const payload = createMockActiveSession(play);
+      const text = await render({ type: 'session_started', payload });
+      const line = subtitle ? `${title} - ${subtitle}` : title;
+      expect(text.message).toBe(`testuser started watching ${line}`);
+    }
   });
 
   it('builds the stream started message', async () => {

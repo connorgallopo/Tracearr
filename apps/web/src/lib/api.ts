@@ -1582,7 +1582,7 @@ class ApiClient {
     formatDevices: (cell: DeviceCell, timeRange: StatsTimeRange, serverIds: string[]) => {
       const params = this.buildStatsParamsMulti(timeRange, serverIds);
       params.set('platform', cell.device);
-      params.set('codec', cell.codec);
+      params.set('codec', joinListParam(cell.rawCodecs));
       return this.request<{ data: FormatDevice[] }>(`/stats/devices/format?${params.toString()}`);
     },
     playbackHours: (timeRange: StatsTimeRange, serverIds: string[]) => {

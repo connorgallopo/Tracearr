@@ -25,11 +25,7 @@ import {
   resolveServerIds,
   buildMultiServerFragment,
 } from '../../utils/serverFiltering.js';
-import {
-  normalizeVideoCodec,
-  normalizeAudioCodec,
-  normalizeAudioChannels,
-} from '../../utils/codecNormalizer.js';
+import { codecName, type CodecKind } from './codecFilter.js';
 import { buildLibraryCacheKey } from './utils.js';
 import { serverCacheSegment } from '../../lib/scope.js';
 
@@ -53,7 +49,7 @@ interface CodecRow {
  */
 function aggregateCodecs(
   rows: CodecRow[],
-  normalizer: (codec: string | null) => string,
+  kind: CodecKind,
   total: number,
   topN: number = 7
 ): CodecBreakdown {
@@ -62,7 +58,7 @@ function aggregateCodecs(
   const byType = rows.some((row) => row.media_type !== undefined);
 
   for (const row of rows) {
-    const normalized = normalizer(row.codec);
+    const normalized = codecName(kind, row.codec);
     const entry = codecMap.get(normalized) ?? { count: 0, movies: 0, episodes: 0 };
     entry.count += row.count;
     if (row.media_type === 'movie') entry.movies += row.count;
@@ -180,14 +176,10 @@ export const libraryCodecsRoute: FastifyPluginAsync = async (app) => {
       ]);
 
       const response: LibraryCodecsResponse = {
-        video: aggregateCodecs(videoCodecs.rows, normalizeVideoCodec, videoCodecs.total),
-        audio: aggregateCodecs(audioCodecs.rows, normalizeAudioCodec, audioCodecs.total),
-        channels: aggregateCodecs(
-          channels.rows,
-          (ch) => normalizeAudioChannels(ch ? parseInt(ch, 10) : null),
-          channels.total
-        ),
-        music: aggregateCodecs(musicCodecs.rows, normalizeAudioCodec, musicCodecs.total),
+        video: aggregateCodecs(videoCodecs.rows, 'video', videoCodecs.total),
+        audio: aggregateCodecs(audioCodecs.rows, 'audio', audioCodecs.total),
+        channels: aggregateCodecs(channels.rows, 'channels', channels.total),
+        music: aggregateCodecs(musicCodecs.rows, 'audio', musicCodecs.total),
       };
 
       // Cache for 5 minutes

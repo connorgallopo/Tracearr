@@ -1,7 +1,7 @@
 import { clsx, type ClassValue } from 'clsx';
 import { extendTailwindMerge } from 'tailwind-merge';
 import { getName as getCountryNameFromCode } from 'country-list';
-import { formatEpisodeLabel, namesShow, type TranscodeInfo } from '@tracearr/shared';
+import { namesShow, type MediaDisplayFields, type TranscodeInfo } from '@tracearr/shared';
 
 // text-dense is a size step from globals.css; unregistered it would merge away as a text color.
 const twMerge = extendTailwindMerge({
@@ -39,22 +39,6 @@ export function formatLocationCompact(
 }
 
 /**
- * Media display fields interface for formatting media titles
- */
-interface MediaDisplayFields {
-  /** Sessions say episode/track; library items add show, artist and album */
-  mediaType: string | null;
-  mediaTitle: string | null;
-  grandparentTitle?: string | null;
-  seasonNumber?: number | null;
-  episodeNumber?: number | null;
-  year?: number | null;
-  artistName?: string | null;
-  albumName?: string | null;
-  channelTitle?: string | null;
-}
-
-/**
  * Playback position as a percentage of the length. Null when either is
  * unknown: an import can carry a length with no position, and that is not 0%.
  */
@@ -80,51 +64,6 @@ export function getBufferedPercent(session: {
     );
   }
   return info.progress != null ? Math.min(100, Math.round(info.progress)) : null;
-}
-
-/**
- * Get display title for media (handles TV shows vs movies vs music)
- * Formats media information consistently across the application.
- *
- * @param media - Media object with display fields
- * @returns Object with title and subtitle for display
- */
-export function getMediaDisplay(media: MediaDisplayFields): {
-  title: string;
-  subtitle: string | null;
-} {
-  // Jellyfin and Emby name the channel as the title when no program is known
-  const channel =
-    media.mediaType === 'live' && media.channelTitle !== media.mediaTitle
-      ? media.channelTitle
-      : null;
-  if (namesShow(media)) {
-    const episodeInfo = formatEpisodeLabel(media.seasonNumber, media.episodeNumber, {
-      spaced: true,
-    });
-    return {
-      title: media.grandparentTitle,
-      subtitle: [episodeInfo, media.mediaTitle, channel].filter(Boolean).join(' · ') || null,
-    };
-  }
-  if (media.mediaType === 'live') {
-    return { title: media.mediaTitle ?? '', subtitle: channel ?? null };
-  }
-  if (media.mediaType === 'track') {
-    // Music track - show track name as title, artist/album as subtitle
-    const parts: string[] = [];
-    if (media.artistName) parts.push(media.artistName);
-    if (media.albumName) parts.push(media.albumName);
-    return {
-      title: media.mediaTitle ?? '',
-      subtitle: parts.length > 0 ? parts.join(' · ') : null,
-    };
-  }
-  // Movie or other
-  return {
-    title: media.mediaTitle ?? '',
-    subtitle: media.year ? `${media.year}` : null,
-  };
 }
 
 /** Media page paths for the title and subtitle lines getMediaDisplay produces. */

@@ -52,7 +52,7 @@ const inCell = (
   changes,
 });
 
-const ROKU_HEVC = { device: 'Roku', codec: 'HEVC' };
+const ROKU_HEVC = { device: 'Roku', codec: 'HEVC', rawCodecs: ['HEVC'] };
 const ROKU_PLAYS = { platform: 'Roku', codec: 'HEVC', plays: 101, audioOnly: 0 };
 const cellOf = (videoTranscoded: number, audioOnly = 0) => ({
   cell: ROKU_HEVC,
@@ -241,7 +241,12 @@ describe('TranscodingDevices', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Show all 12' }));
 
     const other = cellOf(12);
-    rerender(card({ cell: { ...other, cell: { device: 'Roku', codec: 'H264' } }, devices }));
+    rerender(
+      card({
+        cell: { ...other, cell: { device: 'Roku', codec: 'H.264', rawCodecs: ['H264'] } },
+        devices,
+      })
+    );
 
     expect(rows()).toHaveLength(8);
   });

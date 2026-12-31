@@ -238,6 +238,30 @@ describe('qualityMoves and formatMediaUpgradedMessage', () => {
     ]);
   });
 
+  it('names codecs and channels the way the web does', () => {
+    const { from, ...rest } = upgraded(['videoCodec', 'audioCodec', 'audioChannels']);
+    const moves = qualityMoves({
+      ...rest,
+      from: { ...from, videoCodec: 'H264', audioCodec: 'EC-3', audioChannels: 6 },
+      to: { ...rest.to, videoCodec: 'HEVC', audioCodec: 'dca-ma', audioChannels: 7 },
+    });
+    expect(moves.map(({ move }) => move)).toEqual([
+      'H.264 → HEVC',
+      'EAC3 → DTS-HD MA',
+      '5.1 → 6.1',
+    ]);
+  });
+
+  it('shows the stored spelling where two codecs share a name', () => {
+    const { from, to, ...rest } = upgraded(['audioCodec']);
+    const ctx = {
+      ...rest,
+      from: { ...from, audioCodec: 'PCM_S16LE' },
+      to: { ...to, audioCodec: 'PCM_S24LE' },
+    };
+    expect(qualityMoves(ctx)[0]?.move).toBe('PCM_S16LE → PCM_S24LE');
+  });
+
   it('names every field that moved, not just the first', () => {
     expect(formatMediaUpgradedMessage(upgraded(['resolution', 'fileSize']))).toBe(
       'Cars (2006) on Guardian was upgraded: resolution 1080p → 4K, size 7.5 GB → 39.1 GB'
