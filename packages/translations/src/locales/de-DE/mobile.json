@@ -159,7 +159,7 @@
     "acknowledgeAllTitle_one": "",
     "acknowledgeAllTitle_other": "",
     "pendingCount_one": "",
-    "pendingCount_other": "{{count}} ausstehende"
+    "pendingCount_other": "{{count}} ausstehend"
   },
   "history": {
     "adjustFilters": "Versuche die Filter anzupassen",
@@ -195,7 +195,7 @@
   },
   "unauthenticated": {
     "connectionLost": "Verbindung abgebrochen",
-    "accessRevoked": "Ihr Zugriff auf {{serverName}} wurde widerrufen. Fragen Sie den Serverbesitzer nach einem neuen Kopplungscode.",
+    "accessRevoked": "{{serverName}} akzeptiert dieses Gerät nicht mehr. Koppeln Sie es mit einem neuen Code aus der Web-App erneut.",
     "deviceRemoved": "Dieses Gerät wurde von {{serverName}} entfernt. Koppeln Sie es erneut mit einem neuen Code aus der Web-App.",
     "expired": "{{serverName}} hat dieses Gerät nach 30 Tagen ohne Nutzung abgemeldet. Koppeln Sie es erneut mit einem neuen Code aus der Web-App.",
     "scanQrCode": "QR-Code scannen"
