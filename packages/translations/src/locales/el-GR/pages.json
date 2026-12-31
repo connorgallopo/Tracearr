@@ -2529,7 +2529,7 @@
     },
     "matrix": "Άμεση αναπαραγωγή βίντεο ανά συσκευή και μορφή",
     "mostTranscoded": "Περισσότερη διακωδικοποίηση βίντεο",
-    "cell": "",
+    "cell": "{{device}}, {{format}}",
     "cellAudioOnly": "Μόνο ο ήχος σε {{count, number}} ακόμη",
     "mostly": {
       "resolution": "Κυρίως {{from}} που στάλθηκε ως {{to}}",
