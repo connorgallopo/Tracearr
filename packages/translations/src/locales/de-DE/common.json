@@ -69,9 +69,9 @@
     "directStream": "Direkter Stream",
     "audioTranscode": "Audio-Transkodierung",
     "transcode": "Transkodierung",
-    "hwTranscode": "HW Transkodierung",
+    "hwTranscode": "HW-Transkodierung",
     "burnIn": "Einbrennen",
-    "watched": "Geschaut",
+    "watched": "Gesehen",
     "played": "Gespielt"
   },
   "severity": {
@@ -87,7 +87,7 @@
   "tasks": {
     "title": "Laufende Aufgaben",
     "running": "Laufend",
-    "waiting": "wartend",
+    "waiting": "Wartend",
     "queued": "In der Warteschlange",
     "startedAgo": "Gestartet {{time}}"
   },
@@ -97,14 +97,14 @@
     "ago": "vor {{age}}"
   },
   "periods": {
-    "last7Days": "Letzten 7 Tage",
-    "last30Days": "Letzten 30 Tage",
+    "last7Days": "Letzte 7 Tage",
+    "last30Days": "Letzte 30 Tage",
     "lastYear": "Letzte 12 Monate",
     "byDay": "Nach Tag",
     "byHour": "Nach Stunde",
     "short7Days": "7d",
     "short30Days": "30d",
-    "shortYear": "1y",
+    "shortYear": "1 J",
     "shortAll": "Alle",
     "timeRange": "Zeitraum"
   },
@@ -136,7 +136,7 @@
     "filters": "Filter",
     "trustScore": "Vertrauenswert",
     "lastActivity": "Letzte Aktivität",
-    "serverOwner": "Server-Besitzer",
+    "serverOwner": "Serverbesitzer",
     "resolution": "Auflösung",
     "watchTime": "Wiedergabezeit",
     "listenTime": "Hörzeit",
@@ -144,7 +144,7 @@
     "sessionDetails": "Sitzungsdetails",
     "recentSessions": "Letzte Sitzungen",
     "days": "Tage",
-    "totalSessions": "Gesamte Sitzungen",
+    "totalSessions": "Sitzungen gesamt",
     "sessions": "Sitzungen",
     "apiKey": "API-Schlüssel",
     "rank": "Rang",
@@ -154,7 +154,7 @@
     "name": "Name",
     "product": "Produkt",
     "version": "Version",
-    "deviceId": "Geräte ID",
+    "deviceId": "Geräte-ID",
     "total": "gesamt",
     "mediaLength": "Medienlänge",
     "streamDetails": "Streamdetails",
@@ -165,30 +165,30 @@
     "weekOf": "Woche vom {{date}}",
     "soFar": "bisher",
     "viewers": "Zuschauer",
-    "watchHours": "Wiedergabezeit",
+    "watchHours": "Wiedergabestunden",
     "completion": "Abschluss",
-    "serverLegend": "Server Legende",
+    "serverLegend": "Serverlegende",
     "profile": "Profil",
     "profiles": "Profile",
     "profileRemoved": "{{name}} (entfernt)"
   },
   "search": {
-    "searchUsers": "Suche Benutzer...",
-    "searchTitles": "Suche Titel, Benutzer..."
+    "searchUsers": "Benutzer suchen...",
+    "searchTitles": "Titel, Benutzer suchen..."
   },
   "table": {
     "selectAllOnPage": "Seite komplett auswählen",
     "selectRow": "Zeile auswählen",
     "pageOf": "Seite {{page, number}} von {{total, number}}",
     "pagination": "Seitennavigation",
-    "goToPage": "Gehe zur Seite {{page}}",
+    "goToPage": "Zu Seite {{page}} gehen",
     "sortedAscending": "Sortiert nach {{column}}, aufsteigend",
     "sortedDescending": "Sortiert nach {{column}}, absteigend"
   },
   "filters": {
-    "clearAll": "Alle löschen",
+    "clearAll": "Alle zurücksetzen",
     "done": "Fertig",
-    "remove": "{{label}} Filter entfernen",
+    "remove": "Filter {{label}} entfernen",
     "clearSearch": "Suche zurücksetzen",
     "anyDate": "Beliebiges Datum",
     "dateAfter": "Nach dem {{date}}",
@@ -202,7 +202,7 @@
     "movie": "Film",
     "movie_plural": "Filme",
     "episode": "Folge",
-    "episode_plural": "Episoden",
+    "episode_plural": "Folgen",
     "track": "Track",
     "track_plural": "Tracks",
     "artist_plural": "Künstler",
@@ -219,10 +219,10 @@
   "errors": {
     "generic": "Ein Fehler ist aufgetreten",
     "pageNotFound": "Seite nicht gefunden",
-    "pageNotFoundDesc": "Die Seite, die du suchst, existiert nicht oder wurde verschoben.",
-    "somethingWentWrong": "Etwas ist schief gelaufen",
+    "pageNotFoundDesc": "Die Seite, die Sie suchen, existiert nicht oder wurde verschoben.",
+    "somethingWentWrong": "Etwas ist schiefgelaufen",
     "unexpectedError": "Ein unerwarteter Fehler ist aufgetreten. Bitte versuchen Sie es erneut.",
-    "failedToLoad": "Fehler beim laden {{item}}",
+    "failedToLoad": "Fehler beim Laden: {{item}}",
     "connectionFailed": "Verbindung fehlgeschlagen"
   },
   "count": {
@@ -230,8 +230,8 @@
     "user_other": "{{count}} Benutzer",
     "session_one": "{{count, number}} Sitzung",
     "session_other": "{{count, number}} Sitzungen",
-    "download_one": "{{count}} download",
-    "download_other": "{{count}} downloads",
+    "download_one": "{{count}} Download",
+    "download_other": "{{count}} Downloads",
     "stream_one": "{{count}} Stream",
     "stream_other": "{{count}} Streams",
     "server_one": "{{count}} Server",
@@ -276,7 +276,7 @@
     "noResults": "Keine Ergebnisse gefunden",
     "noData": "Keine Daten verfügbar",
     "noDeviceData": "Keine Gerätedaten verfügbar",
-    "noJobHistory": "Noch keine Aufgabenhistorie",
+    "noJobHistory": "Noch kein Aufgabenverlauf",
     "noSessionsFound": "Keine Sitzungen gefunden",
     "noUserData": "Keine Benutzerdaten verfügbar",
     "noPlayData": "Keine Wiedergabedaten verfügbar",
@@ -291,8 +291,8 @@
   "serverSelector": {
     "all": "Alle Server",
     "some": "{{count}} von {{total}} Servern",
-    "search": "Suche Server...",
+    "search": "Server suchen...",
     "noMatches": "Keine Server gefunden",
-    "historical": "historisch"
+    "historical": "Historisch"
   }
 }
