@@ -26,7 +26,7 @@
     "plexExpired": "",
     "serverConnectFailed": "Nepodařilo se připojit k serveru",
     "createAccountFailed": "Vytvoření účtu se nezdařilo",
-    "invalidCredentials": "Neplatný e-mail nebo heslo",
+    "invalidCredentials": "Neplatné uživatelské jméno, e-mail nebo heslo",
     "claimCodeRequired": "První nastavení vyžaduje kód pozemku",
     "enterClaimCode": "Zadejte kód žádosti",
     "claimCodeDescription": "Zkontrolujte protokoly serveru, aby kód pozemku mohl pokračovat v nastavení",
