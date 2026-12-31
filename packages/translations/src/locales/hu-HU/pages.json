@@ -2529,7 +2529,7 @@
     },
     "matrix": "Videó közvetlen lejátszása eszköz és formátum szerint",
     "mostTranscoded": "Legtöbb videóátkódolás",
-    "cell": "",
+    "cell": "{{device}}, {{format}}",
     "cellAudioOnly": "Csak a hang további {{count, number}} esetben",
     "mostly": {
       "resolution": "Többnyire {{from}} elküldve mint {{to}}",
