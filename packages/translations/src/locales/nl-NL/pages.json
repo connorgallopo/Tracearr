@@ -474,9 +474,7 @@
       "hwDecode": "",
       "hwEncode": "",
       "speed": "",
-      "throttled": "",
-      "channelCount_one": "",
-      "channelCount_other": ""
+      "throttled": ""
     }
   },
   "library": {
@@ -559,16 +557,20 @@
       "failedToLoad": "Opslaggegevens laden mislukt",
       "failedToLoadDesc": "Opslaggegevens kunnen niet worden opgehaald. Probeer het opnieuw.",
       "duplicatesTitle": "Duplicaten",
-      "duplicatesSubtitle": "",
+      "duplicatesDesc": "Titels die als meer dan één bestand zijn opgeslagen.",
+      "noneFound": "Geen",
       "growthPreChangeover": "gebaseerd op de geschiedenis van voor de update",
       "duplicatesFailed": "Het laden van duplicaten is mislukt",
       "noDuplicatesTitle": "Geen duplicaten gevonden",
-      "noDuplicatesDesc": "Er zijn geen titels gevonden met meer dan een fysiek bestand.",
       "colTitle": "Titel",
-      "colMatchType": "Overeenkomsttype",
+      "colWhyUnsure": "Waarom onzeker",
+      "colUhdSize": "4K-grootte",
+      "colUhdPlays": "4K-weergaven",
+      "colSizeByResolution": "Grootte per resolutie",
+      "uhdPlaysNote": "Alleen weergaven die Tracearr kent, tellen mee.",
+      "sizeOfTotal": "{{size}} van {{total}}",
       "colCopies": "Kopieën",
       "colRecoverable": "Vrij te maken ruimte",
-      "sameServer": "Zelfde server",
       "mirror": "Spiegelkopie",
       "missingOnServer": "",
       "missingOnServerHint": "",
@@ -577,7 +579,7 @@
         "title": "",
         "columns": {
           "library": "",
-          "share": ""
+          "share": "Aandeel"
         },
         "serverFailed": ""
       },
@@ -612,7 +614,6 @@
       },
       "growthPerMonth": "",
       "dataDaysProgress": "",
-      "recoverableSize": "",
       "unusedSize": "",
       "roi": {
         "empty": {
@@ -624,17 +625,20 @@
           "lastWatched": ""
         }
       },
-      "matchBadge": {
-        "exact": "",
-        "likely": "",
-        "possible": "",
-        "fuzzy": "",
-        "versions": "",
-        "label": ""
+      "duplicateTabs": {
+        "duplicates": "Duplicaten ({{count, number}})",
+        "possible": "Mogelijk ({{count, number}})",
+        "versions": "4K en andere versies ({{count, number}})"
+      },
+      "duplicateDoubt": {
+        "name": "Verschillende namen",
+        "year": "Ander jaar in pad",
+        "episode": "Andere aflevering in bestandsnaam",
+        "part": "Ander deel in bestandsnaam",
+        "length": "Verschillende lengte",
+        "unproven": "Alleen de naam komt overeen"
       },
       "shrinkPerMonth": "",
-      "groupCount_one": "",
-      "groupCount_other": "",
       "itemCount_one": "",
       "itemCount_other": "",
       "predictedIn_one": "",
@@ -767,8 +771,8 @@
           "title": "",
           "description": ""
         },
-        "titles_one": "",
-        "titles_other": ""
+        "titles_one": "{{count, number}} titel",
+        "titles_other": "{{count, number}} titels"
       },
       "monthly": {
         "watchCount": ""
@@ -804,7 +808,7 @@
     "howUsersEngage": "Hoe gebruikers met inhoud omgaan",
     "howYouEngage": "",
     "playsVsSessions": "Weergaven vs. sessies",
-    "playsVsSessionsDesc": "Alleen volledig bekeken: een weergave telt pas als de totale kijktijd de volledige speelduur van de content dekt",
+    "playsVsSessionsDesc": "Telt een weergave zodra een titel is bekeken, en nog een voor elke volgende volledige speelduur aan kijktijd",
     "activityByDayOfWeek": "Activiteit per weekdag",
     "activityByHourOfDay": "Activiteit per uur",
     "platforms": "",
@@ -3131,7 +3135,7 @@
     },
     "funnel": {
       "title": "",
-      "description": "",
+      "description": "Bekeken volgt de drempel voor bekeken in Instellingen, net als op de bibliotheekpagina's. Een verzoek moet binnen zijn en aan een titel zijn gekoppeld voordat Tracearr dit kan meten.",
       "requested": "",
       "landed": "",
       "watched": "",
