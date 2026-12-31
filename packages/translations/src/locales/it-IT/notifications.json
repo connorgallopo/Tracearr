@@ -79,7 +79,7 @@
         "message": ""
       },
       "streamTerminated": {
-        "title": "",
+        "title": "Stream Terminato",
         "message": "La sessione di riproduzione è stata interrotta"
       },
       "serverUrlUpdated": {
@@ -179,7 +179,7 @@
       "automationCreateFailed": "",
       "automationUpdateFailed": "",
       "automationDeleteFailed": "",
-      "streamTerminateFailed": "",
+      "streamTerminateFailed": "Terminazione dello stream non riuscita",
       "serverUrlUpdateFailed": "Impossibile aggiornare l'URL del server",
       "serverUpdateFailed": "Aggiornamento del server non riuscito",
       "serverLocationSaveFailed": "",
