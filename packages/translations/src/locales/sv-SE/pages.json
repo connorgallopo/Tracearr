@@ -474,9 +474,7 @@
       "hwDecode": "",
       "hwEncode": "",
       "speed": "",
-      "throttled": "",
-      "channelCount_one": "",
-      "channelCount_other": ""
+      "throttled": ""
     }
   },
   "library": {
@@ -559,16 +557,20 @@
       "failedToLoad": "Det gick inte att ladda lagringsdata",
       "failedToLoadDesc": "Kunde inte hämta lagringsdata. Försök igen.",
       "duplicatesTitle": "",
-      "duplicatesSubtitle": "",
+      "duplicatesDesc": "Titlar som är lagrade som mer än en fil.",
+      "noneFound": "Inga",
       "growthPreChangeover": "",
       "duplicatesFailed": "",
       "noDuplicatesTitle": "",
-      "noDuplicatesDesc": "",
-      "colTitle": "",
-      "colMatchType": "",
-      "colCopies": "",
-      "colRecoverable": "",
-      "sameServer": "",
+      "colTitle": "Titel",
+      "colWhyUnsure": "Varför osäkert",
+      "colUhdSize": "4K-storlek",
+      "colUhdPlays": "4K-uppspelningar",
+      "colSizeByResolution": "Storlek per upplösning",
+      "uhdPlaysNote": "Endast uppspelningar som Tracearr känner till räknas.",
+      "sizeOfTotal": "{{size}} av {{total}}",
+      "colCopies": "Kopior",
+      "colRecoverable": "Utrymme som kan frigöras",
       "mirror": "",
       "missingOnServer": "",
       "missingOnServerHint": "",
@@ -577,7 +579,7 @@
         "title": "",
         "columns": {
           "library": "",
-          "share": ""
+          "share": "Andel"
         },
         "serverFailed": ""
       },
@@ -612,7 +614,6 @@
       },
       "growthPerMonth": "",
       "dataDaysProgress": "",
-      "recoverableSize": "",
       "unusedSize": "",
       "roi": {
         "empty": {
@@ -624,17 +625,20 @@
           "lastWatched": ""
         }
       },
-      "matchBadge": {
-        "exact": "",
-        "likely": "",
-        "possible": "",
-        "fuzzy": "",
-        "versions": "",
-        "label": ""
+      "duplicateTabs": {
+        "duplicates": "Dubbletter ({{count, number}})",
+        "possible": "Möjliga ({{count, number}})",
+        "versions": "4K och andra versioner ({{count, number}})"
+      },
+      "duplicateDoubt": {
+        "name": "Olika namn",
+        "year": "Annat år i sökvägen",
+        "episode": "Annat avsnitt i filnamnet",
+        "part": "Annan del i filnamnet",
+        "length": "Olika längd",
+        "unproven": "Bara namnet stämmer"
       },
       "shrinkPerMonth": "",
-      "groupCount_one": "",
-      "groupCount_other": "",
       "itemCount_one": "",
       "itemCount_other": "",
       "predictedIn_one": "",
@@ -767,8 +771,8 @@
           "title": "",
           "description": ""
         },
-        "titles_one": "",
-        "titles_other": ""
+        "titles_one": "{{count, number}} titel",
+        "titles_other": "{{count, number}} titlar"
       },
       "monthly": {
         "watchCount": ""
@@ -804,7 +808,7 @@
     "howUsersEngage": "Hur användare engagerar sig med innehåll",
     "howYouEngage": "",
     "playsVsSessions": "Uppspelningar mot sessioner",
-    "playsVsSessionsDesc": "Endast helt uppspelade: en uppspelning räknas när den totala visningstiden täcker innehållets hela speltid",
+    "playsVsSessionsDesc": "Räknar en uppspelning när en titel har setts, och ytterligare en för varje ny full speltid",
     "activityByDayOfWeek": "Aktivitet efter veckodag",
     "activityByHourOfDay": "Aktivitet efter timme på dygnet",
     "platforms": "Plattformar",
@@ -3131,7 +3135,7 @@
     },
     "funnel": {
       "title": "",
-      "description": "",
+      "description": "Sedd följer gränsen för sedd i Inställningar, precis som på bibliotekssidorna. En förfrågan måste ha kommit in och matchats med en titel innan Tracearr kan mäta det.",
       "requested": "",
       "landed": "",
       "watched": "",
