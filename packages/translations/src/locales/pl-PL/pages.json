@@ -2659,7 +2659,7 @@
     },
     "matrix": "Bezpośrednie odtwarzanie wideo według urządzenia i formatu",
     "mostTranscoded": "Najwięcej transkodowanego wideo",
-    "cell": "{{device}}, {{format}}",
+    "cell": "",
     "cellAudioOnly": "Tylko dźwięk w kolejnych {{count, number}}",
     "mostly": {
       "resolution": "Głównie {{from}} wysłane jako {{to}}",
