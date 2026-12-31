@@ -187,7 +187,7 @@
   },
   "unauthenticated": {
     "connectionLost": "连接丢失",
-    "accessRevoked": "您对 {{serverName}} 的访问权限已被撤销。请向服务器所有者索取新的配对码。",
+    "accessRevoked": "{{serverName}} 不再接受此设备。请使用网页应用中的新配对码重新配对。",
     "deviceRemoved": "此设备已从 {{serverName}} 移除。请使用网页应用中的新代码重新配对。",
     "expired": "由于 30 天未使用，{{serverName}} 已将此设备退出登录。请使用网页应用中的新代码重新配对。",
     "scanQrCode": "扫描二维码"
