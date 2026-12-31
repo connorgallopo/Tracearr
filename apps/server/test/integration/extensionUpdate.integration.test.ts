@@ -439,11 +439,16 @@ describe('while Tracearr runs', () => {
       if (!String(args[0]).includes('ALTER EXTENSION')) return answer;
       const { processID } = this as unknown as { processID: number };
       return (answer as Promise<unknown>).finally(async () => {
-        const [row] = await admin<{ state: string }>(
-          'SELECT state FROM pg_stat_activity WHERE pid = $1',
-          [processID]
-        );
-        states.push(row!.state);
+        let state: string | undefined = 'active';
+        // The answer can be here before the server has noted the end of the statement
+        while (state === 'active') {
+          const [row] = await admin<{ state: string }>(
+            'SELECT state FROM pg_stat_activity WHERE pid = $1',
+            [processID]
+          );
+          state = row?.state;
+        }
+        states.push(state!);
       });
     } as never);
 
