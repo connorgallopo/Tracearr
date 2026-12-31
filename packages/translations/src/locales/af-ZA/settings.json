@@ -694,7 +694,7 @@
     "installedBadge": "",
     "latestBadge": "",
     "series": "",
-    "docs": "",
+    "docs": "Dokumentasie",
     "source": "",
     "empty": "",
     "types": {
@@ -732,7 +732,7 @@
     "bannerDatabase": "",
     "bannerData": "",
     "showHow": "",
-    "hide": "",
+    "hide": "Versteek totdat Tracearr herbegin",
     "titleDatabase": "",
     "titleData": "",
     "fields": {
@@ -772,6 +772,10 @@
       "fixData": ""
     },
     "faq": ""
+  },
+  "databaseMove": {
+    "space": "Tracearr kon nie sy databasis na PostgreSQL 18 skuif nie. Dit benodig {{needed}} vrye spasie, en {{free}} is vry. Alles bly werk. Tracearr probeer weer wanneer dit die volgende keer begin.",
+    "failed": "Tracearr kon nie sy databasis na PostgreSQL 18 skuif nie. Die rede staan in die houer se log. Alles bly werk."
   },
   "backup": {
     "title": "",
@@ -844,6 +848,7 @@
       "databaseImageFix": "",
       "databaseImageHelm": "",
       "databaseImageOwnServer": "",
+      "databaseImageOlder": "Om dit te herstel, stel 'n nuwe, leë installasie op met die databasisbeeld hieronder en herstel die rugsteun daar. Verander daarna die beeld terug na die een wat jy nou gebruik. Tracearr werk dan self die databasis by.",
       "copyImage": "",
       "warningSameInstall": "",
       "warningOtherInstall": ""
