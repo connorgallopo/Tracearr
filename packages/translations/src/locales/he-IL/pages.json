@@ -2580,8 +2580,8 @@
     "noDeviceDataPeriod": "אין נתוני מכשירים בתקופה זו",
     "legend": "מקרא:",
     "directPlayHigh": "≥80% ישיר",
-    "directPlayMid": "",
-    "directPlayLow": "",
+    "directPlayMid": "50-79%",
+    "directPlayLow": "<50%",
     "hours": {
       "day": "שעות ניגון ביום",
       "week": "שעות ניגון בשבוע",
@@ -2594,7 +2594,7 @@
     },
     "matrix": "ניגון ישיר של וידאו לפי מכשיר ופורמט",
     "mostTranscoded": "הכי הרבה קידוד וידאו מחדש",
-    "cell": "",
+    "cell": "{{device}}, {{format}}",
     "cellAudioOnly": "רק האודיו בעוד {{count, number}}",
     "mostly": {
       "resolution": "⁧לרוב ⁦{{from}}⁩ נשלח כ-⁦{{to}}⁩⁩",
