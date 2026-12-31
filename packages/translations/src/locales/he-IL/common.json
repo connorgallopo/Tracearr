@@ -182,8 +182,8 @@
     "pageOf": "עמוד {{page, number}} מתוך {{total, number}}",
     "pagination": "ניווט בין עמודים",
     "goToPage": "עבור לעמוד {{page}}",
-    "sortedAscending": "",
-    "sortedDescending": ""
+    "sortedAscending": "ממוין לפי {{column}}, בסדר עולה",
+    "sortedDescending": "ממוין לפי {{column}}, בסדר יורד"
   },
   "filters": {
     "clearAll": "נקה הכול",
@@ -300,7 +300,7 @@
     "noSessionsFound": "לא נמצאו סשנים",
     "noUserData": "אין נתוני משתמשים",
     "noPlayData": "אין נתוני צפייה",
-    "nothingPlayedInRange": "",
+    "nothingPlayedInRange": "לא נוגן דבר בטווח הזה",
     "noLocationData": "אין נתוני מיקום"
   },
   "confirmations": {
