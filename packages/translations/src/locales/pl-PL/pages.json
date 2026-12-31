@@ -775,7 +775,7 @@
       },
       "notSynced": {
         "title": "Biblioteka nie jest jeszcze zsynchronizowana",
-        "body": "Statystyki biblioteki pojawią się tutaj, gdy zostanie ona zsynchronizowana. Zwykle dzieje się to automatycznie co godzinę."
+        "body": "Statystyki biblioteki pojawią się tutaj, gdy zostanie ona zsynchronizowana. Synchronizacja rozpoczyna się po dodaniu serwera i powtarza się co 12 godzin."
       },
       "syncQueued": {
         "title": "Synchronizacja biblioteki w kolejce",
