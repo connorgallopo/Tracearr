@@ -127,16 +127,16 @@
     "scopedSenders_other": "{{count}} из них ограничены одним сервером"
   },
   "session": {
-    "streamTerminated": "",
+    "streamTerminated": "Поток завершён",
     "sessionStopped": "Сессия воспроизведения остановлена.",
-    "failedToTerminate": ""
+    "failedToTerminate": "Не удалось завершить"
   },
   "userDetail": {
     "userMayBeRemoved": "Возможно, этот пользователь был удалён.",
     "noLocationsRecorded": "Нет записанных местоположений",
     "noDevicesRecorded": "Нет записанных устройств",
     "noViolations": "Нарушений нет",
-    "noTerminations": "",
+    "noTerminations": "Завершённых потоков нет",
     "lastSeen": "Последняя активность: {{relative}}",
     "terminatedBy": "Кем: @{{username}}",
     "terminatedByName": "Кем: {{name}}",
