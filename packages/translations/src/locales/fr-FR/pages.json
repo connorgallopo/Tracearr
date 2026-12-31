@@ -474,9 +474,7 @@
       "hwDecode": "",
       "hwEncode": "",
       "speed": "",
-      "throttled": "",
-      "channelCount_one": "",
-      "channelCount_other": ""
+      "throttled": ""
     }
   },
   "library": {
@@ -559,16 +557,20 @@
       "failedToLoad": "Impossible de charger les données de stockage",
       "failedToLoadDesc": "Impossible de récupérer les données de stockage. Veuillez réessayer.",
       "duplicatesTitle": "Doublons",
-      "duplicatesSubtitle": "Titres stockés dans plusieurs fichiers physiques, tous serveurs, bibliothèques et versions confondus.",
+      "duplicatesDesc": "Titres stockés dans plus d'un fichier.",
+      "noneFound": "Aucun",
       "growthPreChangeover": "basé sur l'historique d'avant la mise à jour",
       "duplicatesFailed": "Échec du chargement des doublons",
       "noDuplicatesTitle": "Aucun doublon trouvé",
-      "noDuplicatesDesc": "Aucun titre avec plus d'un fichier physique détecté.",
       "colTitle": "Titre",
-      "colMatchType": "Type de correspondance",
+      "colWhyUnsure": "Pourquoi incertain",
+      "colUhdSize": "Taille 4K",
+      "colUhdPlays": "Lectures 4K",
+      "colSizeByResolution": "Taille par résolution",
+      "uhdPlaysNote": "Seules les lectures connues de Tracearr sont comptées.",
+      "sizeOfTotal": "{{size}} sur {{total}}",
       "colCopies": "Copies",
       "colRecoverable": "Espace récupérable",
-      "sameServer": "Même serveur",
       "mirror": "Miroir",
       "missingOnServer": "",
       "missingOnServerHint": "",
@@ -577,7 +579,7 @@
         "title": "",
         "columns": {
           "library": "",
-          "share": ""
+          "share": "Part"
         },
         "serverFailed": ""
       },
@@ -612,7 +614,6 @@
       },
       "growthPerMonth": "",
       "dataDaysProgress": "",
-      "recoverableSize": "",
       "unusedSize": "",
       "roi": {
         "empty": {
@@ -624,17 +625,20 @@
           "lastWatched": ""
         }
       },
-      "matchBadge": {
-        "exact": "",
-        "likely": "",
-        "possible": "",
-        "fuzzy": "",
-        "versions": "",
-        "label": ""
+      "duplicateTabs": {
+        "duplicates": "Doublons ({{count, number}})",
+        "possible": "Possibles ({{count, number}})",
+        "versions": "4K et autres versions ({{count, number}})"
+      },
+      "duplicateDoubt": {
+        "name": "Noms différents",
+        "year": "Autre année dans le chemin",
+        "episode": "Autre épisode dans le nom du fichier",
+        "part": "Autre partie dans le nom du fichier",
+        "length": "Durée différente",
+        "unproven": "Seul le nom correspond"
       },
       "shrinkPerMonth": "",
-      "groupCount_one": "",
-      "groupCount_other": "",
       "itemCount_one": "",
       "itemCount_other": "",
       "predictedIn_one": "",
@@ -767,8 +771,8 @@
           "title": "",
           "description": ""
         },
-        "titles_one": "",
-        "titles_other": ""
+        "titles_one": "{{count, number}} titre",
+        "titles_other": "{{count, number}} titres"
       },
       "monthly": {
         "watchCount": ""
@@ -804,7 +808,7 @@
     "howUsersEngage": "Comment les utilisateurs interagissent avec le contenu",
     "howYouEngage": "",
     "playsVsSessions": "Lectures et sessions",
-    "playsVsSessionsDesc": "Lectures complètes uniquement — considère une lecture comme valide lorsque le temps total de visionnage couvre l’intégralité de la durée du contenu",
+    "playsVsSessionsDesc": "Compte une lecture dès qu’un titre est vu, puis une autre pour chaque durée complète de visionnage supplémentaire",
     "activityByDayOfWeek": "Activité par jour de la semaine",
     "activityByHourOfDay": "Activité par heure de la journée",
     "platforms": "Plateformes",
@@ -3131,7 +3135,7 @@
     },
     "funnel": {
       "title": "",
-      "description": "",
+      "description": "« Vu » suit le seuil de visionnage des Paramètres, comme sur les pages de la bibliothèque. Une demande doit être disponible et associée à un titre avant que Tracearr puisse le mesurer.",
       "requested": "",
       "landed": "",
       "watched": "",
