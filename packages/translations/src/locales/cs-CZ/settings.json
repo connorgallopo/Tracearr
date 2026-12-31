@@ -730,7 +730,7 @@
     "installedBadge": "",
     "latestBadge": "",
     "series": "",
-    "docs": "",
+    "docs": "Dokumentace",
     "source": "",
     "empty": "",
     "types": {
@@ -780,7 +780,7 @@
     "bannerDatabase": "",
     "bannerData": "",
     "showHow": "",
-    "hide": "",
+    "hide": "Skrýt do restartu Tracearru",
     "titleDatabase": "",
     "titleData": "",
     "fields": {
@@ -820,6 +820,10 @@
       "fixData": ""
     },
     "faq": ""
+  },
+  "databaseMove": {
+    "space": "Tracearr nemohl převést svou databázi na PostgreSQL 18. Potřebuje {{needed}} volného místa a volných je {{free}}. Vše funguje dál. Tracearr to zkusí znovu při příštím spuštění.",
+    "failed": "Tracearr nemohl převést svou databázi na PostgreSQL 18. Důvod najdete v logu kontejneru. Vše funguje dál."
   },
   "backup": {
     "title": "Záloha",
@@ -892,6 +896,7 @@
       "databaseImageFix": "",
       "databaseImageHelm": "",
       "databaseImageOwnServer": "",
+      "databaseImageOlder": "Chcete-li ji obnovit, vytvořte novou, prázdnou instalaci s níže uvedeným databázovým obrazem a zálohu obnovte v ní. Potom obraz změňte zpět na ten, který používáte teď. Tracearr pak databázi aktualizuje sám.",
       "copyImage": "",
       "warningSameInstall": "",
       "warningOtherInstall": ""
