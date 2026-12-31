@@ -347,7 +347,7 @@
     "violations": "Naruszenia",
     "terminationHistory": "Historia przerwań",
     "noViolationsFound": "Brak naruszeń dla tego użytkownika.",
-    "noTerminationsFound": "Brak przerwanych strumieni tego użytkownika.",
+    "noTerminationsFound": "Brak przerwanych strumieni dla tego użytkownika.",
     "byRule": "Kto / Reguła",
     "manual": "Ręcznie",
     "unknownRule": "Nieznana reguła",
@@ -2657,18 +2657,18 @@
       "either": "Wideo lub dźwięk",
       "notTranscoded": "Bez transkodowania"
     },
-    "matrix": "Bezpośrednie odtwarzanie wideo według urządzenia i formatu",
+    "matrix": "Bezpośrednie odtwarzanie wideo wg urządzenia i formatu",
     "mostTranscoded": "Najwięcej transkodowanego wideo",
-    "cell": "",
+    "cell": "{{device}}, {{format}}",
     "cellAudioOnly": "Tylko dźwięk w kolejnych {{count, number}}",
     "mostly": {
-      "resolution": "Głównie {{from}} wysłane jako {{to}}",
-      "bitrate": "Głównie wysłane z niższą przepływnością",
+      "resolution": "Głównie {{from}} przesyłane jako {{to}}",
+      "bitrate": "Głównie przesyłane z niższą przepływnością",
       "subtitles": "Głównie z wypalonymi napisami",
-      "sameQuality": "Głównie zmiana na inny format, ta sama jakość"
+      "sameQuality": "Głównie konwersja na inny format, ta sama jakość"
     },
     "change": {
-      "resolution": "{{from}} wysłane jako {{to}}",
+      "resolution": "{{from}} przesyłane jako {{to}}",
       "bitrate": "Niższa przepływność",
       "subtitles": "Wypalone napisy",
       "sameQuality": "Inny format, ta sama jakość"
@@ -2793,7 +2793,7 @@
     "tasks": "Zadania",
     "logs": "Logi",
     "plexAccounts": "Konta Plex",
-    "terminations": "Przerwania",
+    "terminations": "Przerwane strumienie",
     "libraryItems": "Elementy biblioteki",
     "environment": "Środowisko",
     "systemInformation": "Informacje o systemie",
@@ -2810,7 +2810,7 @@
     "clearViolations": "Wyczyść naruszenia",
     "clearAutomations": "Usuń wszystkie automatyzacje i ich uruchomienia",
     "clearAutomationsConfirm": "Usunąć wszystkie automatyzacje wraz z ich uruchomieniami?",
-    "clearTerminationLogs": "Wyczyść dzienniki przerwań",
+    "clearTerminationLogs": "Wyczyść dzienniki przerwanych strumieni",
     "clearLibraryCache": "Wyczyść pamięć podręczną biblioteki",
     "clearSessions": "Wyczyść sesje",
     "clearUsers": "Wyczyść użytkowników",
