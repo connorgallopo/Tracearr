@@ -29,7 +29,8 @@ export const COLUMN_WIDTHS = {
   platform: 130,
   location: 170,
   ip: 130,
-  quality: 140,
+  // the Audio Transcode badge needs 148 to stay on one line
+  quality: 150,
   // room for its sort button, which would otherwise spill past the column at the min width
   duration: 120,
   progress: 110,
