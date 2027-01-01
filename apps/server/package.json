@@ -46,7 +46,6 @@
     "@fastify/rate-limit": "^11.3.1",
     "@fastify/sensible": "^6.0.8",
     "@fastify/static": "^11.0.0",
-    "@fastify/websocket": "^11.3.8",
     "@tracearr/emails": "workspace:*",
     "@tracearr/shared": "workspace:*",
     "archiver": "^8.0.0",
@@ -68,7 +67,6 @@
     "pg": "^8.23.1",
     "sharp": "^0.35.6",
     "socket.io": "^4.8.4",
-    "stream-json": "^3.9.1",
     "undici": "^8.14.1",
     "unzipper": "^0.12.5",
     "zod": "^4.6.7"
@@ -78,7 +76,6 @@
     "@types/archiver": "^8.0.0",
     "@types/bcrypt": "^6.0.0",
     "@types/pg": "^8.23.1",
-    "@types/stream-json": "^1.7.8",
     "@types/unzipper": "^0.10.11",
     "@vitest/coverage-v8": "^5.1.2",
     "drizzle-kit": "^0.31.11",

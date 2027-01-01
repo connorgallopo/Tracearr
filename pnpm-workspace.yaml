@@ -10,6 +10,25 @@ overrides:
   domutils@3: '^4.1.0'
   '@esbuild-kit/core-utils>esbuild': '^0.28.0'
   'drizzle-kit>esbuild': '^0.28.2'
+  # Never loaded here: optional peers that other workspaces have, the command line part of
+  # react-email, and a file system for the Bare runtime. Listed so that they are not installed.
+  'better-auth>drizzle-kit': '-'
+  'better-auth>vitest': '-'
+  'better-auth>vue': '-'
+  'react-email>@babel/parser': '-'
+  'react-email>chokidar': '-'
+  'react-email>commander': '-'
+  'react-email>conf': '-'
+  'react-email>esbuild': '-'
+  'react-email>jiti': '-'
+  'react-email>log-symbols': '-'
+  'react-email>mime-types': '-'
+  'react-email>nypm': '-'
+  'react-email>picospinner': '-'
+  'react-email>prompts': '-'
+  'react-email>socket.io': '-'
+  'react-email>tsconfig-paths': '-'
+  'tar-stream>bare-fs': '-'
 publicHoistPattern:
   - '@babel/types'
 allowBuilds:

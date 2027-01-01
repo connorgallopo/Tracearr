@@ -7,7 +7,9 @@
 # renovate: datasource=npm depName=pnpm versioning=npm
 ARG PNPM_VERSION=12.31.0
 
-FROM node:26-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS pnpm
+FROM node:26-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS base
+
+FROM base AS pnpm
 
 # pnpm's install script is what puts its native binary in place. corepack never runs it,
 # and npm 12 blocks it unless allowed, so both leave pnpm's shebang-less fallback shim instead.
@@ -44,13 +46,91 @@ COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY apps/server/package.json ./apps/server/
 COPY packages/shared/package.json ./packages/shared/
 COPY packages/emails/package.json ./packages/emails/
-RUN pnpm install --prod --frozen-lockfile --ignore-scripts --filter @tracearr/server...
+COPY docker/layer-times.sh /
+# Node never loads the files that are deleted here: source maps, types, TypeScript sources (it refuses
+# them inside node_modules) and binaries for other systems. Only node_modules stays, because the
+# manifests change more often.
+RUN pnpm install --prod --frozen-lockfile --ignore-scripts --filter @tracearr/server... \
+    && find . -path '*/node_modules/*' -type f \( -name '*.map' -o -name '*.ts' -o -name '*.cts' -o -name '*.mts' \) -delete \
+    && find node_modules -path '*/prebuilds/*' -prune ! -name "linux-$(node -p process.arch)" -exec rm -rf {} + \
+    && rm -rf node_modules/.modules.yaml node_modules/.pnpm-workspace-state* node_modules/.pnpm/lock.yaml \
+    && find . -name node_modules -prune -o -type f -exec rm {} + \
+    && /layer-times.sh .
 
-# Same image and digest as the builder, so the runtime Node is the pinned one and every
-# layer below rebuilds when that pin moves instead of staying in the build cache.
-FROM node:26-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS runtime
+# Each stage from here on has one layer of the image in /layer, with the same digest in every build
+# that has the same files. --link keeps that digest when a layer below it is another one.
+FROM base AS layer
 
-# Install dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends binutils ca-certificates curl
+COPY docker/layer-times.sh /
+WORKDIR /layer
+
+FROM layer AS node-binary
+
+RUN mkdir -p usr/local/bin \
+    && strip --strip-unneeded -o usr/local/bin/node /usr/local/bin/node \
+    && /layer-times.sh .
+
+# Tailscale VPN binary (userspace networking, no root required), at the same pin as Dockerfile. The
+# Debian package would bring iptables along, which userspace networking does not use.
+FROM layer AS tailscale
+
+# renovate: datasource=deb depName=tailscale
+ARG TAILSCALE_VERSION=1.106.6
+ARG TARGETARCH
+RUN curl -fsSLo /tmp/tailscale.tgz "https://pkgs.tailscale.com/stable/tailscale_${TAILSCALE_VERSION}_${TARGETARCH}.tgz" \
+    && tar -xzf /tmp/tailscale.tgz -C /tmp --strip-components=1 \
+    && mkdir -p usr/bin usr/sbin \
+    && strip --strip-unneeded -o usr/bin/tailscale /tmp/tailscale \
+    && strip --strip-unneeded -o usr/sbin/tailscaled /tmp/tailscaled \
+    && /layer-times.sh .
+
+FROM layer AS basemap
+
+COPY data/basemap.pmtiles data/BASEMAP_NOTICE.txt app/data/
+RUN /layer-times.sh .
+
+# GeoIP databases, refreshed from MaxMind on every build
+FROM layer AS geoip-city
+
+COPY data/GeoLite2-City.mmdb app/data/
+RUN /layer-times.sh .
+
+FROM layer AS geoip-asn
+
+COPY data/GeoLite2-ASN.mmdb app/data/
+RUN /layer-times.sh .
+
+# Fonts and icons of the map, apart from the rest of the web app because they hardly ever change
+FROM layer AS map-fonts
+
+COPY --from=builder /app/apps/web/dist/basemaps app/apps/web/dist/basemaps
+RUN /layer-times.sh .
+
+# Web static files (served by server or reverse proxy)
+FROM layer AS web
+
+COPY --from=builder --exclude=basemaps /app/apps/web/dist app/apps/web/dist
+RUN /layer-times.sh .
+
+# The server with the workspace packages and the database migrations
+FROM layer AS server
+
+COPY package.json app/
+COPY apps/server/package.json app/apps/server/
+COPY packages/shared/package.json app/packages/shared/
+COPY packages/emails/package.json app/packages/emails/
+COPY --from=builder --exclude=**/*.map --exclude=**/*.d.ts /app/apps/server/dist app/apps/server/dist
+COPY --from=builder /app/apps/server/scripts app/apps/server/scripts
+COPY --from=builder /app/apps/server/src/db/migrations app/apps/server/src/db/migrations
+COPY --from=builder --exclude=**/*.map --exclude=**/*.d.ts /app/packages/shared/dist app/packages/shared/dist
+COPY --from=builder --exclude=**/*.map --exclude=**/*.d.ts /app/packages/emails/dist app/packages/emails/dist
+COPY assets/logo.png app/assets/
+RUN /layer-times.sh .
+
+# Debian with what runs beside Node. Nothing runs npm at runtime, and Node comes in a layer of its own.
+FROM base AS system
+
 RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
     curl \
     ca-certificates \
@@ -72,12 +152,16 @@ RUN curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | gpg --dearmo
     && sed -ri 's/^#?(create_main_cluster) .*$/\1 = false/' /etc/postgresql-common/createcluster.conf \
     && rm -rf /var/lib/apt/lists/*
 
+RUN rm -rf /usr/local/bin/node /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/docker-entrypoint.sh \
+    /usr/local/include /usr/local/lib/node_modules /usr/local/share/doc /usr/local/share/man \
+    /usr/local/CHANGELOG.md /usr/local/README.md
+
 # =============================================================================
 # PostgreSQL 15, for databases that earlier images made
 # =============================================================================
 # What it takes to run such a database and for pg_upgrade to read it. A stage of its own, because
 # the package brings LLVM along, which is larger than everything copied out of here.
-FROM runtime AS postgres15
+FROM system AS postgres15
 
 # apt.postgresql.org lists only the last few minors of a version, and the archive keeps them all
 RUN echo "deb [signed-by=/usr/share/keyrings/postgresql-keyring.gpg] https://apt-archive.postgresql.org/pub/repos/apt bookworm-pgdg-archive main" > /etc/apt/sources.list.d/pgdg.list
@@ -94,6 +178,7 @@ RUN apt-get update \
         "postgresql-client-15=${POSTGRESQL_15_VERSION}" \
         "timescaledb-2-postgresql-15=${TIMESCALEDB_15_VERSION}" \
         "timescaledb-2-loader-postgresql-15=${TIMESCALEDB_15_VERSION}" \
+        binutils \
     && version="${TIMESCALEDB_15_VERSION%%~*}" \
     && cd /usr/lib/postgresql/15 \
     && rm -rf lib/bitcode lib/pgxs lib/llvmjit* \
@@ -101,12 +186,29 @@ RUN apt-get update \
     && find bin -type f ! -name postgres ! -name pg_ctl ! -name pg_controldata ! -name pg_resetwal ! -name pg_config -delete \
     && rm -rf /usr/share/postgresql/15/man \
     && find /usr/share/postgresql/15/extension -name 'timescaledb--*.sql' ! -name "timescaledb--*--${version}.sql" ! -name "timescaledb--${version}.sql" -delete \
-    && test -f "lib/timescaledb-${version}.so"
+    && test -f "lib/timescaledb-${version}.so" \
+    && strip --strip-unneeded lib/timescaledb*.so \
+    && mkdir -p /layer/usr/lib/postgresql /layer/usr/share/postgresql \
+    && mv /usr/lib/postgresql/15 /layer/usr/lib/postgresql/ \
+    && mv /usr/share/postgresql/15 /layer/usr/share/postgresql/
+COPY docker/layer-times.sh /
+RUN /layer-times.sh /layer
 
 # =============================================================================
 # Production All-in-One Image
 # =============================================================================
-FROM runtime
+# Starts empty, so that the layers can go from the one that changes least to the one that changes
+# most: Docker's older storage downloads every layer above a changed one again, also those with the
+# same digest. Only its containerd storage goes by the digest alone.
+FROM scratch
+
+# 1001 is the user and group tracearr: --link knows no names
+COPY --link --chown=1001:1001 --from=basemap /layer /
+COPY --link --chown=1001:1001 --from=map-fonts /layer /
+COPY --link --from=postgres15 /layer /
+COPY --link --from=node-binary /layer /
+COPY --link --from=system / /
+ENV PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
 # Install PostgreSQL 18 + TimescaleDB
 # renovate: datasource=deb depName=timescaledb-2-postgresql-18
@@ -114,7 +216,7 @@ ARG TIMESCALEDB_VERSION=2.32.3~debian12-1807
 # A PostgreSQL minor can break the TimescaleDB build beside it. Move the two together.
 # renovate: datasource=deb depName=postgresql-18
 ARG POSTGRESQL_VERSION=18.7-1.pgdg12+5
-# TimescaleDB versions that stay beside the one above, each about 12 MB. A backup loads at the
+# TimescaleDB versions that stay beside the one above, each 2 to 4 MB. A backup loads at the
 # version it was made with, or at one with the same internal tables, which are the groups in
 # packages/shared/src/restoreVersions.ts. Here is one of each group that earlier images made backups
 # with, and of the one that Compose installs since August 2026 have. 2.28.5 is also the version at
@@ -131,6 +233,7 @@ RUN apt-get update \
         "timescaledb-2-loader-postgresql-18=${TIMESCALEDB_VERSION}" \
         timescaledb-tools \
         attr \
+        binutils \
     && shipped="${TIMESCALEDB_VERSION%%~*}" \
     && keep=" ${shipped} ${KEEP_TIMESCALEDB} " \
     && cd /usr/share/postgresql/18/extension \
@@ -144,26 +247,18 @@ RUN apt-get update \
         test -f "timescaledb--$version.sql" -a -f "/usr/lib/postgresql/18/lib/timescaledb-$version.so" \
             || { echo "TimescaleDB $version is not in the package" >&2; exit 1; }; \
     done \
+    && strip --strip-unneeded /usr/lib/postgresql/18/lib/timescaledb*.so \
+    && apt-get purge -y --auto-remove binutils \
     && rm -rf /var/lib/apt/lists/*
-
-COPY --from=postgres15 /usr/lib/postgresql/15 /usr/lib/postgresql/15
-COPY --from=postgres15 /usr/share/postgresql/15 /usr/share/postgresql/15
 
 # psql, pg_dump and pg_restore of 18, which also work with a server of 15. The ones in /usr/bin are
 # wrappers that look for a cluster of Debian's own.
 ENV PATH=/usr/lib/postgresql/18/bin:$PATH
 
-# Install Tailscale VPN binary (userspace networking, no root required)
-# renovate: datasource=deb depName=tailscale
-ARG TAILSCALE_VERSION=1.106.6
-RUN curl -fsSL https://pkgs.tailscale.com/stable/debian/bookworm.noarmor.gpg -o /usr/share/keyrings/tailscale-keyring.gpg \
-    && echo "deb [signed-by=/usr/share/keyrings/tailscale-keyring.gpg] https://pkgs.tailscale.com/stable/debian bookworm main" > /etc/apt/sources.list.d/tailscale.list \
-    && apt-get update \
-    && apt-get install -y --no-install-recommends "tailscale=${TAILSCALE_VERSION}" \
-    && rm -rf /var/lib/apt/lists/*
-
 # Install Redis 8 from official Redis repository
-# redis-server depends on the exact same redis-tools version, so both take the pin.
+# redis-server depends on the exact same redis-tools version, so both take the pin. Redis does not
+# start when its config names a module that is not there, so the search, JSON, time series and bloom
+# filter modules, which nothing here uses, go together with their lines.
 # renovate: datasource=deb depName=redis-server
 ARG REDIS_VERSION=6:8.12.2-1rl1~bookworm1
 RUN curl -fsSL https://packages.redis.io/keys/deb | gpg --dearmor -o /usr/share/keyrings/redis-keyring.gpg \
@@ -171,11 +266,8 @@ RUN curl -fsSL https://packages.redis.io/keys/deb | gpg --dearmor -o /usr/share/
     && echo "deb [signed-by=/usr/share/keyrings/redis-keyring.gpg] https://packages.redis.io/deb bookworm main" > /etc/apt/sources.list.d/redis.list \
     && apt-get update \
     && apt-get install -y --no-install-recommends "redis-server=${REDIS_VERSION}" "redis-tools=${REDIS_VERSION}" \
-    && rm -rf /var/lib/apt/lists/*
-
-# Configure Redis to listen only on localhost
-RUN sed -i 's/^bind .*/bind 127.0.0.1/' /etc/redis/redis.conf \
-    && sed -i 's/^daemonize yes/daemonize no/' /etc/redis/redis.conf
+    && rm -rf /var/lib/apt/lists/* /usr/lib/redis/modules \
+    && sed -i -e 's/^bind .*/bind 127.0.0.1/' -e 's/^daemonize yes/daemonize no/' -e '/^loadmodule /d' /etc/redis/redis.conf
 
 # Create tracearr user for running the application (non-root)
 RUN groupadd --system --gid 1001 tracearr \
@@ -184,25 +276,12 @@ RUN groupadd --system --gid 1001 tracearr \
 # Create app directory
 WORKDIR /app
 
-# Basemap tiles change far less often than anything below, so they come first and stay cached
-COPY --chown=tracearr:tracearr data/basemap.pmtiles ./data/basemap.pmtiles
-COPY --chown=tracearr:tracearr data/BASEMAP_NOTICE.txt ./data/BASEMAP_NOTICE.txt
-
-# Copied before any build output so a code-only change reuses this layer.
-COPY --from=deps --chown=tracearr:tracearr /app ./
-
-# GeoIP databases, refreshed from MaxMind on every build
-COPY --chown=tracearr:tracearr data/GeoLite2-City.mmdb ./data/GeoLite2-City.mmdb
-COPY --chown=tracearr:tracearr data/GeoLite2-ASN.mmdb ./data/GeoLite2-ASN.mmdb
-
-# Copy built application from builder
-COPY --from=builder --chown=tracearr:tracearr /app/apps/server/dist ./apps/server/dist
-COPY --from=builder --chown=tracearr:tracearr /app/apps/server/scripts ./apps/server/scripts
-COPY --from=builder --chown=tracearr:tracearr /app/apps/web/dist ./apps/web/dist
-COPY --from=builder --chown=tracearr:tracearr /app/packages/shared/dist ./packages/shared/dist
-COPY --from=builder --chown=tracearr:tracearr /app/packages/emails/dist ./packages/emails/dist
-COPY --from=builder --chown=tracearr:tracearr /app/apps/server/src/db/migrations ./apps/server/src/db/migrations
-COPY --from=builder --chown=tracearr:tracearr /app/assets/logo.png ./assets/logo.png
+COPY --link --from=tailscale /layer /
+COPY --link --chown=1001:1001 --from=deps /app /app
+COPY --link --chown=1001:1001 --from=geoip-asn /layer /
+COPY --link --chown=1001:1001 --from=geoip-city /layer /
+COPY --link --chown=1001:1001 --from=web /layer /
+COPY --link --chown=1001:1001 --from=server /layer /
 
 # Create data directories with proper ownership
 RUN mkdir -p /data/postgres /data/redis /data/tracearr /data/backup /var/log/supervisor \

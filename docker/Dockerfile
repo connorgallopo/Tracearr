@@ -4,7 +4,9 @@
 # renovate: datasource=npm depName=pnpm versioning=npm
 ARG PNPM_VERSION=12.31.0
 
-FROM node:26-alpine3.24@sha256:dd6f241b9c59c6b93629e3b597f4581a834bce342b9834a68cd6cb264abe113f AS pnpm
+FROM node:26-alpine3.24@sha256:dd6f241b9c59c6b93629e3b597f4581a834bce342b9834a68cd6cb264abe113f AS base
+
+FROM base AS pnpm
 
 # pnpm's install script is what puts its native binary in place. corepack never runs it,
 # and npm 12 blocks it unless allowed, so both leave pnpm's shebang-less fallback shim instead.
@@ -42,31 +44,118 @@ COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY apps/server/package.json ./apps/server/
 COPY packages/shared/package.json ./packages/shared/
 COPY packages/emails/package.json ./packages/emails/
-RUN pnpm install --prod --frozen-lockfile --ignore-scripts --filter @tracearr/server...
+COPY docker/layer-times.sh /
+# Node never loads the files that are deleted here: source maps, types, TypeScript sources (it refuses
+# them inside node_modules) and binaries for other systems. Only node_modules stays, because the
+# manifests change more often.
+RUN pnpm install --prod --frozen-lockfile --ignore-scripts --filter @tracearr/server... \
+    && find . -path '*/node_modules/*' -type f \( -name '*.map' -o -name '*.ts' -o -name '*.cts' -o -name '*.mts' \) -delete \
+    && find node_modules -path '*/prebuilds/*' -prune ! -name "linux-$(node -p process.arch)" -exec rm -rf {} + \
+    && rm -rf node_modules/.modules.yaml node_modules/.pnpm-workspace-state* node_modules/.pnpm/lock.yaml \
+    && find . -name node_modules -prune -o -type f -exec rm {} + \
+    && /layer-times.sh .
 
-# Production stage
-FROM node:26-alpine3.24@sha256:dd6f241b9c59c6b93629e3b597f4581a834bce342b9834a68cd6cb264abe113f AS runner
+# Each stage from here on has one layer of the image in /layer, with the same digest in every build
+# that has the same files. --link keeps that digest when a layer below it is another one.
+FROM base AS layer
 
-# Nothing runs npm at runtime.
-RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
+COPY docker/layer-times.sh /
+WORKDIR /layer
 
-RUN apk upgrade --no-cache && apk add --no-cache postgresql-client
+FROM layer AS node-binary
+
+RUN apk add --no-cache binutils \
+    && mkdir -p usr/local/bin \
+    && strip --strip-unneeded -o usr/local/bin/node /usr/local/bin/node \
+    && /layer-times.sh .
 
 # Tailscale VPN binary (userspace networking, no root required). Alpine's package
 # trails upstream, so this takes Tailscale's static build at the same pin as
 # Dockerfile.supervised.
+FROM layer AS tailscale
+
 # renovate: datasource=deb depName=tailscale
 ARG TAILSCALE_VERSION=1.106.6
 ARG TARGETARCH
-RUN wget -qO /tmp/tailscale.tgz "https://pkgs.tailscale.com/stable/tailscale_${TAILSCALE_VERSION}_${TARGETARCH}.tgz" \
-    && tar -xzf /tmp/tailscale.tgz -C /tmp \
-    && mv "/tmp/tailscale_${TAILSCALE_VERSION}_${TARGETARCH}/tailscale" /usr/bin/tailscale \
-    && mv "/tmp/tailscale_${TAILSCALE_VERSION}_${TARGETARCH}/tailscaled" /usr/sbin/tailscaled \
-    && rm -rf /tmp/tailscale.tgz "/tmp/tailscale_${TAILSCALE_VERSION}_${TARGETARCH}"
+RUN apk add --no-cache binutils \
+    && wget -qO /tmp/tailscale.tgz "https://pkgs.tailscale.com/stable/tailscale_${TAILSCALE_VERSION}_${TARGETARCH}.tgz" \
+    && tar -xzf /tmp/tailscale.tgz -C /tmp --strip-components=1 \
+    && mkdir -p usr/bin usr/sbin \
+    && strip --strip-unneeded -o usr/bin/tailscale /tmp/tailscale \
+    && strip --strip-unneeded -o usr/sbin/tailscaled /tmp/tailscaled \
+    && /layer-times.sh .
+
+FROM layer AS basemap
+
+COPY data/basemap.pmtiles data/BASEMAP_NOTICE.txt app/data/
+RUN /layer-times.sh .
+
+# GeoIP databases, refreshed from MaxMind on every build
+FROM layer AS geoip-city
+
+COPY data/GeoLite2-City.mmdb app/data/
+RUN /layer-times.sh .
+
+FROM layer AS geoip-asn
+
+COPY data/GeoLite2-ASN.mmdb app/data/
+RUN /layer-times.sh .
+
+# Fonts and icons of the map, apart from the rest of the web app because they hardly ever change
+FROM layer AS map-fonts
+
+COPY --from=builder /app/apps/web/dist/basemaps app/apps/web/dist/basemaps
+RUN /layer-times.sh .
+
+# Web static files (served by server or reverse proxy)
+FROM layer AS web
+
+COPY --from=builder --exclude=basemaps /app/apps/web/dist app/apps/web/dist
+RUN /layer-times.sh .
+
+# The server with the workspace packages and the database migrations
+FROM layer AS server
+
+COPY package.json app/
+COPY apps/server/package.json app/apps/server/
+COPY packages/shared/package.json app/packages/shared/
+COPY packages/emails/package.json app/packages/emails/
+COPY --from=builder --exclude=**/*.map --exclude=**/*.d.ts /app/apps/server/dist app/apps/server/dist
+COPY --from=builder /app/apps/server/scripts app/apps/server/scripts
+COPY --from=builder /app/apps/server/src/db/migrations app/apps/server/src/db/migrations
+COPY --from=builder --exclude=**/*.map --exclude=**/*.d.ts /app/packages/shared/dist app/packages/shared/dist
+COPY --from=builder --exclude=**/*.map --exclude=**/*.d.ts /app/packages/emails/dist app/packages/emails/dist
+COPY assets/logo.png app/assets/
+RUN /layer-times.sh .
+
+# Alpine with what runs beside Node. Nothing runs npm at runtime, and Node comes in a layer of its own.
+FROM base AS system
+
+RUN apk upgrade --no-cache && apk add --no-cache postgresql-client \
+    && rm -rf /usr/local/bin/* /usr/local/include /usr/local/lib/node_modules /usr/local/share/doc /usr/local/share/man
 
 # Create non-root user
 RUN addgroup --system --gid 1001 nodejs && \
     adduser --system --uid 1001 tracearr
+
+# Production stage. It starts empty, so that the layers can go from the one that changes least to the
+# one that changes most: Docker's older storage downloads every layer above a changed one again, also
+# those with the same digest. Only its containerd storage goes by the digest alone.
+FROM scratch AS runner
+
+# The ids are those of tracearr and nodejs: --link knows no names
+COPY --link --chown=1001:1001 --from=basemap /layer /
+COPY --link --chown=1001:1001 --from=map-fonts /layer /
+COPY --link --from=node-binary /layer /
+COPY --link --from=system / /
+COPY --link --from=tailscale /layer /
+COPY --link --chown=1001:1001 --from=deps /app /app
+COPY --link --chown=1001:1001 --from=geoip-asn /layer /
+COPY --link --chown=1001:1001 --from=geoip-city /layer /
+COPY --link --chown=1001:1001 --from=web /layer /
+COPY --link --chown=1001:1001 --from=server /layer /
+
+ENV PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
 WORKDIR /app
 
@@ -75,34 +164,6 @@ WORKDIR /app
 # mkdirs it at startup and cannot recover from EACCES.
 ENV IMAGE_CACHE_DIR=/data/tracearr/image-cache
 ENV NODE_ENV=production
-
-# Basemap tiles change far less often than anything below, so they come first and stay cached
-COPY --chown=tracearr:nodejs data/basemap.pmtiles ./data/basemap.pmtiles
-COPY --chown=tracearr:nodejs data/BASEMAP_NOTICE.txt ./data/BASEMAP_NOTICE.txt
-
-# Copied before any build output so a code-only change reuses this layer.
-COPY --from=deps --chown=tracearr:nodejs /app ./
-
-# GeoIP databases, refreshed from MaxMind on every build
-COPY --chown=tracearr:nodejs data/GeoLite2-City.mmdb ./data/GeoLite2-City.mmdb
-COPY --chown=tracearr:nodejs data/GeoLite2-ASN.mmdb ./data/GeoLite2-ASN.mmdb
-
-# Server package
-COPY --from=builder --chown=tracearr:nodejs /app/apps/server/dist ./apps/server/dist
-COPY --from=builder --chown=tracearr:nodejs /app/apps/server/scripts ./apps/server/scripts
-
-# Web static files (served by server or reverse proxy)
-COPY --from=builder --chown=tracearr:nodejs /app/apps/web/dist ./apps/web/dist
-
-# Shared package
-COPY --from=builder --chown=tracearr:nodejs /app/packages/shared/dist ./packages/shared/dist
-
-# Emails package
-COPY --from=builder --chown=tracearr:nodejs /app/packages/emails/dist ./packages/emails/dist
-
-# Database migrations
-COPY --from=builder --chown=tracearr:nodejs /app/apps/server/src/db/migrations ./apps/server/src/db/migrations
-COPY --from=builder --chown=tracearr:nodejs /app/assets/logo.png ./assets/logo.png
 
 # Create image cache and backup directories
 RUN mkdir -p /app/data/image-cache /data/tracearr/image-cache /data/backup && \

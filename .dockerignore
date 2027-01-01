@@ -24,6 +24,7 @@
 # Test files and directories
 apps/e2e/
 apps/server/test/
+apps/server/src/test/
 **/__tests__/
 **/*.test.ts
 **/*.test.tsx
