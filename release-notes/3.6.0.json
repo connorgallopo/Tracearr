@@ -1,6 +1,6 @@
 {
   "version": "3.6.0",
-  "date": "2026-12-30",
+  "date": "2026-12-31",
   "headline": "What makes your server transcode, when it was down, and more of your history",
   "upgradeWarning": "All-in-one image: the first start moves your database to PostgreSQL 18. Back up first, and don't go back to an older image afterwards.",
   "highlights": [
