@@ -190,7 +190,7 @@
       "sectionSelected_one": "{{section}}, zaznaczono: {{count}}",
       "sectionSelected_few": "{{section}}, zaznaczono: {{count}}",
       "sectionSelected_many": "{{section}}, zaznaczono: {{count}}",
-      "sectionSelected_other": "{{section}}, {{count}} wybranych"
+      "sectionSelected_other": "{{section}}, {{count}} zaznaczonych"
     }
   },
   "users": {
