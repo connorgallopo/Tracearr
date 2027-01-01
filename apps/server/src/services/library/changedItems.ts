@@ -1,5 +1,6 @@
 import { and, eq, getTableName, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { db } from '../../db/client.js';
+import { jsonRecordset } from '../../db/jsonRows.js';
 import { libraryItems } from '../../db/schema.js';
 
 type ItemRow = typeof libraryItems.$inferInsert;
@@ -64,13 +65,6 @@ export const outdatedByExcluded = outdated(excluded);
 const incomingColumn = (column: ServerColumn | 'ratingKey') =>
   sql`incoming.${sql.identifier(column)}`;
 
-const incomingColumns = sql.join(
-  (['ratingKey', ...SERVER_COLUMNS] as const).map(
-    (column) => sql`${sql.identifier(column)} ${sql.raw(libraryItems[column].getSQLType())}`
-  ),
-  sql`, `
-);
-
 /**
  * Which of the rows are new or outdated in the database. The page goes over as one JSON value, for
  * a fraction of what an upsert of rows that turn out the same costs both sides.
@@ -81,7 +75,7 @@ export async function ratingKeysToWrite(
 ): Promise<Set<string>> {
   const result = await db.execute(sql`
     SELECT ${incomingColumn('ratingKey')} AS rating_key
-    FROM jsonb_to_recordset(${JSON.stringify(rows)}::jsonb) AS incoming(${incomingColumns})
+    FROM ${jsonRecordset(libraryItems, ['ratingKey', ...SERVER_COLUMNS], rows, 'incoming')}
     LEFT JOIN ${sql.identifier(getTableName(libraryItems))}
       ON ${and(eq(libraryItems.serverId, serverId), eq(libraryItems.ratingKey, incomingColumn('ratingKey')))}
     WHERE ${or(isNull(libraryItems.id), outdated(incomingColumn))}

@@ -23,6 +23,7 @@ import {
   type SQL,
 } from 'drizzle-orm';
 import { db } from '../db/client.js';
+import { insertRows } from '../db/jsonRows.js';
 import {
   servers,
   libraryItems,
@@ -2217,33 +2218,30 @@ export class LibrarySyncService {
     let changed: SyncedMediaRow[] = [];
     if (rowsToWrite.length > 0) {
       await db.transaction(async (tx) => {
-        const upsert = tx
-          .insert(libraryItems)
-          .values(rowsToWrite)
-          .onConflictDoUpdate({
-            target: [libraryItems.serverId, libraryItems.ratingKey],
-            set: {
-              ...fromExcluded,
-              versionCount: sql`excluded.version_count`,
-              // A row whose full genre list could not be read keeps the one it has.
-              ...(truncatedGenreKeys.length > 0 && {
-                genres: sql`CASE WHEN excluded.rating_key IN (SELECT jsonb_array_elements_text(${JSON.stringify(truncatedGenreKeys)}::jsonb)) THEN ${libraryItems.genres} ELSE excluded.genres END`,
-              }),
-              // dominant_color is write-once by the image pipeline, except on rows that
-              // move onto their parent's art (see posterArt.ts).
-              dominantColor: sql`CASE
+        const upsert = insertRows(tx, libraryItems, rowsToWrite).onConflictDoUpdate({
+          target: [libraryItems.serverId, libraryItems.ratingKey],
+          set: {
+            ...fromExcluded,
+            versionCount: sql`excluded.version_count`,
+            // A row whose full genre list could not be read keeps the one it has.
+            ...(truncatedGenreKeys.length > 0 && {
+              genres: sql`CASE WHEN excluded.rating_key IN (SELECT jsonb_array_elements_text(${JSON.stringify(truncatedGenreKeys)}::jsonb)) THEN ${libraryItems.genres} ELSE excluded.genres END`,
+            }),
+            // dominant_color is write-once by the image pipeline, except on rows that
+            // move onto their parent's art (see posterArt.ts).
+            dominantColor: sql`CASE
               WHEN excluded.media_type IN ('episode', 'track')
                 AND ${libraryItems.thumbPath} IS DISTINCT FROM excluded.thumb_path
               THEN excluded.dominant_color
               ELSE ${libraryItems.dominantColor}
             END`,
-              removedAt: null,
-              removedSource: null,
-              updatedAt: new Date(),
-            },
-            // The rows were compared outside this transaction; another writer may have been here since
-            setWhere: outdatedByExcluded,
-          });
+            removedAt: null,
+            removedSource: null,
+            updatedAt: new Date(),
+          },
+          // The rows were compared outside this transaction; another writer may have been here since
+          setWhere: outdatedByExcluded,
+        });
 
         // Only inserted/updated rows return, and the versions_fingerprint clause above
         // puts version-only changes among them. A run with nothing to announce ships
@@ -2403,29 +2401,26 @@ export class LibrarySyncService {
     }
 
     if (versionRows.length > 0) {
-      await tx
-        .insert(libraryItemVersions)
-        .values(versionRows)
-        .onConflictDoUpdate({
-          target: [libraryItemVersions.libraryItemId, libraryItemVersions.serverVersionKey],
-          set: {
-            videoResolution: sql`excluded.video_resolution`,
-            videoCodec: sql`excluded.video_codec`,
-            videoDynamicRange: sql`excluded.video_dynamic_range`,
-            audioCodec: sql`excluded.audio_codec`,
-            audioChannels: sql`excluded.audio_channels`,
-            audioAtmos: sql`excluded.audio_atmos`,
-            editionTitle: sql`excluded.edition_title`,
-            container: sql`excluded.container`,
-            bitrate: sql`excluded.bitrate`,
-            fileSize: sql`excluded.file_size`,
-            partCount: sql`excluded.part_count`,
-            filePath: sql`excluded.file_path`,
-            // Revival: a restored file reuses its row and keeps first_seen_at
-            removedAt: null,
-            updatedAt: now,
-          },
-        });
+      await insertRows(tx, libraryItemVersions, versionRows).onConflictDoUpdate({
+        target: [libraryItemVersions.libraryItemId, libraryItemVersions.serverVersionKey],
+        set: {
+          videoResolution: sql`excluded.video_resolution`,
+          videoCodec: sql`excluded.video_codec`,
+          videoDynamicRange: sql`excluded.video_dynamic_range`,
+          audioCodec: sql`excluded.audio_codec`,
+          audioChannels: sql`excluded.audio_channels`,
+          audioAtmos: sql`excluded.audio_atmos`,
+          editionTitle: sql`excluded.edition_title`,
+          container: sql`excluded.container`,
+          bitrate: sql`excluded.bitrate`,
+          fileSize: sql`excluded.file_size`,
+          partCount: sql`excluded.part_count`,
+          filePath: sql`excluded.file_path`,
+          // Revival: a restored file reuses its row and keeps first_seen_at
+          removedAt: null,
+          updatedAt: now,
+        },
+      });
     }
 
     const keepPairs = versionRows.map(

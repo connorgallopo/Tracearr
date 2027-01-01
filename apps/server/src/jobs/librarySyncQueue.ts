@@ -103,9 +103,6 @@ function isSchedulerJob(job: Pick<Job<LibrarySyncJobData>, 'repeatJobKey'>): boo
   return Boolean(job.repeatJobKey);
 }
 
-// Shared namespace for every cache family below - keep in sync with the prefix list in invalidateLibraryCaches.
-const LIBRARY_CACHE_SCAN_PREFIX = `${getRedisPrefix()}tracearr:library:`;
-
 /**
  * Invalidate library-related caches for every server; serverId only names the
  * trigger in the log. Uses pattern matching to clear all variants
@@ -114,7 +111,8 @@ const LIBRARY_CACHE_SCAN_PREFIX = `${getRedisPrefix()}tracearr:library:`;
 export async function invalidateLibraryCaches(serverId?: string): Promise<void> {
   if (!redisClient) return;
 
-  // Narrower than LIBRARY_CACHE_SCAN_PREFIX - sync state and precache watermarks also live there and must survive this sweep.
+  // Narrower than the scanned namespaces - sync state, precache watermarks, held batches of new
+  // episodes and open public event connections also live there and must survive this sweep.
   const prefixes = [
     REDIS_KEYS.LIBRARY_STATS,
     REDIS_KEYS.LIBRARY_GROWTH,
@@ -137,40 +135,24 @@ export async function invalidateLibraryCaches(serverId?: string): Promise<void> 
     REDIS_KEYS.LIBRARY_CATALOG_RANKING,
     REDIS_KEYS.LIBRARY_MEDIA_DETAIL(''),
     REDIS_KEYS.LIBRARY_LIBRARIES,
+    // The public API serves the same numbers; v2 consumers must not read old ones for a full TTL.
+    REDIS_KEYS.PUBLIC_MEDIA_STATS(''),
+    REDIS_KEYS.PUBLIC_WATCHED_MEDIA(''),
   ];
 
-  // SCAN, not KEYS (blocks Redis) - one cursor walk over the shared namespace instead of one per cache family.
+  // SCAN, not KEYS (blocks Redis) - one cursor walk per namespace instead of one per cache family.
   const keys: string[] = [];
-  let cursor = '0';
-  do {
-    const [next, batch] = await redisClient.scan(
-      cursor,
-      'MATCH',
-      `${LIBRARY_CACHE_SCAN_PREFIX}*`,
-      'COUNT',
-      500
-    );
-    cursor = next;
-    for (const key of batch) {
-      if (prefixes.some((prefix) => key.startsWith(prefix))) keys.push(key);
-    }
-  } while (cursor !== '0');
-
-  // The public API stats namespace lives outside the library scan prefix but
-  // serves the same library-derived numbers; sweep it too so v2 consumers
-  // never read pre-sync values for a full TTL.
-  let publicCursor = '0';
-  do {
-    const [next, batch] = await redisClient.scan(
-      publicCursor,
-      'MATCH',
-      `${REDIS_KEYS.PUBLIC_MEDIA_STATS('')}*`,
-      'COUNT',
-      500
-    );
-    publicCursor = next;
-    keys.push(...batch);
-  } while (publicCursor !== '0');
+  for (const namespace of ['library', 'public']) {
+    const match = `${getRedisPrefix()}tracearr:${namespace}:*`;
+    let cursor = '0';
+    do {
+      const [next, batch] = await redisClient.scan(cursor, 'MATCH', match, 'COUNT', 500);
+      cursor = next;
+      for (const key of batch) {
+        if (prefixes.some((prefix) => key.startsWith(prefix))) keys.push(key);
+      }
+    } while (cursor !== '0');
+  }
 
   if (keys.length > 0) {
     await redisClient.del(...keys);
@@ -787,6 +769,12 @@ async function addSync(
     );
   }
   return added;
+}
+
+/** Of any server, by a process that is at it right now. Scheduler ticks are not syncs. */
+export async function isLibrarySyncRunning(): Promise<boolean> {
+  const active = (await librarySyncQueue?.getJobs(['active'])) ?? [];
+  return active.some((job) => job.data.kind !== 'tick');
 }
 
 /**

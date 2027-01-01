@@ -4,6 +4,10 @@ vi.mock('../../../db/client.js', () => ({
   db: { transaction: vi.fn() },
 }));
 
+vi.mock('../../../db/jsonRows.js', () => ({
+  insertRows: (tx: any, table: unknown, rows: unknown[]) => tx.insert(table).values(rows),
+}));
+
 vi.mock('../../../db/timescale.js', () => ({
   uncapDecompressionForTx: vi.fn().mockResolvedValue(undefined),
 }));

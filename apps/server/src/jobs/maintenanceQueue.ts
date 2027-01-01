@@ -22,7 +22,7 @@ import {
 } from 'bullmq';
 import { getBullPrefix, queueConnectionOptions } from './queueConnection.js';
 import { isMaintenance } from '../serverState.js';
-import { getRedisPrefix } from '@tracearr/shared';
+import { REDIS_KEYS } from '@tracearr/shared';
 import { DEFAULT_LOCK_DURATION_MS, extendJobLock } from './lockUtils.js';
 import {
   WORKER_DEFAULTS,
@@ -57,6 +57,7 @@ import {
   resolutionRankSql,
 } from '../utils/resolutionBuckets.js';
 import { flooredLibraryDay } from '../utils/libraryDates.js';
+import { floorToUtcDay } from '../db/sessions/rules.js';
 import {
   dropExpiredLibrarySnapshots,
   hasPreFloorLibraryHistory,
@@ -87,6 +88,7 @@ import {
   safeFullRefreshAggregate,
   getTimescaleStatus,
   aggregatesReadingSessionColumns,
+  uncapDecompressionForTx,
   withExpiredSnapshotsLock,
   withoutHoldingUpReaders,
   withSessionsCompressionPaused,
@@ -601,6 +603,17 @@ export async function processFixImportedProgressJob(
   });
 }
 
+/** Clears every cached number that reads the rebuilt aggregates */
+async function clearStatisticsCaches(): Promise<void> {
+  const cacheService = getCacheService();
+  await Promise.all([
+    invalidateLibraryCaches(),
+    ...[REDIS_KEYS.DASHBOARD_STATS, REDIS_KEYS.MY_STATS, REDIS_KEYS.REQUESTS_ANALYTICS].map((key) =>
+      cacheService?.invalidatePattern(`${key}*`)
+    ),
+  ]);
+}
+
 /**
  * Rebuild TimescaleDB views and continuous aggregates
  *
@@ -687,15 +700,7 @@ export async function processRebuildTimescaleViewsJob(
         );
       }
 
-      // Flush cached stats that depend on the rebuilt aggregates
-      const cacheService = getCacheService();
-      if (cacheService) {
-        const prefix = getRedisPrefix();
-        await Promise.all([
-          cacheService.invalidatePattern(`${prefix}tracearr:library:*`),
-          cacheService.invalidatePattern(`${prefix}tracearr:stats:dashboard*`),
-        ]);
-      }
+      await clearStatisticsCaches();
 
       activeJobProgress.status = 'complete';
       activeJobProgress.processedRecords = 9;
@@ -2362,7 +2367,7 @@ async function processCleanupOldChunksJob(
  * - A rest of up to 2 seconds between batches prevents lock exhaustion
  * - Progress tracking via WebSocket
  */
-async function processFullAggregateRebuildJob(
+export async function processFullAggregateRebuildJob(
   job: Job<MaintenanceJobData>
 ): Promise<MaintenanceJobResult> {
   const startTime = Date.now();
@@ -2417,15 +2422,7 @@ async function processFullAggregateRebuildJob(
 
     const durationMs = Date.now() - startTime;
 
-    // Flush cached stats that depend on the rebuilt aggregates
-    const cacheService = getCacheService();
-    if (cacheService) {
-      const prefix = getRedisPrefix();
-      await Promise.all([
-        cacheService.invalidatePattern(`${prefix}tracearr:library:*`),
-        cacheService.invalidatePattern(`${prefix}tracearr:stats:dashboard*`),
-      ]);
-    }
+    await clearStatisticsCaches();
 
     // Capture final counts before clearing progress
     const finalProcessed = activeJobProgress?.totalRecords ?? 4;
@@ -2536,8 +2533,8 @@ export async function snapshotNormalizationIsDue(): Promise<boolean> {
  * One-time snapshot normalization: everything older than raw retention is
  * already version-aware reconstruction (the 2.0 aggregate rebuild), so
  * regenerating the surviving pre-stamp band the same way leaves the whole
- * curve in one semantics and lets the growth fit use full history. 1-day
- * chunks drop without decompression; the stamp-day chunk survives, so at
+ * curve in one semantics and lets the growth fit use full history. Whole
+ * chunks drop without decompression; the day of the stamp survives, so at
  * most one day keeps old rows. snapshotsNormalizedAt is set only on success
  * so a failed run retries on the next trigger, a day later at the earliest, and
  * the third one is the last; re-runs are no-ops.
@@ -2568,9 +2565,16 @@ export async function processNormalizeLibrarySnapshotsJob(
   const timescale = await getTimescaleStatus();
   if (timescale.extensionInstalled) {
     if (!(await saveLibraryHistory(job))) return skipped(LIBRARY_STATS_BUSY);
-    await withExpiredSnapshotsLock((assertHeld) =>
-      dropLibrarySnapshotChunks({ end: new Date(stamp) }, assertHeld)
-    );
+    await withExpiredSnapshotsLock(async (assertHeld) => {
+      await dropLibrarySnapshotChunks({ end: new Date(stamp) }, assertHeld);
+      // What is left before the day of the stamp, in the chunk that holds it
+      await db.transaction(async (tx) => {
+        await uncapDecompressionForTx(tx);
+        await tx.execute(
+          sql`DELETE FROM library_snapshots WHERE snapshot_time < ${floorToUtcDay(new Date(stamp)).toISOString()}::timestamptz`
+        );
+      });
+    });
   } else {
     await db.execute(
       sql`DELETE FROM library_snapshots WHERE snapshot_time < ${stamp}::timestamptz`

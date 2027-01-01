@@ -29,6 +29,10 @@ vi.mock('../../db/client.js', () => ({
 }));
 
 // Mock the media server client factory
+vi.mock('../../db/jsonRows.js', () => ({
+  insertRows: (tx: any, table: unknown, rows: unknown[]) => tx.insert(table).values(rows),
+}));
+
 vi.mock('../mediaServer/index.js', () => ({
   createMediaServerClient: vi.fn(),
 }));

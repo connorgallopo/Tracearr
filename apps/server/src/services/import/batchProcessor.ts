@@ -2,15 +2,14 @@
  * Batch Processor Module
  *
  * Handles chunked insert and update operations for session imports.
- * Uses 500-record chunks for inserts due to Drizzle ORM stack overflow with large arrays.
+ * Uses 500-record chunks for inserts, each in a transaction of its own.
  * Uses 10-record chunks for updates to respect connection pool limits.
- *
- * See: https://github.com/drizzle-team/drizzle-orm/issues/1740
  *
  * Used by both Tautulli and Jellystat importers.
  */
 
 import { db } from '../../db/client.js';
+import { insertRows } from '../../db/jsonRows.js';
 import { sessions } from '../../db/schema.js';
 import { storedSessionRowById } from '../../db/sessions/row.js';
 import { uncapDecompressionForTx } from '../../db/timescale.js';
@@ -104,7 +103,7 @@ async function stampImportedIdentity(rows: NewSession[]): Promise<void> {
 }
 
 /**
- * Insert sessions in chunks to avoid Drizzle ORM stack overflow
+ * Insert sessions in chunks
  *
  * Automatically normalizes device/platform fields before insert.
  *
@@ -135,7 +134,7 @@ export async function flushInsertBatch(
     // - transaction-scoped, not global.
     await db.transaction(async (tx) => {
       await uncapDecompressionForTx(tx);
-      await tx.insert(sessions).values(chunk);
+      await insertRows(tx, sessions, chunk);
     });
     insertedCount += chunk.length;
   }

@@ -21,6 +21,10 @@ vi.mock('../../db/client.js', () => ({
   },
 }));
 
+vi.mock('../../db/jsonRows.js', () => ({
+  insertRows: (tx: any, table: unknown, rows: unknown[]) => tx.insert(table).values(rows),
+}));
+
 vi.mock('../../jobs/heavyOpsLock.js', () => ({
   getHeavyOpsStatus: vi.fn().mockResolvedValue(null),
 }));

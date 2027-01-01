@@ -50,6 +50,7 @@ vi.mock('../../db/timescale.js', () => ({
   holdLibrarySnapshotRetentionOff: vi.fn(async () => ({ release: async () => undefined })),
   isStartupRebuildingLibraryStats: vi.fn(async () => false),
   setLibrarySnapshotRetentionScheduled: vi.fn(),
+  uncapDecompressionForTx: vi.fn(),
 }));
 
 vi.mock('../sessionNormalize.js', async (importOriginal) => ({

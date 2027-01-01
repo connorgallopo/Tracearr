@@ -744,7 +744,7 @@ describe('invalidateLibraryCaches - collapsed single-cursor scan', () => {
     initLibrarySyncQueue('redis://localhost:6379');
   });
 
-  it('walks the shared library cache namespace once and only deletes keys matching a target prefix', async () => {
+  it('walks each cache namespace once and only deletes keys matching a target prefix', async () => {
     mockRedisScan
       .mockResolvedValueOnce([
         '0',
@@ -755,7 +755,10 @@ describe('invalidateLibraryCaches - collapsed single-cursor scan', () => {
           'tracearr:library:precache:watermark:server-1', // precache state - must survive
         ],
       ])
-      .mockResolvedValueOnce(['0', []]); // public media-stats namespace sweep
+      .mockResolvedValueOnce([
+        '0',
+        ['tracearr:public:events:conns:user-1', 'tracearr:public:watched-media:v2:show'],
+      ]);
     mockRedisDel.mockResolvedValue(0);
 
     await invalidateLibraryCaches('server-1');
@@ -773,13 +776,14 @@ describe('invalidateLibraryCaches - collapsed single-cursor scan', () => {
       2,
       '0',
       'MATCH',
-      'tracearr:public:media-stats:*',
+      'tracearr:public:*',
       'COUNT',
       500
     );
     expect(mockRedisDel).toHaveBeenCalledWith(
       'tracearr:library:stats:v2:server-1',
-      'tracearr:library:media-detail:v2:abc'
+      'tracearr:library:media-detail:v2:abc',
+      'tracearr:public:watched-media:v2:show'
     );
   });
 
