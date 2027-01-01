@@ -3059,10 +3059,10 @@
       "empty": "暂无请求"
     },
     "unplayed": {
-      "title": "已完成但从未播放",
+      "title": "下载到位但从未播放",
       "description": "因为有人请求而下载，但这些服务器上没有任何账户播放过，一次也没有。",
-      "emptyTitle": "所有已完成的请求都已播放",
-      "emptyDescription": "这里没有内容在无故占用磁盘。"
+      "emptyTitle": "所有下载到位的内容都已播放过",
+      "emptyDescription": "这里没有白白占用磁盘的内容。"
     },
     "outcomes": {
       "title": "标题",
