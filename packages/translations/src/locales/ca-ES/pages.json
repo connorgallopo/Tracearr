@@ -82,7 +82,7 @@
     "connectHint": "Tracearr llegeix l'activitat d'aquest servidor.",
     "connectedTitle": "{{name}} està connectat",
     "connectedDescription": "Tracearr està llegint l'activitat d'aquest servidor.",
-    "importTitle": "Importeu l'historial de visualització",
+    "importTitle": "Importeu l'historial de reproducció",
     "importDescription": "Importeu les reproduccions de quan Tracearr encara no supervisava el servidor. Les importacions s'executen en segon pla, així que podeu sortir un cop n'hagi començat una.",
     "goToDashboard": "Ves al tauler de control",
     "codeExpired": "El codi d'inici de sessió ha caducat.",
@@ -109,9 +109,9 @@
   "dashboard": {
     "alerts": "Alertes",
     "plays": "Reproduccions",
-    "watchTime": "Temps de visionament",
+    "watchTime": "Temps de reproducció",
     "activeUsers": "Usuaris actius",
-    "nowPlaying": "Reproduint",
+    "nowPlaying": "En reproducció",
     "streamLocations": "Ubicacions de les transmissions",
     "serverResources": "Recursos del servidor",
     "bandwidth": "Amplada de banda",
@@ -191,7 +191,7 @@
     "habits": "El vostre dia de més activitat és {{day}}, i la vostra hora de més activitat és {{hour}}.",
     "seeActivity": "Veure activitat",
     "allTime": "De sempre",
-    "watchTime": "Temps de visualització",
+    "watchTime": "Temps de reproducció",
     "span": {
       "minutes_one": "{{count}} minut",
       "minutes_other": "{{count}} minuts",
@@ -319,7 +319,7 @@
     "linkedAccounts": "Comptes enllaçats",
     "splitAccount": "Separa en un usuari independent",
     "splitConfirmTitle": "Separa el compte del servidor",
-    "splitConfirmDescription": "Separeu aquest compte de servidor en un usuari propi. El seu historial de visionament i els seus incompliments s'hi traslladen.",
+    "splitConfirmDescription": "Separeu aquest compte de servidor en un usuari propi. El seu historial de reproducció i els seus incompliments s'hi traslladen.",
     "splitConfirmLoading": "S'està separant...",
     "acrossAllServers": "A tots els comptes enllaçats:",
     "overallTrust": "Confiança global",
@@ -440,7 +440,7 @@
       "selected_other": "{{count}} seleccionats"
     },
     "detail": {
-      "watch": "Visionament",
+      "watch": "Reproducció",
       "summary": "Resum",
       "segmentsShown_one": "Es mostra {{shown}} de {{count}} segment",
       "segmentsShown_other": "Es mostren {{shown}} de {{count}} segments"
@@ -551,7 +551,7 @@
       "zeroGrowth": "0 GB/mes",
       "predictions": "Prediccions",
       "contentROI": "ROI del contingut",
-      "contentROIDesc": "Valor de visionament per cost d'emmagatzematge.",
+      "contentROIDesc": "Valor de reproducció per cost d'emmagatzematge.",
       "avgHoursPerGB": "mitjana d'hores/GB",
       "insufficientData": "Dades insuficients",
       "failedToLoad": "No s'han pogut carregar les dades d'emmagatzematge",
@@ -618,7 +618,7 @@
       "roi": {
         "empty": {
           "title": "No hi ha dades de ROI",
-          "description": "L'anàlisi del ROI necessita l'historial de visualitzacions per calcular el valor del contingut."
+          "description": "L'anàlisi del ROI necessita l'historial de reproducció per calcular el valor del contingut."
         },
         "columns": {
           "hoursPerGb": "Hores/GB",
@@ -645,21 +645,21 @@
       "predictedIn_other": "D'aquí a {{count}} dies"
     },
     "watch": {
-      "totalWatchTime": "Temps total de visionament",
+      "totalWatchTime": "Temps total de reproducció",
       "completed": "Completat",
       "peakHour": "Hora punta",
-      "viewingHours": "Hores de visionament",
+      "viewingHours": "Hores de reproducció",
       "peak": "Màxim:",
-      "viewingTrend": "Tendència de visionament",
+      "viewingTrend": "Tendència de reproducció",
       "busiest": "Amb més activitat:",
       "quietest": "Amb menys activitat:",
       "bingeHighlights": "Destacats de marató",
-      "bingeHighlightsDesc": "Sèries amb els patrons de visionament més intensius.",
+      "bingeHighlightsDesc": "Sèries amb els patrons de visualització més intensius.",
       "consecutivePlays": "Reproduccions consecutives",
-      "noData": "Encara no hi ha dades de visionament",
-      "noDataDesc": "Les analítiques de visionament apareixeran aquí un cop s'hagi reproduït contingut. Torneu a consultar-ho després d'una mica d'activitat de visionament.",
-      "failedToLoad": "No s'han pogut carregar les analítiques de visionament",
-      "failedToLoadDesc": "No s'han pogut obtenir les dades de visionament.",
+      "noData": "Encara no hi ha dades de reproducció",
+      "noDataDesc": "Les analítiques de reproducció apareixeran aquí quan es reprodueixi contingut. Torneu a comprovar-ho quan hi hagi activitat de visualització.",
+      "failedToLoad": "No s'han pogut carregar les analítiques de reproducció",
+      "failedToLoadDesc": "No s'han pogut obtenir les dades de reproducció.",
       "mostWatched": "El més vist",
       "binge": {
         "columns": {
@@ -680,14 +680,14 @@
       "top": {
         "movies": {
           "empty": {
-            "title": "No hi ha dades de visualització de pel·lícules",
-            "description": "Les estadístiques de visualització de pel·lícules apareixeran aquí quan s'hagi reproduït contingut."
+            "title": "No hi ha dades de reproducció de pel·lícules",
+            "description": "Les estadístiques de reproducció de pel·lícules apareixeran aquí quan s'hagi reproduït contingut."
           }
         },
         "shows": {
           "empty": {
-            "title": "No hi ha dades de visualització de sèries",
-            "description": "Les estadístiques de visualització de sèries apareixeran aquí quan s'hagin reproduït episodis."
+            "title": "No hi ha dades de reproducció de sèries",
+            "description": "Les estadístiques de reproducció de sèries apareixeran aquí quan s'hagin reproduït episodis."
           }
         }
       }
@@ -808,7 +808,7 @@
     "howUsersEngage": "Com interactuen els usuaris amb el contingut",
     "howYouEngage": "Com interactueu amb el que mireu",
     "playsVsSessions": "Reproduccions vs. sessions",
-    "playsVsSessionsDesc": "Compta una reproducció quan un títol s'ha vist, i una altra per cada durada completa addicional de temps de visionament",
+    "playsVsSessionsDesc": "Compta una reproducció quan un títol s'ha vist, i una altra per cada durada completa addicional de temps de reproducció",
     "activityByDayOfWeek": "Activitat per dia de la setmana",
     "activityByHourOfDay": "Activitat per hora del dia",
     "platforms": "Plataformes",
@@ -2574,7 +2574,7 @@
     "dataTransferred": "Dades transferides",
     "avgBitrate": "Taxa de bits mitjana",
     "peakBitrate": "Màxim: {{value}} Mbps",
-    "totalWatchTime": "Temps total de visionament",
+    "totalWatchTime": "Temps total de reproducció",
     "uniqueUsers": "Usuaris únics",
     "dailyUsage": "Ús d'amplada de banda",
     "usageView": "Què mostra el gràfic",
@@ -2810,7 +2810,7 @@
         "columns": {
           "genre": "Gènere",
           "plays": "Reproduccions",
-          "watchTime": "Temps de visionament",
+          "watchTime": "Temps de reproducció",
           "topViewer": "Espectador principal"
         }
       },
@@ -2862,15 +2862,15 @@
         }
       },
       "kpis": {
-        "ariaLabel": "Estadístiques de visualització",
+        "ariaLabel": "Estadístiques de reproducció",
         "yourPlays": "Les vostres reproduccions",
-        "yourWatchTime": "El vostre temps de visualització",
+        "yourWatchTime": "El vostre temps de reproducció",
         "yourListenTime": "El vostre temps d'escolta",
         "yourCompletion": "La vostra finalització",
         "lastWatched": "Darrera visualització",
         "lastPlayed": "Darrera reproducció",
         "episodesOf": "{{watched}} de {{total}} episodis",
-        "loadError": "No s'han pogut carregar les estadístiques de visualització",
+        "loadError": "No s'han pogut carregar les estadístiques de reproducció",
         "completionLoadError": "No s'ha pogut carregar la finalització",
         "plays": {
           "label": "Reproduccions, de sempre",
@@ -3043,7 +3043,7 @@
           "added": "Afegit recentment",
           "year": "Any",
           "plays": "Reproduccions",
-          "watch_time": "Temps de visionament",
+          "watch_time": "Temps de reproducció",
           "viewers": "Espectadors"
         },
         "count": "{{loaded, number}} de {{total, number}} títols · {{size}}",
@@ -3091,7 +3091,7 @@
     },
     "hero": {
       "line": "Sol·licitat per {{name}} · {{date}} · {{tail}}",
-      "landed": "va arribar {{wait}} més tard",
+      "landed": "es va baixar {{wait}} més tard",
       "waiting": "encara en espera"
     },
     "mediaPanel": {
@@ -3127,25 +3127,25 @@
         "requested": "Sol·licitats",
         "watched": "Vist",
         "neverPlayed": "Mai reproduït",
-        "ofLanded": "{{share}} dels arribats",
+        "ofLanded": "{{share}} dels baixats",
         "onDisk": "{{size}} al disc",
-        "landedOf_one": "{{count, number}} arribat",
-        "landedOf_other": "{{count, number}} arribats"
+        "landedOf_one": "{{count, number}} baixat",
+        "landedOf_other": "{{count, number}} baixats"
       }
     },
     "funnel": {
       "title": "On acaben les sol·licituds",
-      "description": "«Vist» segueix el llindar de visionament de Configuració, com a les pàgines de la biblioteca. Una sol·licitud ha d'arribar i coincidir amb un títol perquè Tracearr ho pugui mesurar.",
+      "description": "«Vist» segueix els llindars definits a Configuració, com a les pàgines de la biblioteca. Una sol·licitud s'ha de baixar i ha de coincidir amb un títol perquè Tracearr ho pugui mesurar.",
       "requested": "Sol·licitats",
-      "landed": "Arribats",
+      "landed": "Baixats",
       "watched": "Vist",
       "share": "{{count, number}} de {{total, number}} sol·licituds",
       "empty": "Encara no hi ha cap sol·licitud"
     },
     "unplayed": {
-      "title": "Ha arribat i no s'ha reproduït mai",
+      "title": "Baixat i no reproduït",
       "description": "S'ha baixat perquè algú ho va demanar i cap compte d'aquests servidors no n'ha iniciat mai la reproducció.",
-      "emptyTitle": "Tot el que ha arribat s'ha reproduït",
+      "emptyTitle": "Tot el que s'ha baixat s'ha reproduït",
       "emptyDescription": "Aquí no hi ha res que ocupi disc sense motiu."
     },
     "outcomes": {
