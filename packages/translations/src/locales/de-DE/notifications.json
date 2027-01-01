@@ -67,16 +67,16 @@
         "title": "Aufgabe abgeschlossen"
       },
       "automationCreated": {
-        "title": "Automation erstellt",
-        "message": "Die Automation wurde erfolgreich erstellt"
+        "title": "Automatisierung erstellt",
+        "message": "Die Automatisierung wurde erfolgreich erstellt"
       },
       "automationUpdated": {
-        "title": "Automation aktualisiert",
+        "title": "Automatisierung aktualisiert",
         "message": ""
       },
       "automationDeleted": {
-        "title": "Automation gelöscht",
-        "message": "Die Automation wurde erfolgreich gelöscht"
+        "title": "Automatisierung gelöscht",
+        "message": "Die Automatisierung wurde erfolgreich gelöscht"
       },
       "streamTerminated": {
         "title": "Stream beendet",
@@ -178,7 +178,7 @@
       "authFailed": "Authentifizierung fehlgeschlagen",
       "automationCreateFailed": "",
       "automationUpdateFailed": "",
-      "automationDeleteFailed": "Löschen der Automation fehlgeschlagen",
+      "automationDeleteFailed": "Löschen der Automatisierung fehlgeschlagen",
       "streamTerminateFailed": "Stream konnte nicht beendet werden",
       "serverUrlUpdateFailed": "Server-URL konnte nicht aktualisiert werden",
       "serverUpdateFailed": "Server konnte nicht aktualisiert werden",
