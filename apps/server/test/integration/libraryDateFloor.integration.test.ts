@@ -98,9 +98,6 @@ describe('library added dates before 2015', () => {
       extendLock: async () => undefined,
     } as unknown as Job<MaintenanceJobData>;
 
-    // The backfill writes a row per day from 2015 to today; at the real 1-day
-    // interval that is thousands of chunks and over a minute to create and clear
-    await db.execute(sql`SELECT set_chunk_time_interval('library_snapshots', INTERVAL '365 days')`);
     try {
       const result = await processBackfillLibrarySnapshotsJob(job);
 
@@ -115,9 +112,11 @@ describe('library added dates before 2015', () => {
         { day: '2015-01-01', item_count: 1 },
         { day: '2020-06-01', item_count: 2 },
       ]);
+      // A day for each since 2015, which as many chunks would make too much to plan for
+      const chunks = await db.execute(sql`SELECT show_chunks('library_snapshots')`);
+      expect(chunks.rows.length).toBeLessThan(250);
     } finally {
       await db.execute(sql`TRUNCATE library_snapshots`);
-      await db.execute(sql`SELECT set_chunk_time_interval('library_snapshots', INTERVAL '1 day')`);
     }
   });
 

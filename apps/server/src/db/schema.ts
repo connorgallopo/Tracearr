@@ -1953,14 +1953,14 @@ export const media = pgTable(
 /**
  * Library Snapshots - Time-series table for tracking library state over time
  *
- * This table is converted to a TimescaleDB hypertable with 1-day chunks.
+ * This table is converted to a TimescaleDB hypertable with 30-day chunks.
  * Stores aggregate statistics per library per snapshot time.
  *
  * CRITICAL: Dimensions limited to server_id, library_id, snapshot_time to prevent
  * cardinality explosion. No unbounded fields (title, file_path) as columns.
  *
  * Compression: Activates after 3 days (allows enrichment to complete)
- * Retention: 1 year (automatic chunk dropping)
+ * Retention: 90 days (automatic chunk dropping), library_stats_daily keeps the days before
  */
 export const librarySnapshots = pgTable(
   'library_snapshots',

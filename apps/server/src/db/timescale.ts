@@ -2007,7 +2007,8 @@ async function refreshStretches(
     if (dropExpired) {
       const dropEnd = end < expiredEnd ? end : expiredEnd;
       try {
-        await dropLibrarySnapshotChunks({ from: start, end: dropEnd }, assertHeld, {
+        // From the start of the run: a chunk can begin in one stretch and end in the next
+        await dropLibrarySnapshotChunks({ from: window.start, end: dropEnd }, assertHeld, {
           check: storedIn(views),
         });
       } catch (error) {
@@ -2094,7 +2095,14 @@ export async function dropLibrarySnapshotChunks(
     onDropped?: (droppedSoFar: number, end: Date) => Promise<void>;
   } = {}
 ): Promise<number> {
-  const from = days.from ? sql`AND range_start >= ${days.from.toISOString()}::timestamptz` : sql``;
+  // A chunk also holds days before `from` when it begins earlier, and stays if it has any of those
+  const firstDay = sql`${days.from?.toISOString() ?? null}::timestamptz`;
+  const from = days.from
+    ? sql`AND (range_start >= ${firstDay} OR (range_end > ${firstDay} AND NOT EXISTS (
+        SELECT 1 FROM library_snapshots
+        WHERE snapshot_time >= range_start AND snapshot_time < ${firstDay}
+      )))`
+    : sql``;
   let dropped = 0;
   for (;;) {
     const next = await db.execute(sql`
@@ -2726,6 +2734,15 @@ export async function initTimescaleDB(): Promise<{
   } catch (err) {
     console.warn('[TimescaleDB] Failed to set sessions chunk_time_interval:', err);
     actions.push('Chunk interval: could not set (non-fatal)');
+  }
+  try {
+    if (await isLibrarySnapshotsHypertable()) {
+      await db.execute(
+        sql`SELECT set_chunk_time_interval('library_snapshots', ${LIBRARY_SNAPSHOT_CHUNKS})`
+      );
+    }
+  } catch (err) {
+    console.warn('[TimescaleDB] Failed to set library_snapshots chunk_time_interval:', err);
   }
 
   // Check and create continuous aggregates
@@ -3578,9 +3595,14 @@ async function isLibrarySnapshotsHypertable(): Promise<boolean> {
 }
 
 /**
+ * A history fill writes every day back to 2015 at most. With a chunk for each day that is over 4,000
+ * at once, and planning a read of them needs more memory than a small database has.
+ */
+const LIBRARY_SNAPSHOT_CHUNKS = sql`INTERVAL '30 days'`;
+
+/**
  * Convert library_snapshots table to a TimescaleDB hypertable
  *
- * Uses 1-day chunk intervals to match daily snapshot cadence.
  * Primary key modified to composite (id, snapshot_time) for hypertable requirements.
  */
 async function convertLibrarySnapshotsToHypertable(): Promise<void> {
@@ -3619,10 +3641,9 @@ async function convertLibrarySnapshotsToHypertable(): Promise<void> {
     }
   }
 
-  // Convert to hypertable with 1-day chunks (matches daily snapshot cadence)
   await db.execute(sql`
     SELECT create_hypertable('library_snapshots', 'snapshot_time',
-      chunk_time_interval => INTERVAL '1 day',
+      chunk_time_interval => ${LIBRARY_SNAPSHOT_CHUNKS},
       migrate_data => true,
       if_not_exists => true
     )
@@ -3773,7 +3794,7 @@ async function isLibrarySnapshotsCompressionEnabled(): Promise<boolean> {
  * Initialize library_snapshots as a TimescaleDB hypertable
  *
  * This function is idempotent and safe to run multiple times:
- * - Converts table to hypertable with 1-day chunks
+ * - Converts table to hypertable with 30-day chunks
  * - Enables compression after 3-day window (allows enrichment to complete)
  * - Adds 90-day retention policy, switched off if the one before it was
  *
@@ -3815,7 +3836,7 @@ export async function initLibrarySnapshotsHypertable(): Promise<{
   const isHypertable = await isLibrarySnapshotsHypertable();
   if (!isHypertable) {
     await convertLibrarySnapshotsToHypertable();
-    actions.push('Converted library_snapshots to hypertable with 1-day chunks');
+    actions.push('Converted library_snapshots to hypertable with 30-day chunks');
   } else {
     actions.push('library_snapshots already a hypertable');
   }

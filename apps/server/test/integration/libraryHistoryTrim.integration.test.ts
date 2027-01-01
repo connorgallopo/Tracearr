@@ -137,9 +137,9 @@ describe('processTrimPreFloorLibraryHistoryJob', () => {
     );
     expect(pastRetention.rows).toHaveLength(0);
     const withinRetention = await db.execute(sql`
-      SELECT show_chunks('library_snapshots',
-        older_than => ${`${utcDaysAgo(88)}T00:00:00Z`}::timestamptz,
-        newer_than => ${`${utcDaysAgo(89)}T00:00:00Z`}::timestamptz)
+      SELECT 1 FROM library_snapshots
+      WHERE snapshot_time >= ${`${utcDaysAgo(89)}T00:00:00Z`}::timestamptz
+        AND snapshot_time < ${`${utcDaysAgo(88)}T00:00:00Z`}::timestamptz
     `);
     expect(withinRetention.rows).toHaveLength(1);
     for (const name of AGGREGATES) {

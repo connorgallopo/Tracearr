@@ -301,7 +301,8 @@ describe('processNormalizeLibrarySnapshotsJob', () => {
   }, 60_000);
 
   it('leaves the snapshots to a backup without holding up a page', async () => {
-    await recordedHistory(130, 10);
+    // More recent days than a chunk holds, so that there is one to drop
+    await recordedHistory(130, 70);
     await setSetting('mediaVersionsBackfilledAt', new Date(Date.now() - DAY_MS).toISOString());
     await setSetting('snapshotsNormalizedAt', null);
     skipBatchPauses(1000);

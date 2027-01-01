@@ -36,12 +36,14 @@ const repair = () =>
     extendLock: async () => 1,
   } as unknown as Job<MaintenanceJobData>);
 
-/** Compresses the raw chunk of one day, which then can be neither read nor decompressed */
+/** Compresses the raw chunk that holds one day, which then can be neither read nor decompressed */
 async function breakChunk(onStatement: (text: string) => void = () => undefined): Promise<void> {
   const { rows } = await db.execute(sql`
-    SELECT compress_chunk(c)::text AS chunk
-    FROM show_chunks('library_snapshots', older_than => ${utcDay(BROKEN_DAY - 1).toISOString()}::timestamptz,
-      newer_than => ${utcDay(BROKEN_DAY).toISOString()}::timestamptz) c
+    SELECT compress_chunk(format('%I.%I', chunk_schema, chunk_name)::regclass)::text AS chunk
+    FROM timescaledb_information.chunks
+    WHERE hypertable_name = 'library_snapshots'
+      AND range_start <= ${utcDay(BROKEN_DAY).toISOString()}::timestamptz
+      AND range_end > ${utcDay(BROKEN_DAY).toISOString()}::timestamptz
   `);
   expect(rows).toHaveLength(1);
   const { chunk } = rows[0] as { chunk: string };

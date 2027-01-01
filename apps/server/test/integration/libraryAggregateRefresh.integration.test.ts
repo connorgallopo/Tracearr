@@ -231,8 +231,9 @@ describe('refreshLibraryAggregates', { timeout: 120_000 }, () => {
     let rested = 0;
     const realSetTimeout = globalThis.setTimeout;
     vi.spyOn(globalThis, 'setTimeout').mockImplementation(((run: () => void, ms = 0) => {
-      // Above are the limits for an answer, which are cancelled
-      if (ms <= 2000) rested += ms;
+      // Above are the limits for an answer, which are cancelled, and a second is for a run of the
+      // cleanup to end
+      if (ms <= 2000 && ms !== 1000) rested += ms;
       return realSetTimeout(run, ms);
     }) as unknown as typeof setTimeout);
     const startedAt = Date.now();
@@ -256,6 +257,12 @@ describe('refreshLibraryAggregates', { timeout: 120_000 }, () => {
     `);
     expect(rows).toHaveLength(2);
     await db.execute(sql`DROP FUNCTION refuse_day() CASCADE`);
+    // TimescaleDB takes the day for stored until something writes to it
+    await db.execute(sql`
+      UPDATE library_snapshots SET item_count = item_count
+      WHERE snapshot_time >= ${utcDay(250).toISOString()}::timestamptz
+        AND snapshot_time < ${utcDay(249).toISOString()}::timestamptz
+    `);
     expect(await refreshAll({ dropExpired: true })).toEqual([]);
     expect(await recordedDays(server)).toEqual(before);
   });

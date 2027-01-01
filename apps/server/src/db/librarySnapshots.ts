@@ -84,7 +84,10 @@ export async function latestSnapshotPerLibrary(filters: {
 }
 
 const DAY_MS = 86_400_000;
-/** As the backfill writes them: each day is a chunk, and one insert locks every chunk it touches */
+/**
+ * As the backfill writes them: one insert locks every chunk it touches, and a database from before
+ * chunks held 30 days still has one a day for the last months
+ */
 export const RESTORE_WINDOW_DAYS = 90;
 
 /**
