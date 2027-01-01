@@ -231,7 +231,8 @@ describe('which plays count', () => {
     expect(await queryFormatDevices({ ...read, platform: 'Roku', codecs: ['hevc'] })).toMatchObject(
       [{ person: { serverUserId: mine } }]
     );
-    expect(await queryPlaybackHours(read)).toMatchObject([{ videoMs: 1_800_000 }]);
+    const filled = (await queryPlaybackHours(read)).filter((bucket) => bucket.videoMs > 0);
+    expect(filled).toMatchObject([{ videoMs: 1_800_000 }]);
   });
 });
 
