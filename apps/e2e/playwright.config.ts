@@ -36,6 +36,7 @@ const serverEnv = {
   CORS_ORIGIN: BASE_URL,
   NODE_ENV: useBuild ? 'production' : 'development',
   LOG_LEVEL: 'warn',
+  TRUST_PROXY: 'true',
   PORT: '3000',
   CLAIM_CODE,
 };

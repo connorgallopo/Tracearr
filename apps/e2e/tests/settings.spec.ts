@@ -1,5 +1,6 @@
-import { test, expect } from '@playwright/test';
+import { expect } from '@playwright/test';
 import path from 'path';
+import { test } from './base';
 import { OTHER_VIEWER_SERVER_USER_ID } from '../seed/fixtures';
 
 test.use({ storageState: path.resolve(import.meta.dirname, '../.auth/user.json') });

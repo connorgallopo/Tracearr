@@ -1,5 +1,6 @@
 import path from 'path';
-import { test, expect, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { test } from './base';
 
 test.use({ storageState: path.resolve(import.meta.dirname, '../.auth/user.json') });
 

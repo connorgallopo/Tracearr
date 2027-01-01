@@ -9,8 +9,9 @@
  * project runs) and tests/media-browse.setup.ts (the one row that needs the
  * real signed-in owner's id, which only exists after auth.setup.ts logs in).
  */
-import { test, expect, type Locator, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import path from 'path';
+import { test } from './base';
 import { FIXTURE } from '../seed/fixtures';
 
 test.use({ storageState: path.resolve(import.meta.dirname, '../.auth/user.json') });
