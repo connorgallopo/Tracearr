@@ -44,7 +44,7 @@
       "waiting": "Oczekiwanie na zatwierdzenie",
       "copyCode": "Skopiuj kod",
       "usePassword": "Zamiast tego użyj hasła",
-      "useQuickConnect": "Zamiast tego użyj Szybkiego Połączenia",
+      "useQuickConnect": "Zamiast tego użyj Quick Connect",
       "codeExpired": "Ten kod wygasł.",
       "newCode": "Nowy kod",
       "refused": "Logowanie nie jest dostępne dla tego konta.",
@@ -1382,7 +1382,7 @@
         "unit": "dni"
       },
       "mediaAdded": {
-        "prefix": "Media zostały dodane. Poczekaj",
+        "prefix": "Multimedia zostały dodane. Poczekaj",
         "unit": "min na kolejne odcinki tego samego serialu"
       },
       "rows": {
@@ -1474,7 +1474,7 @@
       "otherwise": "W przeciwnym razie",
       "appliesTo": "Dotyczy: {{name}}",
       "duration": {
-        "minutes_one": "{{count}} minuta",
+        "minutes_one": "{{count}} minutę",
         "minutes_few": "{{count}} minuty",
         "minutes_many": "{{count}} minut",
         "minutes_other": "{{count}} minut",
@@ -1642,7 +1642,7 @@
       "runsLine_one": "1 uruchomienie · ostatnio {{when}}",
       "runsLine_few": "{{count}} uruchomienia · ostatnio {{when}}",
       "runsLine_many": "{{count}} uruchomień · ostatnio {{when}}",
-      "runsLine_other": "{{count}} uruchomień · ostatni raz {{when}}"
+      "runsLine_other": "{{count}} uruchomień · ostatnio {{when}}"
     },
     "disable": "Wyłącz",
     "editAutomation": "Edytuj automatyzację",

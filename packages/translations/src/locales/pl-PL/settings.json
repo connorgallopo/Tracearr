@@ -304,7 +304,7 @@
       "jellyfinStep2": "Dodaj repozytorium o nazwie <strong>Tracearr</strong> z poniższym adresem URL.",
       "jellyfinStep3": "Otwórz zakładkę Katalog i zainstaluj <strong>Tracearr SSE</strong>.",
       "jellyfinStep4": "Uruchom ponownie Jellyfin, a Tracearr automatycznie go wykryje.",
-      "embyStep1": "W Panelu Emby, przejdź do wtyczek → Katalog.",
+      "embyStep1": "W panelu Emby przejdź do wtyczek → Katalog.",
       "embyStep2": "Znajdź <strong>Tracearr SSE</strong> w wierszu Powiadomień i zainstaluj go.",
       "embyStep3": "Uruchom ponownie Emby, a Tracearr automatycznie go wykryje."
     },
@@ -546,7 +546,7 @@
       "addPerson": "Dodaj osobę",
       "searchPeople": "Szukaj osób",
       "nobodyFound": "Nikogo nie znaleziono",
-      "accessLabel": "Zaloguj się na {{name}}",
+      "accessLabel": "Logowanie dla {{name}}",
       "roleLabel": "Rola dla {{name}}",
       "allow": "Zezwalaj",
       "block": "Blokuj",
