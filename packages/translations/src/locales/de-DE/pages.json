@@ -1041,7 +1041,7 @@
           },
           "delay_seconds": {
             "label": "",
-            "description": "Wartet so viele Sekunden und beendet den Stream dann nur, wenn die Automation noch zutrifft. Bei 0 wird er direkt nach einer letzten Prüfung beendet."
+            "description": "Wartet so viele Sekunden und beendet den Stream dann nur, wenn die Automatisierung noch zutrifft. Bei 0 wird er direkt nach einer letzten Prüfung beendet."
           },
           "target": {
             "description": "Welche Sitzungen beendet werden"
@@ -1536,7 +1536,7 @@
     "description": "",
     "detail": {
       "notFound": "",
-      "title": "Automation",
+      "title": "Automatisierung",
       "unsaved": "",
       "noRuns": "",
       "runsLine_one": "",
@@ -1753,7 +1753,7 @@
       }
     },
     "gallery": {
-      "title": "Neue Automation",
+      "title": "Neue Automatisierung",
       "description": "",
       "searchPlaceholder": "Suche",
       "noMatches": "",
@@ -1837,12 +1837,12 @@
     },
     "kindColumn": "",
     "name": "Name",
-    "newAutomation": "Neue Automation",
+    "newAutomation": "Neue Automatisierung",
     "namePlaceholder": "",
     "nameInvalid": "",
     "descriptionLabel": "Beschreibung",
     "descriptionPlaceholder": "",
-    "thisAutomation": "Diese Automation",
+    "thisAutomation": "Diese Automatisierung",
     "cooldownLabel": "",
     "cooldownInvalid": "",
     "retentionLabel": "",
