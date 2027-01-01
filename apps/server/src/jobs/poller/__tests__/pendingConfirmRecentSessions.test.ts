@@ -2,10 +2,8 @@
  * Regression test: a pending session confirmed on the tick AFTER it was
  * created (its key is already in cachedSessionKeys from addActiveSession the
  * previous tick, so it reads as "not new" this tick) must still carry the
- * confirming user's prior session history into rule evaluation. Without the
- * lazy backfill, recentSessionsMap has no entry for that user this tick and
- * confirmAndPersistSession silently receives an empty array, blinding
- * unique_ips_in_window / unique_devices_in_window / travel_speed_kmh.
+ * confirming user's prior session history into rule evaluation. An empty array
+ * blinds unique_ips_in_window / unique_devices_in_window / travel_speed_kmh.
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -19,6 +17,7 @@ const {
   mockConfirmAndPersistSession,
   mockBatchFindActiveSessionsByKey,
   mockBatchGetRecentUserSessions,
+  mockBatchGetIdentityServerUserIds,
   mockRequestSyncForUnknownKeys,
   mockDb,
 } = vi.hoisted(() => {
@@ -65,6 +64,7 @@ const {
     mockConfirmAndPersistSession: vi.fn(),
     mockBatchFindActiveSessionsByKey: vi.fn().mockResolvedValue(new Map()),
     mockBatchGetRecentUserSessions: vi.fn().mockResolvedValue(new Map()),
+    mockBatchGetIdentityServerUserIds: vi.fn().mockResolvedValue(new Map()),
     mockDb: {
       // Server lookup calls select() with no column argument. The server-user
       // join query and the "already persisted" existingById check both pass
@@ -84,7 +84,9 @@ const {
         }),
       })),
       update: vi.fn(() => ({
-        set: vi.fn(() => ({ where: vi.fn().mockResolvedValue(undefined) })),
+        set: vi.fn(() => ({
+          where: vi.fn(() => ({ returning: () => Promise.resolve([{ id: 'session-1' }]) })),
+        })),
       })),
     },
   };
@@ -122,18 +124,18 @@ vi.mock('../../../services/libraryEventSync.js', () => ({
 vi.mock('../database.js', () => ({
   onActiveAutomationsRefill: vi.fn(),
   onServersCacheInvalidated: vi.fn(),
-  getActiveAutomations: vi.fn().mockResolvedValue([]),
-  batchGetIdentityServerUserIds: vi.fn().mockResolvedValue(new Map()),
+  getActiveAutomations: vi.fn().mockResolvedValue([{ id: 'automation-1' }]),
+  batchGetIdentityServerUserIds: mockBatchGetIdentityServerUserIds,
   batchGetLibraryItemIdentity: vi.fn().mockResolvedValue(new Map()),
   batchGetRecentUserSessions: mockBatchGetRecentUserSessions,
-  mergeRecentSessionsForIdentity: vi.fn(),
-  widenRecentSessionsForMergedIdentities: vi.fn().mockResolvedValue(undefined),
+  mergeRecentSessionsForIdentity: (recent: Map<string, unknown[]>, ids: string[]) =>
+    ids.flatMap((id) => recent.get(id) ?? []),
 }));
 vi.mock('../pendingConfirmation.js', () => ({ updatePendingSession: mockUpdatePendingSession }));
 vi.mock('../sessionLifecycle.js', () => ({
   batchFindActiveSessionsByComposite: vi.fn().mockResolvedValue(new Map()),
   batchFindActiveSessionsByKey: mockBatchFindActiveSessionsByKey,
-  buildActiveSession: vi.fn(),
+  buildActiveSession: vi.fn((input: { session: unknown }) => input.session),
   buildPendingActiveSession: vi.fn(),
   confirmAndPersistSession: mockConfirmAndPersistSession,
   createSessionWithRulesAtomic: vi.fn(),
@@ -151,11 +153,13 @@ vi.mock('../../../services/automations/events/dispatcher.js', () => ({
 }));
 vi.mock('../sessionMapper.js', () => ({
   mapMediaSession: mockMapMediaSession,
+  pickLiveSessionFields: vi.fn().mockReturnValue({}),
   pickStreamDetailFields: vi.fn().mockImplementation((s: unknown) => s),
 }));
 vi.mock('../violations.js', () => ({ broadcastViolations: vi.fn() }));
 
 import { initializePoller, triggerServerPoll } from '../processor.js';
+import { processPollResults } from '../sessionLifecycle.js';
 import { fakePlexClient } from '../../../test/mediaServerFakes.js';
 
 mockCreateMediaServerClient.mockReturnValue(
@@ -329,18 +333,63 @@ describe('poller confirms a pending session with the confirming user recent-sess
       recentSessions: Session[];
     };
 
-    // The bug: recentSessionsMap only covers users with a brand-new session
-    // key this tick, so a confirming pending session (already "known" this
-    // tick) got recentSessions: [] here and windowed rules saw zero history.
     expect(call.recentSessions).toHaveLength(1);
     expect(call.recentSessions[0]?.id).toBe('prior-session-id');
     expect(call.recentSessions[0]?.ipAddress).toBe('9.9.9.9');
     expect(call.recentSessions[0]?.deviceId).toBe('device-other');
 
-    // Confirms it came from an explicit backfill for this specific user, not
-    // from the upfront new-sessions batch (which this tick calls with []).
     const calledArgs = mockBatchGetRecentUserSessions.mock.calls.map((c) => c[0]);
     expect(calledArgs).toContainEqual(['su-B']);
+  });
+
+  it('reads the plays of every account a merged viewer has', async () => {
+    mockBatchGetIdentityServerUserIds.mockResolvedValueOnce(
+      new Map([['identity-B', ['su-B', 'su-other-server']]])
+    );
+    const elsewhere = { ...priorSession, id: 'elsewhere', serverUserId: 'su-other-server' };
+    mockBatchGetRecentUserSessions.mockResolvedValueOnce(
+      new Map([
+        ['su-B', [priorSession]],
+        ['su-other-server', [elsewhere]],
+      ])
+    );
+
+    await triggerServerPoll('server-1');
+
+    const call = mockConfirmAndPersistSession.mock.calls[0]?.[0] as { recentSessions: Session[] };
+    expect(call.recentSessions.map((s) => s.id)).toEqual(['prior-session-id', 'elsewhere']);
+  });
+
+  it('reads no recent plays for a stream that is already tracked', async () => {
+    cacheService.getPendingSession.mockResolvedValue(null);
+    mockBatchFindActiveSessionsByKey.mockResolvedValueOnce(
+      new Map([
+        [
+          'sk-42',
+          [
+            {
+              id: 'session-1',
+              serverUserId: 'su-B',
+              sessionKey: 'sk-42',
+              ratingKey: 'rk-1',
+              state: 'playing',
+              startedAt: new Date(Date.now() - 60_000),
+              ipAddress: '1.2.3.4',
+            },
+          ],
+        ],
+      ])
+    );
+    mockBatchGetIdentityServerUserIds.mockResolvedValueOnce(
+      new Map([['identity-B', ['su-B', 'su-other-server']]])
+    );
+
+    await triggerServerPoll('server-1');
+
+    expect(vi.mocked(processPollResults).mock.calls[0]?.[0].updatedSessions).toMatchObject([
+      { id: 'session-1' },
+    ]);
+    expect(mockBatchGetRecentUserSessions).not.toHaveBeenCalled();
   });
 
   it('offers a playing rating key the library does not hold to a targeted sync', async () => {

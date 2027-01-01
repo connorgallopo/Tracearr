@@ -90,7 +90,7 @@ vi.mock('../database.js', () => ({
   getActiveAutomations: mockGetActiveAutomations,
   batchGetIdentityServerUserIds: vi.fn().mockResolvedValue(new Map()),
   batchGetRecentUserSessions: vi.fn().mockResolvedValue(new Map()),
-  widenRecentSessionsForMergedIdentities: vi.fn(),
+  mergeRecentSessionsForIdentity: vi.fn().mockReturnValue([]),
 }));
 
 vi.mock('../pendingConfirmation.js', () => ({

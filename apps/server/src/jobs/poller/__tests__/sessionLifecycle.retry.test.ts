@@ -410,6 +410,43 @@ const ruleContext = {
   recentSessions: [],
 };
 
+describe('a play that meets a conflicting transaction', () => {
+  const input = {
+    processed: { sessionKey: 'sk-1', ratingKey: '', mediaType: 'movie' } as ProcessedSession,
+    server: { id: 'server-1', name: 'Test Plex', type: 'plex' as const },
+    serverUser,
+    ...ruleContext,
+  };
+
+  /** A driver error as drizzle hands it on: its own message, the SQLSTATE one level down */
+  const wrapped = (code: string) =>
+    Object.assign(new Error('Failed query: insert into "sessions"'), {
+      cause: Object.assign(new Error('could not serialize access'), { code }),
+    });
+
+  it('is stored by the next try, and not tried again after another error', async () => {
+    const { db } = await import('../../../db/client.js');
+    const transaction = vi.mocked(db.transaction);
+    transaction.mockReset();
+    transaction.mockRejectedValueOnce(wrapped('40001')).mockResolvedValueOnce({
+      insertedSession: { id: 'session-1' },
+      violationResults: [],
+      deferredActions: null,
+      newDevice: null,
+    });
+
+    const result = await createSessionWithRulesAtomic(input);
+
+    expect(result.insertedSession.id).toBe('session-1');
+    expect(transaction).toHaveBeenCalledTimes(2);
+
+    transaction.mockReset();
+    transaction.mockRejectedValue(wrapped('23505'));
+    await expect(createSessionWithRulesAtomic(input)).rejects.toThrow('Failed query');
+    expect(transaction).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('a continuation stop is not a stream ending', () => {
   const existingRow = {
     id: 'session-1',

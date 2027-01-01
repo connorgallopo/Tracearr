@@ -34,6 +34,7 @@ export {
 export {
   useSessions,
   useActiveSessions,
+  useActiveStreamCount,
   useOthersActive,
   useSession,
   useBulkDeleteSessions,

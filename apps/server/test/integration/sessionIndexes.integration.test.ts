@@ -34,11 +34,12 @@ const DROPPED_SESSIONS_INDEXES = [
   'idx_sessions_music_artist',
   'idx_sessions_live_channel',
   'idx_sessions_live_tv_partial',
+  'idx_sessions_open_last_seen',
 ];
 
 const KEPT_SESSIONS_INDEXES = [
   'sessions_pkey',
-  'idx_sessions_open_last_seen',
+  'idx_sessions_open_started',
   'sessions_active_lookup_idx',
   'idx_sessions_server_date_ref',
   'idx_sessions_device_tracking',

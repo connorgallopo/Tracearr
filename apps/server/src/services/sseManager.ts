@@ -112,6 +112,10 @@ const pendingServerPollSince = new Map<string, number>();
 const NUDGE_MIN_INTERVAL_MS = 60 * 1000;
 const SERVER_POLL_DEBOUNCE_MS = 1000;
 const SERVER_POLL_MAX_WAIT_MS = 2000;
+// The Jellyfin plugin reports progress every second for each stream, and a report that repeats what
+// is known still has to lead to a poll now and then: position, quality and a passed watched
+// threshold are only in the session list
+const REPEATED_REPORT_POLL_INTERVAL_MS = 5000;
 // tofa and Silo report each item a scan adds or removes; those within a minute ride on one
 // delayed sync job
 const SOCKET_LIBRARY_SYNC_DELAY_MS = 60 * 1000;
@@ -146,6 +150,40 @@ function scheduleServerPoll(serverId: string, serverName: string): void {
   }, SERVER_POLL_DEBOUNCE_MS);
 
   pendingServerPolls.set(serverId, timer);
+}
+
+/** Decides which of a plugin's playback reports ask for a poll of its server. */
+class PlaybackReports {
+  private readonly known = new Map<string, string>();
+  private askedAt = 0;
+  private checkAgain = false;
+
+  constructor(private readonly serverId: string) {}
+
+  asksForPoll({ event, sessionId, itemId, state }: PluginSessionEvent): boolean {
+    const now = Date.now();
+    const playback = `${itemId}:${state}`;
+    const canRepeat = event === 'progress' || event === 'paused';
+    if (!canRepeat || this.known.get(sessionId) !== playback) {
+      if (event === 'stopped' || event === 'session.end') this.known.delete(sessionId);
+      else if (sessionId) this.known.set(sessionId, playback);
+      this.askedAt = now;
+      // A stop is confirmed by the second poll that misses the stream, and a poll that was already
+      // running may have read the list before the change
+      this.checkAgain = true;
+      return true;
+    }
+
+    if (pendingServerPolls.has(this.serverId)) return false;
+    if (!this.checkAgain && now - this.askedAt < REPEATED_REPORT_POLL_INTERVAL_MS) return false;
+    this.askedAt = now;
+    this.checkAgain = false;
+    return true;
+  }
+
+  forget(): void {
+    this.known.clear();
+  }
 }
 
 function enqueueSocketLibrarySync(serverId: string, serverName: string): void {
@@ -748,11 +786,12 @@ export class SSEManager extends EventEmitter {
     serverName: string,
     serverType: JellyfinEmbyServerType
   ): void {
-    eventSource.on('session:event', (_event: PluginSessionEvent) => {
+    const reports = new PlaybackReports(serverId);
+    eventSource.on('session:event', (event: PluginSessionEvent) => {
       const connection = this.connections.get(serverId);
       if (connection) connection.lastEventAt = new Date();
       // Trigger-poll approach: event arrived -> run existing poller pipeline for this server
-      scheduleServerPoll(serverId, serverName);
+      if (reports.asksForPoll(event)) scheduleServerPoll(serverId, serverName);
     });
 
     // The plugin emits these today - see jellyfinEmbyEventSource.ts
@@ -785,6 +824,7 @@ export class SSEManager extends EventEmitter {
     eventSource.on('connection:state', (state: SSEConnectionState) => {
       const status = eventSource.getStatus();
       this.handleConnectionStateChange(serverId, serverName, state, status);
+      if (state !== 'connected') reports.forget();
 
       const connection = this.connections.get(serverId);
       if (connection) {

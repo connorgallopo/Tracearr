@@ -643,8 +643,8 @@ export const sessions = pgTable(
     // sessions_top_movies_idx and sessions_top_shows_idx removed - superseded by time-prefixed variants in timescale.ts
     // Covering index for history aggregates queries (server + date range + reference_id for COUNT DISTINCT)
     index('idx_sessions_server_date_ref').on(table.serverId, table.startedAt, table.referenceId),
-    // sessions_stale_detection_idx removed - the stale sweep is the only last_seen_at
-    // predicate and idx_sessions_open_last_seen (partial, timescale.ts) matches it exactly
+    // No index on last_seen_at: every progress write changes it. The stale sweep, its only
+    // predicate, reads the open rows through idx_sessions_open_started (partial, timescale.ts)
     index('sessions_media_idx').on(table.mediaId, table.startedAt),
     index('sessions_show_media_idx').on(table.showMediaId, table.startedAt),
     index('sessions_server_grandparent_idx').on(table.serverId, table.grandparentRatingKey),

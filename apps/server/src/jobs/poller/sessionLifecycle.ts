@@ -20,6 +20,7 @@ import {
 } from '@tracearr/shared';
 import { and, desc, eq, gte, inArray, isNull, sql } from 'drizzle-orm';
 import { db } from '../../db/client.js';
+import { isSerializationFailure } from '../../db/pg.js';
 import { automationRuns, serverUsers, sessions, users } from '../../db/schema.js';
 import {
   ACTIVE_SESSION_CHUNK_BOUND_MS,
@@ -74,24 +75,6 @@ import type {
 const MAX_SERIALIZATION_RETRIES = 3;
 const SERIALIZATION_RETRY_BASE_MS = 50; // P2-7: Increased from 10ms for better backoff
 const TRANSACTION_TIMEOUT_MS = 10000; // P2-8: 10 second timeout for transactions
-
-/**
- * Check if an error is a PostgreSQL serialization failure.
- * These occur when SERIALIZABLE transactions conflict.
- */
-function isSerializationError(error: unknown): boolean {
-  if (error instanceof Error) {
-    // PostgreSQL error code 40001 = serialization_failure
-    // The error message typically contains "could not serialize access"
-    const message = error.message.toLowerCase();
-    return (
-      message.includes('could not serialize access') ||
-      message.includes('serialization') ||
-      (error as { code?: string }).code === '40001'
-    );
-  }
-  return false;
-}
 
 // ============================================================================
 // ActiveSession Builder
@@ -828,6 +811,7 @@ export async function createSessionWithRulesAtomic(
   let lastError: unknown;
 
   for (let attempt = 1; attempt <= MAX_SERIALIZATION_RETRIES; attempt++) {
+    let committed = false;
     try {
       const { insertedSession, violationResults, deferredActions, newDevice } =
         await db.transaction(async (tx) => {
@@ -996,6 +980,7 @@ export async function createSessionWithRulesAtomic(
 
           return { insertedSession: inserted, violationResults, deferredActions, newDevice };
         });
+      committed = true;
 
       const actionResults = deferredActions ? await deferredActions() : [];
       if (newDevice) await dispatchNewDevice(newDevice.event, newDevice.inputs);
@@ -1019,9 +1004,9 @@ export async function createSessionWithRulesAtomic(
     } catch (error) {
       lastError = error;
 
-      // Check if this is a serialization error that we can retry
-      if (isSerializationError(error) && attempt < MAX_SERIALIZATION_RETRIES) {
-        // Exponential backoff: 10ms, 20ms, 40ms
+      // Once the row is committed, another run would store the play twice
+      if (!committed && isSerializationFailure(error) && attempt < MAX_SERIALIZATION_RETRIES) {
+        // Exponential backoff: 50ms, 100ms
         const delayMs = SERIALIZATION_RETRY_BASE_MS * Math.pow(2, attempt - 1);
         console.log(
           `[SessionLifecycle] Serialization conflict on attempt ${attempt}/${MAX_SERIALIZATION_RETRIES}, retrying in ${delayMs}ms...`

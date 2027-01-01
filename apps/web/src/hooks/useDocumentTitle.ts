@@ -2,7 +2,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { footerNavigation, navigation } from '@/components/layout/nav-data';
-import { useActiveSessions } from '@/hooks/queries';
+import { useActiveStreamCount } from '@/hooks/queries';
 import { useServer } from '@/hooks/useServer';
 import { useSocket } from '@/hooks/useSocket';
 import type { NavKey } from '@tracearr/translations';
@@ -52,8 +52,7 @@ function formatTitle(pageName: string, count: number): string {
 export function useStreamCountTitle(): void {
   const { selectedServerIds } = useServer();
   const { isConnected } = useSocket();
-  const { data } = useActiveSessions(selectedServerIds, isConnected);
-  const count = data?.length ?? 0;
+  const { data: count = 0 } = useActiveStreamCount(selectedServerIds, isConnected);
 
   useEffect(() => {
     setStreamCount(count);

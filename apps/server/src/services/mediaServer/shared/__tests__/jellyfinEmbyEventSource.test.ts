@@ -4,13 +4,13 @@ import type { SSEConnectionState } from '@tracearr/shared';
 
 // Minimal EventSource stub used by the tests
 function createEventSourceStub() {
-  const listeners = new Map<string, Array<(e: { data: string }) => void>>();
+  const listeners = new Map<string, Array<(e: { type: string; data: string }) => void>>();
   let _onopen: ((e: Event) => void) | null = null;
   let _onerror: ((e: Event) => void) | null = null;
 
   return {
     close: vi.fn(),
-    addEventListener: vi.fn((type: string, fn: (e: { data: string }) => void) => {
+    addEventListener: vi.fn((type: string, fn: (e: { type: string; data: string }) => void) => {
       if (!listeners.has(type)) listeners.set(type, []);
       listeners.get(type)!.push(fn);
     }),
@@ -35,7 +35,7 @@ function createEventSourceStub() {
       _onerror?.(obj as Event);
     },
     _emit(type: string, data: string) {
-      for (const fn of listeners.get(type) ?? []) fn({ data });
+      for (const fn of listeners.get(type) ?? []) fn({ type, data });
     },
   };
 }
@@ -303,7 +303,7 @@ describe('JellyfinEmbyEventSource detection', () => {
     stub._emit('playing', payload);
 
     expect(events).toHaveLength(1);
-    expect((events[0] as { sessionId: string }).sessionId).toBe('abc123');
+    expect(events[0]).toMatchObject({ event: 'playing', sessionId: 'abc123' });
   });
 
   it('emits library:event for library.item.added and library.item.removed', async () => {

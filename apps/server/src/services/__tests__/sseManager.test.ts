@@ -123,6 +123,7 @@ vi.mock('../downloads/activityLogPoll.js', () => ({
 
 import { SSEManager } from '../sseManager.js';
 import { PlexEventSource } from '../mediaServer/plex/eventSource.js';
+import { JellyfinEmbyEventSource } from '../mediaServer/shared/jellyfinEmbyEventSource.js';
 import { TofaEventSource } from '../mediaServer/tofa/eventSource.js';
 import { SiloEventSource } from '../mediaServer/silo/eventSource.js';
 import { enqueueLibrarySyncForChange } from '../../jobs/librarySyncQueue.js';
@@ -549,6 +550,89 @@ describe('SSEManager.refresh', () => {
 
     expect(mockLiveServers).toHaveBeenCalledTimes(1);
     expect(PlexEventSource).toHaveBeenCalledTimes(1);
+  });
+
+  describe('a Jellyfin server with the plugin', () => {
+    const jellyfin = { ...row, id: 'jf-1', name: 'Jellyfin', type: 'jellyfin' as const };
+
+    /** The handler the manager registered on the plugin's stream for an event */
+    function onPlugin(event: string): (payload?: unknown) => void {
+      const source = vi.mocked(JellyfinEmbyEventSource).mock.results[0]?.value as {
+        on: ReturnType<typeof vi.fn>;
+      };
+      const call = source.on.mock.calls.find(([name]) => name === event);
+      return call?.[1] as (payload?: unknown) => void;
+    }
+
+    function report(event: string, sessionId = 's-1', itemId: string | null = 'item-1') {
+      const state = event === 'progress' ? 'playing' : event;
+      onPlugin('session:event')({ event, sessionId, itemId, userId: 'u-1', state });
+    }
+
+    /** One progress report a second, as Jellyfin sends them, and the polls they led to */
+    async function pollsWhileReporting(seconds: number, sessionId?: string) {
+      vi.mocked(triggerServerPoll).mockClear();
+      for (let i = 0; i < seconds; i++) {
+        report('progress', sessionId);
+        await vi.advanceTimersByTimeAsync(1000);
+      }
+      return vi.mocked(triggerServerPoll).mock.calls.length;
+    }
+
+    async function pollsAfter(event: string, sessionId?: string, itemId?: string) {
+      vi.mocked(triggerServerPoll).mockClear();
+      report(event, sessionId, itemId);
+      await vi.advanceTimersByTimeAsync(1000);
+      return vi.mocked(triggerServerPoll).mock.calls.length;
+    }
+
+    beforeEach(async () => {
+      vi.mocked(JellyfinEmbyEventSource).mockClear();
+      vi.useFakeTimers();
+      await manager.addServer(
+        jellyfin.id,
+        jellyfin.name,
+        jellyfin.type,
+        jellyfin.url,
+        jellyfin.token
+      );
+      report('playing');
+      await pollsWhileReporting(3);
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('polls once per 5 seconds while a stream only repeats its progress', async () => {
+      expect(await pollsWhileReporting(20)).toBe(4);
+    });
+
+    it('polls at once for a pause, a resume, a new item and a stop', async () => {
+      expect(await pollsAfter('paused')).toBe(1);
+      expect(await pollsAfter('progress')).toBe(1);
+      expect(await pollsAfter('progress', 's-1', 'item-2')).toBe(1);
+      expect(await pollsAfter('playing', 's-1', 'item-2')).toBe(1);
+      expect(await pollsAfter('stopped', 's-1', 'item-2')).toBe(1);
+      expect(await pollsAfter('progress', 's-1', 'item-2')).toBe(1);
+    });
+
+    it('polls a second time after a stop, which takes two to confirm', async () => {
+      await pollsAfter('playing', 's-2');
+      await pollsWhileReporting(3, 's-2');
+
+      expect(await pollsAfter('stopped')).toBe(1);
+      expect(await pollsWhileReporting(1, 's-2')).toBe(1);
+      expect(await pollsWhileReporting(2, 's-2')).toBe(0);
+    });
+
+    it('takes the first report after a dropped connection as news', async () => {
+      onPlugin('connection:state')('reconnecting');
+      onPlugin('connection:state')('connected');
+
+      expect(await pollsAfter('progress')).toBe(1);
+      expect(await pollsAfter('progress')).toBe(1);
+      expect(await pollsAfter('progress')).toBe(0);
+    });
   });
 
   describe('a tofa server', () => {

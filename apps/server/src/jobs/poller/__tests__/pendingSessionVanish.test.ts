@@ -94,7 +94,6 @@ vi.mock('../database.js', () => ({
   batchGetLibraryItemIdentity: vi.fn().mockResolvedValue(new Map()),
   mergeRecentSessionsForIdentity: (map: Map<string, unknown[]>, ids: string[]) =>
     ids.flatMap((id) => map.get(id) ?? []),
-  widenRecentSessionsForMergedIdentities: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock('../pendingConfirmation.js', () => ({

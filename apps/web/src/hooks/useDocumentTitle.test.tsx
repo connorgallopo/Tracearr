@@ -1,15 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import type { ActiveSession } from '@tracearr/shared';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en-US' } }),
 }));
 
-const mockUseActiveSessions = vi.fn();
+const mockUseActiveStreamCount = vi.fn();
 vi.mock('@/hooks/queries', () => ({
-  useActiveSessions: () => mockUseActiveSessions(),
+  useActiveStreamCount: () => mockUseActiveStreamCount(),
 }));
 
 vi.mock('@/hooks/useServer', () => ({
@@ -22,10 +21,6 @@ vi.mock('@/hooks/useSocket', () => ({
 
 import { useDocumentTitle, usePageTitle, useStreamCountTitle } from './useDocumentTitle';
 
-function sessions(count: number): ActiveSession[] {
-  return Array.from({ length: count }) as ActiveSession[];
-}
-
 /** The shell mounts the counter; the route hook owns the title, as in Layout/RootLayout */
 function Shell({ ownTitle }: { ownTitle?: string }) {
   useStreamCountTitle();
@@ -35,7 +30,7 @@ function Shell({ ownTitle }: { ownTitle?: string }) {
 }
 
 function renderShell(count: number, ownTitle?: string, path = '/') {
-  mockUseActiveSessions.mockReturnValue({ data: sessions(count) });
+  mockUseActiveStreamCount.mockReturnValue({ data: count });
   return render(
     <MemoryRouter initialEntries={[path]}>
       <Shell ownTitle={ownTitle} />
@@ -63,7 +58,7 @@ describe('document title', () => {
     const { rerender } = renderShell(2);
     expect(document.title).toBe('(2) dashboard | Tracearr');
 
-    mockUseActiveSessions.mockReturnValue({ data: sessions(0) });
+    mockUseActiveStreamCount.mockReturnValue({ data: 0 });
     rerender(
       <MemoryRouter initialEntries={['/']}>
         <Shell />
@@ -77,7 +72,7 @@ describe('document title', () => {
     const { rerender } = renderShell(1);
 
     for (const count of [4, 2, 7]) {
-      mockUseActiveSessions.mockReturnValue({ data: sessions(count) });
+      mockUseActiveStreamCount.mockReturnValue({ data: count });
       rerender(
         <MemoryRouter initialEntries={['/']}>
           <Shell />
@@ -115,7 +110,7 @@ describe('document title', () => {
     unmount();
 
     document.title = '';
-    mockUseActiveSessions.mockReturnValue({ data: undefined });
+    mockUseActiveStreamCount.mockReturnValue({ data: undefined });
     render(
       <MemoryRouter initialEntries={['/']}>
         <RouteOnly />

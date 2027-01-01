@@ -465,8 +465,8 @@ export interface ResolvePendingSessionInput {
   activeAutomations: EngineAutomation[];
   /** Active sessions for rule context (e.g., concurrent streams) */
   activeSessions: ActiveSession[];
-  /** Recent sessions for rule evaluation context */
-  recentSessions: Session[];
+  /** Reads the viewer's recent plays for rule evaluation; called only once a play is confirmed */
+  recentSessionsOf: (serverUserId: string) => Promise<Session[]>;
   usePlexGeoip: boolean;
 }
 

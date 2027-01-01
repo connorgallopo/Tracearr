@@ -91,11 +91,9 @@ import { refreshServerVersion } from '../serverUpdateChecker.js';
 import {
   batchGetIdentityServerUserIds,
   batchGetLibraryItemIdentity,
-  batchGetRecentUserSessions,
   createSessionServerUsers,
   getActiveAutomations,
   getCachedServers,
-  widenRecentSessionsForMergedIdentities,
 } from './database.js';
 import {
   clearDbWriteTracking,
@@ -359,26 +357,6 @@ function trackingKeysForCachedSessions(
       })
     )
   );
-}
-
-/**
- * Lazily backfill recentSessionsMap for a server user absent from the
- * new-session batch (e.g. a pending session confirming on a later tick, so
- * its key already reads as "not new"). Writes back into the map so repeat
- * lookups for the same user in one tick cost one query, not N.
- */
-async function getOrFetchRecentSessions(
-  recentSessionsMap: Map<string, Session[]>,
-  serverUserId: string | undefined
-): Promise<Session[]> {
-  if (!serverUserId) return [];
-  let recentSessions = recentSessionsMap.get(serverUserId);
-  if (!recentSessions) {
-    const recentForUser = await batchGetRecentUserSessions([serverUserId]);
-    recentSessions = recentForUser.get(serverUserId) ?? [];
-    recentSessionsMap.set(serverUserId, recentSessions);
-  }
-  return recentSessions;
 }
 
 /** A pending session that vanished pre-confirmation: mirrors sseProcessor's stop-before-confirm handling. */
@@ -808,7 +786,7 @@ async function resolvePendingSession(
     userDetail,
     activeAutomations,
     activeSessions,
-    recentSessions,
+    recentSessionsOf,
     usePlexGeoip,
   } = params;
 
@@ -831,6 +809,7 @@ async function resolvePendingSession(
   }
 
   const geo = await placeSession(processed, server.id, usePlexGeoip);
+  const recentSessions = await recentSessionsOf(userDetail.id);
   const createResult = await cacheService.withSessionCreateLock(
     server.id,
     processed.sessionKey,
@@ -1216,9 +1195,7 @@ async function processServerSessions(
       processed.nonMainProfile = profile?.nonMainProfile;
     }
 
-    // OPTIMIZATION: Batch load recent sessions for rule evaluation (new sessions only)
-    // and batch the active-session lookup for already-tracked sessions.
-    const serverUsersWithNewSessions = new Set<string>();
+    // OPTIMIZATION: Batch the active-session lookup for already-tracked sessions.
     const sessionKeysToCheck: string[] = [];
     const compositeIdentitiesToCheck: { serverUserId: string; ratingKey: string }[] = [];
     for (const [i, processed] of processedSessions.entries()) {
@@ -1232,10 +1209,7 @@ async function processServerSessions(
         ratingKey: processed.ratingKey,
         sessionKey: processed.sessionKey,
       });
-      if (!cachedSessionKeys.has(sessionKey)) {
-        if (serverUserId) serverUsersWithNewSessions.add(serverUserId);
-        continue;
-      }
+      if (!cachedSessionKeys.has(sessionKey)) continue;
       switch (sessionIdentity) {
         case 'sessionKey':
           sessionKeysToCheck.push(processed.sessionKey);
@@ -1250,7 +1224,6 @@ async function processServerSessions(
       }
     }
 
-    const recentSessionsMap = await batchGetRecentUserSessions([...serverUsersWithNewSessions]);
     // Each lookup returns an empty map without querying when its list is empty.
     const sessionKeyActiveBatch = await batchFindActiveSessionsByKey(server.id, sessionKeysToCheck);
     const compositeActiveBatch = await batchFindActiveSessionsByComposite(
@@ -1290,22 +1263,19 @@ async function processServerSessions(
         ? await batchGetIdentityServerUserIds(identityUserIds)
         : new Map<string, string[]>();
 
-    // OPTIMIZATION: Widen recentSessionsMap for merged identities so the windowed
-    // rule evaluators (unique_ips_in_window, unique_devices_in_window,
-    // travel_speed_kmh) aggregate across every server the identity is merged
-    // into. Only identities with more than one server_user are touched - unmerged
-    // users (the overwhelming majority) see zero behavior change and zero extra
-    // query cost. Failure here falls back to the narrower per-server_user
-    // recentSessions already in the map (degraded detection, never a crash or a
-    // blocked poll cycle).
-    try {
-      await widenRecentSessionsForMergedIdentities(recentSessionsMap, identityServerUserIdsMap);
-    } catch (error) {
-      console.error(
-        '[Poller] Failed to widen recent sessions for merged identities, evaluating rules with per-server data only:',
-        error
-      );
-    }
+    // The windowed rule evaluators (unique_ips_in_window, unique_devices_in_window,
+    // travel_speed_kmh) read a viewer's plays on every server the identity is merged into. Most
+    // polls evaluate no rule, so the plays are read when a rule first needs them, and once per poll.
+    const recentSessionsByUser = new Map<string, Session[]>();
+    const recentSessionsOf = async (serverUserId: string): Promise<Session[]> => {
+      const known = recentSessionsByUser.get(serverUserId);
+      if (known) return known;
+      const identityId = serverUserById.get(serverUserId)?.userId;
+      const accountIds = (identityId && identityServerUserIdsMap.get(identityId)) || [serverUserId];
+      const recentSessions = await fetchRecentSessionsForIdentity(serverUserId, accountIds);
+      for (const id of accountIds) recentSessionsByUser.set(id, recentSessions);
+      return recentSessions;
+    };
 
     // Concurrent-stream counting must not see sessions the system already
     // considers probably stopped, or unconfirmed pendings. A copy (not the
@@ -1326,7 +1296,7 @@ async function processServerSessions(
       const previousState = existingSession.state;
       if (previousState !== 'paused' && newState === 'paused' && activeAutomations.length > 0) {
         try {
-          const recentSessions = await getOrFetchRecentSessions(recentSessionsMap, serverUser.id);
+          const recentSessions = await recentSessionsOf(serverUser.id);
           const { violations } = await dispatch(
             {
               type: 'session.paused',
@@ -1441,7 +1411,7 @@ async function processServerSessions(
             userDetail,
             activeAutomations,
             activeSessions: ruleEvalSessions,
-            recentSessions: recentSessionsMap.get(serverUserId) ?? [],
+            recentSessionsOf,
             usePlexGeoip,
           });
 
@@ -1621,7 +1591,7 @@ async function processServerSessions(
               userDetail,
               activeAutomations,
               activeSessions: ruleEvalSessions,
-              recentSessions: await getOrFetchRecentSessions(recentSessionsMap, serverUserId),
+              recentSessionsOf,
               usePlexGeoip,
             });
 
@@ -1704,13 +1674,7 @@ async function processServerSessions(
               continue;
             }
 
-            let recentSessions = recentSessionsMap.get(serverUserId);
-            if (!recentSessions && serverUserId) {
-              const recentForUser = await batchGetRecentUserSessions([serverUserId]);
-              recentSessions = recentForUser.get(serverUserId) ?? [];
-              recentSessionsMap.set(serverUserId, recentSessions);
-            }
-            recentSessions = recentSessions ?? [];
+            const recentSessions = await recentSessionsOf(serverUserId);
 
             const createResult = await cacheService.withSessionCreateLock(
               server.id,
@@ -1824,7 +1788,7 @@ async function processServerSessions(
           }
 
           if (isMediaChange(server.type, existingSession.ratingKey, processed.ratingKey)) {
-            const recentSessions = await getOrFetchRecentSessions(recentSessionsMap, serverUserId);
+            const recentSessions = await recentSessionsOf(serverUserId);
 
             const mediaChangeResult = await handleMediaChangeAtomic({
               existingSession,
@@ -2099,10 +2063,7 @@ async function processServerSessions(
           // session stopped mid-tick cannot still earn a violation row or a kill enqueue.
           if (transcodeStateChanged && activeAutomations.length > 0) {
             try {
-              const recentSessions = await getOrFetchRecentSessions(
-                recentSessionsMap,
-                serverUserId
-              );
+              const recentSessions = await recentSessionsOf(serverUserId);
               const { violations } = await dispatch(
                 {
                   type: 'session.transcode_changed',
@@ -2143,10 +2104,7 @@ async function processServerSessions(
 
           if (watchedThresholdReached && activeAutomations.length > 0) {
             try {
-              const recentSessions = await getOrFetchRecentSessions(
-                recentSessionsMap,
-                serverUserId
-              );
+              const recentSessions = await recentSessionsOf(serverUserId);
               const { violations } = await dispatch(
                 sessionWatchedEvent(
                   existingSession,
@@ -2575,7 +2533,7 @@ export async function sweepStaleSessions(
       Date.now() - SESSION_LIMITS.STALE_SESSION_TIMEOUT_SECONDS * 1000
     );
 
-    // Uncompressed chunks answer from idx_sessions_open_last_seen whatever their age. Compressed
+    // Uncompressed chunks answer from idx_sessions_open_started whatever their age. Compressed
     // ones have no index on stopped_at, so reading them decompresses all of history: the recurring
     // sweep stays above the horizon and startPoller reads below it once.
     const horizon = options.includeCompressed ? null : await getCachedSessionsCompressionHorizon();

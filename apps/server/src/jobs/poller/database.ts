@@ -394,9 +394,7 @@ export function mergeRecentSessionsForIdentity(
  * is what keeps sibling data from leaking into an unrelated server_user on
  * the same server.
  *
- * Only issues one supplemental query per poll tick (for whichever sibling ids
- * aren't already in recentSessionsMap), regardless of how many identities are
- * merged, so the poller hot path stays batched.
+ * Issues at most one supplemental query, for the sibling ids recentSessionsMap lacks.
  *
  * @param recentSessionsMap - Map of serverUserId -> Session[], mutated in place
  * @param identityServerUserIdsMap - Map of identity userId -> that identity's server_user ids

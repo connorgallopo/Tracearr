@@ -59,6 +59,7 @@ vi.mock('@/lib/api', () => ({
       health: vi.fn().mockResolvedValue([]),
       connectionStatus: vi.fn().mockResolvedValue([]),
     },
+    sessions: { getActive: vi.fn() },
   },
 }));
 
@@ -68,6 +69,7 @@ import { api } from '@/lib/api';
 import { DESTINATIONS_KEY } from './queries/useDestinations';
 import { REQUESTS_KEY } from './queries/useRequests';
 import { RUNS_KEY } from './queries/useRuns';
+import { useActiveSessions, useActiveStreamCount, useOthersActive } from './queries/useSessions';
 import { SocketProvider, useSocket } from './useSocket';
 
 const startedSession = {
@@ -542,6 +544,54 @@ describe('SocketProvider', () => {
       fire(WS_EVENTS.SESSION_STOPPED, 'sess-1');
       await settleRequests();
       expect(fetchActive).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('the stream list', () => {
+    const getActive = vi.mocked(api.sessions.getActive);
+
+    async function renderWith(useQueries: () => void) {
+      renderSocket(new QueryClient(), useQueries);
+      await settleRequests();
+      getActive.mockClear();
+    }
+
+    async function update() {
+      fire(WS_EVENTS.SESSION_UPDATED, startedSession);
+      await act(() => vi.advanceTimersByTimeAsync(2000));
+    }
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      getActive.mockResolvedValue({ data: [], othersActive: 2 });
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('is not fetched for progress while it is only counted, but is for a start and a stop', async () => {
+      await renderWith(() => useActiveStreamCount([], true));
+
+      await update();
+      expect(getActive).not.toHaveBeenCalled();
+
+      fire(WS_EVENTS.SESSION_STARTED, startedSession);
+      await settleRequests();
+      fire(WS_EVENTS.SESSION_STOPPED, 'sess-1');
+      await settleRequests();
+      expect(getActive).toHaveBeenCalledTimes(2);
+    });
+
+    it('is fetched for progress once per list on screen, and not for the title beside it', async () => {
+      await renderWith(() => {
+        useActiveStreamCount([], true);
+        useActiveSessions([], true, true);
+        useOthersActive([], true, true);
+      });
+
+      await update();
+
+      expect(getActive.mock.calls).toEqual([[undefined, true]]);
     });
   });
 

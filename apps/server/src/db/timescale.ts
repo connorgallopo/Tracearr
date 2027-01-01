@@ -822,13 +822,25 @@ async function createPartialIndexes(): Promise<void> {
   // Redis cache, and violations detail reads its sessions by id through
   // sessions_pkey
 
-  // Partial index for the stale-session sweep: open rows only, so the
-  // sweep's lastSeenAt filter never seq-scans the current 30-day chunk
+  // Partial index for the stale-session sweep: open rows only, so it never seq-scans the
+  // current 30-day chunk. Keyed on started_at, because an index on anything a progress write
+  // changes, last_seen_at above all, makes that write touch every index on sessions.
+  // One transaction per chunk keeps writes waiting for a single chunk only. A build that was cut
+  // off leaves an invalid index that IF NOT EXISTS would accept.
+  const unfinished = await db.execute(sql`
+    SELECT 1 FROM pg_index
+    WHERE indexrelid = to_regclass('idx_sessions_open_started') AND NOT indisvalid
+  `);
+  if (unfinished.rows.length > 0) {
+    await db.execute(sql`DROP INDEX IF EXISTS idx_sessions_open_started`);
+  }
   await db.execute(sql`
-    CREATE INDEX IF NOT EXISTS idx_sessions_open_last_seen
-    ON sessions (last_seen_at)
+    CREATE INDEX IF NOT EXISTS idx_sessions_open_started
+    ON sessions (started_at)
+    WITH (timescaledb.transaction_per_chunk)
     WHERE stopped_at IS NULL
   `);
+  await db.execute(sql`DROP INDEX IF EXISTS idx_sessions_open_last_seen`);
 
   // The dismissed-only index served a retention purge keyed on dismissed_at;
   // run retention filters on kind and finished_at, and no other read wants it

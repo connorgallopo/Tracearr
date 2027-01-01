@@ -1,8 +1,14 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  useQuery,
+  useMutation,
+  useQueryClient,
+  type Query,
+  type QueryClient,
+} from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { serverScopeFromIds, serverScopeKey } from '@tracearr/shared';
-import { api } from '@/lib/api';
+import { api, type ActiveSessionsResponse } from '@/lib/api';
 
 interface SessionsParams {
   page?: number;
@@ -44,6 +50,29 @@ export function useOthersActive(serverIds: string[], socketConnected = false, se
     ...activeSessionsOptions(serverIds, socketConnected, self),
     select: (response) => response.othersActive,
   });
+}
+
+const countStreams = (response: ActiveSessionsResponse) => response.data.length;
+
+/** How many streams useActiveSessions would list, for a page that does not list them. */
+export function useActiveStreamCount(serverIds: string[], socketConnected = false) {
+  return useQuery({
+    ...activeSessionsOptions(serverIds, socketConnected, false),
+    select: countStreams,
+  });
+}
+
+/**
+ * After streams moved on without one starting or stopping. A list on screen is fetched again; one
+ * that is only counted, or whose tab is hidden, is marked stale and fetched when it is next shown.
+ */
+export function refreshShownStreams(queryClient: QueryClient) {
+  const queryKey = ['sessions', 'active'];
+  void queryClient.invalidateQueries({ queryKey, refetchType: 'none' });
+  if (document.visibilityState === 'hidden') return;
+  const isShown = (query: Query) =>
+    query.observers.some((observer) => observer.options.select !== countStreams);
+  void queryClient.refetchQueries({ queryKey, type: 'active', predicate: isShown });
 }
 
 export function useSession(id: string, startedAt?: Date | string) {

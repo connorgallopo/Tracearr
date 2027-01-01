@@ -118,7 +118,7 @@ vi.mock('../database.js', () => ({
   batchGetIdentityServerUserIds: vi.fn().mockResolvedValue(new Map()),
   batchGetRecentUserSessions: vi.fn().mockResolvedValue(new Map()),
   batchGetLibraryItemIdentity: vi.fn().mockResolvedValue(new Map()),
-  widenRecentSessionsForMergedIdentities: vi.fn().mockResolvedValue(undefined),
+  mergeRecentSessionsForIdentity: vi.fn().mockReturnValue([]),
 }));
 vi.mock('../sessionLifecycle.js', () => ({
   batchFindActiveSessionsByComposite: vi.fn().mockResolvedValue(new Map()),

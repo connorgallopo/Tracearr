@@ -32,9 +32,11 @@ import { useMaintenanceMode } from './useMaintenanceMode';
 import { toast } from 'sonner';
 import { useDestinations } from './queries';
 import { DESTINATIONS_KEY } from './queries/useDestinations';
+import { refreshHistoryAfterStop } from './queries/useHistory';
 import { REQUESTS_KEY } from './queries/useRequests';
 import { RUNS_KEY } from './queries/useRuns';
 import { SERVER_OUTAGES_KEY } from './queries/useServers';
+import { refreshShownStreams } from './queries/useSessions';
 import { api } from '@/lib/api';
 import { refreshLibraryOfServers } from '@/lib/queryCache';
 
@@ -235,7 +237,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       if (!sessionStoppedHistoryThrottleRef.current) {
         sessionStoppedHistoryThrottleRef.current = setTimeout(() => {
           sessionStoppedHistoryThrottleRef.current = null;
-          void queryClient.invalidateQueries({ queryKey: ['sessions', 'history'] });
+          refreshHistoryAfterStop(queryClient);
         }, SESSION_STOPPED_HISTORY_THROTTLE_MS);
       }
     });
@@ -244,12 +246,8 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       if (sessionUpdatedThrottleRef.current) return;
       sessionUpdatedThrottleRef.current = setTimeout(() => {
         sessionUpdatedThrottleRef.current = null;
-        // A hidden tab only marks the list stale, which refetches it when the tab is shown. Starts
-        // and stops still refetch, because the tab title counts them.
-        void queryClient.invalidateQueries({
-          queryKey: ['sessions', 'active'],
-          refetchType: document.visibilityState === 'hidden' ? 'none' : 'active',
-        });
+        // Starts and stops refetch everywhere, because the tab title counts them
+        refreshShownStreams(queryClient);
       }, SESSION_UPDATED_THROTTLE_MS);
     });
 

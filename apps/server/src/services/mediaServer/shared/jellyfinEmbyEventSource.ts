@@ -28,6 +28,7 @@ const FALLBACK_RETRY_MS = 3 * 60 * 1000;
 const UNSUPPORTED_404_THRESHOLD = 3;
 
 interface EventSourceMessage {
+  type: string;
   data: string;
   lastEventId?: string;
   origin?: string;
@@ -54,6 +55,8 @@ interface EventSource {
 let EventSourceClass: new (url: string, init?: EventSourceInit) => EventSource;
 
 export interface PluginSessionEvent {
+  /** The event's name on the stream: playing, progress, paused, stopped, session.start or session.end */
+  event: string;
   sessionId: string;
   itemId: string | null;
   userId: string | null;
@@ -261,6 +264,7 @@ export class JellyfinEmbyEventSource extends EventEmitter {
         try {
           const raw = JSON.parse(ev.data) as Record<string, unknown>;
           const payload: PluginSessionEvent = {
+            event: ev.type,
             sessionId: (raw.sessionId as string | undefined) ?? '',
             itemId: (raw.itemId as string | undefined) ?? null,
             userId: (raw.userId as string | undefined) ?? null,
