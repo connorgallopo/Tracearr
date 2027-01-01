@@ -1,5 +1,6 @@
 import { sql, type SQL } from 'drizzle-orm';
 import { LOCAL_NETWORK_COUNTRY, TIME_MS } from '@tracearr/shared';
+import { MEDIA_TYPE_SQL_FILTER } from '../../constants/index.js';
 
 /** geo_country on a session whose client reached tofa through its relay, which hides the address */
 export const RELAYED_COUNTRY = 'Tofa Relay';
@@ -78,6 +79,14 @@ export function countedSession(alias = ''): string {
 export const countedSessionSql = (alias?: string): SQL => sql.raw(countedSession(alias));
 
 /**
+ * Whether a session makes its person active: it counts, or is still running, since its duration is
+ * only stored when it stops. One its server never closed runs until the stale session sweep stops
+ * it, five minutes after it was last seen.
+ */
+export const activeSessionSql = (alias: string): SQL =>
+  sql.raw(`(${countedSession(alias)} OR ${alias}.stopped_at IS NULL)`);
+
+/**
  * Viewers of a title, show, genre or library: distinct identities with at least one counted
  * play, so viewers never exceed plays. `counted` is the row shape's counted test:
  * countedSessionSql(alias) on sessions, `p.counted` on user_media_plays_daily.
@@ -146,31 +155,105 @@ const playsOfPartialDaySql = (from: Date, to: Date): SQL => sql`
     AND started_at >= ${from}::timestamptz AND started_at < ${to}::timestamptz
   GROUP BY 1, 2, 3, 4, 5`;
 
+// What engagement reads of daily_content_engagement, and the same for rows it does not hold
+const ENGAGEMENT_DAY_COLUMNS = sql.raw(
+  `day, server_user_id, server_id, rating_key, media_type, watched_ms, max_progress_ms,
+    content_duration_ms, valid_session_count, total_session_count, any_marked_watched`
+);
+const engagementOfPartialDaySql = (from: Date, to: Date): SQL => sql`
+  SELECT
+    time_bucket('1 day', started_at) AS day,
+    server_user_id,
+    MAX(server_id::text)::uuid AS server_id,
+    rating_key,
+    MAX(media_type) AS media_type,
+    SUM(CASE WHEN ${countedSessionSql()} THEN duration_ms ELSE 0 END) AS watched_ms,
+    MAX(CASE WHEN ${countedSessionSql()} THEN progress_ms ELSE NULL END) AS max_progress_ms,
+    MAX(total_duration_ms) AS content_duration_ms,
+    COUNT(*) FILTER (WHERE ${countedSessionSql()}) AS valid_session_count,
+    COUNT(*) AS total_session_count,
+    BOOL_OR(watched) AS any_marked_watched
+  FROM sessions
+  WHERE rating_key IS NOT NULL
+    AND total_duration_ms > 0
+    ${MEDIA_TYPE_SQL_FILTER}
+    AND started_at >= ${from}::timestamptz AND started_at < ${to}::timestamptz
+  GROUP BY day, server_user_id, rating_key`;
+
 /**
- * user_media_plays_daily over a window, as a subquery to select from. Local days start and end
- * inside UTC days, which the daily table cannot split, so those two part days are built from
- * the plays in the same row shape. A chain that runs over the seam is two rows with one
- * chain_id, as at any UTC midnight, and readers count it once.
+ * A daily table over a window, as a subquery to select from. Local days start and end inside
+ * UTC days, which a daily table cannot split, so those two part days are built from the plays
+ * in the same row shape. What runs over the seam is two rows, as at any UTC midnight.
  */
-export function dailyPlaysSql(window: PlayWindow): SQL {
+function dailyRowsSql(
+  window: PlayWindow,
+  table: { select: SQL; partOfDay: (from: Date, to: Date) => SQL }
+): SQL {
   const { startDate, endDate } = window;
   const wholeDays = (from: Date | null, to: Date) => sql`
-    SELECT * FROM user_media_plays_daily d
+    ${table.select} d
     WHERE true ${rollupDayWindowSql({ startDate: from, endDate: to }, sql`d.day`)}`;
   if (!window.partialDays) return sql`(${wholeDays(startDate, endDate)})`;
 
   const firstMidnight = startDate && ceilToUtcDay(startDate);
   const lastMidnight = floorToUtcDay(endDate);
   if (startDate && firstMidnight && firstMidnight > lastMidnight) {
-    return sql`(${playsOfPartialDaySql(startDate, endDate)})`;
+    return sql`(${table.partOfDay(startDate, endDate)})`;
   }
   const parts = [wholeDays(firstMidnight, lastMidnight)];
   if (startDate && firstMidnight && startDate < firstMidnight) {
-    parts.push(playsOfPartialDaySql(startDate, firstMidnight));
+    parts.push(table.partOfDay(startDate, firstMidnight));
   }
-  if (lastMidnight < endDate) parts.push(playsOfPartialDaySql(lastMidnight, endDate));
+  if (lastMidnight < endDate) parts.push(table.partOfDay(lastMidnight, endDate));
   return sql`(${sql.join(parts, sql` UNION ALL `)})`;
 }
+
+/** user_media_plays_daily over a window. A chain over a seam keeps its chain_id: count it once. */
+export function dailyPlaysSql(window: PlayWindow): SQL {
+  return dailyRowsSql(window, {
+    select: sql`SELECT * FROM user_media_plays_daily`,
+    partOfDay: playsOfPartialDaySql,
+  });
+}
+
+/** daily_content_engagement over a window. */
+export function dailyEngagementSql(window: PlayWindow): SQL {
+  return dailyRowsSql(window, {
+    select: sql`SELECT ${ENGAGEMENT_DAY_COLUMNS} FROM daily_content_engagement`,
+    partOfDay: engagementOfPartialDaySql,
+  });
+}
+
+/**
+ * How far one person got with one title, over daily_content_engagement rows grouped by both.
+ * Watched is the stored flag, which follows the owner's threshold and the server's own rule; the
+ * other tiers are shares of the title's length.
+ */
+export const ENGAGEMENT_COLUMNS_SQL = sql`
+  CASE
+    WHEN MAX(content_duration_ms) > 0 THEN
+      ROUND(100.0 * GREATEST(COALESCE(MAX(max_progress_ms), 0), SUM(watched_ms)) / MAX(content_duration_ms), 1)
+    ELSE 0
+  END AS completion_pct,
+  CASE
+    WHEN MAX(content_duration_ms) > 0 THEN
+      GREATEST(
+        BOOL_OR(any_marked_watched)::int,
+        FLOOR(SUM(watched_ms)::float / MAX(content_duration_ms))
+      )::int
+    ELSE 0
+  END AS plays,
+  CASE
+    WHEN MAX(content_duration_ms) > 0 THEN
+      CASE
+        WHEN SUM(watched_ms) >= MAX(content_duration_ms) * 2.0 THEN 'rewatched'
+        WHEN BOOL_OR(any_marked_watched) THEN 'watched'
+        WHEN GREATEST(COALESCE(MAX(max_progress_ms), 0), SUM(watched_ms)) >= MAX(content_duration_ms) * 0.5 THEN 'engaged'
+        WHEN GREATEST(COALESCE(MAX(max_progress_ms), 0), SUM(watched_ms)) >= MAX(content_duration_ms) * 0.2 THEN 'sampled'
+        ELSE 'abandoned'
+      END
+    ELSE 'unknown'
+  END AS engagement_tier`;
 
 /** The last `days` UTC days ending today, for rollupDayWindowSql; null is all time. */
 export function lastDaysWindow(

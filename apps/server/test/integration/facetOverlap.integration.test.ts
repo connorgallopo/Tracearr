@@ -275,31 +275,28 @@ describe('duplicates taxonomy against a real database', () => {
     const { app } = await buildApp(ownerFor());
     const response = await app.inject({
       method: 'GET',
-      url: `/library/duplicates?serverIds=${server.id}`,
+      url: `/library/duplicates?kind=version&serverIds=${server.id}`,
     });
     expect(response.statusCode).toBe(200);
     const body = response.json<DuplicatesResponse>();
 
     const copyGroup = body.duplicates.find((g) => g.matchKey === 'imdb:movie:tt7700001');
     expect(copyGroup).toBeDefined();
-    expect(copyGroup!.matchType).toBe('imdb');
-    expect(copyGroup!.sameServer).toBe(true);
     expect(copyGroup!.items).toHaveLength(2);
     expect(copyGroup!.items.map((i) => i.libraryId).sort()).toEqual(['lib-1080', 'lib-4k']);
-    // Keep the best-quality file (10 GB 4K), reclaim the 4 GB 1080p
+    // A 4K file beside a 1080p one frees nothing
     expect(copyGroup!.totalStorageBytes).toBe(14_000_000_000);
-    expect(copyGroup!.potentialSavingsBytes).toBe(4_000_000_000);
+    expect(copyGroup!.potentialSavingsBytes).toBe(0);
 
-    // Single-item groups keep their external-id key but present as 'version'
+    // One item with two files
     const versionGroup = body.duplicates.find((g) => g.matchKey === 'imdb:movie:tt7700002');
     expect(versionGroup).toBeDefined();
-    expect(versionGroup!.matchType).toBe('version');
-    expect(versionGroup!.sameServer).toBe(true);
+    expect(versionGroup!.items).toHaveLength(1);
     expect(versionGroup!.items[0]!.versions).toHaveLength(2);
     expect(versionGroup!.totalStorageBytes).toBe(17_000_000_000);
-    expect(versionGroup!.potentialSavingsBytes).toBe(4_000_000_000);
+    expect(versionGroup!.potentialSavingsBytes).toBe(0);
 
-    expect(body.summary.byMatchType.version).toBe(1);
+    expect(body.summary.groupsByKind).toEqual({ duplicate: 0, possible: 0, version: 2 });
   });
 
   it('mirrored copies (equal size) never form a group', async () => {

@@ -331,7 +331,7 @@ const StatsTodayResponse = z
     watchTimeHours: z.number().openapi({ description: 'Hours watched today', example: 12.5 }),
     alertsLast24h: z.number().int().openapi({ example: 3 }),
     activeUsersToday: z.number().int().openapi({
-      description: 'People who played a movie, episode or music track today',
+      description: 'People with a counted or running play of a movie, episode or music track today',
       example: 8,
     }),
   })
@@ -469,7 +469,7 @@ const ActivityResponse = z
       description: 'Play distribution across hours of the day. Always 24 entries.',
     }),
     platforms: z.array(PlatformDataPoint).openapi({
-      description: 'Session counts by client platform, sorted by count descending.',
+      description: 'Play counts by client platform, sorted by count descending.',
     }),
     quality: QualityBreakdown,
   })
@@ -484,7 +484,8 @@ registry.registerPath({
     'Consolidated activity data across six dimensions: plays over time, concurrent streams, ' +
     'day-of-week and hour-of-day distributions, platform usage, and playback quality. ' +
     'Time-series data is bucketed by 6 hours (week) or 1 day (month/year). ' +
-    'Play counts use engagement-based filtering (sessions >= 2 minutes).',
+    'Play counts use engagement-based filtering (sessions >= 2 minutes or past the watched ' +
+    'threshold) and leave out music tracks.',
   security: [{ bearerAuth: [] }],
   request: { query: ActivityQuery },
   responses: {
@@ -802,7 +803,7 @@ const SessionHistory = z
     totalDurationMs: z.number().int().nullable().openapi({ description: 'Media length' }),
     startedAt: z.iso.datetime(),
     stoppedAt: z.iso.datetime().nullable(),
-    watched: z.boolean().openapi({ description: 'True if watched 85%+' }),
+    watched: z.boolean().openapi({ description: 'True once it passed the watched threshold' }),
     segmentCount: z
       .number()
       .int()

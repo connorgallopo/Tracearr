@@ -786,7 +786,7 @@ describe('invalidateLibraryCaches - collapsed single-cursor scan', () => {
   it('walks multiple cursor pages but issues only one delete for all matched keys', async () => {
     mockRedisScan
       .mockResolvedValueOnce(['17', ['tracearr:library:stats:v2:server-1']])
-      .mockResolvedValueOnce(['0', ['tracearr:library:genres:server-1']])
+      .mockResolvedValueOnce(['0', ['tracearr:library:genres:v2:server-1']])
       .mockResolvedValueOnce(['0', ['tracearr:public:media-stats:libraries']]);
     mockRedisDel.mockResolvedValue(0);
 
@@ -796,7 +796,7 @@ describe('invalidateLibraryCaches - collapsed single-cursor scan', () => {
     expect(mockRedisDel).toHaveBeenCalledTimes(1);
     expect(mockRedisDel).toHaveBeenCalledWith(
       'tracearr:library:stats:v2:server-1',
-      'tracearr:library:genres:server-1',
+      'tracearr:library:genres:v2:server-1',
       'tracearr:public:media-stats:libraries'
     );
   });

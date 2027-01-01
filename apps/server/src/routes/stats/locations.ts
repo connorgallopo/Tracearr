@@ -24,7 +24,7 @@ import { db } from '../../db/client.js';
 import { resolveServerIds, buildMultiServerFragment } from '../../utils/serverFiltering.js';
 import { scopeSessionsRaw } from '../../lib/scope.js';
 import { representativeAccountOrderSql } from '../../utils/representativeAccount.js';
-import { localSessionSql } from '../../db/sessions/rules.js';
+import { deviceKeySql, localSessionSql } from '../../db/sessions/rules.js';
 import { resolveDateRange } from './utils.js';
 
 /**
@@ -118,8 +118,7 @@ async function queryLocations(
         s.server_id,
         s.server_user_id,
         s.started_at,
-        s.device_id,
-        s.player_name,
+        ${deviceKeySql('s')} AS device_key,
         s.geo_city,
         s.geo_region,
         s.geo_country,
@@ -142,7 +141,7 @@ async function queryLocations(
         COUNT(DISTINCT COALESCE(reference_id, id))::int AS count,
         MAX(started_at) AS last_activity,
         MIN(started_at) AS first_activity,
-        COUNT(DISTINCT COALESCE(device_id, player_name))::int AS device_count
+        COUNT(DISTINCT device_key)::int AS device_count
       FROM base
       GROUP BY loc_id
     ),

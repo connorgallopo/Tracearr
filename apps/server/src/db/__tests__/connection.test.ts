@@ -3,7 +3,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRawPgClient } from '../client.js';
-import { createClientOn, libpqEnvironment, libpqTarget, liveDatabaseName } from '../connection.js';
+import {
+  createClientOn,
+  libpqEnvironment,
+  libpqTarget,
+  liveDatabaseName,
+  missingTimescaleLibrary,
+} from '../connection.js';
 
 const EVERYTHING = `p%s w:o/r@d?#[]&=+'"\\`;
 
@@ -111,6 +117,15 @@ describe('the database connection', () => {
 });
 
 describe('a connection of its own', () => {
+  it('adds settings for its first statement to those of the URL', () => {
+    use('postgres://me:pw@db/tracearr?options=-c%20jit%3Doff');
+    const { connectionParameters } = createClientOn('other', 'x', {
+      settings: { lock_timeout: '30s' },
+    }) as unknown as { connectionParameters: { options: string } };
+
+    expect(connectionParameters.options).toBe('-c jit=off -c lock_timeout=30s');
+  });
+
   it('notices when the other side is gone without a word', () => {
     use('postgres://me:pw@db/tracearr');
     for (const client of [createRawPgClient('migrations'), createClientOn('other', 'x')]) {
@@ -119,5 +134,26 @@ describe('a connection of its own', () => {
         _keepAliveInitialDelayMillis: 10_000,
       });
     }
+  });
+});
+
+describe('missingTimescaleLibrary', () => {
+  const failure = (code: string, message: string) => Object.assign(new Error(message), { code });
+  const missing = failure(
+    '58P01',
+    'could not access file "$libdir/timescaledb-2.25.0": No such file'
+  );
+
+  it('gives the version, also of an error that a query was wrapped in', () => {
+    expect(missingTimescaleLibrary(missing)).toBe('2.25.0');
+    expect(missingTimescaleLibrary(new Error('Failed query', { cause: missing }))).toBe('2.25.0');
+  });
+
+  it.each([
+    failure('58P01', 'could not open file "base/16384/2619": No such file or directory'),
+    failure('42501', 'must be owner of extension timescaledb'),
+    'timescaledb-2.25.0',
+  ])('is nothing else: %s', (error) => {
+    expect(missingTimescaleLibrary(error)).toBeNull();
   });
 });

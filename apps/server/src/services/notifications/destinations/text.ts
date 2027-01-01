@@ -10,12 +10,7 @@ import { formatViolationMessage } from '../formatters/violation.js';
 import { buildMediaLinks } from '../mediaLinks.js';
 import { toNotificationPayload } from '../types.js';
 import { fitted, ownText, textOf } from './overrides.js';
-import {
-  formatDuration,
-  getMediaDisplay,
-  getUserDisplayName,
-  nameWithProfile,
-} from './sessionText.js';
+import { formatDuration, getUserDisplayName, mediaLine, nameWithProfile } from './sessionText.js';
 import type { NotificationEvent, NotificationSource } from '../events.js';
 import type { MediaLink } from '../mediaLinks.js';
 import type {
@@ -54,26 +49,22 @@ function buildViolation(payload: NotificationPayload, ctx: ViolationContext): Te
 
 function buildSessionStarted(payload: NotificationPayload, ctx: SessionContext): TextMessage {
   const { session } = ctx;
-  const { title: mediaTitle, subtitle } = getMediaDisplay(session);
   const userName = nameWithProfile(getUserDisplayName(session), session.nonMainProfile);
-  const mediaDisplay = subtitle ? `${mediaTitle} - ${subtitle}` : mediaTitle;
 
   return textOf(payload, {
     title: 'Stream Started',
-    message: `${userName} started watching ${mediaDisplay}`,
+    message: `${userName} started watching ${mediaLine(session)}`,
   });
 }
 
 function buildSessionStopped(payload: NotificationPayload, ctx: SessionContext): TextMessage {
   const { session } = ctx;
-  const { title: mediaTitle, subtitle } = getMediaDisplay(session);
   const userName = nameWithProfile(getUserDisplayName(session), session.nonMainProfile);
-  const mediaDisplay = subtitle ? `${mediaTitle} - ${subtitle}` : mediaTitle;
   const durationStr = session.durationMs ? ` (${formatDuration(session.durationMs)})` : '';
 
   return textOf(payload, {
     title: 'Stream Ended',
-    message: `${userName} finished watching ${mediaDisplay}${durationStr}`,
+    message: `${userName} finished watching ${mediaLine(session)}${durationStr}`,
   });
 }
 

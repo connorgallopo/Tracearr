@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { initI18n } from '@tracearr/translations';
 import type { BackupListItem } from '@tracearr/shared';
 import { Backup, RestoreCard } from './Backup';
+import { PUBLISHED_DATABASE_IMAGE } from './databaseImage';
 
 const api = vi.hoisted(() => ({
   getInfo: vi.fn(),
@@ -27,7 +28,7 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-const IMAGE_LINE = 'image: timescale/timescaledb-ha:pg18.4-ts2.29.1';
+const IMAGE_LINE = `image: ${PUBLISHED_DATABASE_IMAGE.name}`;
 const COMPOSE_PG18 = '18.1 (Ubuntu 18.1-1.pgdg22.04+2)';
 
 function renderCard(
@@ -105,13 +106,55 @@ describe('RestoreCard', () => {
 
     const alert = await screen.findByText(/only supports up to TimescaleDB 2.25.0/);
     expect(alert.closest('[role=alert]')).toHaveTextContent(IMAGE_LINE);
+    expect(alert.closest('[role=alert]')).toHaveTextContent(/With Helm, upgrade the chart\./);
     expect(alert.closest('[role=alert]')).toHaveTextContent(
-      /With Helm, upgrade the chart\..*timescale\.image\.tag=pg18\.4-ts2\.29\.1/
+      `timescale.image.tag=${PUBLISHED_DATABASE_IMAGE.name.split(':')[1]}`
     );
     expect(alert.closest('[role=alert]')).toHaveTextContent(
       'On a PostgreSQL server you manage yourself, install TimescaleDB 2.28.5'
     );
     expectNoWayToStart();
+  });
+
+  it('gives the older image for a backup that ours no longer loads, and the way back', async () => {
+    await renderCard(
+      { timescale: '2.25.0', postgres: '18.1' },
+      { pgVersion: '18.7 (Ubuntu 18.7-1.pgdg22.04+5)', timescaleVersions: ['2.32.3', '2.27.0'] }
+    );
+
+    const alert = (await screen.findByText(/made with TimescaleDB 2.25.0/)).closest('[role=alert]');
+    expect(alert).toHaveTextContent('set up a new, empty install with the database image below');
+    expect(alert).toHaveTextContent('change the image back');
+    expect(alert).toHaveTextContent('image: timescale/timescaledb-ha:pg18.6-ts2.32.0');
+    expect(alert).toHaveTextContent('timescale.image.tag=pg18.6-ts2.32.0');
+    expect(alert).not.toHaveTextContent('Your current data is kept');
+    expectNoWayToStart();
+  });
+
+  it('gives an image to update to where the current one is older than such a backup', async () => {
+    await renderCard(
+      { timescale: '2.26.4', postgres: '18.1' },
+      { pgVersion: COMPOSE_PG18, timescaleVersions: ['2.25.0'] }
+    );
+
+    const alert = (await screen.findByText(/created with TimescaleDB 2.26.4/)).closest(
+      '[role=alert]'
+    );
+    expect(alert).toHaveTextContent('image: timescale/timescaledb-ha:pg18.');
+    expect(alert).toHaveTextContent('Your current data is kept');
+    expect(alert).not.toHaveTextContent('change the image back');
+  });
+
+  it('starts such a backup where the current image still has its version', async () => {
+    await renderCard(
+      { timescale: '2.25.0', postgres: '18.1' },
+      { pgVersion: COMPOSE_PG18, timescaleVersions: ['2.32.0', '2.25.0'] }
+    );
+
+    await clickStart();
+
+    expect(api.restore).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/pg18\.6-ts2\.32\.0/)).toBeNull();
   });
 
   it.each([
@@ -123,14 +166,14 @@ describe('RestoreCard', () => {
     ],
     [
       'a version the current image does not have either',
-      { timescale: '2.31.0' },
+      { timescale: '2.34.0' },
       { pgVersion: COMPOSE_PG18, timescaleVersions: ['2.29.1'] },
-      'Change to a version of your database image that has TimescaleDB 2.31.0',
+      'Change to a version of your database image that has TimescaleDB 2.34.0',
     ],
     [
       'a server that is already newer than the published image',
       { timescale: '2.28.5' },
-      { pgVersion: COMPOSE_PG18, timescaleVersions: ['2.31.0', '2.30.0'] },
+      { pgVersion: COMPOSE_PG18, timescaleVersions: ['2.33.0', '2.32.3'] },
       'Change to a version of your database image that has TimescaleDB 2.28.5',
     ],
     [

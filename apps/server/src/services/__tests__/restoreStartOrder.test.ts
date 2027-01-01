@@ -13,15 +13,22 @@ describe('the start in index.ts', () => {
   const begin = source.indexOf('async function initializeServices(');
   const body = source.slice(begin, source.indexOf('\n}\n', begin));
 
-  it('settles a restore before anything else reads or changes the database', () => {
+  it('updates TimescaleDB and settles a restore before anything else reads the database', () => {
     const settled = body.indexOf('await resumeRestore(');
     const awaitedBefore = [...body.slice(0, settled).matchAll(/\bawait\s+([\w.]+)/g)];
 
     expect(settled).toBeGreaterThan(-1);
-    expect(awaitedBefore.map(([, call]) => call)).toEqual(['connectRedis']);
-    for (const later of ['updateTimescaleExtensions(', 'runMigrationsGuarded(']) {
-      expect(body.indexOf(later)).toBeGreaterThan(settled);
-    }
+    expect(awaitedBefore.map(([, call]) => call)).toEqual([
+      'connectRedis',
+      'updateTimescaleExtensions',
+      'recreatePool',
+      'closeAuth',
+    ]);
+    expect(body.indexOf('runMigrationsGuarded(')).toBeGreaterThan(settled);
+  });
+
+  it('never opens the pool to find out whether the database is there', () => {
+    expect(source).not.toContain('checkDatabaseConnection(');
   });
 
   it('is the one that every start runs', () => {

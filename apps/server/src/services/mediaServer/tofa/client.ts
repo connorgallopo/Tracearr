@@ -5,7 +5,7 @@
  * API key as a bearer token.
  */
 
-import { SESSION_LIMITS, assertNever } from '@tracearr/shared';
+import { assertNever } from '@tracearr/shared';
 import {
   fetchJson,
   isHttpStatus,
@@ -14,6 +14,7 @@ import {
 } from '../../../utils/http.js';
 import { createLogger } from '../../../utils/logger.js';
 import { assertSafeProbeUrl, probeRefusal } from '../../../utils/ssrf.js';
+import { LastLiveViewers } from '../shared/liveViewers.js';
 import { newestBy } from '../shared/parserUtils.js';
 import {
   FullSyncRequiredError,
@@ -109,13 +110,8 @@ export const TOFA_STOP_REFUSED = 'this tofa API key cannot stop streams';
 const apiUrl = (serverUrl: string, path: string) =>
   `${serverUrl.replace(/\/$/, '')}${API_PATH}${path}`;
 
-/**
- * The viewers with no playback session each server's now-playing last listed, by server URL. They
- * stand in while now-playing does not answer, so its outage does not stop them, for no longer
- * than the poller keeps a session it does not see.
- */
-const lastLiveSessions = new Map<string, { live: TofaLiveNowPlayingSession[]; readAt: number }>();
-const LIVE_SESSIONS_KEPT_MS = SESSION_LIMITS.STALE_SESSION_TIMEOUT_SECONDS * 1000;
+/** The viewers with no playback session, as now-playing lists them */
+const lastLiveSessions = new LastLiveViewers<TofaLiveNowPlayingSession>();
 
 /**
  * The downloads each server's download list last named, with their files and addresses, by server
@@ -308,18 +304,11 @@ export class TofaClient implements IMediaServerClient {
       const nowPlaying = await this.request<TofaNowPlaying>('/system/activity/now-playing', {
         timeout: SESSIONS_TIMEOUT_MS,
       });
-      lastLiveSessions.set(this.url, {
-        live: nowPlaying.live_sessions ?? [],
-        readAt: Date.now(),
-      });
+      lastLiveSessions.remember(this.url, nowPlaying.live_sessions ?? []);
       return nowPlaying;
     } catch (error) {
       log.warn('tofa now-playing could not be read, listing sessions without it', { err: error });
-      const last = lastLiveSessions.get(this.url);
-      return {
-        sessions: [],
-        live_sessions: last && Date.now() - last.readAt <= LIVE_SESSIONS_KEPT_MS ? last.live : [],
-      };
+      return { sessions: [], live_sessions: lastLiveSessions.recall(this.url) };
     }
   }
 

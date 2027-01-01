@@ -15,7 +15,7 @@ import {
   mergeRecentSessionsForIdentity,
 } from '../../../jobs/poller/database.js';
 import { mapSessionRow } from '../../../jobs/poller/sessionMapper.js';
-import { excludeUncountableSessions } from '../../../jobs/poller/utils.js';
+import { excludeUncountableSessions, withoutReplacedPlays } from '../../../jobs/poller/utils.js';
 import { automationsLogger } from '../../../utils/logger.js';
 import { getIdentityServerUserIds } from '../../userService.js';
 import type {
@@ -40,7 +40,8 @@ export function setContextAssemblyDeps(next: ContextAssemblyDeps): void {
 /**
  * The session list a rule evaluates against. Excludes stoppedTwinId (the quality-change twin
  * stopped earlier in the same operation but still in the caller's cache snapshot) and appends
- * triggeringSession unless a session with that id is already there.
+ * triggeringSession unless a session with that id is already there. It stands for every play of its
+ * item on its device: the caller's list was filtered without knowing it.
  */
 export function buildRuleContextSessions(
   activeSessions: Session[],
@@ -50,9 +51,12 @@ export function buildRuleContextSessions(
   const countableSessions = stoppedTwinId
     ? activeSessions.filter((s) => s.id !== stoppedTwinId)
     : activeSessions;
-  return countableSessions.some((s) => s.id === triggeringSession.id)
-    ? countableSessions
-    : [...countableSessions, triggeringSession];
+  return withoutReplacedPlays(
+    countableSessions.some((s) => s.id === triggeringSession.id)
+      ? countableSessions
+      : [...countableSessions, triggeringSession],
+    triggeringSession.id
+  );
 }
 
 export function toRuleServer(server: EvaluationServer): Server {

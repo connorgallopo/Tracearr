@@ -12,6 +12,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { db } from '../../db/client.js';
 import { lastDaysWindow, rollupDayWindowSql } from '../../db/sessions/rules.js';
+import { topGenresSql } from '../../services/library/genreStats.js';
 import { decodeCursor, encodeCursor } from '../../utils/cursor.js';
 import { representativeAccountOrderSql } from '../../utils/representativeAccount.js';
 import {
@@ -238,21 +239,15 @@ export function registerUsersRoutes(app: FastifyInstance, routeConfig: RouteConf
         };
       }
 
-      const genreResult = await db.execute(sql`
-        SELECT g AS genre, COUNT(DISTINCT p.chain_id) FILTER (WHERE p.counted)::int AS plays
-        FROM user_media_plays_daily p
-        JOIN media m ON m.id = p.media_id
-        CROSS JOIN LATERAL unnest(m.genres) AS g
-        WHERE ${scope}
-        GROUP BY g
-        ORDER BY plays DESC, lower(g) ASC
-        LIMIT 10
-      `);
-      const topGenres = (genreResult.rows as unknown as { genre: string; plays: number }[]).map(
-        (r) => ({ genre: r.genre, plays: Number(r.plays) })
+      const genres = await db.execute<{ genre: string; plays: number }>(
+        topGenresSql(
+          sql`SELECT p.media_id, p.show_media_id, p.chain_id FROM user_media_plays_daily p
+            WHERE p.counted AND ${scope}`,
+          10
+        )
       );
 
-      return { user_id: id, windows, top_genres: topGenres };
+      return { user_id: id, windows, top_genres: genres.rows };
     }
   );
 

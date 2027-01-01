@@ -176,7 +176,8 @@ export function UserDevicesCard({ devices, isLoading, totalSessions = 0 }: UserD
                 totalSessions > 0 ? Math.round((device.sessionCount / totalSessions) * 100) : 0;
               const DeviceIcon = getDeviceIcon(device);
               const displayName =
-                getDeviceDisplayName(device) ?? t('pages:userDetail.unknownDevice');
+                getDeviceDisplayName({ ...device, platform: null }) ??
+                t('pages:userDetail.unknownDevice');
               const locations = device.locations ?? [];
               const hasMultipleLocations = locations.length > 1;
               const primaryLocation = locations[0];

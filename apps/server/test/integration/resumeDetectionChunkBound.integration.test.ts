@@ -321,3 +321,30 @@ describe('chaining keeps the profiles of one account apart', () => {
     expect(insertedSession).toMatchObject({ referenceId: previous.id, profileId: morgan });
   });
 });
+
+describe('a second session of one title on one device', () => {
+  it.each(['plex', 'jellyfin', 'emby'] as const)(
+    'ends the open play on %s and goes on from it, with a device id or without',
+    async (type) => {
+      const server = await createTestServer({ type });
+      const user = await createTestUser();
+      const serverUser = await createTestServerUser({ serverId: server.id, userId: user.id });
+
+      for (const deviceId of ['device-1', '']) {
+        const start = (serverVersionKey: string) =>
+          createSessionWithRulesAtomic(
+            buildCreationInput(
+              { ratingKey: `rk-${deviceId}`, deviceId, serverVersionKey },
+              server,
+              serverUser
+            )
+          );
+        const first = await start('file-1');
+        const second = await start('file-2');
+
+        expect(second.qualityChange?.stoppedSession.id).toBe(first.insertedSession.id);
+        expect(second.insertedSession.referenceId).toBe(first.insertedSession.id);
+      }
+    }
+  );
+});

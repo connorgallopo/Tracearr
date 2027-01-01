@@ -3,7 +3,6 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Film, Music } from 'lucide-react';
 import {
-  formatMediaTech,
   type CodecBreakdown,
   type CodecEntry,
   type LibraryCodecsResponse,
@@ -70,7 +69,7 @@ function BrowseMenu({
   const filters = { [BROWSE_PARAM[kind]]: entry.codec, serverId };
   return (
     <>
-      <DropdownMenuLabel>{formatMediaTech(entry.codec)}</DropdownMenuLabel>
+      <DropdownMenuLabel>{entry.codec}</DropdownMenuLabel>
       {entry.movies !== 0 && (
         <DropdownMenuItem asChild className="max-md:min-h-11">
           <Link to={browseHref('movie', filters)}>
@@ -107,8 +106,8 @@ function codecRow(
 ): ShareRow {
   return {
     id: entry.codec,
-    name: formatMediaTech(entry.codec),
-    detail: entry.includes?.map(formatMediaTech).join(', '),
+    name: entry.codec,
+    detail: entry.includes?.join(', '),
     count: entry.count,
     percent: entry.percentage,
     target:
@@ -297,7 +296,7 @@ function CodecTables({ servers }: { servers: Server[] }) {
           data[kind].codecs.some((entry) => entry.includes?.includes(codec));
         return {
           id: codec,
-          header: formatMediaTech(codec),
+          header: codec,
           width: 5.75,
           phoneWidth: 4,
           sortValue: (data) => find(data)?.percentage ?? (isFolded(data) ? null : 0),

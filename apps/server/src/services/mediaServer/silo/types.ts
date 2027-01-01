@@ -128,6 +128,55 @@ export interface SiloSession {
   };
 }
 
+/**
+ * A viewer of a tuner or playlist channel, from /admin/tv/streams. Channels built from the
+ * library play as sessions instead. No field says where the viewer is or on which device.
+ */
+export interface SiloLiveViewer {
+  session_id: string;
+  channel_id: string;
+  user_id: string;
+  profile_id: string;
+  profile_name?: string;
+  /** starting, ready, reconnecting or ended */
+  state: string;
+  paused: boolean;
+  started_at: string;
+  /** How long after started_at the channel was ready to watch; absent until it is */
+  startup_ms?: number;
+  /** Since the channel was ready, less pauses */
+  watched_seconds: number;
+  /** The channel's fields are left out when Silo could not look them up */
+  channel_name?: string;
+  channel_number?: string;
+  /** Signed and expires */
+  channel_logo_url?: string;
+  /** Absent when the guide has no program for the channel */
+  program_title?: string;
+  client_name?: string;
+  client_version?: string;
+  device_platform?: string;
+  /** direct: the source's own stream; hls: packaged by Silo */
+  delivery?: string;
+  playback?: {
+    source: {
+      video_codec?: string;
+      width?: number;
+      height?: number;
+      dynamic_range?: string;
+      audio_codec?: string;
+      audio_channels?: number;
+      bitrate_kbps?: number;
+    };
+    /** copy or transcode */
+    video: { action: string; codec: string; width?: number; height?: number };
+    /** copy, transcode or none */
+    audio: { action: string; codec?: string; channels?: number };
+    reasons: { code: string }[];
+    health: { speed?: number; output_bitrate_kbps?: number };
+  };
+}
+
 export interface SiloCatalogVersion {
   file_id: string;
   library_id: string;

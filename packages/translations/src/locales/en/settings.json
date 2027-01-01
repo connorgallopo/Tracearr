@@ -773,6 +773,10 @@
     },
     "faq": "Why user shares are slow"
   },
+  "databaseMove": {
+    "space": "Tracearr could not move its database to PostgreSQL 18. It needs {{needed}} of free space and {{free}} is free. Everything keeps working. It tries again at the next start.",
+    "failed": "Tracearr could not move its database to PostgreSQL 18. The reason is in the container's log. Everything keeps working."
+  },
   "backup": {
     "title": "Backup",
     "backToBackups": "Back to Backups",
@@ -844,6 +848,7 @@
       "databaseImageFix": "To restore it, change the database image to the one below, start it again as you did to install, and restore again. Your current data is kept.",
       "databaseImageHelm": "With Helm, upgrade the chart. If you set the image tag yourself, or it stays the old one, set it to this:",
       "databaseImageOwnServer": "On a PostgreSQL server you manage yourself, install TimescaleDB {{version}} there instead.",
+      "databaseImageOlder": "To restore it, set up a new, empty install with the database image below and restore the backup there. After that, change the image back to the one you use now. Tracearr then updates the database by itself.",
       "copyImage": "Copy the image for {{setup}}",
       "warningSameInstall": "If the backup was made on this install, your current passwords and API key stay, and phones and browsers you signed out stay signed out. People you blocked, deleted or unlinked since then can get in again.",
       "warningOtherInstall": "If it was made on another install, sign in with an account from that install, then remove phones you no longer want under Mobile devices."

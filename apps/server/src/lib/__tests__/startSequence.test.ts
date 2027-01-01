@@ -11,13 +11,24 @@ vi.mock('ioredis', () => ({
     disconnect = vi.fn();
   },
 }));
-vi.mock('../../db/client.js', () => ({ checkDatabaseConnection: vi.fn() }));
+vi.mock('../../db/client.js', () => ({
+  canStartOnDatabase: vi.fn(),
+  checkDatabaseConnection: vi.fn(),
+}));
+vi.mock('../../db/extensionUpdate.js', () => ({
+  canUpdateTimescale: vi.fn(),
+  pendingTimescaleUpdate: vi.fn(),
+}));
+vi.mock('../../services/databaseDump.js', () => ({ whileNoJobRuns: vi.fn() }));
+vi.mock('../../services/settings.js', () => ({ getSetting: vi.fn() }));
 vi.mock('../../services/restoreOrchestrator.js', () => ({
   confirmRestore: vi.fn(),
   handleFailedStart: vi.fn(),
+  isRestorePending: vi.fn(),
 }));
 
-import { checkDatabaseConnection } from '../../db/client.js';
+import { canStartOnDatabase, checkDatabaseConnection } from '../../db/client.js';
+import { canUpdateTimescale, pendingTimescaleUpdate } from '../../db/extensionUpdate.js';
 import {
   getServerMode,
   setRedisHealthy,
@@ -25,7 +36,12 @@ import {
   setServerMode,
   setServicesInitialized,
 } from '../../serverState.js';
-import { confirmRestore, handleFailedStart } from '../../services/restoreOrchestrator.js';
+import { whileNoJobRuns } from '../../services/databaseDump.js';
+import {
+  confirmRestore,
+  handleFailedStart,
+  isRestorePending,
+} from '../../services/restoreOrchestrator.js';
 import {
   handleRedisReady,
   runDatabaseHealthCheck,
@@ -50,7 +66,10 @@ beforeEach(() => {
   steps.initializePostListen.mockImplementation(async () => void order.push('post-listen'));
   vi.mocked(confirmRestore).mockImplementation(async () => void order.push('confirm'));
   vi.mocked(handleFailedStart).mockResolvedValue(null);
+  vi.mocked(canStartOnDatabase).mockResolvedValue(true);
   vi.mocked(checkDatabaseConnection).mockResolvedValue(true);
+  vi.mocked(pendingTimescaleUpdate).mockResolvedValue(null);
+  vi.mocked(whileNoJobRuns).mockImplementation((_, run) => run());
   setServerMode('maintenance');
   setServicesInitialized(false);
   setRestoring(false);
@@ -117,7 +136,7 @@ describe('the recovery loop', () => {
     setRestoring(true);
     startRecoveryLoop(log, steps);
     await vi.advanceTimersByTimeAsync(60_000);
-    expect(checkDatabaseConnection).not.toHaveBeenCalled();
+    expect(canStartOnDatabase).not.toHaveBeenCalled();
     expect(steps.initializeServices).not.toHaveBeenCalled();
 
     setRestoring(false);
@@ -136,12 +155,53 @@ describe('the recovery loop', () => {
   });
 
   it('counts nothing as a start while the database is away', async () => {
-    vi.mocked(checkDatabaseConnection).mockResolvedValue(false);
+    vi.mocked(canStartOnDatabase).mockResolvedValue(false);
     startRecoveryLoop(log, steps);
     await vi.advanceTimersByTimeAsync(60_000);
 
     expect(steps.initializeServices).not.toHaveBeenCalled();
     expect(handleFailedStart).not.toHaveBeenCalled();
+  });
+});
+
+describe('the health check of a running server', () => {
+  beforeEach(() => {
+    setServicesInitialized(true);
+    setRedisHealthy(true);
+    setServerMode('ready');
+  });
+
+  it('starts again when the database server got a newer TimescaleDB, and stays down until then', async () => {
+    vi.mocked(pendingTimescaleUpdate).mockResolvedValue('changed');
+
+    await runDatabaseHealthCheck(log, refresh);
+
+    expect(getServerMode()).toBe('maintenance');
+    expect(refresh.found).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['cannot be done yet', false, false, 1],
+    ['waits for a restore that is being finished', true, true, 0],
+  ])('serves on when an update %s', async (_, possible, restoring, tries) => {
+    vi.mocked(pendingTimescaleUpdate).mockResolvedValue('retry');
+    vi.mocked(canUpdateTimescale).mockResolvedValue(possible);
+    vi.mocked(isRestorePending).mockReturnValue(restoring);
+
+    await runDatabaseHealthCheck(log, refresh);
+
+    expect(canUpdateTimescale).toHaveBeenCalledTimes(tries);
+    expect(getServerMode()).toBe('ready');
+    expect(refresh.found).toHaveBeenCalledTimes(1);
+  });
+
+  it('goes on when the version cannot be read', async () => {
+    vi.mocked(pendingTimescaleUpdate).mockRejectedValue(new Error('canceled'));
+
+    await runDatabaseHealthCheck(log, refresh);
+
+    expect(getServerMode()).toBe('ready');
+    expect(refresh.found).toHaveBeenCalledTimes(1);
   });
 });
 

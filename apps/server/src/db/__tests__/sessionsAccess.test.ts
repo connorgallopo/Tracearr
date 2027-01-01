@@ -44,6 +44,7 @@ const ALLOWLIST: Record<string, string> = {
   'jobs/tofaProfileBackfill.ts': IMPORTS,
   'routes/automations.ts': BOUNDED_CALLBACK,
   'routes/debug.ts': ADMIN,
+  'routes/library/duplicateList.ts': 'counted plays per rating key for 4K copies',
   'routes/library/patterns.ts': STATS,
   'routes/library/stale.ts': 'last watched and watch count per rating key for stale items',
   'routes/mobile.ts': BOUNDED_CALLBACK,

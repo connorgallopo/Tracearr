@@ -40,6 +40,10 @@ import {
   resolveMediaForItem,
   mergeMediaRows,
 } from '../../src/services/library/mediaResolutionService.js';
+import {
+  queryIdentityRangeStats,
+  resolveIdentityWindow,
+} from '../../src/services/stats/peopleStats.js';
 
 async function buildApp(): Promise<FastifyInstance> {
   const app = Fastify({ logger: false });
@@ -1967,6 +1971,72 @@ describe('public API v2 /users', () => {
     const drama = body.top_genres.find((g) => g.genre === 'Drama')!;
     expect(drama).toBeDefined();
     expect(drama.plays).toBe(2);
+  });
+
+  it('names the genres the person page names: the show of an episode, the title that stayed, no music', async () => {
+    const server = await createTestServer({ type: 'plex' });
+    const user = await createTestUser({ role: 'member' });
+    const account = await createTestServerUser({ userId: user.id, serverId: server.id });
+    const seed = async (
+      mediaType: 'movie' | 'show' | 'episode' | 'track',
+      genre: string,
+      ids: { tmdbId?: number; tvdbId?: number; showMediaId?: string }
+    ) => {
+      const id = await resolveMediaForItem({
+        mediaType,
+        ...ids,
+        title: `${mediaType} ${genre}`,
+        year: 2020,
+        serverId: server.id,
+        ratingKey: `${mediaType}-${genre}`,
+      });
+      await db
+        .update(media)
+        .set({ genres: [genre] })
+        .where(eq(media.id, id));
+      return id;
+    };
+    const show = await seed('show', 'Mystery', { tvdbId: 9101 });
+    const episode = await seed('episode', 'Talk', { tvdbId: 9102, showMediaId: show });
+    const stayed = await seed('movie', 'War', { tmdbId: 9103 });
+    const merged = await seed('movie', 'Western', { tmdbId: 9104 });
+    const track = await seed('track', 'Rock', {});
+    await db.update(media).set({ mergedIntoId: stayed }).where(eq(media.id, merged));
+
+    const play = (fields: Partial<Parameters<typeof createTestSession>[0]>) =>
+      createTestSession({
+        serverId: server.id,
+        serverUserId: account.id,
+        durationMs: 600_000,
+        state: 'stopped',
+        ...fields,
+      });
+    for (let i = 0; i < 2; i++) {
+      await play({ mediaType: 'episode', mediaId: episode, showMediaId: show });
+    }
+    await play({ mediaType: 'movie', mediaId: merged });
+    await play({ mediaType: 'track', mediaId: track });
+    await db.execute(
+      sql`CALL refresh_continuous_aggregate('user_media_plays_daily'::regclass, NULL, NULL)`
+    );
+
+    const res = await app.inject({
+      method: 'GET',
+      url: `/api/v2/public/users/${user.id}/stats`,
+      headers: authHeaders(),
+    });
+    const person = await queryIdentityRangeStats({
+      serverUserIds: [account.id],
+      hasProfiles: false,
+      resolvedServerIds: undefined,
+      window: resolveIdentityWindow({ period: 'all' }),
+    });
+
+    expect(res.json<UserStats>().top_genres).toEqual([
+      { genre: 'Mystery', plays: 2 },
+      { genre: 'War', plays: 1 },
+    ]);
+    expect(person.topGenres).toEqual(res.json<UserStats>().top_genres);
   });
 
   it('returns 404 for an unknown identity id', async () => {

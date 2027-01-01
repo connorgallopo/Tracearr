@@ -155,4 +155,52 @@ describe('dashboard stats: today plays across a day boundary (non-UTC timezone)'
       expect(stats.listenTimeHours).toBe(0.3);
     }
   });
+
+  it('counts a person active while the first play of their day is still running', async () => {
+    const server = await createTestServer({ type: 'plex' });
+    const account = await createTestServerUser({
+      serverId: server.id,
+      userId: (await createTestUser()).id,
+    });
+    await createTestSession({
+      serverId: server.id,
+      serverUserId: account.id,
+      mediaType: 'movie',
+      state: 'playing',
+      startedAt: new Date(getStartOfDayInTimezone('UTC').getTime() + 60_000),
+      stoppedAt: null,
+    });
+
+    for (const serverIds of [undefined, [server.id]]) {
+      const stats = await getDashboardStats({ serverIds, scope: 'all', timezone: 'UTC' });
+      expect(stats).toMatchObject({ todayPlays: 0, activeUsersToday: 1 });
+    }
+  });
+
+  it('counts nobody active for a start too short to be a play', async () => {
+    const server = await createTestServer({ type: 'plex' });
+    const account = await createTestServerUser({
+      serverId: server.id,
+      userId: (await createTestUser()).id,
+    });
+    await createTestSession({
+      serverId: server.id,
+      serverUserId: account.id,
+      mediaType: 'movie',
+      startedAt: new Date(getStartOfDayInTimezone('UTC').getTime() + 60_000),
+      stoppedAt: new Date(getStartOfDayInTimezone('UTC').getTime() + 90_000),
+      durationMs: 30_000,
+      totalDurationMs: 7_200_000,
+    });
+
+    for (const serverIds of [undefined, [server.id]]) {
+      const stats = await getDashboardStats({ serverIds, scope: 'all', timezone: 'UTC' });
+      expect(stats).toMatchObject({
+        todayPlays: 0,
+        todaySessions: 1,
+        activeUsersToday: 0,
+        watchTimeMs: 30_000,
+      });
+    }
+  });
 });

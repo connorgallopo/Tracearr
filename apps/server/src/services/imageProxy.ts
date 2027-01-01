@@ -31,6 +31,7 @@ import { mediaBrowserTokenHeader } from './mediaServer/shared/baseMediaServerCli
 import { SiloClient } from './mediaServer/silo/client.js';
 import {
   parseSiloAvatarPath,
+  parseSiloChannelLogoPath,
   parseSiloPosterPath,
   SILO_PRESET_AVATAR_PATH,
   SILO_REQUEST_POSTER_PATH,
@@ -411,9 +412,10 @@ const IMAGE_PATH_ALLOWLIST: Record<ServerType, RegExp> = {
   // or one of the avatars bundled with the server
   tofa: /^\/(api\/v1\/artwork\/[0-9a-f-]+\/poster|api\/v1\/profiles\/avatars\/[\w-]+\.png|cache\/images\/[a-z]+\/[^/?#]+(\?[wh]=\d+)?)$/,
   // A signed artwork URL or uploaded avatar, a signed item poster link that redirects to one, a
-  // request's poster, or one of the avatars bundled with Silo's web app
+  // signed logo of a live TV channel, a request's poster, or one of the avatars bundled with
+  // Silo's web app
   silo: new RegExp(
-    `${/^\/api\/v2\/(artwork\/(?:[\w-]+\/)+[\w-]+\.[0-9a-f]+\.[a-z0-9]+|artwork\/profile-avatars\/[\w-]+\/[\w-]+\/w256\.webp|item-posters\/[\w.-]+)\?[\w=&-]+$/.source}|${SILO_REQUEST_POSTER_PATH.source}|${SILO_PRESET_AVATAR_PATH.source}`
+    `${/^\/api\/v2\/(artwork\/(?:[\w-]+\/)+[\w-]+\.[0-9a-f]+\.[a-z0-9]+|artwork\/profile-avatars\/[\w-]+\/[\w-]+\/w256\.webp|item-posters\/[\w.-]+|tv\/channel-logos\/[\w-]+\/[0-9a-f]+)\?[\w=&-]+$/.source}|${SILO_REQUEST_POSTER_PATH.source}|${SILO_PRESET_AVATAR_PATH.source}`
   ),
 };
 
@@ -587,8 +589,8 @@ async function fetchUpstreamImage(
 class NoServerImageError extends Error {}
 
 /**
- * Where a stored image path is fetched on its server: the path itself, or for a Silo item or
- * uploaded avatar the signed URL Silo gives it now
+ * Where a stored image path is fetched on its server: the path itself, or for a Silo item, channel
+ * or uploaded avatar the signed URL Silo gives it now
  */
 async function resolveImagePath(
   { server, requestServiceId }: Extract<ImageOrigin, { kind: 'server' }>,
@@ -617,6 +619,8 @@ async function resolveImagePath(
       const client = new SiloClient({ url: server.url, token: server.token, id: server.id });
       const avatar = parseSiloAvatarPath(imagePath);
       if (avatar) return client.getAvatarUrl(avatar.accountId, avatar.profileId);
+      const channelId = parseSiloChannelLogoPath(imagePath);
+      if (channelId !== null) return client.getChannelLogoUrl(channelId);
       const contentId = parseSiloPosterPath(imagePath);
       if (contentId === null) throw new SsrfBlockedError(`Not a Silo poster path: ${imagePath}`);
       return client.getPosterUrl(contentId);

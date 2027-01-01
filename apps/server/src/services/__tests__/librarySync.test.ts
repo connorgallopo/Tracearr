@@ -11,6 +11,7 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { randomUUID } from 'node:crypto';
+import { Readable } from 'node:stream';
 import type * as TimescaleModule from '../../db/timescale.js';
 import type { SQL } from 'drizzle-orm';
 
@@ -140,7 +141,7 @@ import {
   type SyncCursor,
 } from '../mediaServer/types.js';
 import { fakeJellyfinClient, fakePlexClient } from '../../test/mediaServerFakes.js';
-import type { LibrarySyncProgress } from '@tracearr/shared';
+import { REDIS_KEYS, type LibrarySyncProgress } from '@tracearr/shared';
 import type { Redis } from 'ioredis';
 
 // ============================================================================
@@ -1864,6 +1865,25 @@ describe('LibrarySyncService', () => {
         expect(rebuild.mock.calls).toEqual([['srv-1', 'tv']]);
       } finally {
         vi.useRealTimers();
+      }
+    });
+
+    it('clears the saved duplicates, which name the items it removed', async () => {
+      const del = vi.fn().mockResolvedValue(2);
+      const scanStream = vi.fn(() => Readable.from([['duplicates:a', 'duplicates:b'], []]));
+      initLibrarySyncRedis({ scanStream, del } as unknown as Redis);
+      try {
+        const service = new LibrarySyncService();
+        mockTombstoneTransaction([{ id: 'item-1', mediaId: null, libraryId: 'films' }]);
+
+        await service.tombstoneItemsByRatingKey(randomUUID(), ['rk-1']);
+
+        expect(scanStream).toHaveBeenCalledWith(
+          expect.objectContaining({ match: `${REDIS_KEYS.LIBRARY_DUPLICATES}*` })
+        );
+        expect(del.mock.calls).toEqual([['duplicates:a', 'duplicates:b']]);
+      } finally {
+        initLibrarySyncRedis(null as unknown as Redis);
       }
     });
 

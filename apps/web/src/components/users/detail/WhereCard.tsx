@@ -8,7 +8,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sh
 import { LocalBadge } from '@/components/sessions/LocalBadge';
 import { UserDevicesCard } from '@/components/users/UserDevicesCard';
 import { UserLocationsCard } from '@/components/users/UserLocationsCard';
-import { formatLocationCompact } from '@/lib/utils';
+import { formatLocationCompact, getDeviceDisplayName } from '@/lib/utils';
 
 interface WhereCardProps {
   devices: UserRangeStats['devices'] | undefined;
@@ -44,10 +44,11 @@ export function WhereCard({
         {devices.length > 0 && (
           <ul className="space-y-1.5 text-sm">
             {devices.map((device) => (
-              <li key={`${device.device}-${device.platform}`} className="flex items-start gap-2">
+              <li key={device.deviceKey} className="flex items-start gap-2">
                 <Monitor className="text-muted-foreground mt-0.5 size-4 shrink-0" />
                 <div className="min-w-0 wrap-anywhere">
-                  {device.device}
+                  {getDeviceDisplayName({ ...device, platform: null }) ??
+                    t('pages:userDetail.unknownDevice')}
                   {device.platform && (
                     <span className="text-muted-foreground"> · {device.platform}</span>
                   )}

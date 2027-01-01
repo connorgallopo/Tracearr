@@ -8,6 +8,7 @@ import { RestoreBanner } from './RestoreBanner';
 import { ServerHealthBanner } from './ServerHealthBanner';
 import { BasemapBanner } from './BasemapBanner';
 import { IpWarningBanner } from './IpWarningBanner';
+import { DatabaseMoveBanner } from './DatabaseMoveBanner';
 import { StorageWarningBanner } from './StorageWarningBanner';
 
 /** The strip of status banners under the header, in priority order. */
@@ -31,7 +32,12 @@ export function StatusBanners() {
             <ServerHealthBanner />
             <BasemapBanner />
             <IpWarningBanner />
-            {user.role === 'owner' && <StorageWarningBanner />}
+            {user.role === 'owner' && (
+              <>
+                <DatabaseMoveBanner />
+                <StorageWarningBanner />
+              </>
+            )}
           </>
         )
       )}

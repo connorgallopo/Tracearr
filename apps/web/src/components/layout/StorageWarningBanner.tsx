@@ -23,7 +23,7 @@ export function StorageWarningBanner() {
               : 'storageWarning.bannerData'
           )}
         </span>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <LayoutBannerAction onClick={() => setOpen(true)}>
             {t('storageWarning.showHow')}
           </LayoutBannerAction>

@@ -39,6 +39,7 @@ vi.mock('../../services/restoreDatabase.js', () => ({
   availableTimescaleVersions: vi.fn(),
   checkRestore: vi.fn(),
   isSuperuser: vi.fn(),
+  postgresVersion: vi.fn(() => Promise.resolve('18.4')),
   SUPERUSER_NEEDED: 'needs a superuser',
 }));
 vi.mock('../../services/restoreOrchestrator.js', () => ({
@@ -100,7 +101,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   writeFileSync(join(backupDir, filename), '');
   vi.mocked(db.execute).mockResolvedValue({
-    rows: [{ size: '10', server_version: '18.4' }],
+    rows: [{ size: '10' }],
   } as never);
   vi.mocked(isSuperuser).mockResolvedValue(true);
   vi.mocked(isRestoring).mockReturnValue(false);

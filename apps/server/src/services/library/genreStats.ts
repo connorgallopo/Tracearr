@@ -30,7 +30,7 @@ import {
   type StatsPeriod,
 } from '../../routes/stats/utils.js';
 import {
-  FINISHED_SQL,
+  JUDGED_SQL,
   TREND_BUCKETS,
   alignToUtcDays,
   bucketLabels,
@@ -78,6 +78,31 @@ function genreFilter(genre: string | undefined, genres: SQL): SQL {
 function canonicalTitleJoin(type: LibraryMediaType, genre?: string): SQL {
   return sql`JOIN media canon ON canon.id = COALESCE(pmr.merged_into_id, pmr.id)
     AND canon.media_type = ${type} ${genreFilter(genre, sql`canon.genres`)}`;
+}
+
+/**
+ * A viewer's most played genres. `plays` is a query for their counted plays with media_id,
+ * show_media_id and chain_id. An episode counts for its show, a merged title for the one that
+ * stayed, a title with several genres for each of them, and music for none.
+ */
+export function topGenresSql(plays: SQL, limit: number): SQL {
+  return sql`
+    WITH per_media AS (
+      SELECT COALESCE(p.show_media_id, p.media_id) AS media_id,
+             COUNT(DISTINCT p.chain_id) AS plays
+      FROM (${plays}) p
+      GROUP BY 1
+    )
+    SELECT genre, SUM(pm.plays)::int AS plays
+    FROM per_media pm
+    JOIN media pmr ON pmr.id = pm.media_id
+    JOIN media canon ON canon.id = COALESCE(pmr.merged_into_id, pmr.id)
+    , unnest(canon.genres) AS genre
+    WHERE canon.media_type IN ('movie', 'show')
+    GROUP BY genre
+    ORDER BY plays DESC, genre
+    LIMIT ${limit}
+  `;
 }
 
 /**
@@ -151,15 +176,15 @@ function chainsCte(s: GenreScope, w: GenreWindow, genre?: string): SQL {
   return sql`${s.type === 'artist' ? trackArtists : sql``}
     chain_rows AS MATERIALIZED (
       SELECT p.chain_id, p.title_id, p.server_user_id, p.day, p.counted, p.watched_ms,
-        p.max_progress_ms, p.content_duration_ms
+        p.content_duration_ms, p.any_watched
       ${titledPlays}
     ),
     split_chains AS MATERIALIZED (
       SELECT chain_id FROM chain_rows GROUP BY chain_id HAVING COUNT(*) > 1
     ),
     chains AS (
-      SELECT title_id, server_user_id, day AS first_day, counted, watched_ms, max_progress_ms,
-        content_duration_ms
+      SELECT title_id, server_user_id, day AS first_day, counted, watched_ms,
+        content_duration_ms, any_watched
       FROM chain_rows
       WHERE chain_id NOT IN (SELECT chain_id FROM split_chains)
       UNION ALL
@@ -169,8 +194,8 @@ function chainsCte(s: GenreScope, w: GenreWindow, genre?: string): SQL {
         MIN(day),
         BOOL_OR(counted),
         SUM(watched_ms),
-        MAX(max_progress_ms),
-        MAX(content_duration_ms)
+        MAX(content_duration_ms),
+        BOOL_OR(any_watched)
       FROM chain_rows
       WHERE chain_id IN (SELECT chain_id FROM split_chains)
       GROUP BY chain_id
@@ -205,8 +230,8 @@ export function buildGenreRowsSql(s: GenreScope, w: GenreWindow, genre?: string)
         COUNT(*) FILTER (WHERE counted AND in_range)::int AS plays,
         COUNT(*) FILTER (WHERE counted AND NOT in_range)::int AS prior_plays,
         COALESCE(SUM(watched_ms) FILTER (WHERE in_range), 0)::bigint AS watched_ms,
-        COUNT(*) FILTER (WHERE in_range AND counted AND content_duration_ms > 0 AND (${FINISHED_SQL}))::int AS finished,
-        COUNT(*) FILTER (WHERE in_range AND counted AND content_duration_ms > 0)::int AS judged,
+        COUNT(*) FILTER (WHERE in_range AND any_watched)::int AS finished,
+        COUNT(*) FILTER (WHERE in_range AND ${JUDGED_SQL})::int AS judged,
         ${sql.join(trendColumns, sql`, `)}
       FROM bucketed
       GROUP BY title_id

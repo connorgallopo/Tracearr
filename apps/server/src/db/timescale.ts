@@ -6,13 +6,18 @@
  */
 
 import { ADVISORY_LOCKS } from './advisoryLocks.js';
-import { createRawPgClient, db, recreatePool, type Executor } from './client.js';
+import { createRawPgClient, db, type Executor } from './client.js';
 import { sql, type SQL } from 'drizzle-orm';
 import type pg from 'pg';
 import { PRIMARY_MEDIA_TYPES_SQL_LITERAL } from '../constants/mediaTypes.js';
 import { RESTORE_WINDOW_DAYS, writeBackStoredDays } from './librarySnapshots.js';
 import { paceAfter } from '../utils/pacing.js';
-import { countedSession, countedSessionSql, floorToUtcDay } from './sessions/rules.js';
+import {
+  countedSession,
+  countedSessionSql,
+  ENGAGEMENT_COLUMNS_SQL,
+  floorToUtcDay,
+} from './sessions/rules.js';
 import {
   isPlausibleLibraryDate,
   LIBRARY_DATE_FLOOR,
@@ -2626,86 +2631,6 @@ export async function getTimescaleStatus(): Promise<TimescaleStatus> {
 }
 
 /**
- * Warn when the database image ships a newer extension than the one the
- * database is running. Swapping the image alone never updates the extension,
- * so without this the drift is invisible until something breaks.
- */
-export async function warnOnTimescaleVersionDrift(log: {
-  warn: (msg: string) => void;
-}): Promise<void> {
-  const result = await db.execute(sql`
-    SELECT name, installed_version, default_version
-    FROM pg_available_extensions
-    WHERE name IN ('timescaledb', 'timescaledb_toolkit')
-      AND installed_version IS NOT NULL
-      AND installed_version != default_version
-  `);
-
-  for (const row of result.rows as {
-    name: string;
-    installed_version: string;
-    default_version: string;
-  }[]) {
-    log.warn(
-      `TimescaleDB extension "${row.name}" is at ${row.installed_version} but the database ` +
-        `image ships ${row.default_version}. Set TIMESCALEDB_AUTO_UPDATE=true to let Tracearr ` +
-        `update it at boot, or run as the extension owner: ` +
-        `psql -X -d <database> -c 'ALTER EXTENSION ${row.name} UPDATE'`
-    );
-  }
-}
-
-/**
- * Update TimescaleDB extensions to the latest version available on the system.
- *
- * MUST run before migrations or any queries that touch timescaledb objects
- * (e.g. timescaledb_information.*), because once the old extension version is
- * loaded into a PostgreSQL backend session it cannot be updated in that session.
- */
-export async function updateTimescaleExtensions(): Promise<void> {
-  // Check which extensions need updating (fine to use the pool for this read)
-  const result = await db.execute(sql`
-    SELECT name, installed_version, default_version
-    FROM pg_available_extensions
-    WHERE name IN ('timescaledb', 'timescaledb_toolkit')
-      AND installed_version IS NOT NULL
-      AND installed_version != default_version
-  `);
-
-  const extensions = result.rows as {
-    name: string;
-    installed_version: string;
-    default_version: string;
-  }[];
-  if (extensions.length === 0) return;
-
-  // ALTER EXTENSION must be the FIRST statement in a PostgreSQL session. TimescaleDB's
-  // hooks fire on any prior query (even SELECT 1), marking the old version as "loaded"
-  // in the backend, which blocks the update. A fresh connection avoids this.
-  const client = createRawPgClient('extension-update');
-  try {
-    await client.connect();
-    for (const row of extensions) {
-      console.info(
-        `[TimescaleDB] Updating extension ${row.name} from ${row.installed_version} to ${row.default_version}`
-      );
-      await client.query(`ALTER EXTENSION "${row.name}" UPDATE`);
-    }
-  } finally {
-    await client.end().catch(() => {
-      /* ignore cleanup errors */
-    });
-  }
-
-  // Recreate the pool so new connections pick up the updated extension.
-  // Prepared statements are rebuilt by initPreparedStatements() later in the
-  // startup sequence (after migrations), so no need to do it here.
-  // If updateTimescaleExtensions() is ever called outside of initializeServices(),
-  // you will need to call initPreparedStatements() immediately after.
-  await recreatePool();
-}
-
-/**
  * Initialize TimescaleDB for the sessions table
  *
  * This function is idempotent and safe to run on:
@@ -2999,7 +2924,7 @@ export async function initTimescaleDB(): Promise<{
     actions.push('Content indexes: some may already exist');
   }
 
-  // Must run unconditionally: the ensureEngagementViews call below is skipped when views exist
+  // Must run unconditionally: the ensureEngagementViews call below is skipped when views are current
   try {
     if (await continuousAggregateExists('user_media_plays_daily')) {
       await ensureUserMediaPlaysIndex();
@@ -3012,16 +2937,16 @@ export async function initTimescaleDB(): Promise<{
 
   // Ensure engagement views exist (fixes broken installs and fresh installs)
   // These views depend on daily_content_engagement continuous aggregate
-  // Skip if all views already exist to avoid unnecessary DDL on every startup
+  // Skip if all views are current to avoid unnecessary DDL on every startup
   try {
     const aggregatesExist = await continuousAggregateExists('daily_content_engagement');
     if (aggregatesExist) {
-      const viewsExist = await engagementViewsExist();
-      if (!viewsExist) {
+      const viewsCurrent = await engagementViewsCurrent();
+      if (!viewsCurrent) {
         await ensureEngagementViews();
-        actions.push('Created missing engagement views');
+        actions.push('Created or replaced engagement views');
       } else {
-        actions.push('Engagement views already exist');
+        actions.push('Engagement views are current');
       }
     }
   } catch (err) {
@@ -3055,18 +2980,20 @@ const ENGAGEMENT_VIEWS = [
 ];
 
 /**
- * Check if all engagement views already exist
+ * Whether every engagement view exists and none is from before 3.6.0, when they took 85% of a
+ * title for watched in place of the stored flag
  */
-async function engagementViewsExist(): Promise<boolean> {
+async function engagementViewsCurrent(): Promise<boolean> {
   try {
     const viewNames = sql.join(
       ENGAGEMENT_VIEWS.map((v) => sql`${v}`),
       sql`, `
     );
     const result = await db.execute(sql`
-      SELECT COUNT(*)::int as count FROM information_schema.views
-      WHERE table_schema = 'public'
-        AND table_name IN (${viewNames})
+      SELECT COUNT(*)::int as count FROM pg_views
+      WHERE schemaname = 'public'
+        AND viewname IN (${viewNames})
+        AND definition NOT LIKE '%0.85%'
     `);
     return (result.rows[0] as { count: number })?.count === ENGAGEMENT_VIEWS.length;
   } catch {
@@ -3127,33 +3054,7 @@ async function ensureEngagementViews(executor: Executor = db): Promise<void> {
       MIN(day) AS first_watched_at,
       MAX(day) AS last_watched_at,
       BOOL_OR(any_marked_watched) AS ever_marked_watched,
-      CASE
-        WHEN MAX(content_duration_ms) > 0 THEN
-          ROUND(100.0 * GREATEST(COALESCE(MAX(max_progress_ms), 0), SUM(watched_ms)) / MAX(content_duration_ms), 1)
-        ELSE 0
-      END AS completion_pct,
-      CASE
-        WHEN MAX(content_duration_ms) > 0 THEN
-          GREATEST(
-            CASE WHEN COALESCE(MAX(max_progress_ms), 0) >= MAX(content_duration_ms) * 0.85 THEN 1
-                 WHEN SUM(watched_ms) >= MAX(content_duration_ms) * 0.85 THEN 1
-                 ELSE 0 END,
-            FLOOR(SUM(watched_ms)::float / MAX(content_duration_ms))
-          )::int
-        ELSE 0
-      END AS plays,
-      CASE
-        WHEN MAX(content_duration_ms) > 0 THEN
-          CASE
-            WHEN SUM(watched_ms) >= MAX(content_duration_ms) * 2.0 THEN 'rewatched'
-            WHEN COALESCE(MAX(max_progress_ms), 0) >= MAX(content_duration_ms) * 0.85 THEN 'watched'
-            WHEN SUM(watched_ms) >= MAX(content_duration_ms) * 0.85 THEN 'watched'
-            WHEN GREATEST(COALESCE(MAX(max_progress_ms), 0), SUM(watched_ms)) >= MAX(content_duration_ms) * 0.5 THEN 'engaged'
-            WHEN GREATEST(COALESCE(MAX(max_progress_ms), 0), SUM(watched_ms)) >= MAX(content_duration_ms) * 0.2 THEN 'sampled'
-            ELSE 'abandoned'
-          END
-        ELSE 'unknown'
-      END AS engagement_tier
+      ${ENGAGEMENT_COLUMNS_SQL}
     FROM daily_content_engagement
     GROUP BY server_user_id, rating_key
   `);

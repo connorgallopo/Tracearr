@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils';
 import {
   PLAYBACK_DECISION_LABEL_KEYS,
   SERVER_PROFILES,
+  formatAudioChannels,
   formatBitrate,
   formatMediaTech,
   formatResolutionDisplay,
@@ -74,12 +75,9 @@ function formatChannels(
   channels: number | null | undefined,
   t: TFunction<['common', 'pages']>
 ): string {
-  if (!channels) return '—';
-  if (channels === 8) return '7.1';
-  if (channels === 6) return '5.1';
   if (channels === 2) return t('pages:history.stream.stereo');
   if (channels === 1) return t('pages:history.stream.mono');
-  return t('pages:history.stream.channelCount', { count: channels });
+  return formatAudioChannels(channels) ?? '—';
 }
 
 function formatFramerate(framerate: string | number | null | undefined): string {

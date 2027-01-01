@@ -12,6 +12,7 @@ import { db, type Executor } from '../../db/client.js';
 import { ruleActionResults } from '../../db/schema.js';
 import { readSessionRow } from '../../db/sessions/row.js';
 import { automationsLogger } from '../../utils/logger.js';
+import { isLiveViewer } from '../mediaServer/shared/liveViewers.js';
 import { applyTrustChange, type TrustChange } from '../userService.js';
 import { dispatchTrustChanged } from './events/producers.js';
 import {
@@ -23,6 +24,7 @@ import { convertLegacyRule, type LegacyRuleType } from './migration.js';
 
 /** tofa has no endpoint that shows a viewer a message without stopping the stream. */
 export const TOFA_MESSAGE_UNAVAILABLE = 'tofa can only show a message when it stops a stream';
+export const SILO_VIEWER_MESSAGE_UNAVAILABLE = 'Silo cannot show a message to a live TV viewer';
 
 // ============================================================================
 // Action Result Storage
@@ -233,6 +235,7 @@ export function createActionExecutorDeps(redis: Redis): ActionExecutorDeps {
         case 'tofa':
           throw new Error(TOFA_MESSAGE_UNAVAILABLE);
         case 'silo': {
+          if (isLiveViewer(session.sessionKey)) throw new Error(SILO_VIEWER_MESSAGE_UNAVAILABLE);
           const { SiloClient } = await import('../mediaServer/index.js');
           await new SiloClient({
             url: session.server.url,

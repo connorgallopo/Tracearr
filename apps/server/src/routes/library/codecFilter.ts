@@ -2,20 +2,15 @@
  * Codec filtering for the browse catalog.
  *
  * The codec charts group raw stored codecs ('H264', 'AVC1', 'X264') under one
- * display name through codecNormalizer, so the catalog filter takes that same
- * display name and expands it back to every raw value the normalizer folds
- * into it. Doing the fold here, rather than re-implementing it in SQL, keeps
+ * display name through codecName, so the catalog filter takes that same
+ * display name and expands it back to every raw value with that name.
+ * Doing the fold here, rather than re-implementing it in SQL, keeps
  * a chart bar and the filtered grid it links to counting the same files.
  */
 
 import { sql, type SQL } from 'drizzle-orm';
-import type { LibraryMediaType } from '@tracearr/shared';
+import { formatAudioChannels, formatMediaTech, type LibraryMediaType } from '@tracearr/shared';
 import { db } from '../../db/client.js';
-import {
-  normalizeAudioChannels,
-  normalizeAudioCodec,
-  normalizeVideoCodec,
-} from '../../utils/codecNormalizer.js';
 import { libraryFragment, type Scope } from '../../lib/scope.js';
 
 /** Channel counts ride the same path: the chart folds raw integers into 'Stereo', '5.1'. */
@@ -30,10 +25,16 @@ const COLUMNS: Record<CodecKind, SQL> = {
   channels: sql.raw('audio_channels'),
 };
 
-const NORMALIZERS: Record<CodecKind, (raw: RawCodec) => string> = {
-  video: (raw) => normalizeVideoCodec(String(raw)),
-  audio: (raw) => normalizeAudioCodec(String(raw)),
-  channels: (raw) => normalizeAudioChannels(Number(raw)),
+export function codecName(kind: CodecKind, raw: RawCodec | null): string {
+  if (kind === 'channels') return formatAudioChannels(Number(raw)) ?? 'Unknown';
+  return formatMediaTech(raw === null ? null : String(raw));
+}
+
+/** Names that once covered files which now have a name of their own. Links and bookmarks hold them. */
+const SPLIT_NAMES: Record<string, string> = {
+  'DTS-HD MA': 'DTS-HD',
+  WMA: 'WMA Pro',
+  '0ch': 'Unknown',
 };
 
 async function distinctRawCodecs(kind: CodecKind): Promise<RawCodec[]> {
@@ -46,14 +47,18 @@ async function distinctRawCodecs(kind: CodecKind): Promise<RawCodec[]> {
 }
 
 /** Raw stored values the chart folds into `name`; null when no filter is set,
- * an empty array when the name matches nothing (the filter then matches nothing). */
+ * an empty array when the name matches nothing (the filter then matches nothing).
+ * A name no file has any more falls back to the one its files went to. */
 export async function resolveRawCodecs(
   kind: CodecKind,
   name: string | undefined
 ): Promise<RawCodec[] | null> {
   if (!name) return null;
-  const normalize = NORMALIZERS[kind];
-  return (await distinctRawCodecs(kind)).filter((raw) => normalize(raw) === name);
+  const stored = await distinctRawCodecs(kind);
+  const named = (wanted: string) => stored.filter((raw) => codecName(kind, raw) === wanted);
+  const matches = named(kind === 'channels' ? name : formatMediaTech(name));
+  const split = SPLIT_NAMES[name];
+  return matches.length === 0 && split !== undefined ? named(split) : matches;
 }
 
 /** `AND <alias>.<codec column> IN (...)`, bound as parameters. */
@@ -87,7 +92,7 @@ export async function fetchCodecOptions(
     `);
     const counts = new Map<string, number>();
     for (const row of result.rows as { codec: RawCodec; count: number }[]) {
-      const name = NORMALIZERS[kind](row.codec);
+      const name = codecName(kind, row.codec);
       counts.set(name, (counts.get(name) ?? 0) + Number(row.count));
     }
     return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name);

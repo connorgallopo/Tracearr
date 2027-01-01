@@ -58,8 +58,7 @@ export function buildWatchSummaryQuery(input: {
       SELECT COALESCE(pm.merged_into_id, p.media_id) AS ident,
         COUNT(DISTINCT p.chain_id) FILTER (WHERE p.counted) AS plays,
         SUM(p.watched_ms) AS watched_ms,
-        BOOL_OR(p.any_watched OR p.max_progress_ms >= 0.85 * p.content_duration_ms)
-          FILTER (WHERE p.counted) AS completed
+        BOOL_OR(p.any_watched) AS completed
       FROM ${dailyPlaysSql(input.window)} p
       LEFT JOIN media pm ON pm.id = p.media_id AND pm.merged_into_id IS NOT NULL
       WHERE p.media_type IN ('movie', 'episode')

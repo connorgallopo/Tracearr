@@ -2,13 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Marker, type StyleSpecification } from 'maplibre-gl';
-import {
-  formatEpisodeLabel,
-  namesShow,
-  isStaff,
-  type ActiveSession,
-  type LocationStats,
-} from '@tracearr/shared';
+import { getMediaDisplay, isStaff, type ActiveSession, type LocationStats } from '@tracearr/shared';
 import { formatNumber } from '@/lib/formatters';
 import { serverColorOn } from '@/lib/serverColors';
 import { cn, formatLocationCompact, getMediaLinks } from '@/lib/utils';
@@ -31,24 +25,6 @@ import {
   useResolvedDark,
 } from './useMapLibre';
 import { useLegendRoom } from './useLegendRoom';
-
-function formatMediaTitle(session: ActiveSession): { primary: string; secondary: string | null } {
-  const { mediaType, mediaTitle, seasonNumber, episodeNumber, year } = session;
-
-  if (namesShow(session)) {
-    const seasonEp = formatEpisodeLabel(seasonNumber, episodeNumber, { spaced: true });
-    return {
-      primary: session.grandparentTitle,
-      secondary: seasonEp ? `${seasonEp} · ${mediaTitle}` : mediaTitle,
-    };
-  }
-
-  if (mediaType === 'movie') {
-    return { primary: mediaTitle, secondary: year ? `${year}` : null };
-  }
-
-  return { primary: mediaTitle, secondary: null };
-}
 
 function sessionMarkerElement(color: string): HTMLDivElement {
   const el = document.createElement('div');
@@ -264,7 +240,7 @@ function SessionPopupContent({
   const viewer = useAuth().user;
   const canOpenUser = !!viewer && isStaff(viewer.role);
   const avatarUrl = getAvatarUrl(session.serverId, session.user.thumbUrl, 32);
-  const { primary: mediaTitle, secondary: mediaSubtitle } = formatMediaTitle(session);
+  const { title: mediaTitle, subtitle: mediaSubtitle } = getMediaDisplay(session);
   const mediaLinks = getMediaLinks(session);
 
   return (

@@ -2926,6 +2926,7 @@ export class LibrarySyncService {
       for (const row of rows) touchedLibraryIds.add(row.libraryId);
     }
 
+    if (touchedLibraryIds.size > 0) await this.forgetDuplicates();
     await this.recomputeLatestAddedAt(touchedMediaIds);
     // The sync that follows finds these already gone, and may have nothing else to recount for
     for (const libraryId of touchedLibraryIds) {
@@ -2941,6 +2942,25 @@ export class LibrarySyncService {
       await this.linkEventReplacements(serverId, new Date(Date.now() - REPLACEMENT_LINK_WINDOW_MS));
     } catch (err) {
       console.warn('[LibrarySync] Replacement linking failed after event tombstone:', err);
+    }
+  }
+
+  /**
+   * Saved duplicates name the items just removed, and the sync that follows an event clears the
+   * library caches only when it changes something itself.
+   */
+  private async forgetDuplicates(): Promise<void> {
+    if (!redisClient) return;
+    try {
+      const saved = redisClient.scanStream({
+        match: `${REDIS_KEYS.LIBRARY_DUPLICATES}*`,
+        count: 500,
+      }) as AsyncIterable<string[]>;
+      for await (const keys of saved) {
+        if (keys.length > 0) await redisClient.del(...keys);
+      }
+    } catch (err) {
+      console.warn('[LibrarySync] Could not clear the saved duplicates:', err);
     }
   }
 

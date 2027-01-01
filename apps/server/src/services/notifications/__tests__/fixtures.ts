@@ -1,4 +1,4 @@
-import type { NonMainProfile, ViolationWithDetails } from '@tracearr/shared';
+import type { ActiveSession, NonMainProfile, ViolationWithDetails } from '@tracearr/shared';
 import { createMockActiveSession } from '../../../test/fixtures.js';
 import type { MediaEventPayload, NotificationEvent } from '../events.js';
 
@@ -20,6 +20,94 @@ export const violation: ViolationWithDetails = {
   },
   rule: { id: 'rule-456', name: 'Test Rule', type: 'concurrent_streams' },
 };
+
+/** Two readings that need the owner's units and rounding, as a policy run queues them. */
+export const measuredViolation: ViolationWithDetails = {
+  ...violation,
+  rule: { ...violation.rule, type: null },
+  data: {
+    evidence: [
+      {
+        groupIndex: 0,
+        matched: true,
+        conditions: [
+          {
+            field: 'travel_speed_kmh',
+            operator: 'gt',
+            threshold: 500,
+            actual: 912.35,
+            matched: true,
+          },
+          {
+            field: 'current_pause_minutes',
+            operator: 'gt',
+            threshold: 20,
+            actual: 23.456789,
+            matched: true,
+          },
+        ],
+      },
+    ],
+  },
+};
+export const MEASURED =
+  'Traveled at 567 mph (limit 311 mph), Paused for 23 minutes (limit 20 minutes)';
+
+/** Plays by what names them: the title, the second line, and the Discord field that holds it. */
+export const namedPlays: {
+  play: Partial<ActiveSession>;
+  title: string;
+  subtitle: string | null;
+  field?: string;
+}[] = [
+  {
+    play: {
+      mediaType: 'track',
+      mediaTitle: 'Hurt',
+      artistName: 'Johnny Cash',
+      albumName: 'American IV',
+      year: 2002,
+    },
+    title: 'Hurt',
+    subtitle: 'Johnny Cash · American IV',
+    field: 'Artist',
+  },
+  {
+    play: { mediaType: 'live', mediaTitle: 'News at 3', channelTitle: 'NBC 5', year: null },
+    title: 'News at 3',
+    subtitle: 'NBC 5',
+    field: 'Channel',
+  },
+  {
+    play: { mediaType: 'live', mediaTitle: 'CNN', channelTitle: 'CNN', year: null },
+    title: 'CNN',
+    subtitle: null,
+  },
+  {
+    play: {
+      mediaType: 'episode',
+      mediaTitle: 'Our First Show',
+      grandparentTitle: 'Top Gear',
+      seasonNumber: 0,
+      episodeNumber: 3,
+    },
+    title: 'Top Gear',
+    subtitle: 'S00 E03 · Our First Show',
+    field: 'Episode',
+  },
+  {
+    play: {
+      mediaType: 'episode',
+      mediaTitle: 'Our First Show',
+      grandparentTitle: 'Top Gear',
+      seasonNumber: null,
+      episodeNumber: null,
+    },
+    title: 'Top Gear',
+    subtitle: 'Our First Show',
+    field: 'Episode',
+  },
+];
 
 export const session = createMockActiveSession({ durationMs: 3_725_000 });
 

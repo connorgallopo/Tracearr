@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next';
 import { Monitor } from 'lucide-react';
-import { formatMediaTech } from '@tracearr/shared';
 import { InlineErrorState } from '@/components/library/ErrorState';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -13,7 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import type { DeviceCell, DeviceMatrixData } from '@/lib/deviceStats';
+import type { DeviceMatrixData, PickedCell } from '@/lib/deviceStats';
 import { formatNumber } from '@/lib/formatters';
 import { cn } from '@/lib/utils';
 
@@ -57,11 +56,11 @@ function scrollTableToCell(button: HTMLElement) {
 }
 
 interface CellButtonProps {
-  cell: DeviceCell;
+  cell: PickedCell;
   plays: number;
   directPct: number;
   isPicked: boolean;
-  onPick: (cell: DeviceCell | null) => void;
+  onPick: (cell: PickedCell | null) => void;
 }
 
 function CellButton({ cell, plays, directPct, isPicked, onPick }: CellButtonProps) {
@@ -84,7 +83,7 @@ function CellButton({ cell, plays, directPct, isPicked, onPick }: CellButtonProp
       <span className="sr-only">
         {t('devices.cellDirectPlay', {
           device: cell.device,
-          format: formatMediaTech(cell.codec),
+          format: cell.codec,
           percent: directPct,
           count: plays,
         })}
@@ -106,9 +105,9 @@ interface DeviceMatrixProps {
   onRetry: () => void;
   /** The background it stands on, which its first column needs to cover the columns under it. */
   surface: string;
-  picked: DeviceCell | null;
+  picked: PickedCell | null;
   /** Null when the picked cell is pressed again. */
-  onPick: (cell: DeviceCell | null) => void;
+  onPick: (cell: PickedCell | null) => void;
 }
 
 /** Shares of plays whose video was not transcoded, by device type and video format. */
@@ -158,7 +157,7 @@ export function DeviceMatrix({
             <TableHead className={nameColumn}>{t('common:labels.device')}</TableHead>
             {data.codecs.map((codec) => (
               <TableHead key={codec} className="min-w-[80px] text-center">
-                {formatMediaTech(codec)}
+                {codec}
               </TableHead>
             ))}
           </TableRow>

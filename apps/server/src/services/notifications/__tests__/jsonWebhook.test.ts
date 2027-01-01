@@ -8,6 +8,7 @@ import {
   KIDS,
   kidsSession,
   mergedEpisodesAdded,
+  namedPlays,
   serverUpAfterOutage,
   serverUpAfterRefusedToken,
 } from './fixtures.js';
@@ -191,6 +192,14 @@ describe('jsonWebhookType.render', () => {
       player: 'Plex Web',
     });
     expect(body.data.location).toEqual({ city: 'New York', country: 'US', isLocal: false });
+  });
+
+  it('names a play by the lines the web shows', async () => {
+    for (const { play, title, subtitle } of namedPlays) {
+      const payload = createMockActiveSession(play);
+      const body = await render({ type: 'session_started', payload });
+      expect(body.data.media).toMatchObject({ title, subtitle });
+    }
   });
 
   it('flags a local session in the location block', async () => {

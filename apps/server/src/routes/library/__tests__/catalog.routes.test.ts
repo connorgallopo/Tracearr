@@ -882,6 +882,33 @@ describe('GET /library/catalog', () => {
     expect(pageCall!.params).not.toContain('HEVC');
   });
 
+  it.each([
+    ['audioCodec=TRUEHD', 'audio_codec', ['TRUEHD', 'AAC'], ['TRUEHD']],
+    ['audioCodec=DTS-HD%20MA', 'audio_codec', ['DCA-MA', 'DTS-HD'], ['DCA-MA']],
+    ['audioCodec=DTS-HD%20MA', 'audio_codec', ['DTS-HD', 'AAC'], ['DTS-HD']],
+    ['audioCodec=WMA', 'audio_codec', ['WMAPRO', 'AAC'], ['WMAPRO']],
+    ['audioChannels=Stereo', 'audio_channels', [2, 6], [2]],
+    ['audioChannels=6.1', 'audio_channels', [7, 8], [7]],
+  ])('a link with %s finds its files among %s %j', async (query, column, stored, found) => {
+    app = await buildTestApp(createOwnerUser());
+    dbExecute.mockImplementation(
+      dispatchBySql([
+        { match: isTotalsQuery, rows: [{ total_items: '0', total_file_size: '0' }] },
+        {
+          match: (text) => text.includes(`SELECT DISTINCT ${column}`),
+          rows: stored.map((codec) => ({ codec })),
+        },
+      ]) as never
+    );
+
+    await app.inject({ method: 'GET', url: `/library/catalog?type=movie&${query}` });
+
+    const pageCall = dbExecute.mock.calls
+      .map((call) => renderSql(call[0] as never))
+      .find(({ sql }) => isPageQuery(normalize(sql)));
+    expect(pageCall!.params.filter((param) => stored.includes(param as never))).toEqual(found);
+  });
+
   it('filters audio channels by the chart name, binding the raw channel count', async () => {
     app = await buildTestApp(createOwnerUser());
     dbExecute.mockImplementation(

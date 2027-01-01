@@ -166,9 +166,8 @@ jobs:
           context: .
           file: ./docker/Dockerfile.supervised
           platforms: linux/amd64,linux/arm64
-          push: true
-          tags: ${{ steps.meta-supervised.outputs.tags }}
           labels: ${{ steps.meta-supervised.outputs.labels }}
+          outputs: type=image,name=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }},push-by-digest=true,name-canonical=true,push=true
           cache-from: type=registry,ref=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:buildcache-supervised-nightly
           cache-to: type=registry,ref=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:buildcache-supervised-nightly,mode=min,ignore-error=true
           build-args: |
@@ -178,5 +177,17 @@ jobs:
             APP_BUILD_DATE=${{ github.event.repository.pushed_at || github.event.head_commit.timestamp }}
             CACHE_BUST=${{ github.sha }}
 
+      # Before the tags move: nothing points to an image that fails here
       - name: Smoke test start and stop
         run: .github/scripts/smoke-supervised.sh "$REGISTRY/$IMAGE_NAME@${{ steps.build.outputs.digest }}"
+
+      - name: Smoke test a database of PostgreSQL 15
+        run: .github/scripts/smoke-supervised-move.sh "$REGISTRY/$IMAGE_NAME@${{ steps.build.outputs.digest }}"
+
+      - name: Tag the image
+        env:
+          TAGS: ${{ steps.meta-supervised.outputs.tags }}
+        run: |
+          while read -r tag; do
+            docker buildx imagetools create -t "$tag" "$REGISTRY/$IMAGE_NAME@${{ steps.build.outputs.digest }}"
+          done <<< "$TAGS"

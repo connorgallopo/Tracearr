@@ -4,6 +4,7 @@ import {
   canTerminate,
   pendingKeyFromTrackingKey,
   pendingSessionKey,
+  replacesOpenPlayOf,
   terminationSessionId,
 } from '../sessionIdentity.js';
 
@@ -102,9 +103,25 @@ describe('canTerminate', () => {
     expect(canTerminate('emby', { plexSessionId: null, sessionKey })).toBe(true);
   });
 
-  it('tofa can terminate a playback session but not a live viewer listed without one', () => {
-    expect(canTerminate('tofa', { sessionKey })).toBe(true);
-    expect(canTerminate('tofa', { sessionKey: 'viewer:viewer-1' })).toBe(false);
+  it.each(['tofa', 'silo'] as const)(
+    '%s can terminate a playback session but not a live viewer listed without one',
+    (type) => {
+      expect(canTerminate(type, { sessionKey })).toBe(true);
+      expect(canTerminate(type, { sessionKey: 'viewer:viewer-1' })).toBe(false);
+    }
+  );
+});
+
+describe('replacesOpenPlayOf', () => {
+  it.each([
+    ['plex', 'device', 'device'],
+    ['jellyfin', 'device', 'device'],
+    ['emby', 'device', 'device'],
+    ['tofa', 'deviceAndFile', null],
+    ['silo', null, null],
+  ] as const)('on %s is %s, and %s with no device id', (type, withDevice, without) => {
+    expect(replacesOpenPlayOf(type, 'device-1')).toBe(withDevice);
+    expect(replacesOpenPlayOf(type, '')).toBe(without);
   });
 });
 

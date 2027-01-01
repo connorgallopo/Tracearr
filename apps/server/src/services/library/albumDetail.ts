@@ -13,7 +13,7 @@ import { libraryFragment, scopeFragment, seesServerActivity, type Scope } from '
 import { buildPosterOrderFragment, posterFor } from '../../routes/library/catalog.js';
 import { idList } from '../../routes/publicV2/shared.js';
 import { personNameSql } from '../../utils/representativeAccount.js';
-import { FINISHED_SQL, percent, startOfUtcDay, toIso } from '../stats/windows.js';
+import { JUDGED_SQL, percent, startOfUtcDay, toIso } from '../stats/windows.js';
 
 export interface AlbumWindow {
   start: Date;
@@ -65,8 +65,8 @@ export function albumChainsCte({ aliases, serverIds, scope }: AlbumQuery): SQL {
         MAX(p.day) FILTER (WHERE p.counted) AS last_counted_day,
         BOOL_OR(p.counted) AS counted,
         SUM(p.watched_ms) AS watched_ms,
-        MAX(p.max_progress_ms) AS max_progress_ms,
-        MAX(p.content_duration_ms) AS content_duration_ms
+        MAX(p.content_duration_ms) AS content_duration_ms,
+        BOOL_OR(p.any_watched) AS any_watched
       FROM user_media_plays_daily p
       JOIN track_media tm ON tm.server_id = p.server_id AND tm.media_id = p.media_id
       WHERE p.media_type = 'track' ${scopeFragment(scope, sql`p.server_user_id`)}
@@ -113,8 +113,8 @@ export function albumSummarySql(q: AlbumQuery, w: AlbumWindow): SQL {
       )::int AS prior_plays,
       COALESCE(SUM(watched_ms) FILTER (WHERE first_day >= ${w.start}::timestamptz), 0)::bigint AS listen_ms,
       COUNT(*) FILTER (WHERE counted)::int AS all_plays,
-      COUNT(*) FILTER (WHERE counted AND content_duration_ms > 0 AND (${FINISHED_SQL}))::int AS finished,
-      COUNT(*) FILTER (WHERE counted AND content_duration_ms > 0)::int AS judged
+      COUNT(*) FILTER (WHERE any_watched)::int AS finished,
+      COUNT(*) FILTER (WHERE ${JUDGED_SQL})::int AS judged
     FROM chains
   `;
 }

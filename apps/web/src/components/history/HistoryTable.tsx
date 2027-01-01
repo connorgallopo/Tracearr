@@ -34,7 +34,6 @@ import {
   cn,
   formatLocationCompact,
   getCountryName,
-  getMediaDisplay,
   getMediaLinks,
   getSessionProgress,
 } from '@/lib/utils';
@@ -47,6 +46,7 @@ import { AvatarWithProfile } from '@/components/sessions/AvatarWithProfile';
 import { TIER_COLORS } from '@/components/charts/EngagementChart';
 import {
   PLAYBACK_DECISION_LABEL_KEYS,
+  getMediaDisplay,
   verbKeysFor,
   type SessionWithDetails,
   type SessionState,
@@ -62,23 +62,22 @@ import {
 import { ServerColumnCell } from '@/components/server';
 import { useServerColorMap } from '@/hooks/useServerColorMap';
 
-type ShownTier = Exclude<EngagementTier, 'unknown'>;
+type ShownTier = Exclude<EngagementTier, 'rewatched' | 'unknown'>;
 
 const ENGAGEMENT_TIER_CONFIG = {
   abandoned: { labelKey: 'pages:yourStats.tier.abandoned', range: '<20%' },
   sampled: { labelKey: 'pages:yourStats.tier.sampled', range: '20-49%' },
-  engaged: { labelKey: 'pages:yourStats.tier.engaged', range: '50-84%' },
-  watched: { labelKey: 'pages:yourStats.tier.watched', range: '85%+' },
-  rewatched: { labelKey: 'pages:yourStats.tier.rewatched', range: '200%+' },
+  engaged: { labelKey: 'pages:yourStats.tier.engaged', range: '50%+' },
+  watched: { labelKey: 'pages:yourStats.tier.watched', range: null },
 } as const satisfies Record<
   ShownTier,
-  { labelKey: `pages:yourStats.tier.${ShownTier}`; range: string }
+  { labelKey: `pages:yourStats.tier.${ShownTier}`; range: string | null }
 >;
 
-function getEngagementTier(progress: number | null): EngagementTier {
-  if (progress === null) return 'unknown';
-  if (progress >= 200) return 'rewatched';
-  if (progress >= 85) return 'watched';
+/** Watched is the stored flag, as in the stats; the other tiers are shares of the length. */
+function getEngagementTier(progress: number | null, watched: boolean): ShownTier | null {
+  if (watched) return 'watched';
+  if (progress === null) return null;
   if (progress >= 50) return 'engaged';
   if (progress >= 20) return 'sampled';
   return 'abandoned';
@@ -86,16 +85,18 @@ function getEngagementTier(progress: number | null): EngagementTier {
 
 function EngagementTierBadge({
   progress,
+  watched,
   state,
   mediaType,
 }: {
   progress: number | null;
+  watched: boolean;
   state: SessionState;
   mediaType: MediaType;
 }) {
   const { t } = useTranslation(['common', 'pages']);
-  const tier = getEngagementTier(progress);
-  if (tier === 'unknown' || state !== 'stopped') return null;
+  const tier = getEngagementTier(progress, watched);
+  if (!tier || state !== 'stopped') return null;
 
   const config = ENGAGEMENT_TIER_CONFIG[tier];
   const label = t(tier === 'watched' ? verbKeysFor(mediaType).watched : config.labelKey);
@@ -110,9 +111,7 @@ function EngagementTierBadge({
           {label}
         </span>
       </TooltipTrigger>
-      <TooltipContent>
-        {label} ({config.range})
-      </TooltipContent>
+      <TooltipContent>{config.range ? `${label} (${config.range})` : label}</TooltipContent>
     </Tooltip>
   );
 }
@@ -323,6 +322,7 @@ export const HistoryTableRow = memo(
                     </span>
                     <EngagementTierBadge
                       progress={progress}
+                      watched={session.watched}
                       state={session.state}
                       mediaType={session.mediaType}
                     />

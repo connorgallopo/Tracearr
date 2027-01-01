@@ -419,6 +419,149 @@ describe('SiloClient', () => {
     ]);
   });
 
+  describe('live TV viewers', () => {
+    const streams = '/admin/tv/streams';
+    const [watching] = silo.liveStreams.viewers;
+    const key = `viewer:${watching?.session_id}`;
+    const lists = (fields: Record<string, Answer>): Record<string, Answer> => ({
+      '/admin/sessions': { items: [] },
+      '/admin/users': silo.users,
+      [streams]: { viewers: [watching] },
+      ...fields,
+    });
+    const listed = async (url: string) =>
+      (await client(url).getSessions()).map((session) => session.sessionKey);
+
+    it('are listed after the sessions, named from the account list, which is read once', async () => {
+      const url = 'http://silo-viewers.local:8090';
+      serve(lists({ '/admin/sessions': silo.sessions, '/admin/devices': silo.devices }));
+
+      const sessions = await client(url).getSessions();
+      await client(url).getSessions();
+
+      expect(sessions.map((session) => session.sessionKey)).toEqual([
+        ...silo.sessions.items.map((row) => row.session_id),
+        key,
+      ]);
+      expect(sessions.at(-1)?.user).toMatchObject({ id: '34', username: 'viewer' });
+      expect(requested('/admin/users')).toHaveLength(1);
+      expect(console.warn).not.toHaveBeenCalled();
+    });
+
+    it('leave the account unnamed when the accounts cannot be read', async () => {
+      serve(lists({ '/admin/users': httpError(503) }));
+      const [session] = await client('http://silo-unnamed.local:8090').getSessions();
+      expect(session?.user).toMatchObject({ id: '34', username: '' });
+    });
+
+    it.each([
+      ['fails', 503],
+      ['is refused', 403],
+    ])('stay listed for five minutes while their list %s', async (_, status) => {
+      vi.useFakeTimers();
+      const url = `http://silo-kept-${status}.local:8090`;
+      serve(lists({}));
+      await listed(url);
+
+      serve(lists({ [streams]: httpError(status) }));
+      expect(await listed(url)).toEqual([key]);
+      vi.advanceTimersByTime(5 * 60 * 1000);
+      expect(await listed(url)).toEqual([key]);
+      vi.advanceTimersByTime(1000);
+      expect(await listed(url)).toEqual([]);
+    });
+
+    it('are not waited for when Silo limits the rate of the key', async () => {
+      serve(lists({ [streams]: httpError(429, '5') }));
+      expect(await listed('http://silo-limited.local:8090')).toEqual([]);
+      expect(requested(streams)).toHaveLength(1);
+    });
+
+    it('are asked for once from a build that refuses the key, without a warning, and again after an update', async () => {
+      const url = 'http://silo-refuses.local:8090';
+      const older = { ...silo.systemInfo, server_version: '0.24.1' };
+      serve(lists({ [streams]: httpError(403), '/system/info': older }));
+      await client(url).getSoftwareVersion();
+      expect(await listed(url)).toEqual([]);
+      expect(await listed(url)).toEqual([]);
+      expect(requested(streams)).toHaveLength(1);
+      expect(console.warn).not.toHaveBeenCalled();
+
+      serve(lists({ '/system/info': { ...older, server_version: '0.24.2' } }));
+      await client(url).getSoftwareVersion();
+      expect(await listed(url)).toEqual([key]);
+    });
+
+    it('are asked for again when the sessions failed in the same read as their list', async () => {
+      const url = 'http://silo-restarts.local:8090';
+      serve(lists({ '/admin/sessions': httpError(502), [streams]: httpError(404) }));
+      await expect(listed(url)).rejects.toThrow();
+
+      serve(lists({}));
+      expect(await listed(url)).toEqual([key]);
+    });
+
+    it('lose only the one whose row cannot be read', async () => {
+      const broken = { ...watching, session_id: 'broken', playback: {} };
+      serve(lists({ '/admin/sessions': silo.sessions, '/admin/devices': silo.devices }));
+      const whole = await listed('http://silo-whole.local:8090');
+
+      serve(
+        lists({
+          '/admin/sessions': silo.sessions,
+          '/admin/devices': silo.devices,
+          [streams]: { viewers: [broken, watching] },
+        })
+      );
+      expect(await listed('http://silo-broken-row.local:8090')).toEqual(whole);
+    });
+
+    it('get five seconds to be listed, half of what the sessions get', async () => {
+      serve(lists({}));
+      await listed('http://silo-slow.local:8090');
+      const timeoutOf = (path: string) =>
+        mockFetchJson.mock.calls.find(([url]) => url.includes(path))?.[1]?.timeout;
+      expect([timeoutOf(streams), timeoutOf('/admin/sessions')]).toEqual([5_000, 10_000]);
+    });
+
+    it('take the new name of a renamed account from the user sync', async () => {
+      const url = 'http://silo-renamed.local:8090';
+      const nameOf = async () => (await client(url).getSessions())[0]?.user.username;
+      serve(lists({}));
+      expect(await nameOf()).toBe('viewer');
+
+      const renamed = silo.users.items.map((user) => ({ ...user, username: `${user.username}-2` }));
+      serve(lists({ '/admin/users': { ...silo.users, items: renamed } }));
+      expect(await nameOf()).toBe('viewer');
+      await client(url).getUsers();
+      expect(await nameOf()).toBe('viewer-2');
+    });
+
+    it('are none, without a warning, on a Silo running without live TV', async () => {
+      serve(lists({ [streams]: httpError(501) }));
+      expect(await listed('http://silo-no-tv.local:8090')).toEqual([]);
+      expect(console.warn).not.toHaveBeenCalled();
+    });
+
+    it('leave the link to their channel logo, and a list just read is not read again for another', async () => {
+      vi.useFakeTimers();
+      const url = 'http://silo-logos.local:8090';
+      const channelId = watching?.channel_id ?? '';
+      const link = `/api/v2/tv/channel-logos/${channelId}/1fa54ae9?exp=${Math.floor(Date.now() / 1000) + 3600}&sig=c2ln`;
+      serve(lists({ [streams]: { viewers: [{ ...watching, channel_logo_url: link }] } }));
+      await listed(url);
+
+      expect(await client(url).getChannelLogoUrl(channelId)).toBe(link);
+      expect(await client(url).getChannelLogoUrl('77')).toBeNull();
+      expect(requested(streams)).toHaveLength(1);
+
+      vi.advanceTimersByTime(11_000);
+      expect(await client(url).getChannelLogoUrl('78')).toBeNull();
+      expect(await client(url).getChannelLogoUrl('78')).toBeNull();
+      expect(requested(streams)).toHaveLength(2);
+    });
+  });
+
   it('asks a build without byte counts once, and again when the key is another', async () => {
     const url = 'http://silo-old.local:8090';
     serve({ '/admin/sessions': httpError(422) });

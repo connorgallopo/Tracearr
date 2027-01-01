@@ -160,13 +160,17 @@ jobs:
       fail-fast: false
       matrix:
         db:
-          # Floor matches the supervised bundle (PG15 + last 2.28.x); tip
-          # matches the current example compose. Both must pass so users who
-          # never bump their database image stay supported.
+          # Floor is the oldest database still in use: a server of its own on
+          # PG15, or an all-in-one image that could not move to PG18. Compose is
+          # what the compose file and the chart have installed since August
+          # 2026, tip what the images ship. All must pass so users who never
+          # bump their database image stay supported.
           - label: floor-pg15-ts2.28
             image: timescale/timescaledb:2.28.3-pg15@sha256:6343bdc87ca132c6b53acb26113a6bad1821d188fa39975a745f32ddd9757634
-          - label: tip-pg18-ts2.29
+          - label: compose-pg18-ts2.29
             image: timescale/timescaledb:2.29.1-pg18@sha256:373eb0fee9c0f8e0b4b0d4e74c7d0dd463dce05de6b49982701c4b540e94cba0
+          - label: tip-pg18-ts2.32
+            image: timescale/timescaledb:2.32.3-pg18@sha256:4deb92527e98e7d694a5726f8a667d9ab40f04f8e38c3dc7f8c778f5cad430e9
         # The catalog EXPLAIN gate seeds 500k sessions. Sharing a runner and
         # database with the other workers it took over three minutes and set
         # the length of the whole job; run alone it took 47 s locally. The rest
@@ -335,7 +339,7 @@ jobs:
 
     services:
       timescale:
-        image: timescale/timescaledb:2.29.1-pg18@sha256:373eb0fee9c0f8e0b4b0d4e74c7d0dd463dce05de6b49982701c4b540e94cba0
+        image: timescale/timescaledb:2.32.3-pg18@sha256:4deb92527e98e7d694a5726f8a667d9ab40f04f8e38c3dc7f8c778f5cad430e9
         ports:
           - 5433:5432
         env:

@@ -11,6 +11,7 @@ import { ADVISORY_LOCKS } from '../db/advisoryLocks.js';
 import { liveDatabaseName, setBackgroundWorkers, withDatabase } from '../db/connection.js';
 import {
   acquireHeavyOpsLock,
+  getHeavyOpsStatus,
   releaseHeavyOpsLock,
   startHeavyOpsLockHeartbeat,
 } from '../jobs/heavyOpsLock.js';
@@ -49,15 +50,41 @@ async function withChunkJobsPaused<T>(run: () => Promise<T>): Promise<T> {
 }
 
 /**
+ * Holds the lock on dumps for a transaction, not for the session: a pooler keeps the session, and with
+ * it a lock that nobody would release. The transaction reads no data, so it keeps no old rows from
+ * being cleaned up, and it may stay open for as long as a dump takes.
+ */
+async function withDumpLock<T>(
+  lock: 'pg_advisory_xact_lock_shared' | 'pg_try_advisory_xact_lock',
+  run: (taken: boolean) => Promise<T>
+): Promise<T> {
+  return withDatabase(liveDatabaseName(), 'tracearr-backup', async (client) => {
+    await client.query('BEGIN');
+    await client.query(
+      `SELECT set_config(name, '0', true) FROM pg_settings
+       WHERE name IN ('idle_in_transaction_session_timeout', 'transaction_timeout')`
+    );
+    // No parameter: a query with one keeps its snapshot, and with it old rows, until the next query
+    const { rows } = await client.query<{ taken: unknown }>(
+      `SELECT ${lock}(${ADVISORY_LOCKS.databaseDump}) AS taken`
+    );
+    try {
+      return await run(rows[0]?.taken !== false);
+    } finally {
+      // A connection that died has let go of the lock as well
+      await client.query('ROLLBACK').catch(() => undefined);
+    }
+  });
+}
+
+/**
  * This process can die at any moment, and TimescaleDB does not start its jobs by itself. So a note in
  * the database says that they are off for a dump, and a shared lock, which goes with its connection,
  * that the dump still runs. A note without a lock is for resumeStoppedJobs.
  */
 async function withWorkersStopped<T>(run: () => Promise<T>): Promise<T> {
   try {
-    return await withDatabase(liveDatabaseName(), 'tracearr-backup', async (client) => {
-      await client.query('SET idle_session_timeout = 0');
-      await client.query('SELECT pg_advisory_lock_shared($1)', [ADVISORY_LOCKS.databaseDump]);
+    return await withDumpLock('pg_advisory_xact_lock_shared', async () => {
       try {
         // Without the note they stay on. A dump that they change is made again
         await setSetting('jobsStoppedForDump', true);
@@ -76,13 +103,25 @@ async function withWorkersStopped<T>(run: () => Promise<T>): Promise<T> {
 
 /** Runs it unless a dump runs, in any process, and keeps a new one from starting meanwhile. */
 async function unlessDumping(run: () => Promise<void>): Promise<void> {
-  await withDatabase(liveDatabaseName(), 'tracearr-backup', async (client) => {
-    const { rows } = await client.query<{ free: boolean }>(
-      'SELECT pg_try_advisory_lock($1) AS free',
-      [ADVISORY_LOCKS.databaseDump]
-    );
-    if (rows[0]?.free) await run();
+  await withDumpLock('pg_try_advisory_xact_lock', async (free) => {
+    if (free) await run();
   });
+}
+
+/**
+ * Runs it unless a backup, an import or a maintenance job runs, in any process, and keeps them from
+ * starting meanwhile. For something short: the lock on jobs is not renewed.
+ */
+export async function whileNoJobRuns(description: string, run: () => Promise<void>): Promise<void> {
+  // Asked first, because losing the lock is logged
+  if (await getHeavyOpsStatus()) return;
+  const jobId = `database-${randomUUID()}`;
+  if (await acquireHeavyOpsLock('maintenance', jobId, description, randomUUID())) return;
+  try {
+    await unlessDumping(run);
+  } finally {
+    await releaseHeavyOpsLock(jobId);
+  }
 }
 
 /** Turn TimescaleDB's jobs on. A dump that runs turns them on when it ends. */

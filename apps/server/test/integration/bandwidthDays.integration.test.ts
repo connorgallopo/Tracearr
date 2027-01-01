@@ -319,13 +319,16 @@ describe('top people beside the cards', () => {
 });
 
 describe('the timezone of the connection', () => {
-  /** Settings changed since the connection opened, on every pooled connection. */
+  /** Settings changed on every pooled connection, but for the one the pool sets on opening it. */
   async function changedSettings(): Promise<string[]> {
     const results = await Promise.all(
       Array.from({ length: getPoolMax() }, () =>
         db.execute(sql`
           SELECT pg_backend_pid() AS pid, pg_sleep(0.05)::text,
-            ARRAY(SELECT name FROM pg_settings WHERE source = 'session') AS changed
+            ARRAY(
+              SELECT name FROM pg_settings
+              WHERE source = 'session' AND name <> 'enable_presorted_aggregate'
+            ) AS changed
         `)
       )
     );

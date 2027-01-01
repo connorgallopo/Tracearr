@@ -190,7 +190,8 @@ describe('emailType.render', () => {
     const out = await render(mediaAdded);
     expect(out.subject).toBe('New media added: Heat');
     expect(out.html).toContain('HDR10');
-    expect(out.html).toContain('truehd 8ch');
+    expect(out.html).toContain('4K HDR10 HEVC');
+    expect(out.html).toContain('TrueHD 7.1');
     expect(out.html).toContain('src="cid:poster"');
     expect(out.html).toContain('src="cid:logo"');
     expect(out.html).toContain('href="https://plex/x"');
@@ -221,7 +222,7 @@ describe('emailType.render', () => {
     const out = await render(mergedEpisodesAdded);
     expect(out.html).toContain('6 episodes added: E05-E10');
     expect(out.html).not.toContain('HEVC');
-    expect(out.html).not.toContain('TRUEHD 8ch');
+    expect(out.html).not.toContain('TrueHD 7.1');
   });
 
   it('drops the poster when the proxy answers with a placeholder svg or throws', async () => {

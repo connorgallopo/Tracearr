@@ -95,13 +95,13 @@ describe('SiloEventSource', () => {
     vi.restoreAllMocks();
   });
 
-  it('opens the socket with a fresh ticket in its protocols, declaring the sessions, downloads and catalog channels', async () => {
+  it('opens the socket with a fresh ticket in its protocols, declaring the channels it reads', async () => {
     void source.connect();
     await flush();
     const socket = FakeSocket.opened[0];
 
     expect(socket?.url).toBe(
-      'ws://silo.local:8090/api/v2/events/ws?channels=sessions,downloads,catalog'
+      'ws://silo.local:8090/api/v2/events/ws?channels=sessions,downloads,catalog,tv_admin'
     );
     expect(socket?.protocols).toEqual(['silo.events.v2', 'silo.ticket.ticket-1']);
     socket?.receive(silo.socket.hello);
@@ -143,6 +143,33 @@ describe('SiloEventSource', () => {
 
     expect(sessions).toHaveBeenCalledTimes(4);
     expect(stops).not.toHaveBeenCalled();
+  });
+
+  it('asks for the session list when a live TV viewer came or went, not on the snapshot', async () => {
+    const socket = await connected(source);
+    const sessions = counter(source, 'sessions:changed');
+
+    socket.receive({ type: 'snapshot', channel: 'tv_admin', data: null });
+    expect(sessions).not.toHaveBeenCalled();
+    socket.receive({
+      type: 'event',
+      channel: 'tv_admin',
+      event: 'tv.capacity_changed',
+      data: null,
+    });
+    expect(sessions).toHaveBeenCalledTimes(1);
+  });
+
+  it('connects to a Silo that refuses the key its live TV channel', async () => {
+    void source.connect();
+    await flush();
+
+    FakeSocket.opened[0]?.receive({
+      ...silo.socket.subscribed,
+      rejected: [{ channel: 'tv_admin', code: 'forbidden' }],
+    });
+
+    expect(source.getState()).toBe('connected');
   });
 
   it('passes on a stop with the position Silo recorded, and whether an administrator ended it', async () => {

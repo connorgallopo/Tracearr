@@ -231,27 +231,30 @@ describe('reverifyKillCondition', () => {
     );
   });
 
-  it('records a kill of a tofa live viewer with no playback session once, with the reason, when the condition still holds', async () => {
-    const target = makeSessionRow({ mediaType: 'live', sessionKey: 'viewer:viewer-1' });
-    mockSessionFindFirst.mockResolvedValue({
-      ...target,
-      server: { ...(target.server as object), type: 'tofa', canStopStreams: true },
-    });
+  it.each([
+    ['tofa', 'tofa has no way for Tracearr to stop a live TV viewer without a playback session'],
+    ['silo', 'Silo can only stop a live TV channel for everyone watching it, not for one viewer'],
+  ])(
+    'records a kill of a %s live viewer once, with the reason, when the condition still holds',
+    async (type, error) => {
+      const target = makeSessionRow({ mediaType: 'live', sessionKey: 'viewer:viewer-1' });
+      mockSessionFindFirst.mockResolvedValue({
+        ...target,
+        server: { ...(target.server as object), type, canStopStreams: true },
+      });
 
-    const result = await reverifyKillCondition({
-      triggeringSessionId: target.id as string,
-      targetSessionId: target.id as string,
-      serverId: target.serverId as string,
-      ruleId: mockRuleStillMatches(),
-      message: 'Too many streams',
-    });
+      const result = await reverifyKillCondition({
+        triggeringSessionId: target.id as string,
+        targetSessionId: target.id as string,
+        serverId: target.serverId as string,
+        ruleId: mockRuleStillMatches(),
+        message: 'Too many streams',
+      });
 
-    expect(result).toEqual({
-      outcome: 'refused',
-      error: 'tofa has no way for Tracearr to stop a live TV viewer without a playback session',
-    });
-    expect(mockTerminateSession).toHaveBeenCalledTimes(1);
-  });
+      expect(result).toEqual({ outcome: 'refused', error });
+      expect(mockTerminateSession).toHaveBeenCalledTimes(1);
+    }
+  );
 
   it('skips a tofa kill its key may not perform as rule gone, like any other server, without recording a failure', async () => {
     const target = makeSessionRow();
@@ -748,6 +751,58 @@ describe('reverifyKillCondition', () => {
     });
   });
 
+  it.each([
+    ['killed', 1, 'playing'],
+    ['skipped_condition_cleared', 2, 'playing'],
+    ['skipped_condition_cleared', 2, 'stopped by this violation'],
+  ])(
+    'a paused play its device started over counts as that device, once: %s at more than %i streams, the new one %s',
+    async (outcome, value, newOne) => {
+      const actualEngine = await vi.importActual<typeof EngineModule>('../engine.js');
+      mockEvaluateRulesAsync.mockImplementation(actualEngine.evaluateRulesAsync);
+      const leftover = makeSessionRow({ state: 'paused' });
+      mockSessionFindFirst.mockResolvedValue(leftover);
+      const conditions = [
+        {
+          field: 'concurrent_streams',
+          operator: 'gt',
+          value,
+          params: { exclude_same_device: false },
+        },
+      ];
+      const ruleRow = makeRuleRow({ conditions: { groups: [{ conditions }] } });
+      mockRuleSelect(ruleRow);
+      mockBatchGetIdentityServerUserIds.mockResolvedValue(new Map());
+      mockBatchGetRecentUserSessions.mockResolvedValue(new Map());
+      const fresh = { ...leftover, id: 'fresh', startedAt: new Date(Date.now() + 1000) };
+      const otherDevice = { ...fresh, id: 'other', deviceId: 'device-other', ratingKey: '456' };
+      const isPlaying = newOne === 'playing';
+      mockGetCacheService.mockReturnValue({
+        getAllActiveSessions: vi
+          .fn()
+          .mockResolvedValue(isPlaying ? [leftover, fresh, otherDevice] : [leftover, otherDevice]),
+      } as never);
+      mockGetSessionsTerminatedByViolation.mockResolvedValue(
+        isPlaying ? [] : [fresh as unknown as Session]
+      );
+      mockTerminateSession.mockResolvedValue({
+        success: true,
+        terminationLogId: randomUUID(),
+        outcome: 'terminated',
+      });
+
+      const result = await reverifyKillCondition({
+        triggeringSessionId: leftover.id,
+        targetSessionId: leftover.id,
+        serverId: leftover.serverId,
+        ruleId: ruleRow.id,
+        violationId: randomUUID(),
+      });
+
+      expect(result.outcome).toBe(outcome);
+    }
+  );
+
   it('R1/R2: evaluates against the TRIGGER context, so a scoped enforceAcrossServers kill of a sibling-server target does not self-abort', async () => {
     const actualEngine = await vi.importActual<typeof EngineModule>('../engine.js');
     mockEvaluateRulesAsync.mockImplementation(actualEngine.evaluateRulesAsync);
@@ -812,6 +867,7 @@ describe('reverifyKillCondition', () => {
 
     const sessionRow = makeSessionRow({
       deviceId: null,
+      ipAddress: '203.0.113.7',
       geoLat: 40.7128,
       geoLon: -74.006,
       startedAt: new Date('2024-01-01T10:00:00Z'),
@@ -851,6 +907,7 @@ describe('reverifyKillCondition', () => {
       id: randomUUID(),
       serverUserId: sessionRow.serverUserId,
       deviceId: null,
+      ipAddress: '198.51.100.7',
       geoLat: 51.5074,
       geoLon: -0.1278,
       startedAt: new Date('2024-01-01T09:00:00Z'),

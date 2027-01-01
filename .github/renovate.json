@@ -251,14 +251,15 @@
     // ----- vendor apt pins (customManagers above) -----
     // Renovate reads the amd64 index; the arm64 builds install the same version.
 
-    // Same approval gate as the images above. PG15 stops at TimescaleDB 2.28.x.
+    // Same approval gate as the images above. Backups made at the version a bump replaces still
+    // have to restore: see KEEP_TIMESCALEDB in docker/Dockerfile.supervised.
     {
       "matchDatasources": ["deb"],
-      "matchPackageNames": ["timescaledb-2-postgresql-15"],
+      "matchPackageNames": ["timescaledb-2-postgresql-18"],
       "registryUrls": [
         "https://packagecloud.io/timescale/timescaledb/debian?suite=bookworm&components=main&binaryArch=amd64"
       ],
-      "allowedVersions": "/^2\\.28\\./",
+      "allowedVersions": "/^2\\./",
       "dependencyDashboardApproval": true,
       "groupName": "Postgres and TimescaleDB images",
       "labels": ["dep-docker", "dep-database"]
@@ -267,14 +268,23 @@
     // The supervised image's PostgreSQL moves with the TimescaleDB pin above.
     {
       "matchDatasources": ["deb"],
-      "matchPackageNames": ["postgresql-15"],
+      "matchPackageNames": ["postgresql-18"],
       "registryUrls": [
         "https://apt.postgresql.org/pub/repos/apt?suite=bookworm-pgdg&components=main&binaryArch=amd64"
       ],
-      "allowedVersions": "/^15\\./",
+      "allowedVersions": "/^18\\./",
       "dependencyDashboardApproval": true,
       "groupName": "Postgres and TimescaleDB images",
       "labels": ["dep-docker", "dep-database"]
+    },
+
+    // PostgreSQL 15 is only there for databases that earlier images made, and 2.28.5 is the last
+    // TimescaleDB for it. A minor of 15 without a TimescaleDB made for it can break every
+    // scheduled job.
+    {
+      "matchDatasources": ["deb"],
+      "matchPackageNames": ["postgresql-15", "timescaledb-2-postgresql-15"],
+      "enabled": false
     },
 
     // Redis 8 only, matching the redis:8-alpine image in compose and helm.

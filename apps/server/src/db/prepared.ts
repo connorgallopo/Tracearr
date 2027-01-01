@@ -17,9 +17,9 @@
 import { eq, gte, and, isNull, sql, inArray } from 'drizzle-orm';
 import { db } from './client.js';
 import { sessions, automationRuns, serverUsers } from './schema.js';
-import { PLAYS_MEDIA_TYPES, PRIMARY_MEDIA_TYPES, WATCH_AND_LISTEN_MS } from '../constants/index.js';
+import { PLAYS_MEDIA_TYPES, WATCH_AND_LISTEN_MS } from '../constants/index.js';
+import { activeSessionSql } from './sessions/rules.js';
 import { violationAliasConditions } from '../services/automations/aliasFilter.js';
-import { playbackDecisionSql } from '../utils/playbackDecisionSql.js';
 
 /**
  * Single source of truth for all prepared statement definitions.
@@ -91,8 +91,8 @@ function createStatements() {
      * Count unique active identities (people, not accounts) since a given date
      * Used for: Dashboard "Active Users Today" metric
      * Called: Every dashboard page load
-     * Note: Excludes live TV. A merged person with accounts on multiple
-     * servers counts once.
+     * Note: Counted and running plays, live TV excluded. A merged person with
+     * accounts on multiple servers counts once.
      */
     uniqueUsersSince: db
       .select({
@@ -103,57 +103,11 @@ function createStatements() {
       .where(
         and(
           gte(sessions.startedAt, sql.placeholder('since')),
+          activeSessionSql('sessions'),
           inArray(sessions.mediaType, PLAYS_MEDIA_TYPES)
         )
       )
       .prepare('unique_users_since'),
-
-    // ========================================================================
-    // Stats Queries (hot-path for dashboard and analytics pages)
-    // ========================================================================
-
-    /**
-     * Plays by platform since a given date
-     * Used for: Stats platform breakdown chart
-     * Called: Every stats page load
-     * Note: Excludes live TV and music tracks
-     */
-    playsByPlatformSince: db
-      .select({
-        platform: sessions.platform,
-        count: sql<number>`count(DISTINCT COALESCE(reference_id, id))::int`,
-      })
-      .from(sessions)
-      .where(
-        and(
-          gte(sessions.startedAt, sql.placeholder('since')),
-          inArray(sessions.mediaType, PRIMARY_MEDIA_TYPES)
-        )
-      )
-      .groupBy(sessions.platform)
-      .orderBy(sql`count(DISTINCT COALESCE(reference_id, id)) DESC`)
-      .prepare('plays_by_platform_since'),
-
-    /**
-     * Quality breakdown (direct vs transcode) since a given date
-     * Used for: Stats quality chart
-     * Called: Every stats page load
-     * Note: Excludes live TV and music tracks
-     */
-    qualityStatsSince: db
-      .select({
-        tier: sql<string>`${playbackDecisionSql()}`.as('tier'),
-        count: sql<number>`count(DISTINCT COALESCE(reference_id, id))::int`,
-      })
-      .from(sessions)
-      .where(
-        and(
-          gte(sessions.startedAt, sql.placeholder('since')),
-          inArray(sessions.mediaType, PRIMARY_MEDIA_TYPES)
-        )
-      )
-      .groupBy(sql`tier`)
-      .prepare('quality_stats_since'),
   };
 }
 
@@ -166,8 +120,6 @@ export let playsCountSince: Statements['playsCountSince'];
 export let watchTimeSince: Statements['watchTimeSince'];
 export let violationsCountSince: Statements['violationsCountSince'];
 export let uniqueUsersSince: Statements['uniqueUsersSince'];
-export let playsByPlatformSince: Statements['playsByPlatformSince'];
-export let qualityStatsSince: Statements['qualityStatsSince'];
 
 /** Create (or recreate) all prepared statements against the current db instance */
 export function initPreparedStatements(): void {
@@ -176,8 +128,6 @@ export function initPreparedStatements(): void {
   watchTimeSince = s.watchTimeSince;
   violationsCountSince = s.violationsCountSince;
   uniqueUsersSince = s.uniqueUsersSince;
-  playsByPlatformSince = s.playsByPlatformSince;
-  qualityStatsSince = s.qualityStatsSince;
 }
 
 // ============================================================================
@@ -187,5 +137,3 @@ export function initPreparedStatements(): void {
 export type PlaysCountResult = Awaited<ReturnType<typeof playsCountSince.execute>>;
 export type WatchTimeResult = Awaited<ReturnType<typeof watchTimeSince.execute>>;
 export type ViolationsCountResult = Awaited<ReturnType<typeof violationsCountSince.execute>>;
-export type PlaysByPlatformResult = Awaited<ReturnType<typeof playsByPlatformSince.execute>>;
-export type QualityStatsResult = Awaited<ReturnType<typeof qualityStatsSince.execute>>;

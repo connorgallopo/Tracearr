@@ -27,6 +27,7 @@ import { countedSessionSql } from '../../db/sessions/rules.js';
 import { buildMultiServerFragment, resolveServerIds } from '../../utils/serverFiltering.js';
 import { getSetting } from '../../services/settings.js';
 import { databaseZone } from './utils.js';
+import { topGenresSql } from '../../services/library/genreStats.js';
 import { hiddenMediaIds } from '../../services/library/mediaDetailService.js';
 import {
   fetchEpisodeCounts,
@@ -115,25 +116,13 @@ async function computeMyStats(mine: Exclude<Scope, 'all'>, timezone: string): Pr
       ORDER BY episodes DESC, binge_day DESC
       LIMIT 1
     `),
-    // Same fold as routes/library/genres.ts: a merged copy's plays land on the canonical genres.
-    db.execute(sql`
-      WITH per_media AS (
-        SELECT COALESCE(p.show_media_id, p.media_id) AS media_id,
-               COUNT(DISTINCT p.chain_id) AS plays
-        FROM user_media_plays_daily p
-        WHERE p.counted ${scopeFragment(mine, sql`p.server_user_id`)}
-        GROUP BY 1
+    db.execute(
+      topGenresSql(
+        sql`SELECT d.media_id, d.show_media_id, d.chain_id FROM user_media_plays_daily d
+          WHERE d.counted ${scopeFragment(mine, sql`d.server_user_id`)}`,
+        5
       )
-      SELECT genre, SUM(pm.plays)::int AS plays
-      FROM per_media pm
-      JOIN media pmr ON pmr.id = pm.media_id
-      JOIN media canon ON canon.id = COALESCE(pmr.merged_into_id, pmr.id)
-      , unnest(canon.genres) AS genre
-      WHERE canon.media_type IN ('movie', 'show')
-      GROUP BY genre
-      ORDER BY plays DESC, genre
-      LIMIT 5
-    `),
+    ),
   ]);
 
   const firstRow = first.rows[0] as
@@ -197,7 +186,7 @@ async function computeTopTitles(
   if (mine.serverUserIds.length === 0) return [];
 
   const posterOrderFragment = buildPosterOrderFragment(await getSetting('preferredPosterServerId'));
-  // Same canonical fold as the genres query above: a merged copy's plays land on the winner.
+  // Same canonical fold as topGenresSql: a merged copy's plays land on the winner.
   const result = await db.execute(sql`
     WITH per_media AS (
       SELECT COALESCE(p.show_media_id, p.media_id) AS media_id,

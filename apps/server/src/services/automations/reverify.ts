@@ -75,7 +75,7 @@ import {
   mapAutomationRow,
   widenRecentSessionsForMergedIdentities,
 } from '../../jobs/poller/database.js';
-import { excludeUncountableSessions } from '../../jobs/poller/utils.js';
+import { excludeUncountableSessions, withoutReplacedPlays } from '../../jobs/poller/utils.js';
 import { gracePeriodSessionIds } from '../../jobs/poller/processor.js';
 import { buildRuleContextSessions } from './events/contextAssembly.js';
 import { terminateSession } from '../termination.js';
@@ -506,7 +506,8 @@ export async function reverifyKillCondition(
   );
   const countableCachedSessions = excludeUncountableSessions(
     cachedSessions,
-    gracePeriodSessionIds()
+    gracePeriodSessionIds(),
+    contextSession.id
   );
   // A stream a sibling job stops leaves the cache before the log names it. So once the cache is
   // read, ask for stops still under way and only then read the log: a stop that finished in
@@ -551,6 +552,7 @@ export async function reverifyKillCondition(
       activeSessions = [...activeSessions, terminated];
     }
   }
+  activeSessions = withoutReplacedPlays(activeSessions, contextSession.id);
 
   // Identity aggregation runs unconditionally here, mirroring the live poller
   // (processor.ts) - detection-side identity counting is NOT gated by

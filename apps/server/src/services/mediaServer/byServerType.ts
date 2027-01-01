@@ -1,7 +1,7 @@
 import { SERVER_PROFILES, assertNever, usernameAsEmail, type ServerType } from '@tracearr/shared';
 import { getWatchedThreshold } from '../settings.js';
+import { isLiveViewer } from './shared/liveViewers.js';
 import { TOFA_STOP_REFUSED, TofaClient } from './tofa/client.js';
-import { LIVE_VIEWER_PREFIX } from './tofa/parser.js';
 
 /** The email for an account first seen in a session, which carries none: user sync fills it where the server reports one. */
 export function emailForSessionUser(type: ServerType, username: string): string | null {
@@ -90,10 +90,13 @@ export function stopRefusal(session: {
     case 'plex':
     case 'jellyfin':
     case 'emby':
-    case 'silo':
       return null;
+    case 'silo':
+      return isLiveViewer(session.sessionKey)
+        ? 'Silo can only stop a live TV channel for everyone watching it, not for one viewer'
+        : null;
     case 'tofa':
-      if (session.sessionKey.startsWith(LIVE_VIEWER_PREFIX)) {
+      if (isLiveViewer(session.sessionKey)) {
         return 'tofa has no way for Tracearr to stop a live TV viewer without a playback session';
       }
       return server.canStopStreams === false ? TOFA_STOP_REFUSED : null;

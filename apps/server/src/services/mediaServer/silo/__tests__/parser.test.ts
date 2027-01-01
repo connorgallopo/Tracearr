@@ -8,19 +8,23 @@ import {
   parseSiloDownloadSource,
   parseSiloLibraries,
   parseSiloLibraryListing,
+  parseSiloChannelLogoPath,
+  parseSiloLiveViewer,
   parseSiloPosterPath,
   parseSiloProfiles,
   parseSiloAvatarPath,
   parseSiloResources,
   parseSiloSession,
   parseSiloUsers,
+  siloChannelLogoPath,
   siloHistoryProfileNaming,
   siloItemPosterPath,
   siloPosterPath,
   siloStreamDecisions,
   siloWatchedSeconds,
+  siloWatchingViewers,
 } from '../parser.js';
-import type { SiloHistoryRow, SiloProfile, SiloSystemResources } from '../types.js';
+import type { SiloHistoryRow, SiloLiveViewer, SiloProfile, SiloSystemResources } from '../types.js';
 
 const MOVIE_POSTER_HASH = '200475196580003a17cdfe2a5f5452208ae0a2c2ece48fba60ca08333146727b';
 const EPISODE_POSTER_HASH = '8ca719eb62703cb1e5f46090e8d20cc8c7b9941173d0992d0e6b54b8a8b1b8a6';
@@ -657,6 +661,138 @@ describe('parseSiloDownloadSource', () => {
       ipAddress: null,
       delivered: null,
       device: { playerName: 'Silo iPhone' },
+    });
+  });
+});
+
+describe('live TV viewers', () => {
+  const copied: SiloLiveViewer = nth(silo.liveStreams.viewers, 0);
+  const converted: SiloLiveViewer = nth(silo.liveStreams.viewers, 1);
+  const logo = '/tv-channels/158858303219189737/logo?v=1fa54ae9e58d156c65700622de10172b';
+
+  it('reads a viewer as live TV on its channel, with no address and no made-up device', () => {
+    const session = parseSiloLiveViewer(copied, 'viewer');
+
+    expect(session).toMatchObject({
+      sessionKey: `viewer:${copied.session_id}`,
+      mediaId: copied.channel_id,
+      user: { id: '34', username: 'viewer', profileId: copied.profile_id, profileName: 'Kid' },
+      media: { title: 'Harbor Morning', type: 'live', durationMs: 0, thumbPath: logo },
+      live: { channelTitle: 'Harbor News', channelIdentifier: '101', channelThumb: logo },
+      playback: { state: 'playing', positionMs: 0, progressPercent: 0 },
+      player: {
+        name: '',
+        deviceId: '',
+        product: 'Silo Web',
+        platform: 'macOS Web',
+        version: '0.24.2',
+      },
+      network: { ipAddress: '', isLocal: false },
+      quality: {
+        bitrate: 1830,
+        videoDecision: 'copy',
+        audioDecision: 'transcode',
+        sourceVideoCodec: 'H264',
+        videoHeight: 720,
+        transcodeInfo: { reasons: ['audio_gaps'] },
+      },
+    });
+    expect(JSON.stringify(session)).not.toContain('sig=');
+  });
+
+  it('reads a transcode, a stream passed on as it came, a pause and a channel being set up again', () => {
+    const decisions = (row: SiloLiveViewer) => {
+      const { videoDecision, audioDecision } = parseSiloLiveViewer(row, undefined).quality;
+      return [videoDecision, audioDecision];
+    };
+    const state = (fields: Partial<SiloLiveViewer>) =>
+      parseSiloLiveViewer({ ...copied, ...fields }, undefined).playback.state;
+
+    expect(decisions(converted)).toEqual(['transcode', 'transcode']);
+    expect(decisions({ ...copied, delivery: 'direct' })).toEqual(['directplay', 'directplay']);
+    expect(state({ paused: true })).toBe('paused');
+    expect(state({ state: 'reconnecting' })).toBe('buffering');
+    expect(state({ state: 'starting' })).toBe('buffering');
+  });
+
+  it('is titled by its channel when the guide has no program for it', () => {
+    const { program_title: _, ...unlisted } = copied;
+    expect(parseSiloLiveViewer(unlisted, undefined).media.title).toBe('Harbor News');
+  });
+
+  it('files a logo by its channel and what names the picture, a source one or an upload', () => {
+    const upload =
+      '/api/v2/artwork/tv-channel-images/77/logo/w300.0a1b2c3d4e5f6071.webp?exp=1798776000&sig=c2ln';
+    expect(siloChannelLogoPath(copied.channel_id, copied.channel_logo_url)).toBe(logo);
+    expect(siloChannelLogoPath('77', upload)).toBe('/tv-channels/77/logo?v=0a1b2c3d4e5f6071');
+    expect(siloChannelLogoPath('77', undefined)).toBeUndefined();
+    expect(siloChannelLogoPath('../77', upload)).toBeUndefined();
+    expect(parseSiloChannelLogoPath(logo)).toBe(copied.channel_id);
+    expect(parseSiloChannelLogoPath('/tv-channels/../logo')).toBeNull();
+  });
+
+  describe('siloWatchingViewers', () => {
+    const at = (seconds: number) => new Date(Date.UTC(2026, 11, 31, 22, 0, seconds)).toISOString();
+    const viewer = (id: string, seconds: number, fields: Partial<SiloLiveViewer> = {}) => ({
+      ...copied,
+      session_id: id,
+      started_at: at(seconds),
+      startup_ms: 1000,
+      watched_seconds: 20,
+      ...fields,
+    });
+    const watching = (viewers: SiloLiveViewer[], sessions: object[] = []) =>
+      siloWatchingViewers(
+        viewers,
+        sessions.map((fields) => ({ ...movieRow, ...fields }))
+      ).map((row) => row.session_id);
+
+    it('leaves out a channel that was never ready or has ended, but not one that is starting again', () => {
+      expect(
+        watching([
+          viewer('starting', 0, { state: 'starting', startup_ms: undefined }),
+          viewer('never-ready', 0, { state: 'reconnecting', startup_ms: undefined }),
+          viewer('ended', 0, { state: 'ended' }),
+          viewer('ready', 0),
+          viewer('starting-again', 0, { state: 'starting' }),
+        ])
+      ).toEqual(['ready', 'starting-again']);
+    });
+
+    it('holds the newer of two channels in one app back until the older one would have gone', () => {
+      const old = viewer('old', 0, { watched_seconds: 300 });
+
+      expect(watching([old, viewer('new', 300)])).toEqual(['old']);
+      expect(watching([old, viewer('new', 300, { watched_seconds: 50 })])).toEqual(['old', 'new']);
+      expect(watching([viewer('new', 300)])).toEqual(['new']);
+    });
+
+    it('goes by when each channel was ready, so one slow to start does not hide a viewer', () => {
+      const slow = viewer('slow', 0, { startup_ms: 9000, watched_seconds: 1 });
+      expect(watching([slow, viewer('quick', 2)])).toEqual(['quick']);
+    });
+
+    it.each([
+      ['account', { user_id: '1' }],
+      ['profile', { profile_id: 'another' }],
+      ['app', { client_name: 'Silo iPhone' }],
+      ['version', { client_version: '0.25.0' }],
+    ])('lists a viewer of another %s at once', (_, fields) => {
+      const first = viewer('first', 0, { watched_seconds: 300 });
+      expect(watching([first, viewer('other', 300, fields)])).toEqual(['first', 'other']);
+    });
+
+    it("holds a viewer back next to an older playback of the same profile's same app", () => {
+      const playback = {
+        user_id: copied.user_id,
+        profile_id: copied.profile_id,
+        client_name: copied.client_name,
+        client_version: copied.client_version,
+      };
+      expect(watching([viewer('new', 300)], [{ ...playback, started_at: at(0) }])).toEqual([]);
+      expect(watching([viewer('new', 300)], [{ ...playback, started_at: at(320) }])).toEqual([
+        'new',
+      ]);
     });
   });
 });

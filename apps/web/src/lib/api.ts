@@ -122,12 +122,14 @@ import type {
   LibraryGrowthResponse,
   LibraryQualityResponse,
   LibraryStorageResponse,
+  DuplicateKind,
   DuplicatesResponse,
   DuplicateFilesResponse,
   StaleResponse,
   WatchResponse,
   PatternsResponse,
   RoiResponse,
+  LibraryDuplicatesQueryInput,
   LibraryRoiQueryInput,
   TopMoviesResponse,
   TopShowsResponse,
@@ -180,6 +182,7 @@ import type {
   PeopleResponse,
   PeopleRank,
   StorageWarning,
+  DatabaseMoveNotice,
 } from '@tracearr/shared';
 
 // Re-export shared types needed by frontend components
@@ -1507,6 +1510,7 @@ class ApiClient {
     },
     platforms: async (timeRange?: StatsTimeRange, serverIds?: string[]) => {
       const params = this.buildStatsParamsMulti(timeRange ?? { period: 'month' }, serverIds);
+      params.set('includeMusic', 'true');
       const response = await this.request<{ data: { platform: string | null; count: number }[] }>(
         `/stats/platforms?${params.toString()}`
       );
@@ -1514,6 +1518,7 @@ class ApiClient {
     },
     quality: async (timeRange?: StatsTimeRange, serverIds?: string[]) => {
       const params = this.buildStatsParamsMulti(timeRange ?? { period: 'month' }, serverIds);
+      params.set('includeMusic', 'true');
       return this.request<QualityStats>(`/stats/quality?${params.toString()}`);
     },
     topContent: async (timeRange?: StatsTimeRange, serverIds?: string[], self = false) => {
@@ -1577,7 +1582,7 @@ class ApiClient {
     formatDevices: (cell: DeviceCell, timeRange: StatsTimeRange, serverIds: string[]) => {
       const params = this.buildStatsParamsMulti(timeRange, serverIds);
       params.set('platform', cell.device);
-      params.set('codec', cell.codec);
+      params.set('codec', joinListParam(cell.rawCodecs));
       return this.request<{ data: FormatDevice[] }>(`/stats/devices/format?${params.toString()}`);
     },
     playbackHours: (timeRange: StatsTimeRange, serverIds: string[]) => {
@@ -1696,15 +1701,23 @@ class ApiClient {
       params.set('timezone', browserTimeZone());
       return this.request<LibraryStorageResponse>(`/library/storage?${params.toString()}`);
     },
-    duplicates: (serverIds?: string[], page: number = 1, pageSize: number = 20) => {
+    duplicates: (
+      serverIds: string[],
+      kind: DuplicateKind,
+      page: number,
+      pageSize: number,
+      sortBy: LibraryDuplicatesQueryInput['sortBy'],
+      sortOrder: LibraryDuplicatesQueryInput['sortOrder']
+    ) => {
       const params = new URLSearchParams();
-      if (serverIds?.length) {
-        for (const id of serverIds) {
-          params.append('serverIds', id);
-        }
+      for (const id of serverIds) {
+        params.append('serverIds', id);
       }
+      params.set('kind', kind);
       params.set('page', String(page));
       params.set('pageSize', String(pageSize));
+      params.set('sortBy', sortBy);
+      params.set('sortOrder', sortOrder);
       return this.request<DuplicatesResponse>(`/library/duplicates?${params.toString()}`);
     },
     duplicateFiles: (itemIds: string[]) => {
@@ -2016,6 +2029,9 @@ class ApiClient {
     getStorageWarning: () => this.request<StorageWarning>('/settings/storage-warning'),
     dismissStorageWarning: () =>
       this.request<void>('/settings/storage-warning/dismiss', { method: 'POST' }),
+    getDatabaseMove: () => this.request<DatabaseMoveNotice>('/settings/database-move'),
+    dismissDatabaseMove: () =>
+      this.request<void>('/settings/database-move/dismiss', { method: 'POST' }),
     getImageCache: () => this.request<ImageCacheStatus>('/settings/image-cache'),
     getMapDetail: () => this.request<MapDetailStatus>('/settings/map-detail'),
     retryMap: () => this.request<void>('/settings/map-detail/retry', { method: 'POST' }),

@@ -94,6 +94,9 @@ async function fetchSizeIndex(
 ): Promise<SizeIndex> {
   const index: SizeIndex = new Map();
   if (mediaIds.length === 0) return index;
+  const ids = uuidArraySql(mediaIds);
+  // Two plain columns, which the planner has statistics for. Taking COALESCE of them for every row of
+  // media, it can end up looking the whole library up copy by copy
   const result = await db.execute(sql`
     SELECT media_id, season, COALESCE(SUM(sz), 0) AS bytes
     FROM (
@@ -106,7 +109,7 @@ async function fetchSizeIndex(
       JOIN library_item_versions v
         ON v.library_item_id = li2.id AND v.removed_at IS NULL AND v.file_size IS NOT NULL
       JOIN media im ON im.id = li2.media_id
-      WHERE COALESCE(im.show_media_id, im.id) = ANY(${uuidArraySql(mediaIds)})
+      WHERE (im.show_media_id = ANY(${ids}) OR (im.show_media_id IS NULL AND im.id = ANY(${ids})))
         AND li2.removed_at IS NULL ${libraryFragment(serverIds, scope, 'li2')}
     ) d
     GROUP BY media_id, season
@@ -309,7 +312,7 @@ export async function getRequestCountsByPerson(
         OFFSET 0
       ) p
     ), played AS (
-      SELECT * FROM req WHERE id IN (SELECT id FROM own_plays)
+      SELECT req.* FROM req JOIN (SELECT DISTINCT id FROM own_plays) own ON own.id = req.id
     ), ${requestedEpisodeCtes(serverIds, 'all', sql`played`)}, watched AS (
       SELECT al.id
       FROM own_plays p

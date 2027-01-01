@@ -5,7 +5,7 @@ version: "3.8"
 
 services:
   timescale-test:
-    image: timescale/timescaledb:2.29.1-pg18@sha256:373eb0fee9c0f8e0b4b0d4e74c7d0dd463dce05de6b49982701c4b540e94cba0
+    image: timescale/timescaledb:2.32.3-pg18@sha256:4deb92527e98e7d694a5726f8a667d9ab40f04f8e38c3dc7f8c778f5cad430e9
     shm_size: 512mb  # Required for PostgreSQL shared memory (increase for large imports)
     # Increase lock table size for large imports (Tautulli imports with many TimescaleDB chunks)
     command: postgres -c max_locks_per_transaction=4096 -c timescaledb.telemetry_level=off -c max_connections=200

@@ -118,7 +118,6 @@ async function seedAlbum(): Promise<AlbumScenario> {
     durationMs: 200_000,
     totalDurationMs: 320_000,
     progressMs: 200_000,
-    watched: true,
     startedAt: oldStart,
     stoppedAt: new Date(oldStart.getTime() + 200_000),
   });
@@ -155,7 +154,7 @@ describe('GET /library/media/:id/album', () => {
     expect(body.album.posterUrl).toContain('width=360&height=360');
     expect(body.last30).toEqual({ plays: 2, priorPlays: 1, listenMs: 600_000 });
     expect(body.allTime.plays).toBe(3);
-    expect(body.allTime.finishedRate).toBe(33.3);
+    expect(body.allTime.finishedRate).toBe(66.7);
     expect(body.allTime.listeners.map(({ plays, share }) => ({ plays, share }))).toEqual([
       { plays: 2, share: 66.7 },
       { plays: 1, share: 33.3 },

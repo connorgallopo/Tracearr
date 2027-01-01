@@ -3,10 +3,11 @@ import {
   DESTINATION_TYPES,
   NOTIFICATION_EVENTS,
   escapeFor,
+  getMediaDisplay,
 } from '@tracearr/shared';
 import { toNotificationPayload } from '../types.js';
 import { deliverFetch } from './fetch.js';
-import { getMediaDisplay, getPlaybackType, getUserDisplayName } from './sessionText.js';
+import { getPlaybackType, getUserDisplayName } from './sessionText.js';
 import { TEST_TEXT } from './text.js';
 import type {
   MediaAddedContext,

@@ -1,6 +1,7 @@
 /**
  * Window helpers shared by the range stats services: bounds on user_media_plays_daily's UTC day
- * buckets, the finished test, the trend buckets and the zero-filled series a chart reads.
+ * buckets, which chains a finished rate judges, the trend buckets and the zero-filled series a
+ * chart reads.
  */
 
 import { sql, type SQL } from 'drizzle-orm';
@@ -14,9 +15,11 @@ import {
 export const TREND_BUCKETS = 7;
 export const TREND_BUCKETS_SQL = sql.raw(String(TREND_BUCKETS));
 
-export const FINISHED_SQL = sql.raw(
-  'COALESCE(max_progress_ms, 0) >= content_duration_ms * 0.85 OR watched_ms >= content_duration_ms * 0.85'
-);
+/**
+ * A chain that counts toward a finished rate. Finished is any_watched, the stored flag, which only
+ * a counted chain can have; a chain without it says nothing when the title's length is unknown.
+ */
+export const JUDGED_SQL = sql.raw('(any_watched OR (counted AND content_duration_ms > 0))');
 
 // Wall-clock bucket widths for getBucketInterval's intervals; time_bucket's default origin
 // is Monday 2000-01-03, which only shifts the weekly buckets.

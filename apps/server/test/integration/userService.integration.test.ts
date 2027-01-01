@@ -245,13 +245,12 @@ describe('userService integration tests', () => {
 
   describe('syncServerUsers', () => {
     /** Statistics land per backend, ~1 s after it goes idle; the pool spreads one sync over several. */
-    async function counters(): Promise<{ updates: number }> {
-      await new Promise((resolve) => setTimeout(resolve, 1500));
-      await db.execute(sql`SELECT pg_stat_force_next_flush()`);
-      const result = await db.execute<{ updates: string }>(sql`
-        SELECT n_tup_upd AS updates FROM pg_stat_user_tables WHERE relname = 'server_users'
-      `);
-      return { updates: Number(result.rows[0]!.updates) };
+    /** xmin changes with every write to a row, also with one that changes nothing. */
+    async function rowVersions() {
+      const { rows } = await db.execute(
+        sql`SELECT id, xmin::text AS version FROM server_users ORDER BY id`
+      );
+      return rows;
     }
 
     describe('for Plex', () => {
@@ -434,16 +433,15 @@ describe('userService integration tests', () => {
 
       const first = await syncServerUsers(jellyfin!.id, mediaUsers);
       expect(first.added).toBe(50);
-      const before = await counters();
+      const before = await rowVersions();
 
       const queries = vi.spyOn(pg.Client.prototype, 'query');
       const second = await syncServerUsers(jellyfin!.id, mediaUsers);
       const statements = queries.mock.calls.length;
       queries.mockRestore();
-      const after = await counters();
 
       expect(second).toMatchObject({ added: 0, updated: 50, removed: 0, errors: [] });
-      expect(after.updates - before.updates).toBe(0);
+      expect(await rowVersions()).toEqual(before);
       // Statements on the sync's own connections; per-account statements would put 50 or more here.
       expect(statements).toBeLessThan(15);
     });

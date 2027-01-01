@@ -219,12 +219,25 @@ describe('StatsPeople', () => {
   });
 
   it('shows the empty state when no one played in range', () => {
-    mockPeople({ ...response, data: [], summary: { ...response.summary, activePeople: 0 } });
+    mockPeople({
+      ...response,
+      data: [],
+      summary: { ...response.summary, activePeople: 0, topThreeShare: null },
+    });
 
     renderPage();
 
     expect(screen.getByText('statsUsers.noActivity')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  it('still ranks people whose accounts are removed when only they played', () => {
+    mockPeople({ ...response, summary: { ...response.summary, activePeople: 0 } });
+
+    renderPage();
+
+    expect(screen.queryByText('statsUsers.noActivity')).not.toBeInTheDocument();
+    expect(screen.getByRole('table')).toBeInTheDocument();
   });
 
   it('sends a custom range as the UTC days picked, whatever the browser zone', async () => {

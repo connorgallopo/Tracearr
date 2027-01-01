@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { computeVersionsFingerprint, pickBestVersion, sumVersionSizes } from '../versionUtils.js';
+import {
+  computeVersionsFingerprint,
+  pickBestVersion,
+  realEdition,
+  sumVersionSizes,
+} from '../versionUtils.js';
 import type { MediaItemVersion } from '../../types.js';
 
 const version = (overrides: Partial<MediaItemVersion>): MediaItemVersion => ({
@@ -100,5 +105,54 @@ describe('sumVersionSizes', () => {
   it('returns undefined when no version carries a size', () => {
     expect(sumVersionSizes([version({ serverVersionKey: 'a' })])).toBeUndefined();
     expect(sumVersionSizes([])).toBeUndefined();
+  });
+});
+
+describe('realEdition', () => {
+  it.each([
+    '[Hybrid][Remux-2160p][DTS-HD MA 5.1][DV HDR10][HEVC]-FraMeSToR',
+    '[MA][WEBDL-2160p][DTS-HD MA 5.1][DV HDR10][h265]-D4NNY',
+    '2160p.UHD.BluRay.x265-ABC',
+    'Hybrid',
+    '  ',
+    '',
+    null,
+    undefined,
+  ])('finds none in %s', (edition) => {
+    expect(realEdition(edition)).toBeUndefined();
+  });
+
+  it.each([
+    'Directors Cut',
+    'Director S Cut',
+    'Extended',
+    'Extended Imax',
+    'Final Cut',
+    'IMAX',
+    'Openmatte',
+    'Remastered',
+    'Theatrical',
+    'Ultimate Cut',
+    'Uncensored',
+    'Unrated',
+    '50th Anniversary',
+    '40th Anniversary 4K',
+    'Criterion Blu-ray',
+    'DVD Version',
+    'HDTV Cut',
+    '4K Remastered',
+  ])('keeps %s as it is', (edition) => {
+    expect(realEdition(edition)).toBe(edition);
+  });
+
+  it('takes the edition out of a release tag', () => {
+    const tag = '{edition-Extended Edition} [Remux-2160p][TrueHD Atmos 7.1][HEVC]-ABC';
+    expect(realEdition(tag)).toBe('Extended');
+    expect(realEdition('German DL 1080p BluRay x264-ABC')).toBeUndefined();
+    expect(realEdition('[3D][1080p]')).toBe('3D');
+  });
+
+  it('fits the column', () => {
+    expect(realEdition('Festival '.repeat(20))).toHaveLength(100);
   });
 });

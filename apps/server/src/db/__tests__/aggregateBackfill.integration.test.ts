@@ -172,6 +172,29 @@ describe('aggregate backfill (version-mismatch startup path)', () => {
     expect(result.actions.some((a) => a.includes('Found pending aggregate backfill'))).toBe(true);
   });
 
+  it('replaces an engagement view that takes 85% for watched and leaves the aggregates alone', async () => {
+    const readView = async () => {
+      const result = await db.execute(
+        sql`SELECT pg_get_viewdef('content_engagement_summary'::regclass) AS definition`
+      );
+      return (result.rows[0] as { definition: string }).definition;
+    };
+    const current = await readView();
+    // PostgreSQL 15 writes the table before each column, later versions do not
+    const old = current.replaceAll(
+      /bool_or\((?:\w+\.)?any_marked_watched\) THEN/g,
+      '(max(max_progress_ms) >= (max(content_duration_ms) * 0.85)) THEN'
+    );
+    await db.execute(sql.raw(`CREATE OR REPLACE VIEW content_engagement_summary AS ${old}`));
+    expect(await readView()).toContain('0.85');
+
+    const result = await initTimescaleDB();
+
+    expect(await readView()).toBe(current);
+    expect(result.actions).toContain('Created or replaced engagement views');
+    expect(result.backfillPending).toBeUndefined();
+  });
+
   it('does not report a pending backfill when up to date with no leftover marker', async () => {
     const result = await initTimescaleDB();
 

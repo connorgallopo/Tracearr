@@ -406,6 +406,15 @@ describe('parseTofaLibraryItem', () => {
     ]);
   });
 
+  it('takes an edition, but not the release tag that tofa puts in its place', () => {
+    const editionOf = (edition: string) => {
+      const files = movie.files.map((file) => ({ ...file, edition }));
+      return parseTofaLibraryItem({ ...movie, files }).versions?.[0]?.editionTitle;
+    };
+    expect(editionOf('[Hybrid][Remux-2160p][DTS-HD MA 5.1][HEVC]-ABC')).toBeUndefined();
+    expect(editionOf("Director's Cut")).toBe("Director's Cut");
+  });
+
   it('floors a zero modified time on a title without a release date', () => {
     const undated = {
       ...movie,

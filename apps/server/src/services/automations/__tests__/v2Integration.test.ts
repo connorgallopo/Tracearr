@@ -52,7 +52,11 @@ vi.mock('../../mediaServer/index.js', () => ({
 }));
 
 import { SILO_MESSAGE_UNDELIVERED } from '../../mediaServer/silo/client.js';
-import { TOFA_MESSAGE_UNAVAILABLE, createActionExecutorDeps } from '../v2Integration.js';
+import {
+  SILO_VIEWER_MESSAGE_UNAVAILABLE,
+  TOFA_MESSAGE_UNAVAILABLE,
+  createActionExecutorDeps,
+} from '../v2Integration.js';
 
 const event: NotificationEvent = {
   type: 'violation',
@@ -173,6 +177,19 @@ describe('createActionExecutorDeps - sendClientMessage', () => {
         createActionExecutorDeps({} as Redis).sendClientMessage('sess-1', 'Please stop', new Date())
       ).resolves.toBeUndefined();
       expect(mockSiloSendMessage).toHaveBeenCalledWith('silo-session', 'Please stop', 'Tracearr');
+    });
+
+    it('fails on a live TV viewer with the reason, never asking Silo', async () => {
+      mockFindSession.mockResolvedValue({
+        id: 'sess-1',
+        sessionKey: 'viewer:viewer-1',
+        server: { type: 'silo', url: 'http://silo.local:8090', token: 'key', historicalAt: null },
+      });
+
+      await expect(
+        createActionExecutorDeps({} as Redis).sendClientMessage('sess-1', 'Please stop', new Date())
+      ).rejects.toThrow(SILO_VIEWER_MESSAGE_UNAVAILABLE);
+      expect(mockSiloSendMessage).not.toHaveBeenCalled();
     });
 
     it('fails a Silo message the player cannot show, so the run records it as not done', async () => {

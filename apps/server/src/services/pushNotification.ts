@@ -9,13 +9,7 @@
 import { Expo, type ExpoPushMessage, type ExpoPushTicket } from 'expo-server-sdk';
 import { eq, isNotNull } from 'drizzle-orm';
 import type { ViolationWithDetails, ActiveSession } from '@tracearr/shared';
-import {
-  SEVERITY_LEVELS,
-  getSeverityPriority,
-  formatEpisodeLabel,
-  namesShow,
-  fitText,
-} from '@tracearr/shared';
+import { SEVERITY_LEVELS, getSeverityPriority, fitText } from '@tracearr/shared';
 import { db } from '../db/client.js';
 import { mobileSessions, notificationPreferences, serverUsers } from '../db/schema.js';
 import { getCacheService } from './cache.js';
@@ -25,7 +19,11 @@ import { pushEncryptionService } from './pushEncryption.js';
 import { getNetworkSettings } from '../routes/settings.js';
 import { buildPushPosterUrl, buildPushAvatarUrl, buildLogoUrl } from './imageProxy.js';
 import { hashSha256 } from '../utils/hash.js';
-import { getUserDisplayName, nameWithProfile } from './notifications/destinations/sessionText.js';
+import {
+  getUserDisplayName,
+  mediaLine,
+  nameWithProfile,
+} from './notifications/destinations/sessionText.js';
 import { formatDownFor } from './notifications/formatters/serverUp.js';
 import type { NewDevicePayload, TrustChangedPayload } from './notifications/events.js';
 
@@ -102,31 +100,6 @@ const RELEVANCE = {
 const MAX_PENDING_RECEIPTS = 10000;
 const MAX_TOKENS_TO_REMOVE = 1000;
 const RECEIPT_MAX_AGE_MS = 60 * 60 * 1000; // 1 hour - receipts older than this are stale
-
-/**
- * Format media title for notifications
- * Movies: "Movie Title"
- * TV Shows: "Show Name - S01E05 Episode Title" or "Show Name - S01E05"
- */
-function formatMediaTitle(session: ActiveSession): string {
-  const { mediaTitle, seasonNumber, episodeNumber } = session;
-
-  // For episodes, format as "Show - S01E05 Episode"
-  if (namesShow(session)) {
-    // Fall back to 0 for a genuinely missing season/episode so the notification
-    // still shows a code (e.g. "S00E00") instead of dropping it entirely.
-    const episodeCode = formatEpisodeLabel(seasonNumber ?? 0, episodeNumber ?? 0) ?? 'S00E00';
-
-    // If episode title is different from show title, include it
-    if (mediaTitle && mediaTitle !== session.grandparentTitle) {
-      return `${session.grandparentTitle} - ${episodeCode} ${mediaTitle}`;
-    }
-    return `${session.grandparentTitle} - ${episodeCode}`;
-  }
-
-  // For movies and other media, just use the title
-  return mediaTitle;
-}
 
 /**
  * Session with preferences for filtering
@@ -700,7 +673,6 @@ export class PushNotificationService {
 
     // Get server name for notification title
     const serverName = session.server?.name || 'Media Server';
-    const formattedTitle = formatMediaTitle(session);
 
     // Get external URL for rich notification image
     const { externalUrl } = await getNetworkSettings();
@@ -713,7 +685,7 @@ export class PushNotificationService {
         subtitle: 'Now Playing',
         body:
           override?.body ??
-          `${nameWithProfile(getUserDisplayName(session), session.nonMainProfile)}: ${formattedTitle}`,
+          `${nameWithProfile(getUserDisplayName(session), session.nonMainProfile)}: ${mediaLine(session)}`,
         data: {
           type: 'stream_started',
           sessionId: session.id,
@@ -773,7 +745,6 @@ export class PushNotificationService {
 
     // Get server name for notification title
     const serverName = session.server?.name || 'Media Server';
-    const formattedTitle = formatMediaTitle(session);
 
     // Get external URL for rich notification image
     const { externalUrl } = await getNetworkSettings();
@@ -786,7 +757,7 @@ export class PushNotificationService {
         subtitle: 'Stream Ended',
         body:
           override?.body ??
-          `${nameWithProfile(getUserDisplayName(session), session.nonMainProfile)}: ${formattedTitle}`,
+          `${nameWithProfile(getUserDisplayName(session), session.nonMainProfile)}: ${mediaLine(session)}`,
         data: {
           type: 'stream_stopped',
           sessionId: session.id,

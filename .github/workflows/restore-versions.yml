@@ -52,5 +52,8 @@ jobs:
       - name: Build shared
         run: pnpm --filter @tracearr/shared build
 
+      # The compose file and the chart run the last stable Tracearr as soon as they are on main, and
+      # only 3.6.0 brings an existing database along to this image. The commit that cuts stable 3.6.0
+      # puts it into both and takes the argument out here.
       - name: Check restore versions
-        run: node scripts/check-restore-versions.ts
+        run: node scripts/check-restore-versions.ts timescale/timescaledb-ha:pg18.7-ts2.32.3

@@ -43,6 +43,7 @@ import {
   publishDestinationsChanged,
 } from '../services/notifications/destinationStore.js';
 import { seedBuiltinDestinations } from '../services/notifications/destinationsMigration.js';
+import { readDatabaseMove } from '../services/databaseMove.js';
 import { clearHistoryCursor } from '../services/import/siloHistory.js';
 import { violationAliasConditions } from '../services/automations/aliasFilter.js';
 import { getAllServices } from '../services/serviceTracker.js';
@@ -283,6 +284,7 @@ const SUPERVISOR_LOG_FILES = [
   'tracearr-error.log',
   'postgres.log',
   'postgres-error.log',
+  'remove-old-database.log',
   'redis.log',
   'redis-error.log',
   'supervisord.log',
@@ -836,7 +838,7 @@ export const debugRoutes: FastifyPluginAsync = async (app) => {
    */
   app.get('/env', async () => {
     // Query database versions in parallel
-    const [pgVersionResult, tsVersionResult, redisInfo, container] = await Promise.all([
+    const [pgVersionResult, tsVersionResult, redisInfo, container, move] = await Promise.all([
       db.execute(sql`SELECT version()`).then(
         (r) => {
           const full = (r.rows[0] as { version: string })?.version ?? '';
@@ -856,6 +858,7 @@ export const debugRoutes: FastifyPluginAsync = async (app) => {
         () => ({ version: 'unknown' })
       ),
       getContainerInfo(),
+      readDatabaseMove(),
     ]);
 
     const loadAvg = os.loadavg();
@@ -878,6 +881,7 @@ export const debugRoutes: FastifyPluginAsync = async (app) => {
       database: {
         postgresVersion: pgVersionResult,
         timescaleVersion: tsVersionResult,
+        move,
       },
       redis: { version: redisInfo.version },
       container,

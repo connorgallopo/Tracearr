@@ -1,7 +1,8 @@
 /**
  * User devices route tests
  *
- * db.execute is mocked with the sessions rows first and the downloads rows second.
+ * db.execute is mocked with the sessions rows first and the downloads rows second. Which plays
+ * share a device_key is Postgres's answer; test/integration/deviceStats covers it.
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
@@ -37,6 +38,7 @@ async function buildTestApp(authUser: AuthUser): Promise<FastifyInstance> {
 }
 
 const noGeo = { geo_city: null, geo_region: null, geo_country: null, is_local: true };
+const device = (id: string) => ({ device_key: id, device_id: id });
 const noIdentity = { player_name: null, product: null, device: null, platform: null };
 
 describe('GET /users/:id/devices download counts', () => {
@@ -54,7 +56,7 @@ describe('GET /users/:id/devices download counts', () => {
       .mockResolvedValueOnce({
         rows: [
           {
-            device_id: 'tv',
+            ...device('tv'),
             ...noIdentity,
             started_at: '2026-10-01T00:00:00Z',
             ...noGeo,
@@ -64,14 +66,14 @@ describe('GET /users/:id/devices download counts', () => {
       .mockResolvedValueOnce({
         rows: [
           {
-            device_id: 'tv',
+            ...device('tv'),
             ...noIdentity,
             ...noGeo,
             download_count: 2,
             last_seen_at: '2026-10-02T00:00:00Z',
           },
           {
-            device_id: 'phone',
+            ...device('phone'),
             ...noIdentity,
             ...noGeo,
             download_count: 3,
@@ -123,12 +125,12 @@ describe('GET /users/:id/devices download counts', () => {
     vi.mocked(db.execute)
       .mockReset()
       .mockResolvedValueOnce({
-        rows: [{ device_id: 'tv', ...noIdentity, started_at: '2025-10-20T00:00:00Z', ...noGeo }],
+        rows: [{ ...device('tv'), ...noIdentity, started_at: '2025-10-20T00:00:00Z', ...noGeo }],
       } as never)
       .mockResolvedValueOnce({
         rows: [
           {
-            device_id: 'tv',
+            ...device('tv'),
             ...noIdentity,
             geo_city: 'Lisbon',
             geo_region: null,
@@ -138,7 +140,7 @@ describe('GET /users/:id/devices download counts', () => {
             last_seen_at: '2026-10-20T00:00:00Z',
           },
           {
-            device_id: 'phone',
+            ...device('phone'),
             ...noIdentity,
             geo_city: 'Lisbon',
             geo_region: null,
@@ -148,7 +150,7 @@ describe('GET /users/:id/devices download counts', () => {
             last_seen_at: '2026-10-19T00:00:00Z',
           },
           {
-            device_id: 'tablet',
+            ...device('tablet'),
             ...noIdentity,
             geo_city: null,
             geo_region: null,
@@ -196,7 +198,7 @@ describe('GET /users/:id/devices download counts', () => {
       day: string
     ) => ({
       ...noIdentity,
-      device_id,
+      ...device(device_id),
       product,
       player_version,
       started_at: `2026-10-${day}T00:00:00Z`,

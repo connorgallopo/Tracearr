@@ -63,6 +63,7 @@ vi.mock('../imageProxy.js', () => ({
   buildLogoUrl: () => null,
 }));
 
+import { measuredViolation, namedPlays } from '../notifications/__tests__/fixtures.js';
 import { pushNotificationService } from '../pushNotification.js';
 
 const session = createMockActiveSession({
@@ -126,7 +127,7 @@ describe('per-event push copy', () => {
   it('sends the builtin stream started copy with no override', async () => {
     await pushNotificationService.notifySessionStarted(session);
 
-    expect(only()).toMatchObject({ title: 'Living Room', body: 'Alice: Arrival' });
+    expect(only()).toMatchObject({ title: 'Living Room', body: 'Alice: Arrival - 2024' });
   });
 
   it('sends the automation copy for a stream start', async () => {
@@ -138,7 +139,7 @@ describe('per-event push copy', () => {
   it('sends the builtin stream stopped copy with no override', async () => {
     await pushNotificationService.notifySessionStopped(session);
 
-    expect(only()).toMatchObject({ title: 'Living Room', body: 'Alice: Arrival' });
+    expect(only()).toMatchObject({ title: 'Living Room', body: 'Alice: Arrival - 2024' });
   });
 
   it('sends the automation copy for a stream stop', async () => {
@@ -151,6 +152,20 @@ describe('per-event push copy', () => {
     await pushNotificationService.notifyViolation(violation);
 
     expect(only()).toMatchObject({ title: 'Living Room', body: 'Alice: Too many streams' });
+  });
+
+  it('keeps the readings of a violation to itself', async () => {
+    await pushNotificationService.notifyViolation({ ...violation, data: measuredViolation.data });
+
+    expect(only().body).toBe('Alice: Too many streams');
+  });
+
+  it('names a play by the lines the web shows', async () => {
+    for (const { play, title, subtitle } of namedPlays) {
+      sent.length = 0;
+      await pushNotificationService.notifySessionStarted({ ...session, ...play });
+      expect(only().body).toBe(`Alice: ${subtitle ? `${title} - ${subtitle}` : title}`);
+    }
   });
 
   it('sends the automation copy for a violation', async () => {

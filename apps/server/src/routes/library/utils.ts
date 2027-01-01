@@ -25,6 +25,23 @@ import { localDay, localDayStart } from '../stats/utils.js';
 export const LI_HAS_KNOWN_IMAGE = sql`(li.thumb_path IS NOT NULL
   AND (li.thumb_path NOT LIKE '/Items/%' OR li.thumb_path LIKE '%?tag=%'))`;
 
+/**
+ * The library copy that names a title and gives its poster, as a one-row subquery: the oldest
+ * with a real image, of the title or of those merged into it. `where` starts with AND and reads
+ * the copy as `li`.
+ */
+export function titleCopySql(type: 'movie' | 'show', titleId: SQL, where: SQL): SQL {
+  return sql`(
+    SELECT li.title, li.year, li.thumb_path, li.server_id, li.rating_key
+    FROM library_items li
+    WHERE li.removed_at IS NULL AND li.media_type = ${type}
+      AND li.media_id IN (SELECT id FROM media WHERE id = ${titleId} OR merged_into_id = ${titleId})
+      ${where}
+    ORDER BY ${LI_HAS_KNOWN_IMAGE} DESC, li.created_at, li.id
+    LIMIT 1
+  )`;
+}
+
 // The active artist row a track rolls up to; t is the track, matched on the outer row.
 export const ARTIST_OF_TRACK = sql`
   FROM library_items t

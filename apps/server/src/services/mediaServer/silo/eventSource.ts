@@ -5,8 +5,10 @@
  * ticket, minted with the API key and offered as a subprotocol, so the URL never carries a
  * credential. The channels are declared on the URL; Silo answers hello, subscribed and a
  * snapshot per channel. Session frames cue a read of the session list, except a stop, which
- * carries the position Silo recorded. Download frames cue a download read, and some catalog
- * frames a library sync. Silo pings every 20 s and says in its close code what to do next.
+ * carries the position Silo recorded. Live TV frames say only that a viewer came or went, so they
+ * cue the same read; a Silo that refuses the key their channel still opens the others. Download
+ * frames cue a download read, and some catalog frames a library sync. Silo pings every 20 s and
+ * says in its close code what to do next.
  */
 
 import { isHttpStatus } from '../../../utils/http.js';
@@ -71,7 +73,7 @@ export class SiloEventSource extends SocketEventSource<SiloSocketFrame> {
     this.url = config.url;
     this.token = config.token;
     const wsBase = config.url.replace(/\/$/, '').replace(/^http/, 'ws');
-    this.socketUrl = `${wsBase}/api/v2/events/ws?channels=sessions,downloads,catalog`;
+    this.socketUrl = `${wsBase}/api/v2/events/ws?channels=sessions,downloads,catalog,tv_admin`;
   }
 
   /** Never rejects: a refused or failed ticket goes to the fallback or reconnect path */
@@ -134,6 +136,9 @@ export class SiloEventSource extends SocketEventSource<SiloSocketFrame> {
         }
         return;
       }
+      case 'tv_admin':
+        if (frame.type === 'event') this.emit('sessions:changed');
+        return;
       case 'downloads':
         this.emit('downloads:changed');
         return;

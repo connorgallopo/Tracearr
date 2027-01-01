@@ -12,6 +12,7 @@ import type {
   MapDetailStatus,
   SettingsResponse,
   StorageWarning,
+  DatabaseMoveNotice,
 } from '@tracearr/shared';
 import { toast } from 'sonner';
 import { api, type SettingsUpdate } from '@/lib/api';
@@ -132,17 +133,18 @@ export function useRetryMapDownload() {
   });
 }
 
-/**
- * The server checks storage once per boot, so the only time the answer can change is
- * after a restart, which the reconnect marks.
- */
+/** These answers only change with a restart of the server, which the reconnect marks. */
+const ONCE_PER_BOOT = {
+  staleTime: Infinity,
+  refetchOnWindowFocus: false,
+  refetchOnReconnect: 'always',
+} as const;
+
 export function useStorageWarning() {
   return useQuery({
     queryKey: ['storage-warning'],
     queryFn: api.settings.getStorageWarning,
-    staleTime: Infinity,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: 'always',
+    ...ONCE_PER_BOOT,
   });
 }
 
@@ -154,6 +156,28 @@ export function useDismissStorageWarning() {
     onSuccess: () => {
       queryClient.setQueryData<StorageWarning>(
         ['storage-warning'],
+        (old) => old && { ...old, dismissed: true }
+      );
+    },
+  });
+}
+
+export function useDatabaseMove() {
+  return useQuery({
+    queryKey: ['database-move'],
+    queryFn: api.settings.getDatabaseMove,
+    ...ONCE_PER_BOOT,
+  });
+}
+
+export function useDismissDatabaseMove() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: api.settings.dismissDatabaseMove,
+    onSuccess: () => {
+      queryClient.setQueryData<DatabaseMoveNotice>(
+        ['database-move'],
         (old) => old && { ...old, dismissed: true }
       );
     },

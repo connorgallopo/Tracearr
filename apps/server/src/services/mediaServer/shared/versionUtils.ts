@@ -6,6 +6,7 @@
 
 import { createHash } from 'node:crypto';
 import { resolutionTierRank } from '@tracearr/shared';
+import { editionLabel, findEditions, toFileWords } from '../../../utils/releaseNames.js';
 import type { MediaItemVersion, MediaLibraryItem } from '../types.js';
 
 /**
@@ -64,6 +65,20 @@ export function sumVersionSizes(versions: MediaItemVersion[]): number | undefine
     }
   }
   return seen ? total : undefined;
+}
+
+/**
+ * What a server calls the edition, or undefined where it names none. tofa fills the field with
+ * whatever follows the title in the file name, "[Remux-2160p][DTS-HD MA 5.1][HEVC]-ABC".
+ */
+export function realEdition(edition: string | null | undefined): string | undefined {
+  const text = edition?.trim();
+  if (!text) return undefined;
+  const { words, isReleased, hasGroup } = toFileWords(text);
+  // "Criterion Blu-ray" says more than a release tag does
+  const isTag = isReleased && (words === '' || hasGroup || /[[\]{}]/.test(text));
+  // The column holds 100 characters
+  return (isTag ? editionLabel(findEditions(words)) : text)?.slice(0, 100);
 }
 
 /** The quality columns an item rolls up from its versions */

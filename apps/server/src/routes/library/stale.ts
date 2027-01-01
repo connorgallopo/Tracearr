@@ -237,10 +237,17 @@ export const libraryStaleRoute: FastifyPluginAsync = async (app) => {
           SELECT sess.server_id, sess.rating_key, sess.media_id, sess.show_media_id,
                  MAX(sess.started_at) AS last_started, MAX(sess.stopped_at) AS last_watched,
                  ARRAY_AGG(COALESCE(sess.reference_id, sess.id)) AS plays
-          FROM sessions sess
-          WHERE sess.rating_key IS NOT NULL AND ${countedSessionSql('sess')}
-            ${sessionServerFilter}
-          GROUP BY sess.server_id, sess.rating_key, sess.media_id, sess.show_media_id
+          FROM (
+            -- OFFSET 0 keeps the plays from being grouped once per chunk and then again
+            SELECT id, reference_id, server_id, rating_key, media_id, show_media_id, started_at,
+                   stopped_at
+            FROM sessions sess
+            WHERE sess.rating_key IS NOT NULL AND ${countedSessionSql('sess')}
+              ${sessionServerFilter}
+            OFFSET 0
+          ) sess
+          -- Sorted in this order, so the server, often the same for all rows, comes last
+          GROUP BY sess.rating_key, sess.media_id, sess.show_media_id, sess.server_id
         ),
         key_plays AS MATERIALIZED (
           -- certain: the plays are of the item that holds their key. An unlinked play has only its

@@ -2,10 +2,9 @@
  * Library duplicates route tests
  *
  * db.execute is mocked (this suite's convention, see catalog.routes.test.ts).
- * Grouping, the distinct-file gate, and the storage math live in SQL now, so
- * duplicatesGrouping.integration.test.ts proves those against a real
- * database; this suite covers what remains in Node - page assembly, mirror
- * flag attachment, the past-the-end summary fallback, and caching.
+ * duplicatesGrouping.integration.test.ts proves which items make a group
+ * against a real database, duplicateGroups.test.ts how a group is judged; this
+ * suite covers page assembly, mirror flag attachment and caching.
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
@@ -13,6 +12,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import sensible from '@fastify/sensible';
 import { randomUUID } from 'node:crypto';
 import type { AuthUser, DuplicatesResponse } from '@tracearr/shared';
+import { createMockRedis } from '@tracearr/test-utils/mocks';
 
 vi.mock('../../../db/client.js', () => ({
   db: {
@@ -24,28 +24,14 @@ import { db } from '../../../db/client.js';
 import { libraryDuplicatesRoute } from '../duplicates.js';
 import { permissionGuard } from '../../../lib/scope.js';
 
-function createSpyRedis() {
-  const store = new Map<string, string>();
-  return {
-    get: vi.fn(async (key: string) => store.get(key) ?? null),
-    setex: vi.fn(async (key: string, _seconds: number, value: string) => {
-      store.set(key, value);
-      return 'OK';
-    }),
-  };
-}
-
-async function buildTestApp(
-  authUser: AuthUser,
-  redis: ReturnType<typeof createSpyRedis>
-): Promise<FastifyInstance> {
+async function buildTestApp(authUser: AuthUser): Promise<FastifyInstance> {
   const app = Fastify({ logger: false });
   await app.register(sensible);
   app.decorate('authenticate', async (request: { user: AuthUser }) => {
     request.user = authUser;
   });
   app.decorate('requirePermission', permissionGuard(app));
-  app.decorate('redis', redis as never);
+  app.decorate('redis', createMockRedis());
   await app.register(libraryDuplicatesRoute, { prefix: '/library' });
   return app;
 }
@@ -56,39 +42,34 @@ function createOwnerUser(): AuthUser {
 
 const SERVER_A = randomUUID();
 
-interface GroupRowInput {
+interface GroupInput {
   groupKey: string;
-  matchType?: string;
   itemIds: string[];
-  serverCount?: number;
-  uniqueFileCount?: number;
   totalBytes?: number;
   savingsBytes?: number;
-  totalGroups?: number;
-  totalSavings?: number;
 }
 
-/** Row shape produced by the route's single group query (summary via window aggregates) */
-function groupRow(input: GroupRowInput) {
-  return {
-    group_key: input.groupKey,
-    match_type: input.matchType ?? 'imdb',
-    confidence: 100,
-    item_ids: input.itemIds,
-    item_count: input.itemIds.length,
-    server_count: input.serverCount ?? 1,
-    unique_file_count: input.uniqueFileCount ?? 2,
-    total_bytes: String(input.totalBytes ?? 160),
-    savings_bytes: String(input.savingsBytes ?? 60),
-    total_groups: input.totalGroups ?? 1,
-    total_duplicate_items: input.itemIds.length,
-    total_savings_bytes: String(input.totalSavings ?? input.savingsBytes ?? 60),
-    imdb_groups: 1,
-    tmdb_groups: 0,
-    tvdb_groups: 0,
-    fuzzy_groups: 0,
-    version_groups: 0,
-  };
+/** The rows the route's group query gives for two files that every item lists */
+function groupRows({ groupKey, itemIds, totalBytes = 160, savingsBytes = 60 }: GroupInput) {
+  return itemIds.flatMap((id) =>
+    [totalBytes - savingsBytes, savingsBytes].map((size) => ({
+      group_key: groupKey,
+      match_by: 'id',
+      id,
+      media_type: 'movie',
+      title: 'Some Movie',
+      grandparent_title: null,
+      parent_title: null,
+      parent_index: null,
+      item_index: null,
+      size: String(size),
+      res_rank: 4,
+      seconds: null,
+      file_path: '/movies/a.mkv',
+      edition_title: null,
+      title_rank: 1,
+    }))
+  );
 }
 
 function itemRow(
@@ -124,9 +105,10 @@ function versionRow(itemId: string, fileSize: number, resolution = '4k', path = 
   };
 }
 
-/** Queue the route's db.execute calls: group query, then details when rows exist */
+/** Queue the route's db.execute calls: films without ids, groups, then details when rows exist */
 function mockQueries(opts: { groups?: unknown[]; items?: unknown[]; versions?: unknown[] }) {
   const execute = vi.mocked(db.execute);
+  execute.mockResolvedValueOnce({ rows: [] } as never);
   execute.mockResolvedValueOnce({ rows: opts.groups ?? [] } as never);
   if ((opts.groups?.length ?? 0) > 0) {
     execute.mockResolvedValueOnce({ rows: opts.items ?? [] } as never);
@@ -137,7 +119,7 @@ function mockQueries(opts: { groups?: unknown[]; items?: unknown[]; versions?: u
 async function requestDuplicates(app: FastifyInstance, extra = ''): Promise<DuplicatesResponse> {
   const response = await app.inject({
     method: 'GET',
-    url: `/library/duplicates?includeFuzzy=false${extra}`,
+    url: `/library/duplicates${extra}`,
   });
   expect(response.statusCode).toBe(200);
   return response.json<DuplicatesResponse>();
@@ -145,12 +127,12 @@ async function requestDuplicates(app: FastifyInstance, extra = ''): Promise<Dupl
 
 describe('GET /library/duplicates', () => {
   let app: FastifyInstance;
-  let redis: ReturnType<typeof createSpyRedis>;
 
   beforeEach(async () => {
     vi.clearAllMocks();
-    redis = createSpyRedis();
-    app = await buildTestApp(createOwnerUser(), redis);
+    app = await buildTestApp(createOwnerUser());
+    // Every mock shares one store
+    await app.redis.flushall();
   });
 
   it('assembles page groups and flags mirrored listings (issue #958 shape)', async () => {
@@ -158,10 +140,9 @@ describe('GET /library/duplicates', () => {
     const itemY = randomUUID();
     mockQueries({
       groups: [
-        groupRow({
+        ...groupRows({
           groupKey: 'imdb:movie:tt0000001',
           itemIds: [itemX, itemY],
-          uniqueFileCount: 2,
           totalBytes: 160,
           savingsBytes: 60,
         }),
@@ -181,8 +162,8 @@ describe('GET /library/duplicates', () => {
     expect(body.summary.totalPotentialSavingsBytes).toBe(60);
     const group = body.duplicates[0]!;
     expect(group.matchKey).toBe('imdb:movie:tt0000001');
-    // Group math comes from the SQL row, not recomputed in Node
-    expect(group.uniqueFileCount).toBe(2);
+    // Two physical files, however many items list them
+    expect(group.countedFiles).toBe(2);
     expect(group.totalStorageBytes).toBe(160);
     expect(group.potentialSavingsBytes).toBe(60);
     // Every file still listed; the second listing of each physical file is a mirror
@@ -192,39 +173,49 @@ describe('GET /library/duplicates', () => {
     expect(allVersions.filter((v) => !v.isMirror)).toHaveLength(2);
   });
 
-  it('carries the show and its season and episode numbers for an episode', async () => {
-    const itemX = randomUUID();
-    const itemY = randomUUID();
-    const episode = {
-      title: 'Grilled',
-      media_type: 'episode',
-      year: null,
-      grandparent_title: 'Breaking Bad',
-      parent_index: 2,
-      item_index: 2,
-    };
+  it('says of every file whether it counts or repeats another, also without version rows', async () => {
+    // Items come in the order of their ids
+    const [first, second, copy] = [randomUUID(), randomUUID(), randomUUID()].sort() as [
+      string,
+      string,
+      string,
+    ];
     mockQueries({
-      groups: [
-        groupRow({
-          groupKey: 'tvdb:episode:349232',
-          itemIds: [itemX, itemY],
-          uniqueFileCount: 2,
-          totalBytes: 160,
-          savingsBytes: 60,
-        }),
-      ],
-      items: [itemRow(itemX, 100, episode), itemRow(itemY, 60, episode)],
-      versions: [versionRow(itemX, 100), versionRow(itemY, 60)],
+      groups: groupRows({ groupKey: 'imdb:movie:tt0000001', itemIds: [first, second, copy] }),
+      items: [itemRow(first, 100), itemRow(second), itemRow(copy, 100)],
+      versions: [versionRow(second, 60), versionRow(second, 500)],
     });
 
-    const body = await requestDuplicates(app);
+    const { items } = (await requestDuplicates(app)).duplicates[0]!;
 
-    const item = body.duplicates[0]!.items[0]!;
-    expect(item.mediaType).toBe('episode');
-    expect(item.title).toBe('Grilled');
-    expect(item.grandparentTitle).toBe('Breaking Bad');
-    expect(item.seasonNumber).toBe(2);
-    expect(item.episodeNumber).toBe(2);
+    const itemOf = (id: string) => items.find((item) => item.id === id)!;
+    const flagsOf = (id: string) =>
+      itemOf(id).versions.map((v) => [v.fileSize, v.isCounted, v.isMirror ?? false]);
+    expect(flagsOf(first)).toEqual([[100, true, false]]);
+    expect(flagsOf(second)).toEqual([
+      [60, true, false],
+      [500, false, false],
+    ]);
+    expect(flagsOf(copy)).toEqual([[100, true, true]]);
+  });
+
+  it('shows the edition of the path in place of a release tag from the server', async () => {
+    const [first, second] = [randomUUID(), randomUUID()];
+    const tagged = (id: string, size: number, path: string) => ({
+      ...versionRow(id, size, '4k', path),
+      edition_title: '[Remux-2160p][DTS-HD MA 5.1][HEVC]-ABC',
+    });
+    mockQueries({
+      groups: groupRows({ groupKey: 'imdb:movie:tt0000001', itemIds: [first, second] }),
+      items: [itemRow(first), itemRow(second)],
+      versions: [tagged(first, 100, '/a {edition-Fan Cut}.mkv'), tagged(second, 60, '/a.mkv')],
+    });
+
+    const { items } = (await requestDuplicates(app)).duplicates[0]!;
+
+    const editionOf = (id: string) =>
+      items.find((item) => item.id === id)!.versions[0]!.editionTitle;
+    expect([editionOf(first), editionOf(second)]).toEqual(['Fan Cut', null]);
   });
 
   it('returns an honest zero when the gate leaves nothing', async () => {
@@ -236,40 +227,104 @@ describe('GET /library/duplicates', () => {
     expect(body.summary.totalPotentialSavingsBytes).toBe(0);
     expect(body.duplicates).toHaveLength(0);
     // No detail queries when there is no page to hydrate
-    expect(vi.mocked(db.execute)).toHaveBeenCalledTimes(1);
-  });
-
-  it('refetches the summary when the requested page is past the end', async () => {
-    const execute = vi.mocked(db.execute);
-    // Page 3 query: empty. Fallback page-1 query: one group carrying the summary.
-    execute.mockResolvedValueOnce({ rows: [] } as never);
-    execute.mockResolvedValueOnce({
-      rows: [
-        groupRow({
-          groupKey: 'imdb:movie:tt0000009',
-          itemIds: [randomUUID()],
-          totalGroups: 4,
-          totalSavings: 999,
-        }),
-      ],
-    } as never);
-
-    const body = await requestDuplicates(app, '&page=3&pageSize=10');
-
-    expect(body.duplicates).toHaveLength(0);
-    expect(body.summary.totalGroups).toBe(4);
-    expect(body.summary.totalPotentialSavingsBytes).toBe(999);
-    expect(body.pagination).toEqual({ page: 3, pageSize: 10, total: 4 });
-    expect(execute).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(db.execute)).toHaveBeenCalledTimes(2);
   });
 
   it('serves the cached response without touching the database', async () => {
     mockQueries({ groups: [] });
     await requestDuplicates(app);
-    expect(vi.mocked(db.execute)).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(db.execute)).toHaveBeenCalledTimes(2);
 
     const again = await requestDuplicates(app);
     expect(again.summary.totalGroups).toBe(0);
+    expect(vi.mocked(db.execute)).toHaveBeenCalledTimes(2);
+  });
+
+  it('reads only the items of a later page, not the groups again', async () => {
+    const [first, second] = [randomUUID(), randomUUID()];
+    // The first page has the group that frees the most
+    const groups = [
+      ...groupRows({ groupKey: 'imdb:movie:tt1', itemIds: [first], totalBytes: 200 }),
+      ...groupRows({ groupKey: 'imdb:movie:tt2', itemIds: [second], savingsBytes: 50 }),
+    ];
+    mockQueries({ groups, items: [itemRow(first)] });
+    await requestDuplicates(app, '?pageSize=1');
+    vi.mocked(db.execute).mockClear();
+    vi.mocked(db.execute)
+      .mockResolvedValueOnce({ rows: [itemRow(second)] } as never)
+      .mockResolvedValueOnce({ rows: [] } as never);
+
+    const body = await requestDuplicates(app, '?pageSize=1&page=2');
+
+    expect(body.duplicates[0]!.items[0]!.id).toBe(second);
+    expect(body.pagination).toEqual({ page: 2, pageSize: 1, total: 2 });
+    expect(vi.mocked(db.execute)).toHaveBeenCalledTimes(2);
+  });
+
+  it('puts groups without a play count last in both directions', async () => {
+    const ids = [randomUUID(), randomUUID(), randomUUID()] as const;
+    // The last item holds the 4K file and the lower one, so nobody knows which was played
+    const groups = ids.flatMap((id, n) =>
+      groupRows({ groupKey: `imdb:movie:tt${n}`, itemIds: [id, randomUUID()] }).map(
+        (row, index) => ({
+          ...row,
+          title_rank: n,
+          res_rank: index % 2 === 0 ? 6 : 4,
+        })
+      )
+    );
+    const apart = groups.filter((row, index) => index >= 8 || index % 4 === 0 || index % 4 === 3);
+    vi.mocked(db.execute)
+      .mockResolvedValueOnce({ rows: [] } as never)
+      .mockResolvedValueOnce({ rows: apart } as never)
+      .mockResolvedValueOnce({ rows: [{ id: ids[1], plays: 3 }] } as never)
+      .mockResolvedValue({ rows: [] } as never);
+
+    const keysBy = async (sortOrder: string) =>
+      (
+        await requestDuplicates(app, `?kind=version&sortBy=plays&sortOrder=${sortOrder}`)
+      ).duplicates.map((group) => group.matchKey.at(-1));
+
+    expect(await keysBy('desc')).toEqual(['1', '0', '2']);
+    expect(await keysBy('asc')).toEqual(['0', '1', '2']);
+  });
+
+  it('runs one query for two requests at a time, and a new one after a failure', async () => {
+    const url = '/library/duplicates';
+    vi.mocked(db.execute).mockRejectedValueOnce(new Error('connection lost'));
+    const failed = await Promise.all([app.inject({ url }), app.inject({ url })]);
+    expect(failed.map((res) => res.statusCode)).toEqual([500, 500]);
     expect(vi.mocked(db.execute)).toHaveBeenCalledTimes(1);
+
+    mockQueries({ groups: [] });
+    expect((await app.inject({ url })).statusCode).toBe(200);
+  });
+
+  it('never answers one set of servers with the list of another', async () => {
+    const admin = (serverId: string): AuthUser => ({
+      userId: randomUUID(),
+      username: 'admin',
+      role: 'admin',
+      serverIds: [serverId],
+    });
+    mockQueries({ groups: groupRows({ groupKey: 'imdb:movie:tt1', itemIds: [randomUUID()] }) });
+    await requestDuplicates(await buildTestApp(admin(SERVER_A)));
+
+    mockQueries({ groups: [] });
+    const other = await requestDuplicates(await buildTestApp(admin(randomUUID())));
+
+    expect(other.summary.totalGroups).toBe(0);
+  });
+
+  it('does not save a list that a sync made outdated', async () => {
+    mockQueries({ groups: [] });
+    // The sync has cleared the key that says the list is being made
+    vi.spyOn(app.redis, 'get').mockResolvedValue(null);
+    const setex = vi.spyOn(app.redis, 'setex');
+
+    await requestDuplicates(app);
+
+    const saved = setex.mock.calls.filter(([key]) => !String(key).endsWith(':started'));
+    expect(saved).toHaveLength(0);
   });
 });

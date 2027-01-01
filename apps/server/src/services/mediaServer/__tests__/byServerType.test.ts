@@ -48,7 +48,13 @@ describe('byServerType', () => {
     ).toBe('tofa has no way for Tracearr to stop a live TV viewer without a playback session');
   });
 
-  it('reads no facts from a Silo server and never refuses a Silo stop', async () => {
+  it('refuses to stop a Silo live TV viewer, since Silo would stop the channel for everyone', () => {
+    expect(
+      stopRefusal({ sessionKey: 'viewer:viewer-1', server: { type: 'silo', canStopStreams: null } })
+    ).toBe('Silo can only stop a live TV channel for everyone watching it, not for one viewer');
+  });
+
+  it('reads no facts from a Silo server and never refuses to stop a Silo playback', async () => {
     expect(await readServerFacts('silo', 'http://silo.local:8090', 'key')).toEqual({});
     expect(
       stopRefusal({ sessionKey: 'session-1', server: { type: 'silo', canStopStreams: null } })

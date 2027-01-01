@@ -19,8 +19,9 @@ const mockUseLibraryRoi = vi.hoisted(() =>
 const mockRoiTable = vi.hoisted(() => vi.fn((_props: unknown) => null));
 const mockUseMultiServerQuery = vi.hoisted(() => vi.fn());
 const mockLibrariesTable = vi.hoisted(() => vi.fn((_props: unknown) => null));
+const mockUseLibraryDuplicates = vi.hoisted(() => vi.fn());
 vi.mock('@/hooks/queries', () => ({
-  useLibraryDuplicates: () => ({ data: undefined, isLoading: false, isError: false }),
+  useLibraryDuplicates: mockUseLibraryDuplicates,
   useLibraryStale: mockUseLibraryStale,
   useLibraryRoi: mockUseLibraryRoi,
   useLibraryStatus: () => ({
@@ -86,6 +87,7 @@ describe('LibraryStorage', () => {
     Object.assign(serverState, ONE_SERVER);
     mockUseMultiServerQuery.mockReturnValue({ byServer: new Map(), isLoading: false });
     mockUseLibraryStorageScoped.mockReturnValue({ data: undefined, isLoading: false });
+    mockUseLibraryDuplicates.mockReturnValue({ data: undefined, isLoading: false, isError: false });
     mockUseLibraryStale.mockReturnValue({
       isLoading: false,
       data: {
@@ -104,6 +106,22 @@ describe('LibraryStorage', () => {
     expect(screen.getByText('library.storage.itemCount:{"count":8}')).toBeInTheDocument();
     expect(screen.getByText('library.storage.unusedSize:{"size":"52 GB"}')).toBeInTheDocument();
     expect(mockUseLibraryStale).toHaveBeenCalledWith(['srv-1'], null, 90, 'all', 1, 1);
+  });
+
+  it('shows the space to free over the number of duplicate titles, or none', () => {
+    const summary = { totalGroups: 14, totalPotentialSavingsBytes: 132 * GB };
+    mockUseLibraryDuplicates.mockReturnValue({ data: { summary }, isLoading: false });
+    const { unmount } = renderAt('/library/storage');
+
+    expect(screen.getByText('132 GB')).toBeInTheDocument();
+    expect(
+      screen.getByText('library.charts.qualityTimeline.titles:{"count":14}')
+    ).toBeInTheDocument();
+
+    unmount();
+    summary.totalGroups = 0;
+    renderAt('/library/storage');
+    expect(screen.getByText('library.storage.noneFound')).toBeInTheDocument();
   });
 
   it("lists each server's libraries tagged with that server", () => {

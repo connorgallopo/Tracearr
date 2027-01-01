@@ -1063,7 +1063,10 @@ export interface UserRangeStats {
   }[];
   /** Top 5 by sessions */
   devices: {
-    device: string;
+    deviceKey: string;
+    playerName: string | null;
+    product: string | null;
+    device: string | null;
     platform: string | null;
     sessions: number;
     directPlayRate: number | null;
@@ -1402,6 +1405,18 @@ export interface StorageWarning {
   applicable: boolean;
   issues: StorageMountIssue[];
   bootId: string;
+  dismissed: boolean;
+}
+
+/** Whether the all-in-one image moved its database to PostgreSQL 18 or stayed on 15, and why. */
+export type DatabaseMove =
+  | { state: 'done' }
+  | { state: 'stayed'; reason: 'failed' }
+  | { state: 'stayed'; reason: 'space'; neededBytes: number; freeBytes: number };
+
+/** GET /settings/database-move. No move outside the all-in-one image and on its new installs. */
+export interface DatabaseMoveNotice {
+  move: DatabaseMove | null;
   dismissed: boolean;
 }
 
@@ -2594,12 +2609,12 @@ export interface RunningTasksResponse {
 // Engagement Tracking Types
 // =============================================================================
 
-// Engagement tier based on cumulative watch completion percentage
+// How far one person got with a title: the stored watched flag, else a share of its length
 export type EngagementTier =
   | 'abandoned' // < 20%
   | 'sampled' // 20-49%
-  | 'engaged' // 50-84%
-  | 'watched' // 85%+ (matches WATCH_COMPLETION_THRESHOLD)
+  | 'engaged' // 50%+
+  | 'watched' // Marked watched
   | 'rewatched' // 200%+
   | 'unknown'; // Missing duration data
 
@@ -3013,9 +3028,20 @@ export interface LibraryStorageResponse {
 }
 
 // Library Duplicates Response (GET /library/duplicates)
-/** 'version' groups are one title whose single library item carries several
- * physical files; the others group distinct items (copies) by identity. */
-export type MatchType = 'imdb' | 'tmdb' | 'tvdb' | 'mbid' | 'fuzzy' | 'version';
+/**
+ * duplicate: two or more files of one title in 4K, or two or more below it.
+ * possible: names that look alike, or an id that the files speak against.
+ * version: a 4K file beside a lower one, or two editions, mostly kept on purpose.
+ */
+export type DuplicateKind = 'duplicate' | 'possible' | 'version';
+
+/**
+ * Why a possible group may not be one title. name: the titles differ, or the ids in the paths do.
+ * year: the years in the paths differ by more than one. part: a number or a last letter in the file
+ * names differs, as it does for parts and discs. unproven: the names are equal, and that is all that
+ * speaks for it.
+ */
+export type DuplicateDoubt = 'name' | 'year' | 'episode' | 'part' | 'length' | 'unproven';
 
 /** One physical file of a duplicate item */
 export interface DuplicateItemVersion {
@@ -3024,8 +3050,15 @@ export interface DuplicateItemVersion {
   resolution: string | null;
   videoCodec: string | null;
   audioCodec: string | null;
+  audioChannels: number | null;
+  /** From size and bitrate, right within about 1 %; null where the server sends no bitrate */
+  durationSeconds: number | null;
+  /** What the server calls the edition, or else what the file or its folder does */
+  editionTitle: string | null;
   fileSize: number | null;
   filePath: string | null;
+  /** Among the countedFiles of its group; a mirror is when the file it repeats is */
+  isCounted?: boolean;
   /**
    * The same physical file already listed elsewhere in the group (equal byte
    * size, the codebase-wide mirror heuristic). Jellyfin merged-version
@@ -3057,36 +3090,30 @@ export interface DuplicateItem {
 
 export interface DuplicateGroup {
   matchKey: string;
-  matchType: MatchType;
-  confidence: number;
-  serverCount: number;
-  /** All copies live on one server (cross-library copies or one item's versions) */
-  sameServer: boolean;
+  kind: DuplicateKind;
+  /** Set on a possible group */
+  doubt: DuplicateDoubt | null;
   items: DuplicateItem[];
-  /**
-   * Distinct physical files in the group after mirror dedup. Optional only
-   * because responses cached before the field existed can still be served
-   * for up to an hour; the server always sets it.
-   */
-  uniqueFileCount?: number;
   /** Mirror-deduped bytes: the same physical file (equal size) counts once */
   totalStorageBytes: number;
-  /** Bytes freed by keeping only the best-quality file */
+  /** Files that count as copies of each other; a 4K file beside two lower ones is not among them */
+  countedFiles: number;
+  countedBytes: number;
+  /** Bytes freed by keeping only the best of the counted files; 0 unless the group is a duplicate */
   potentialSavingsBytes: number;
+  /** The 4K files of a version group, null where it has none */
+  uhd: {
+    bytes: number;
+    /** Null where one item holds the 4K file and a lower one: servers do not say which was played */
+    plays: number | null;
+  } | null;
 }
 
 export interface DuplicatesSummary {
+  groupsByKind: Record<DuplicateKind, number>;
+  /** Both totals are for groups of the kind duplicate only */
   totalGroups: number;
-  totalDuplicateItems: number;
   totalPotentialSavingsBytes: number;
-  byMatchType: {
-    imdb: number;
-    tmdb: number;
-    tvdb: number;
-    mbid: number;
-    fuzzy: number;
-    version: number;
-  };
 }
 
 export interface DuplicatesResponse {

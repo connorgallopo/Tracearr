@@ -95,7 +95,7 @@ describe('album SQL', () => {
   it('counts the window by first day and judges finishes with the shared test', () => {
     const text = render(albumSummarySql(OWNER_QUERY, albumWindow(NOW)));
     expect(text).toContain('COUNT(*) FILTER (WHERE counted AND first_day >=');
-    expect(text).toContain('COALESCE(max_progress_ms, 0) >= content_duration_ms * 0.85');
+    expect(text).toContain('COUNT(*) FILTER (WHERE any_watched)::int AS finished');
   });
 
   it('dedupes tracks by number and title in album order', () => {

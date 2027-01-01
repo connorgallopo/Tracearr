@@ -28,12 +28,14 @@ echo "[Tracearr] Waiting for PostgreSQL..."
 for i in $(seq 1 $MAX_RETRIES); do
     if pg_isready -h 127.0.0.1 -p 5432 -U tracearr -q; then
         echo "[Tracearr] PostgreSQL is ready"
+        # Before anything else opens a database
+        /update-timescaledb.sh
         # Ensure tracearr is a superuser (needed for backup/restore extension operations).
         # Uses local socket (trust auth) to connect as postgres superuser.
-        psql -U postgres -c "ALTER USER tracearr WITH SUPERUSER;" 2>/dev/null || true
-        # The entrypoint only creates the extension right after initdb, so a first start
-        # that failed between the two leaves the database without it for good.
-        psql -U postgres -d tracearr -qc "CREATE EXTENSION IF NOT EXISTS timescaledb;" \
+        psql -X -w -U postgres -c "ALTER USER tracearr WITH SUPERUSER;" 2>/dev/null || true
+        # Images before PostgreSQL 18 created the extension after the database was in place, so a
+        # first start that failed between the two left the database without it for good.
+        psql -X -w -U postgres -d tracearr -qc "CREATE EXTENSION IF NOT EXISTS timescaledb;" \
             || echo "[Tracearr] WARNING: could not create the timescaledb extension"
         break
     fi

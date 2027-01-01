@@ -16,7 +16,9 @@ import {
 import {
   RESTORE_PHASES,
   compareVersions,
+  imageForOldBackup,
   pickRestoreVersion,
+  runsHaImageOn18,
   type BackupListItem,
 } from '@tracearr/shared';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -238,14 +240,10 @@ function BackupCard({ onRestore }: { onRestore: (backup: BackupListItem) => void
 
 const majorOf = (version = '') => parseInt(version, 10) || 0;
 
-/**
- * TimescaleDB's -ha images are built on Ubuntu and keep their data in another folder than the plain
- * ones, so only owners who are on PostgreSQL 18 with one can change to ours and keep their data. A
- * PostgreSQL 18 from Ubuntu's own packages looks the same.
- */
+/** Only owners who already have an image like ours can change to it and keep their data. */
 function canChangeToPublishedImage(serverPgVersion: string, newest: string | null): boolean {
   return (
-    /^18\b.*Ubuntu/.test(serverPgVersion) &&
+    runsHaImageOn18(serverPgVersion) &&
     newest !== null &&
     PUBLISHED_DATABASE_IMAGE.timescaleVersions.some((ours) => compareVersions(newest, ours) <= 0)
   );
@@ -275,6 +273,16 @@ function ImageSetting({ setup, value }: { setup: string; value: string }) {
   );
 }
 
+function ImageSettings({ image, helmText }: { image: string; helmText?: string }) {
+  return (
+    <>
+      <ImageSetting setup="Docker Compose" value={`image: ${image}`} />
+      {helmText && <p>{helmText}</p>}
+      <ImageSetting setup="Helm" value={`timescale.image.tag=${image.split(':')[1]}`} />
+    </>
+  );
+}
+
 function VersionRefusal({
   refusal,
   backupVersion,
@@ -292,6 +300,29 @@ function VersionRefusal({
   const publishedImageLoadsIt =
     canChangeToPublishedImage(serverPgVersion, refusal.newest) &&
     pickRestoreVersion(backupVersion, timescaleVersions).ok;
+  const olderImage = imageForOldBackup(backupVersion, serverPgVersion);
+
+  let fix = <p>{t('backup.restore.tsVersionFix', { version: backupVersion })}</p>;
+  if (publishedImageLoadsIt) {
+    fix = (
+      <>
+        <p>{t('backup.restore.databaseImageFix')}</p>
+        <ImageSettings image={name} helmText={t('backup.restore.databaseImageHelm')} />
+        <p>{t('backup.restore.databaseImageOwnServer', { version: backupVersion })}</p>
+      </>
+    );
+  } else if (olderImage) {
+    fix = (
+      <>
+        <p>
+          {refusal.reason === 'too_new'
+            ? t('backup.restore.databaseImageFix')
+            : t('backup.restore.databaseImageOlder')}
+        </p>
+        <ImageSettings image={olderImage} />
+      </>
+    );
+  }
 
   return (
     <>
@@ -303,17 +334,7 @@ function VersionRefusal({
             })
           : t('backup.restore.tsVersionMissing', { backupVersion })}
       </p>
-      {publishedImageLoadsIt ? (
-        <>
-          <p>{t('backup.restore.databaseImageFix')}</p>
-          <ImageSetting setup="Docker Compose" value={`image: ${name}`} />
-          <p>{t('backup.restore.databaseImageHelm')}</p>
-          <ImageSetting setup="Helm" value={`timescale.image.tag=${name.split(':')[1]}`} />
-          <p>{t('backup.restore.databaseImageOwnServer', { version: backupVersion })}</p>
-        </>
-      ) : (
-        <p>{t('backup.restore.tsVersionFix', { version: backupVersion })}</p>
-      )}
+      {fix}
     </>
   );
 }

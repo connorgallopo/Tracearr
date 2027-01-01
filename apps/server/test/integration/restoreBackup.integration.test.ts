@@ -427,7 +427,7 @@ describe('restoring a backup that is 20 days old', () => {
         await queryIn(
           live,
           `SELECT job_id, proc_name, last_run_started_at FROM timescaledb_information.job_stats
-           JOIN timescaledb_information.jobs USING (job_id) WHERE last_run_started_at IS NOT NULL AND job_id >= 1000`
+           JOIN timescaledb_information.jobs USING (job_id) WHERE last_run_started_at > '-infinity' AND job_id >= 1000`
         )
       ).toEqual([]);
 

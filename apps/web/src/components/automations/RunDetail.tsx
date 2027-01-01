@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Check, ChevronDown, CircleDot, MinusCircle, PencilRuler, X, XCircle } from 'lucide-react';
 import {
+  getMediaDisplay,
   isPlacedLocal,
   LOCAL_NETWORK_COUNTRY,
   type AutomationRun,
@@ -35,7 +36,7 @@ import {
   triggerLabel,
   type Translate,
 } from '@/lib/automations';
-import { getMediaDisplay, getMediaLinks } from '@/lib/utils';
+import { getMediaLinks } from '@/lib/utils';
 import { formatDate } from '@/lib/dateFormat';
 
 /** Step zero, as the recorder writes it. */

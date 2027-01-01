@@ -104,7 +104,7 @@ describe('library list ordering', () => {
   });
 
   it('orders duplicate versions by byte size, largest first', async () => {
-    const res = await app.inject({ method: 'GET', url: '/library/duplicates?includeFuzzy=false' });
+    const res = await app.inject({ method: 'GET', url: '/library/duplicates' });
     expect(res.statusCode).toBe(200);
     const body = res.json<DuplicatesResponse>();
     const zed = body.duplicates.flatMap((g) => g.items).find((i) => i.title === 'Zed');
@@ -135,7 +135,7 @@ describe('library list ordering', () => {
 
     const res = await app.inject({
       method: 'GET',
-      url: `/library/duplicates?includeFuzzy=false&serverIds=${server.id}`,
+      url: `/library/duplicates?serverIds=${server.id}`,
     });
     const groups = res.json<DuplicatesResponse>().duplicates;
     expect(groups.map((g) => g.items[0]?.title)).toEqual(['frees ten', 'frees nine']);

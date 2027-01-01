@@ -10,7 +10,7 @@
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { sql } from 'drizzle-orm';
-import { statsQuerySchema, type PlaybackHoursResponse } from '@tracearr/shared';
+import { splitListParam, statsQuerySchema, type PlaybackHoursResponse } from '@tracearr/shared';
 import { databaseZone, rangeBucket, resolveDateRange, SERIES_BUCKET_INTERVAL } from './utils.js';
 import { seriesMeta } from './queries.js';
 import { resolveServerIds } from '../../utils/serverFiltering.js';
@@ -25,7 +25,8 @@ import {
 
 const formatDevicesSchema = statsQuerySchema.safeExtend({
   platform: z.string().min(1).max(100),
-  codec: z.string().min(1).max(50),
+  // Several stored codecs can have one name, and with it one cell
+  codec: z.string().transform(splitListParam).pipe(z.string().max(50).array().min(1)),
 });
 
 /** The plays a request asks for, or null when its query is not valid. */
@@ -78,7 +79,7 @@ export const devicesRoutes: FastifyPluginAsync = async (app) => {
     const params = await readDeviceStatsParams(request);
     if (!cell.success || !params) return reply.badRequest('Invalid query parameters');
     const { platform, codec } = cell.data;
-    return { data: await queryFormatDevices({ ...params, platform, codec }) };
+    return { data: await queryFormatDevices({ ...params, platform, codecs: codec }) };
   });
 
   /**

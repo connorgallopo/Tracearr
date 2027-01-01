@@ -705,6 +705,29 @@ describe('proxyImage cache-miss pipeline', () => {
       }
     });
 
+    it("fetches a channel's logo at the link Silo signs while the channel is watched, without the key", async () => {
+      const url = 'http://silo-logo.local:8090';
+      mockSelectChain([{ id: 'server-l', type: 'silo', url, token: 'silo-key' }]);
+      const [viewer] = silo.liveStreams.viewers;
+      const exp = Math.floor(Date.now() / 1000) + 3600;
+      const link = `/api/v2/tv/channel-logos/${viewer?.channel_id}/1fa54ae9e58d156c?exp=${exp}&sig=c2ln`;
+      fetchSpy.mockImplementationOnce(async () =>
+        Response.json({ viewers: [{ ...viewer, channel_logo_url: link }] })
+      );
+
+      const result = await proxyImage({
+        serverId: randomUUID(),
+        imagePath: `/tv-channels/${viewer?.channel_id}/logo?v=1fa54ae9e58d156c`,
+        width: 240,
+        height: 360,
+      });
+
+      expect(result.contentType).toBe('image/webp');
+      expect(fetchedUrls()).toEqual([`${url}/api/v2/admin/tv/streams`, `${url}${link}`]);
+      const [, init] = (fetchSpy.mock.calls as [string, RequestInit][])[1] ?? [];
+      expect(init?.headers).not.toHaveProperty('Authorization');
+    });
+
     it('fetches nothing for a stored path that is not a Silo poster path', async () => {
       const result = await proxyImage({
         serverId: randomUUID(),

@@ -16,7 +16,7 @@ import {
   mediaHeadline,
   mediaSubtitle,
   qualityMoves,
-  qualityText,
+  qualityName,
 } from '../formatters/media.js';
 import { formatPluginUpdateMessage } from '../formatters/pluginUpdate.js';
 import { formatServerUpMessage } from '../formatters/serverUp.js';
@@ -33,12 +33,7 @@ import {
 } from './emailTransport.js';
 import { fitted, ownText, textOf } from './overrides.js';
 import { fetchPoster, posterFilename } from './poster.js';
-import {
-  formatDuration,
-  getMediaDisplay,
-  getUserDisplayName,
-  nameWithProfile,
-} from './sessionText.js';
+import { formatDuration, getUserDisplayName, mediaLine, nameWithProfile } from './sessionText.js';
 import type { NotificationEvent } from '../events.js';
 import type { MediaAddedContext, MediaUpgradedContext, NotificationPayload } from '../types.js';
 import type { DeliverContext, DestinationType, RenderContext, TestReport } from './types.js';
@@ -112,13 +107,13 @@ function qualityLines(ctx: MediaAddedContext | MediaUpgradedContext): string[] {
   // A merged batch's quality is only its lead episode's, which says nothing of the rest.
   if (ctx.addedEpisodeNumbers !== undefined) return [];
   const video = [
-    qualityText('resolution', ctx.to.resolution),
-    qualityText('dynamicRange', ctx.to.dynamicRange),
-    qualityText('videoCodec', ctx.to.videoCodec),
+    qualityName('resolution', ctx.to.resolution),
+    qualityName('dynamicRange', ctx.to.dynamicRange),
+    qualityName('videoCodec', ctx.to.videoCodec),
   ].filter(Boolean);
   const audio = [
-    qualityText('audioCodec', ctx.to.audioCodec),
-    qualityText('audioChannels', ctx.to.audioChannels),
+    qualityName('audioCodec', ctx.to.audioCodec),
+    qualityName('audioChannels', ctx.to.audioChannels),
   ].filter(Boolean);
   const lines: string[] = [];
   if (video.length > 0) lines.push(video.join(' '));
@@ -154,19 +149,17 @@ function textFor(payload: NotificationPayload): { title: string; message: string
       });
     case 'stream_started': {
       const { session } = payload.context;
-      const { title, subtitle } = getMediaDisplay(session);
       return textOf(payload, {
         title: 'Stream Started',
-        message: `${nameWithProfile(getUserDisplayName(session), session.nonMainProfile)} started watching ${subtitle ? `${title} - ${subtitle}` : title}`,
+        message: `${nameWithProfile(getUserDisplayName(session), session.nonMainProfile)} started watching ${mediaLine(session)}`,
       });
     }
     case 'stream_stopped': {
       const { session } = payload.context;
-      const { title, subtitle } = getMediaDisplay(session);
       const duration = session.durationMs ? ` (${formatDuration(session.durationMs)})` : '';
       return textOf(payload, {
         title: 'Stream Ended',
-        message: `${nameWithProfile(getUserDisplayName(session), session.nonMainProfile)} finished watching ${subtitle ? `${title} - ${subtitle}` : title}${duration}`,
+        message: `${nameWithProfile(getUserDisplayName(session), session.nonMainProfile)} finished watching ${mediaLine(session)}${duration}`,
       });
     }
     case 'server_down':

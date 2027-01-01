@@ -362,9 +362,10 @@ const evaluateTravelSpeedKmh: ConditionEvaluator = (
   const excludeSameDevice = condition.params?.exclude_same_device ?? true;
   const isIdentitySession = belongsToIdentity(context);
 
-  // Get previous sessions for this user (excluding current session by reference)
+  // Get previous sessions for this user (excluding current session by reference). One with no
+  // address says nothing about where the user was, so the one before it is compared.
   let previousSessions = recentSessions
-    .filter((s) => isIdentitySession(s) && s !== session)
+    .filter((s) => isIdentitySession(s) && s !== session && !hasNoAddress(s))
     .sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime());
 
   // When exclude_same_device is true, only compare against sessions from different devices.
@@ -494,9 +495,12 @@ const evaluateUniqueDevicesInWindow: ConditionEvaluator = (
     (s) => isIdentitySession(s) && new Date(s.startedAt) >= cutoff
   );
 
-  // Count unique devices (by deviceId, falling back to playerName)
+  // By deviceId, falling back to playerName. Coarser than deviceKeySql on purpose: telling apps
+  // apart too would find more devices, and rules owners have set would fire more often.
   const devices = new Set<string>();
+  // A session its server names no device for may be on one already counted.
   const addDevice = (deviceId: string | null, playerName: string | null) => {
+    if (!deviceId && !playerName) return;
     const identifier = deviceId ?? playerName ?? 'unknown';
     devices.add(identifier);
   };

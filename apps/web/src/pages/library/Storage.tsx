@@ -47,8 +47,6 @@ export function LibraryStorage() {
   // Check library status - fan out per server to detect which need setup
   const statusResult = useLibraryStatus(selectedServerIds);
 
-  // Pagination state for tables
-  const [duplicatesPage, setDuplicatesPage] = useState(1);
   const [roiPage, setRoiPage] = useState(1);
   const rangeKey = `${apiPeriod}:${startDate}:${endDate}`;
   const [prevRangeKey, setPrevRangeKey] = useState(rangeKey);
@@ -167,12 +165,8 @@ export function LibraryStorage() {
 
   // Duplicates cover same-server copies and versions too, so the KPI and
   // table render for single-server installs as well
-  const duplicates = useLibraryDuplicates(
-    selectedServerIds,
-    duplicatesPage,
-    10,
-    selectedServerIds.length > 0
-  );
+  const duplicates = useLibraryDuplicates(selectedServerIds);
+  const duplicateTitles = duplicates.data?.summary.totalGroups ?? 0;
 
   // Combined stale summary for KPI card
   const staleSummary = useLibraryStale(selectedServerIds, null, 90, 'all', 1, 1);
@@ -322,16 +316,16 @@ export function LibraryStorage() {
           value={
             duplicates.isError
               ? '—'
-              : t('library.storage.groupCount', {
-                  count: duplicates.data?.summary.totalGroups ?? 0,
-                })
+              : duplicateTitles === 0
+                ? t('library.storage.noneFound')
+                : formatBytes(duplicates.data?.summary.totalPotentialSavingsBytes)
           }
           subValue={
             duplicates.isError
               ? t('library.storage.failedToLoad')
-              : t('library.storage.recoverableSize', {
-                  size: formatBytes(duplicates.data?.summary.totalPotentialSavingsBytes ?? 0),
-                })
+              : duplicateTitles === 0
+                ? undefined
+                : t('library.charts.qualityTimeline.titles', { count: duplicateTitles })
           }
           isLoading={duplicates.isLoading}
         />
@@ -469,16 +463,13 @@ export function LibraryStorage() {
           <CardTitle className="text-base font-medium">
             {t('library.storage.duplicatesTitle')}
           </CardTitle>
-          <p className="text-muted-foreground text-sm">{t('library.storage.duplicatesSubtitle')}</p>
+          <p className="text-muted-foreground text-sm">{t('library.storage.duplicatesDesc')}</p>
         </CardHeader>
         <CardContent>
           <DuplicatesTable
-            data={duplicates.data}
-            isLoading={duplicates.isLoading}
-            isError={duplicates.isError}
-            onRetry={() => void duplicates.refetch()}
-            page={duplicatesPage}
-            onPageChange={setDuplicatesPage}
+            serverIds={selectedServerIds}
+            isMultiServer={isMultiServer}
+            selectedServers={selectedServers}
           />
         </CardContent>
       </Card>

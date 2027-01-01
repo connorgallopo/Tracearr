@@ -120,6 +120,8 @@ export type {
   StorageMountKey,
   StorageMountIssue,
   StorageWarning,
+  DatabaseMove,
+  DatabaseMoveNotice,
   // Tailscale
   TailscaleStatus,
   TailscaleExitNode,
@@ -266,7 +268,8 @@ export type {
   StoragePrediction,
   StorageLibraryRow,
   LibraryStorageResponse,
-  MatchType,
+  DuplicateKind,
+  DuplicateDoubt,
   DuplicateItem,
   DuplicateItemVersion,
   DuplicateGroup,
@@ -601,6 +604,7 @@ export {
   PLAYS_MEDIA_GROUPS,
   SERIES_BUCKETS,
   playsBreakdownQuerySchema,
+  playsShareQuerySchema,
   playsQuerySchema,
   BANDWIDTH_PEAK_STREAMS,
   bandwidthPeakQuerySchema,
@@ -964,10 +968,12 @@ export { LOCATION_LIST_PEOPLE } from './types.js';
 // Backup constants
 export { RESTORE_PHASES } from './types.js';
 export { pickRestoreVersion } from './restoreVersions.js';
+export { imageForOldBackup, runsHaImageOn18 } from './oldBackupImage.js';
 
 // Violation utilities
 export {
   collectViolationSessions,
+  describeViolationFinding,
   getViolationDescription,
   getViolationDetails,
   formatEvidenceDescription,
@@ -975,15 +981,18 @@ export {
   formatUserList,
   CONDITION_FIELD_LABELS,
   OPERATOR_LABELS,
+  type FindingOptions,
 } from './violations.js';
 
 // Media display utilities
 export {
   formatEpisodeLabel,
+  getMediaDisplay,
   isDirectAvatarUrl,
   isProxiableAvatarUrl,
   namesShow,
   type FormatEpisodeLabelOptions,
+  type MediaDisplayFields,
 } from './media.js';
 
 // Alphabet rail letters

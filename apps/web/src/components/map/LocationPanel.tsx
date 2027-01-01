@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import {
   formatEpisodeLabel,
+  getMediaDisplay,
   POSTER_IMAGE_SIZE,
   type LocationStats,
   type LocationUserInfo,
@@ -19,7 +20,7 @@ import { SessionDetailSheet } from '@/components/history/SessionDetailSheet';
 import { getAvatarUrl } from '@/components/users/utils';
 import { useHistorySessions, type HistoryFilters } from '@/hooks/queries';
 import { imageProxyUrl } from '@/lib/api';
-import { getCountryName, getDeviceDisplayName, getMediaDisplay } from '@/lib/utils';
+import { getCountryName, getDeviceDisplayName } from '@/lib/utils';
 import { FULL_DATE_TIME_OPTIONS, formatDate, formatDuration } from '@/lib/dateFormat';
 import { locationName } from './locationKey';
 

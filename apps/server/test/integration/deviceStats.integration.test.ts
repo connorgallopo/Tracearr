@@ -17,10 +17,12 @@ import {
   type HistoryAggregates,
   type HistoryFilterOptions,
   type HistorySessionResponse,
+  type LocationStats,
   type PlaybackDevice,
   type PlaybackHoursPoint,
   type PlaybackHoursResponse,
   type TranscodingDevice,
+  type UserDevice,
 } from '@tracearr/shared';
 import {
   createTestUser,
@@ -34,7 +36,9 @@ import { sessions } from '../../src/db/schema.js';
 import { scopedServerFragment } from '../../src/lib/scope.js';
 import { sessionRoutes } from '../../src/routes/sessions/index.js';
 import { devicesRoutes } from '../../src/routes/stats/devices.js';
+import { locationsRoutes } from '../../src/routes/stats/locations.js';
 import { playsRoutes } from '../../src/routes/stats/plays.js';
+import { queryUserDevices } from '../../src/routes/users/queries/index.js';
 import { geoipService } from '../../src/services/geoip.js';
 import { transformActivityToSession } from '../../src/services/jellystat.js';
 import {
@@ -43,6 +47,10 @@ import {
   queryPlaybackHours,
   queryTranscodingDevices,
 } from '../../src/services/stats/deviceStats.js';
+import {
+  queryIdentityRangeStats,
+  resolveIdentityWindow,
+} from '../../src/services/stats/peopleStats.js';
 import { dimensionTierSql } from '../../src/utils/resolutionBuckets.js';
 import { ownerApp } from './ownerApp.js';
 
@@ -220,10 +228,11 @@ describe('which plays count', () => {
 
     expect(await queryDeviceFormats(read)).toMatchObject([{ plays: 1 }]);
     expect(await queryTranscodingDevices(read)).toMatchObject([{ person: { serverUserId: mine } }]);
-    expect(await queryFormatDevices({ ...read, platform: 'Roku', codec: 'hevc' })).toMatchObject([
-      { person: { serverUserId: mine } },
-    ]);
-    expect(await queryPlaybackHours(read)).toMatchObject([{ videoMs: 1_800_000 }]);
+    expect(await queryFormatDevices({ ...read, platform: 'Roku', codecs: ['hevc'] })).toMatchObject(
+      [{ person: { serverUserId: mine } }]
+    );
+    const filled = (await queryPlaybackHours(read)).filter((bucket) => bucket.videoMs > 0);
+    expect(filled).toMatchObject([{ videoMs: 1_800_000 }]);
   });
 });
 
@@ -416,12 +425,25 @@ describe('devices behind a format', () => {
     expect(await formatDevices('Unknown')).toMatchObject([{ deviceId: 'box', plays: 1 }]);
   });
 
+  it('reads every codec of a cell together', async () => {
+    const user = await account();
+    const [first] = await play(user, 'Roku', { transcode: 1 }, { sourceVideoCodec: 'VC1' });
+    await play(user, 'Roku', { transcode: 1 }, { sourceVideoCodec: 'WMV3', referenceId: first });
+    await play(user, 'Roku', { transcode: 2 }, { sourceVideoCodec: 'WMV3' });
+    await play(user, 'Roku', { transcode: 1 });
+
+    expect(await formatDevices('Roku', 'VC1,WMV3')).toMatchObject([{ plays: 3 }]);
+    expect(await formatDevices('Roku', 'WMV3')).toMatchObject([{ plays: 3 }]);
+    expect(await formatDevices('Roku', 'VC1')).toMatchObject([{ plays: 1 }]);
+  });
+
   it('needs a platform and a codec', async () => {
     const app = await ownerApp(devicesRoutes);
     const status = async (query: string) =>
       (await app.inject({ method: 'GET', url: `/devices/format?${query}` })).statusCode;
 
     expect(await status('platform=Roku')).toBe(400);
+    expect(await status('platform=Roku&codec=,')).toBe(400);
     expect(await status('codec=hevc')).toBe(400);
     expect(await status(`platform=${'x'.repeat(101)}&codec=hevc`)).toBe(400);
     expect(await status(`platform=Roku&codec=${'x'.repeat(51)}`)).toBe(400);
@@ -589,7 +611,11 @@ describe('opening the plays of a device in History', () => {
         counted.flatMap((plays) => [plays, plays])
       );
       for (const row of inCell) {
-        const opened = await openedPlays(row, { device: platform, codec: 'hevc' });
+        const opened = await openedPlays(row, {
+          device: platform,
+          codec: 'HEVC',
+          rawCodecs: ['hevc'],
+        });
         expect(opened.plays).toBe(row.videoTranscoded);
       }
       for (const row of await transcodingDevices()) {
@@ -628,7 +654,9 @@ describe('opening the plays of a device in History', () => {
     const [row] = await formatDevices();
 
     expect(row!.videoTranscoded).toBe(4);
-    expect(await openedPlays(row!, { device: 'Roku', codec: 'hevc' })).toMatchObject({ plays: 4 });
+    expect(
+      await openedPlays(row!, { device: 'Roku', codec: 'HEVC', rawCodecs: ['hevc'] })
+    ).toMatchObject({ plays: 4 });
   });
 
   it('filters by several devices and several formats', async () => {
@@ -1158,5 +1186,85 @@ describe('dimensionTierSql', () => {
     );
 
     expect(tiers).toEqual(sizes.map(([width, height]) => classifyByDimensions(width, height)));
+  });
+});
+
+describe('which plays share a device', () => {
+  it('is one answer on the Devices page, the person page and the map', async () => {
+    const user = await account();
+    const place = { geoCity: 'Ogden', geoCountry: 'US' };
+    let minutes = 60;
+    const from = (
+      deviceId: string | null,
+      playerName: string | null,
+      product: string | null,
+      referenceId?: string
+    ) =>
+      play(
+        user,
+        'Roku',
+        { transcode: 1 },
+        {
+          deviceId,
+          playerName,
+          product,
+          referenceId,
+          startedAt: new Date(Date.now() - minutes-- * 60_000),
+          ...place,
+        }
+      );
+    await from(null, 'Chrome', 'Plex Web');
+    await from('', 'Chrome', 'Plex Web');
+    await from('', 'Chrome', 'Infuse');
+    await from('abc', 'Kitchen', 'Plex Web');
+    await from('abc', null, 'Plex Web');
+    const [resumed] = await from('abc', null, 'Infuse');
+    await from('tv', 'Den', 'Infuse', resumed);
+    await from(null, null, 'Infuse');
+    await from(null, '', null);
+
+    const app = await ownerApp(locationsRoutes);
+    const map = (await app.inject({ url: '/locations?period=week' })).json<{
+      data: LocationStats[];
+    }>();
+    await app.close();
+    const person = await queryUserDevices(db, user);
+
+    const { devices: top } = await queryIdentityRangeStats({
+      serverUserIds: [user],
+      hasProfiles: false,
+      resolvedServerIds: undefined,
+      window: resolveIdentityWindow({ period: 'week' }),
+    });
+    const named = (device: Pick<UserDevice, 'playerName' | 'product' | 'device' | 'platform'>) => [
+      device.playerName,
+      device.product,
+      device.device,
+      device.platform,
+    ];
+
+    expect(await transcodingDevices()).toHaveLength(6);
+    expect(map.data.map((row) => row.deviceCount)).toEqual([6]);
+    expect(person).toHaveLength(6);
+    expect(top).toEqual(
+      top.map((row) => {
+        const listed = person.find((device) => String(named(device)) === String(named(row)));
+        return expect.objectContaining({ sessions: listed?.sessionCount, directPlayRate: 0 });
+      })
+    );
+    expect(top).toHaveLength(5);
+    expect(
+      person
+        .filter((device) => !device.deviceId)
+        .map((device) => [device.playerName, device.product, device.sessionCount])
+        .sort()
+    ).toEqual(
+      [
+        ['Chrome', 'Plex Web', 2],
+        ['Chrome', 'Infuse', 1],
+        [null, 'Infuse', 1],
+        [null, null, 1],
+      ].sort()
+    );
   });
 });

@@ -17,8 +17,9 @@ import {
   normalizeStreamDecisions,
   type StreamDecisions,
 } from '../../../utils/transcodeNormalizer.js';
+import { liveViewerKey } from '../shared/liveViewers.js';
 import { calculateProgress } from '../shared/parserUtils.js';
-import { rollupVersions } from '../shared/versionUtils.js';
+import { realEdition, rollupVersions } from '../shared/versionUtils.js';
 import type {
   DownloadSourceDescription,
   DownloadSourceRequest,
@@ -261,7 +262,7 @@ function fileVersion(file: TofaMediaFile): MediaItemVersion {
     audioCodec: file.audio_codec?.toUpperCase(),
     audioChannels: audio?.channels ?? undefined,
     audioAtmos: audio?.atmos,
-    editionTitle: file.edition ?? undefined,
+    editionTitle: realEdition(file.edition),
     container: file.container?.toLowerCase(),
     bitrate: file.bitrate === null ? undefined : Math.round(file.bitrate / 1000),
     fileSize: file.file_size ?? undefined,
@@ -601,17 +602,11 @@ export function parseTofaSession(
   };
 }
 
-/**
- * Prefixes the session key of a live viewer listed under now-playing live_sessions with no
- * playback session. tofa stops only playback sessions, so Tracearr cannot stop it.
- */
-export const LIVE_VIEWER_PREFIX = 'viewer:';
-
 /** A viewer of a live channel that has no row on the session list */
 export function parseTofaLiveSession(live: TofaLiveNowPlayingSession): MediaSession {
   const { viewer, sent } = live;
   return {
-    sessionKey: `${LIVE_VIEWER_PREFIX}${viewer.viewer_id}`,
+    sessionKey: liveViewerKey(viewer.viewer_id),
     mediaId: viewer.channel_id,
     user: {
       id: viewer.user_id,

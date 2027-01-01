@@ -45,7 +45,7 @@ import {
 import { isLocalSession } from '../../db/sessions/rules.js';
 import { clearDbWriteTracking } from './dbWriteThrottle.js';
 import { pickStreamDetailFields } from './sessionMapper.js';
-import { canTerminate } from './sessionIdentity.js';
+import { canTerminate, replacesOpenPlayOf } from './sessionIdentity.js';
 import {
   calculateStopDuration,
   checkWatchCompletion,
@@ -714,13 +714,18 @@ export async function createSessionWithRulesAtomic(
     : undefined;
 
   // STEP 1: Check for quality change (active session with same user+device+ratingKey)
-  if (processed.ratingKey) {
+  const replacesPlayOf = replacesOpenPlayOf(server.type, processed.deviceId);
+  if (processed.ratingKey && replacesPlayOf) {
     // Time bound reduces TimescaleDB chunk scanning (only recent chunks can have active sessions)
     const chunkBound = new Date(Date.now() - ACTIVE_SESSION_CHUNK_BOUND_MS);
 
     const deviceCondition = processed.deviceId
       ? eq(sessions.deviceId, processed.deviceId)
       : isNull(sessions.deviceId);
+    const sameFile =
+      replacesPlayOf === 'deviceAndFile'
+        ? sql`${sessions.serverVersionKey} IS NOT DISTINCT FROM ${processed.serverVersionKey ?? null}`
+        : undefined;
 
     const activeSameContent = await db
       .select()
@@ -730,6 +735,7 @@ export async function createSessionWithRulesAtomic(
           eq(sessions.serverUserId, serverUser.id),
           eq(sessions.ratingKey, processed.ratingKey),
           deviceCondition,
+          sameFile,
           sameProfile,
           isNull(sessions.stoppedAt),
           gte(sessions.startedAt, chunkBound)

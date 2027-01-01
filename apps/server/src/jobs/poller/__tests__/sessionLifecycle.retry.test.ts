@@ -427,7 +427,12 @@ describe('a continuation stop is not a stream ending', () => {
     watched: false,
   } as Parameters<typeof stopSessionAtomic>[0]['session'];
 
-  const processed = { ratingKey: 'rk-2', deviceId: 'device-1', progressMs: 0 } as ProcessedSession;
+  const processed = {
+    sessionKey: 'session-key-2',
+    ratingKey: 'rk-2',
+    deviceId: 'device-1',
+    progressMs: 0,
+  } as ProcessedSession;
   const server = { id: 'server-1', name: 'Test Plex', type: 'plex' as const };
 
   /** The create path is driven only as far as the stop: the step after it throws on purpose. */
@@ -516,6 +521,7 @@ describe('chain lookups', () => {
     await expect(
       createSessionWithRulesAtomic({
         processed: {
+          sessionKey: 'session-key-1',
           ratingKey: 'rk-1',
           deviceId: 'device-1',
           progressMs: 0,
@@ -531,6 +537,22 @@ describe('chain lookups', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it.each(['plex', 'jellyfin', 'emby'] as const)(
+    'look for an open play of the item on the device whatever its file, on %s',
+    async (type) => {
+      const [openPlay, ...others] = await lookupWheres(type, null);
+      expect(others).toHaveLength(1);
+      expect(openPlay).toContain('sessions.device_id =');
+      expect(openPlay).toContain('sessions.stopped_at is null');
+      expect(openPlay).not.toContain('server_version_key');
+    }
+  );
+
+  it('look for an open play of the same file on tofa, and for none on Silo', async () => {
+    expect((await lookupWheres('tofa', null))[0]).toContain('server_version_key');
+    expect(await lookupWheres('silo', null)).toHaveLength(1);
   });
 
   it('match the profile only on a server with profiles', async () => {

@@ -10,7 +10,6 @@ import {
   formatLocationCompact,
   getBufferedPercent,
   getDeviceDisplayName,
-  getMediaDisplay,
   getMediaLinks,
 } from '@/lib/utils';
 import { imageProxyUrl } from '@/lib/api';
@@ -28,6 +27,7 @@ import { MediaPageLink } from '@/components/media/MediaPageLink';
 import {
   PLAYBACK_DECISION_LABEL_KEYS,
   POSTER_IMAGE_SIZE,
+  getMediaDisplay,
   type ActiveSession,
 } from '@tracearr/shared';
 

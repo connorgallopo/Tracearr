@@ -214,6 +214,27 @@ describe('api.sessions history filters', () => {
   });
 });
 
+describe('api.stats platforms and quality', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('ask for music, as the charts beside them do', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(() => Promise.resolve(Response.json({ data: [] })));
+
+    await api.stats.platforms({ period: 'month' });
+    await api.stats.quality({ period: 'month' });
+
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    for (const [url] of fetchSpy.mock.calls) {
+      const sent = new URL(String(url), 'http://localhost').searchParams;
+      expect(sent.get('includeMusic')).toBe('true');
+    }
+  });
+});
+
 describe('api.import.jellystat.upload', () => {
   class FakeXhr {
     static last: FakeXhr;

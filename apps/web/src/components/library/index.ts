@@ -1,7 +1,6 @@
 export { ErrorState, InlineErrorState } from './ErrorState';
 export { LibraryEmptyState } from './LibraryEmptyState';
 export { QualityTrend } from './QualityTrend';
-export { MatchTypeBadge } from './MatchTypeBadge';
 export { DuplicatesTable } from './DuplicatesTable';
 export { StaleContentTabs } from './StaleContentTabs';
 export { RoiTable } from './RoiTable';

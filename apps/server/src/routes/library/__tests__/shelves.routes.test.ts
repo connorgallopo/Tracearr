@@ -107,7 +107,7 @@ function mockEmptyCompute() {
 }
 
 const isRecentlyAddedMovies = (text: string) => text.includes('WITH page AS');
-const isRecentlyAddedShows = (text: string) => text.includes('added_episodes AS');
+const isRecentlyAddedShows = (text: string) => text.includes('newest_episodes AS');
 const isMostPopularCandidates = (text: string) =>
   text.includes('ORDER BY plays DESC, viewers DESC, watch_time_ms DESC');
 const isMovieGuard = (text: string) => text.includes("am.media_type = 'movie'");
@@ -207,7 +207,9 @@ describe('GET /library/shelves', () => {
 
     const response = await app.inject({ method: 'GET', url: '/library/shelves' });
     expect(response.statusCode).toBe(200);
-    expect(recentlyAddedShowsSql).toContain('COUNT(DISTINCT e.id) FILTER (WHERE');
+    expect(recentlyAddedShowsSql).toMatch(
+      /COUNT\(DISTINCT e\.id\)::int[^;]*li\.created_at >= [^;]*li\.created_at < [^;]*AS new_episodes/
+    );
     expect(recentlyAddedShowsSql).not.toContain('COUNT(*)::int AS new_episodes');
   });
 

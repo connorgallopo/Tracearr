@@ -129,7 +129,7 @@ jobs:
 
     services:
       timescale:
-        image: timescale/timescaledb:2.29.1-pg18@sha256:373eb0fee9c0f8e0b4b0d4e74c7d0dd463dce05de6b49982701c4b540e94cba0
+        image: timescale/timescaledb:2.32.3-pg18@sha256:4deb92527e98e7d694a5726f8a667d9ab40f04f8e38c3dc7f8c778f5cad430e9
         ports:
           - 5433:5432
         env:
@@ -507,6 +507,9 @@ jobs:
       # Before the tags exist: nothing points to an image that fails here
       - name: Smoke test start and stop
         run: .github/scripts/smoke-supervised.sh "$REGISTRY/$IMAGE_NAME@${{ steps.build.outputs.digest }}"
+
+      - name: Smoke test a database of PostgreSQL 15
+        run: .github/scripts/smoke-supervised-move.sh "$REGISTRY/$IMAGE_NAME@${{ steps.build.outputs.digest }}"
 
       - name: Export digest
         run: |

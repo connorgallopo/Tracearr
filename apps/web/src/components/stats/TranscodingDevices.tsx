@@ -3,13 +3,7 @@ import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router';
 import { X } from 'lucide-react';
-import {
-  formatMediaTech,
-  type DeviceChange,
-  type DeviceFormatPlays,
-  type FormatDevice,
-  type TranscodingDevice,
-} from '@tracearr/shared';
+import { type DeviceChange, type FormatDevice, type TranscodingDevice } from '@tracearr/shared';
 import { PLAYBACK_COLORS } from '@/components/charts/chartUtils';
 import { InlineErrorState } from '@/components/library/ErrorState';
 import { ShareTrack } from '@/components/library/ShareList';
@@ -24,6 +18,7 @@ import {
   devicePlaysHref,
   deviceRowId,
   mainChange,
+  type CellPlays,
   type DeviceCell,
 } from '@/lib/deviceStats';
 import { formatDecimal } from '@/lib/formatters';
@@ -195,7 +190,7 @@ function CellSummary({
   devices = [],
   isLoading,
 }: {
-  plays: DeviceFormatPlays;
+  plays: CellPlays;
   devices: ListedDevice[] | undefined;
   isLoading: boolean;
 }) {
@@ -242,7 +237,7 @@ function DeviceListSkeleton() {
 interface TranscodingDevicesProps {
   devices: TranscodingDevice[] | FormatDevice[] | undefined;
   /** The picked cell with its plays. Without one, the list is every device whose video was transcoded. */
-  cell: { cell: DeviceCell; plays: DeviceFormatPlays } | null;
+  cell: { cell: DeviceCell; plays: CellPlays } | null;
   onClear: () => void;
   isLoading: boolean;
   error: Error | null;
@@ -295,7 +290,7 @@ export function TranscodingDevices({
           {picked
             ? t('pages:devices.cell', {
                 device: picked.cell.device,
-                format: formatMediaTech(picked.cell.codec),
+                format: picked.cell.codec,
               })
             : t('pages:devices.mostTranscoded')}
         </CardTitle>

@@ -229,6 +229,23 @@ describe('PersonalDashboard', () => {
     expect(screen.queryByText('dashboard.dayStreak')).not.toBeInTheDocument();
   });
 
+  it('counts plays and titles without the short starts and keeps their watch time', () => {
+    load({ currentStreak: 0 });
+    vi.mocked(useHistoryAggregates).mockImplementation((filters) =>
+      query(
+        filters?.excludeShortSessions
+          ? { playCount: 5, uniqueContent: 4, totalWatchTimeMs: 6_000_000, listenTimeMs: 0 }
+          : { playCount: 15, uniqueContent: 12, totalWatchTimeMs: 6_360_000, listenTimeMs: 0 }
+      )
+    );
+
+    renderPage();
+
+    expect(screen.getByText('5')).toBeInTheDocument();
+    expect(screen.getByText('4')).toBeInTheDocument();
+    expect(screen.getByText('1h 46m')).toBeInTheDocument();
+  });
+
   it('omits the last 30 days when nothing was played in them', () => {
     load();
     vi.mocked(useHistoryAggregates).mockReturnValue(

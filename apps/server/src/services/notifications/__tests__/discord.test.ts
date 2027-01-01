@@ -9,13 +9,18 @@ const mockBuildMediaLinks = vi.fn();
 vi.mock('../mediaLinks.js', () => ({
   buildMediaLinks: (...args: unknown[]) => mockBuildMediaLinks(...args) as unknown,
 }));
+const mockGetSetting = vi.fn();
+vi.mock('../../settings.js', () => ({ getSetting: () => mockGetSetting() as unknown }));
 
 import { createMockActiveSession } from '../../../test/fixtures.js';
 import { discordType, fitEmbed, type DiscordEmbed } from '../destinations/discord.js';
 import {
   KIDS,
+  MEASURED,
+  measuredViolation,
   mediaUpgraded,
   mergedEpisodesAdded,
+  namedPlays,
   serverUpAfterOutage,
   session,
   violation,
@@ -25,6 +30,7 @@ import type { RenderContext } from '../destinations/types.js';
 
 mockProxyImage.mockResolvedValue({ data: Buffer.alloc(0), contentType: 'image/svg+xml' });
 mockBuildMediaLinks.mockResolvedValue([]);
+mockGetSetting.mockResolvedValue('imperial');
 
 const config = { webhookUrl: 'https://discord.com/api/webhooks/123/abc' };
 const destination = { id: 'dest-1', name: 'My Discord' };
@@ -47,9 +53,81 @@ describe('discordType.render', () => {
 
     expect(embed.title).toBe('Violation Detected');
     expect(embed.color).toBe(0xf39c12);
-    expect(fieldNames(embed)).toEqual(['User', 'Rule', 'Severity']);
+    expect(fieldNames(embed)).toEqual(['User', 'Rule', 'Severity', 'Details']);
     expect(embed.fields?.[0]).toEqual({ name: 'User', value: 'Test User', inline: true });
     expect(embed.fields?.[1]).toEqual({ name: 'Rule', value: 'Test Rule', inline: true });
+  });
+
+  it('tells what a rule hit measured, and nothing when it measured nothing', async () => {
+    const details = async (payload: typeof violation) =>
+      (await render({ type: 'violation', payload })).fields?.slice(3);
+
+    expect(await details(measuredViolation)).toEqual([
+      { name: 'Details', value: MEASURED.replace(/[()]/g, '\\$&'), inline: false },
+    ]);
+    expect(await details({ ...measuredViolation, data: {} })).toEqual([]);
+
+    mockGetSetting.mockRejectedValueOnce(new Error('db down'));
+    expect((await details(measuredViolation))?.[0]?.value).toContain('Traveled at 912 km/h');
+  });
+
+  it('escapes and cuts what a rule hit found', async () => {
+    const details = async (conditions: object[], userNames?: Record<string, string>) => {
+      const embed = await render({
+        type: 'violation',
+        payload: {
+          ...measuredViolation,
+          data: { evidence: [{ groupIndex: 0, matched: true, conditions }] },
+          userNames,
+        },
+      });
+      return embed.fields?.[3]?.value ?? '';
+    };
+    const place = '**[Oslo]**\u202E @everyone';
+    const names = Object.fromEntries(
+      Array.from({ length: 200 }, (_, i) => [`id-${i}`, `_${'x'.repeat(100)}_`])
+    );
+
+    expect(
+      await details([
+        {
+          field: 'country',
+          operator: 'not_in',
+          threshold: ['US', 'CA'],
+          actual: place,
+          matched: true,
+        },
+      ])
+    ).toBe('Country: \\*\\*\\[Oslo\\]\\*\\* @everyone \\(not in US, CA\\)');
+
+    const list = await details(
+      [
+        {
+          field: 'user_id',
+          operator: 'not_in',
+          threshold: Object.keys(names),
+          actual: 'Ann',
+          matched: true,
+        },
+      ],
+      names
+    );
+    expect(list).toContain('User: Ann \\(not in \\_xxx');
+    expect(list).toHaveLength(1000);
+  });
+
+  it('names a play by the lines the web shows', async () => {
+    for (const { play, title, subtitle, field } of namedPlays) {
+      const embed = await render({
+        type: 'session_started',
+        payload: createMockActiveSession(play),
+      });
+      expect(embed.fields?.slice(1, field ? 3 : 2)).toEqual([
+        { name: 'Media', value: title, inline: true },
+        ...(field ? [{ name: field, value: subtitle, inline: true }] : []),
+      ]);
+      expect(fieldNames(embed)).not.toContain('Year');
+    }
   });
 
   it('builds the stream started embed', async () => {

@@ -28,6 +28,9 @@ vi.mock('./BasemapBanner', () => ({
 vi.mock('./StorageWarningBanner', () => ({
   StorageWarningBanner: () => <div>storage-warning</div>,
 }));
+vi.mock('./DatabaseMoveBanner', () => ({
+  DatabaseMoveBanner: () => <div>database-move</div>,
+}));
 vi.mock('./RestoreBanner', () => ({
   RestoreBanner: () => <div>last-restore</div>,
 }));
@@ -47,17 +50,19 @@ describe('StatusBanners', () => {
     expect(screen.getByText('ip-warning')).toBeInTheDocument();
     expect(screen.getByText('basemap')).toBeInTheDocument();
     expect(screen.getByText('storage-warning')).toBeInTheDocument();
+    expect(screen.getByText('database-move')).toBeInTheDocument();
     expect(screen.getByText('last-restore')).toBeInTheDocument();
     expect(screen.queryByText('maintenance.unreachable')).toBeNull();
   });
 
-  it('hides the storage warning and the last restore from an admin', () => {
+  it('hides what only the owner can act on from an admin', () => {
     auth.role = 'admin';
     maintenance.isUnreachable = false;
     render(<StatusBanners />);
 
     expect(screen.getByText('ip-warning')).toBeInTheDocument();
     expect(screen.queryByText('storage-warning')).toBeNull();
+    expect(screen.queryByText('database-move')).toBeNull();
     expect(screen.queryByText('last-restore')).toBeNull();
   });
 

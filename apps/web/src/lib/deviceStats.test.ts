@@ -12,7 +12,7 @@ import {
   devicePlaysHref,
   deviceRowId,
   mainChange,
-  MIN_CELL_PLAYS,
+  type MatrixCell,
 } from './deviceStats';
 
 const cell = (
@@ -66,18 +66,26 @@ const to1080p = (plays: number): DeviceChange => ({
 });
 const to720p = (plays: number): DeviceChange => ({ ...to1080p(plays), to: '720p' }) as DeviceChange;
 
+const matrixCell = (over: Partial<MatrixCell>): MatrixCell => ({
+  plays: 0,
+  videoTranscoded: 0,
+  audioOnly: 0,
+  directPct: 100,
+  rawCodecs: ['hevc'],
+  ...over,
+});
+
 describe('deviceMatrixOf', () => {
   it('leaves out a pair with 4 plays and shows one with 5', () => {
     const matrix = deviceMatrixOf([
-      cell('Roku', 'hevc', MIN_CELL_PLAYS),
+      cell('Roku', 'hevc', 5),
       cell('Roku', 'av1', 4),
       cell('Xbox', 'hevc', 4),
     ]);
 
-    expect(MIN_CELL_PLAYS).toBe(5);
     expect(matrix).toEqual({
-      codecs: ['hevc'],
-      devices: [{ device: 'Roku', codecs: { hevc: { plays: 5, directPct: 100 } } }],
+      codecs: ['HEVC'],
+      devices: [{ device: 'Roku', codecs: { HEVC: matrixCell({ plays: 5 }) } }],
     });
   });
 
@@ -89,7 +97,7 @@ describe('deviceMatrixOf', () => {
   ])('gives 100 and 0 only without exception: %d plays, %d transcoded', (plays, video, pct) => {
     const { devices } = deviceMatrixOf([cell('Roku', 'hevc', plays, video)]);
 
-    expect(devices[0]?.codecs.hevc?.directPct).toBe(pct);
+    expect(devices[0]?.codecs.HEVC?.directPct).toBe(pct);
   });
 
   it('orders devices by plays and formats by plays', () => {
@@ -101,13 +109,37 @@ describe('deviceMatrixOf', () => {
     ]);
 
     expect(devices.map(({ device }) => device)).toEqual(['iOS', 'Roku', 'Web']);
-    expect(codecs).toEqual(['h264', 'hevc']);
+    expect(codecs).toEqual(['H.264', 'HEVC']);
+  });
+
+  it('makes one column of the stored codecs that share a name, with the rates of all its plays', () => {
+    const matrix = deviceMatrixOf([
+      cell('Roku', 'WMV3', 6, 6),
+      cell('Roku', 'VC1', 3, 0, 1),
+      cell('Xbox', 'XVID', 3),
+      cell('Xbox', 'MPEG4', 2),
+      cell('Xbox', 'WMV3', 4),
+    ]);
+
+    expect(matrix.codecs).toEqual(['VC-1', 'MPEG-4']);
+    expect(matrix.devices.map(({ codecs }) => codecs)).toEqual([
+      {
+        'VC-1': {
+          plays: 9,
+          videoTranscoded: 6,
+          audioOnly: 1,
+          directPct: 33,
+          rawCodecs: ['VC1', 'WMV3'],
+        },
+      },
+      { 'MPEG-4': matrixCell({ plays: 5, rawCodecs: ['MPEG4', 'XVID'] }) },
+    ]);
   });
 
   it('rounds 23 direct of 101 to 23', () => {
     const { devices } = deviceMatrixOf([cell('Roku', 'hevc', 101, 78, 4)]);
 
-    expect(devices[0]?.codecs.hevc).toEqual({ plays: 101, directPct: 23 });
+    expect(devices[0]?.codecs.HEVC).toMatchObject({ plays: 101, directPct: 23 });
   });
 });
 
@@ -235,10 +267,11 @@ describe('devicePlaysHref', () => {
   };
 
   it('asks for the plays a row of a cell counts', () => {
-    expect(link({ device: 'TV, 2019', codec: 'HEVC' })).toEqual({
+    const cell = { device: 'TV, 2019', codec: 'VC-1', rawCodecs: ['VC1', 'WMV3'] };
+    expect(link(cell)).toEqual({
       ...everyLink,
       platforms: 'TV%2C 2019',
-      formats: 'HEVC',
+      formats: 'VC1,WMV3',
     });
   });
 

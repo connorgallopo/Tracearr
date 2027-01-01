@@ -122,8 +122,10 @@ jobs:
         db:
           - label: floor-pg15-ts2.28
             image: timescale/timescaledb:2.28.3-pg15@sha256:6343bdc87ca132c6b53acb26113a6bad1821d188fa39975a745f32ddd9757634
-          - label: tip-pg18-ts2.29
+          - label: compose-pg18-ts2.29
             image: timescale/timescaledb:2.29.1-pg18@sha256:373eb0fee9c0f8e0b4b0d4e74c7d0dd463dce05de6b49982701c4b540e94cba0
+          - label: tip-pg18-ts2.32
+            image: timescale/timescaledb:2.32.3-pg18@sha256:4deb92527e98e7d694a5726f8a667d9ab40f04f8e38c3dc7f8c778f5cad430e9
         part:
           - name: suite 1/2
             args: --exclude '**/catalogExplain.integration.test.ts' --exclude '**/restore*.integration.test.ts' --shard=1/2
@@ -406,6 +408,15 @@ jobs:
             APP_COMMIT=${{ steps.commit.outputs.sha }}
             APP_BUILD_DATE=${{ steps.commit.outputs.date }}
             CACHE_BUST=${{ steps.commit.outputs.sha }}
+
+      # Before the tag exists: nothing points to an image that fails here
+      - name: Smoke test start and stop
+        run: .github/scripts/smoke-supervised.sh "$REGISTRY/$IMAGE_NAME@${{ steps.build.outputs.digest }}"
+
+      - name: Smoke test a database of PostgreSQL 15
+        # A branch from before 3.6.0 has no move to test
+        if: hashFiles('.github/scripts/smoke-supervised-move.sh') != ''
+        run: .github/scripts/smoke-supervised-move.sh "$REGISTRY/$IMAGE_NAME@${{ steps.build.outputs.digest }}"
 
       - name: Export digest
         run: |
