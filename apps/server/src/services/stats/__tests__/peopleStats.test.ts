@@ -3,12 +3,14 @@ import { sql, type SQL } from 'drizzle-orm';
 import type { AuthUser } from '@tracearr/shared';
 import { renderSql } from '../../../test/helpers.js';
 
-vi.mock('../../../db/client.js', () => ({
-  db: {
+vi.mock('../../../db/client.js', () => {
+  const db = {
     execute: vi.fn(),
     selectDistinct: vi.fn(),
-  },
-}));
+    transaction: (run: (tx: unknown) => unknown) => run(db),
+  };
+  return { db };
+});
 
 vi.mock('../../requests/analytics.js', () => ({
   getRequestCountsByPerson: vi.fn(),
@@ -20,7 +22,6 @@ import { getRequestCountsByPerson } from '../../requests/analytics.js';
 import { queryPlaysOverTime } from '../../../routes/stats/queries.js';
 import { personNameSql } from '../../../utils/representativeAccount.js';
 import {
-  buildIdentityPlaysSql,
   buildPeopleRowsSql,
   queryIdentityRangeStats,
   queryPeopleRanked,
@@ -46,15 +47,20 @@ const WEEK: PeopleWindow = {
   now: new Date('2026-10-18T00:00:00Z'),
 };
 
-function identityPlaysText(serverUserIds = [A, B]) {
-  return render(
-    buildIdentityPlaysSql({
-      serverUserIds,
-      resolvedServerIds: undefined,
-      start: WEEK.range.start,
-      end: WEEK.range.end,
-    })
-  );
+/** The statements of the person's page: their range, the window before it, and everyone's. */
+async function identityTexts(serverUserIds = [A, B]) {
+  await queryIdentityRangeStats({
+    serverUserIds,
+    hasProfiles: false,
+    resolvedServerIds: undefined,
+    window: WEEK,
+  });
+  return executedSql();
+}
+
+/** Answers the person's statement for the range the page is opened with. */
+function answerPersonWith(answers: Record<string, unknown[]>) {
+  vi.mocked(db.execute).mockResolvedValueOnce({ rows: [answers] } as never);
 }
 
 function peopleText(rank: Parameters<typeof buildPeopleRowsSql>[0]['rank']) {
@@ -159,28 +165,32 @@ describe('resolveIdentityWindow', () => {
   });
 });
 
-describe('buildIdentityPlaysSql', () => {
-  it('counts plays as distinct counted chains over sessions for the given accounts', () => {
-    const text = identityPlaysText();
+describe('queryIdentityRangeStats', () => {
+  it('reads the history once each for the person, the window before and everyone', async () => {
+    const texts = await identityTexts();
+    expect(texts.map((text) => text.match(/FROM sessions\b/g)?.length)).toEqual([1, 1, 1]);
+  });
+
+  it('counts plays as counted chains over sessions for the given accounts', async () => {
+    const [text] = await identityTexts();
     expect(text).toContain('FROM sessions s');
     expect(text).not.toContain('user_media_plays_daily');
     expect(text).toContain(
       'BOOL_OR((COALESCE(s.duration_ms, 0) >= 120000 OR s.watched)) AS counted'
     );
-    expect(text).toContain('COUNT(DISTINCT chain_id) FILTER (WHERE counted)');
+    expect(text).toContain('COUNT(*) FILTER (WHERE counted)::int AS plays');
     expect(text).toContain(`server_user_id = ANY(ARRAY['${A}'::uuid,'${B}'::uuid])`);
   });
 
-  it('folds a chain whose sessions straddle midnight into one row, grouped by chain alone', () => {
-    const text = identityPlaysText();
-    expect(text).toContain('COALESCE(s.reference_id, s.id) AS chain_id');
-    expect(text).toMatch(/FROM sessions s WHERE .* GROUP BY 1 \)/);
-    expect(text).not.toContain('time_bucket');
-    expect(text).not.toContain('date_trunc');
+  it('folds a chain whose sessions straddle midnight into one row, grouped by chain alone', async () => {
+    const [text] = await identityTexts();
+    expect(text).toMatch(
+      /chains AS \( SELECT COALESCE\(s\.reference_id, s\.id\) AS chain_id, .*? FROM person_sessions s GROUP BY 1 \)/
+    );
   });
 
-  it('derives finished and abandoned from the watched flag, once per chain', () => {
-    const text = identityPlaysText();
+  it('derives finished and abandoned from the watched flag, once per chain', async () => {
+    const [text] = await identityTexts();
     expect(text).toContain(
       'SUM(CASE WHEN (COALESCE(s.duration_ms, 0) >= 120000 OR s.watched) THEN s.duration_ms ELSE 0 END) AS watched_ms'
     );
@@ -191,9 +201,7 @@ describe('buildIdentityPlaysSql', () => {
       'COUNT(*) FILTER (WHERE (any_watched OR (counted AND content_duration_ms > 0)) AND NOT any_watched)::int AS abandoned'
     );
   });
-});
 
-describe('queryIdentityRangeStats', () => {
   it('computes bytes from bitrate and duration and transcodes from either decision', async () => {
     await queryIdentityRangeStats({
       serverUserIds: [A],
@@ -218,7 +226,7 @@ describe('queryIdentityRangeStats', () => {
       window: WEEK,
     });
     const personal = executedSql().filter((text) => text.includes('= ANY('));
-    expect(personal.length).toBeGreaterThan(0);
+    expect(personal).toHaveLength(2);
     for (const text of personal) {
       expect(text).toContain(A);
       expect(text).toContain(B);
@@ -261,11 +269,9 @@ describe('queryIdentityRangeStats', () => {
       resolvedServerIds: undefined,
       window: WEEK,
     });
-    const series = executedSql().filter(
-      (text) => text.includes('FROM sessions') && !text.includes('FROM sessions s')
-    );
-    expect(series.length).toBeGreaterThan(0);
-    for (const text of series) expect(text).not.toContain("media_type IN ('movie', 'episode')");
+    const texts = executedSql();
+    expect(texts.length).toBeGreaterThan(0);
+    for (const text of texts) expect(text).not.toContain("media_type IN ('movie', 'episode')");
 
     vi.mocked(db.execute).mockClear();
     await queryPlaysOverTime({
@@ -280,10 +286,7 @@ describe('queryIdentityRangeStats', () => {
   it('counts active days and the range as the UTC dates the exact window touches', async () => {
     const now = new Date('2026-10-18T16:30:00Z');
     vi.useFakeTimers({ now });
-    vi.mocked(db.execute).mockImplementation((async (query: SQL) =>
-      render(query).includes('AS local_days')
-        ? { rows: [{ local_days: ['2026-10-17'] }] }
-        : { rows: [] }) as never);
+    answerPersonWith({ days: [{ day: '2026-10-17' }] });
 
     const stats = await queryIdentityRangeStats({
       serverUserIds: [A],
@@ -293,17 +296,15 @@ describe('queryIdentityRangeStats', () => {
     });
     vi.useRealTimers();
 
-    const days = executedSql().find((text) => text.includes('AS local_days'));
-    expect(days).toContain('(COALESCE(s.duration_ms, 0) >= 120000 OR s.watched)');
+    expect(executedSql()[0]).toMatch(
+      /'YYYY-MM-DD'\) AS day FROM person_sessions s WHERE \(COALESCE\(s\.duration_ms, 0\) >= 120000 OR s\.watched\)/
+    );
     expect(stats.activeDays).toBe(1);
     expect(stats.daysInRange).toBe(8);
   });
 
   it('counts active days and the picked days as local dates when given a timezone', async () => {
-    vi.mocked(db.execute).mockImplementation((async (query: SQL) =>
-      render(query).includes('AS local_days')
-        ? { rows: [{ local_days: ['2026-10-10', '2026-10-11'] }] }
-        : { rows: [] }) as never);
+    answerPersonWith({ days: [{ day: '2026-10-10' }, { day: '2026-10-11' }] });
 
     const stats = await queryIdentityRangeStats({
       serverUserIds: [A],
@@ -345,25 +346,24 @@ describe('queryIdentityRangeStats', () => {
     const average = executedSql().find((text) => text.includes('su.user_id'));
     expect(average).toContain('JOIN server_users su ON su.id = s.server_user_id');
     expect(average).toContain(
-      `NULLIF(COUNT(DISTINCT su.user_id) FILTER (WHERE ${countedSession('s')}), 0)`
+      `NULLIF(COUNT(DISTINCT s.user_id) FILTER (WHERE ${countedSession('s')}), 0)`
     );
     expect(average).not.toContain('COUNT(DISTINCT server_user_id)');
   });
 
   it('computes the local share over every counted play in range, null with none', async () => {
-    vi.mocked(db.execute).mockImplementation((async (query: SQL) =>
-      render(query).includes('AS local_plays')
-        ? { rows: [{ bytes: '0', avg_bitrate: null, plays: 17, transcodes: 0, local_plays: 2 }] }
-        : { rows: [] }) as never);
+    answerPersonWith({
+      session_totals: [{ bytes: 0, avg_bitrate: null, plays: 17, transcodes: 0, local_plays: 2 }],
+    });
     const stats = await queryIdentityRangeStats({
       serverUserIds: [A],
       hasProfiles: false,
       resolvedServerIds: undefined,
       window: WEEK,
     });
-    const totals = executedSql().find((text) => text.includes('AS local_plays'));
-    expect(totals).toContain('s.is_local IS TRUE');
-    expect(totals).not.toContain('LIMIT');
+    expect(executedSql()[0]).toMatch(
+      /s\.is_local IS TRUE .*?\)::int AS local_plays FROM person_sessions s \)/
+    );
     expect(stats.localShare).toBe(11.8);
 
     vi.mocked(db.execute).mockResolvedValue({ rows: [] } as never);

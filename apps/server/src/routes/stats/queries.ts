@@ -68,6 +68,19 @@ interface MediaGroupCount {
   media_group?: PlaysMediaGroup;
 }
 
+interface PlaysInRange {
+  rangeStart: Date | null;
+  timezone: string;
+  serverFilter: SQL;
+  endDate?: Date;
+  allMediaTypes?: boolean;
+  groupByMediaType?: boolean;
+  /** A relation with the sessions columns to read instead of the table. */
+  from?: SQL;
+}
+
+const ALL_SESSIONS = sql`sessions`;
+
 /** One zero-filled set of slots, or one set per media group when the rows are grouped. */
 function fillSlots<R extends MediaGroupCount, T extends object>(
   rows: R[],
@@ -89,6 +102,16 @@ function fillSlots<R extends MediaGroupCount, T extends object>(
 // Plays Over Time
 // ============================================================================
 
+interface PlaysOverTimeParams extends PlaysInRange {
+  bucketInterval: string;
+  mediaTypeFilter?: SQL;
+  withDuration?: boolean;
+  /** Leave out an hour bucket the clocks skip, which would share its instant with the next. */
+  omitSkippedHours?: boolean;
+  /** The buckets the caller draws, when no play may fall outside them. */
+  labels?: string[] | null;
+}
+
 /**
  * Play counts bucketed over time with timezone-aware grouping, broken out per server.
  * Queries sessions directly so server_id is always available in the GROUP BY.
@@ -96,21 +119,19 @@ function fillSlots<R extends MediaGroupCount, T extends object>(
  * so querying sessions directly avoids a more complex join while keeping the same
  * >= 2 min engagement threshold and COALESCE(reference_id, id) deduplication.
  */
-export async function queryPlaysOverTime(params: {
-  rangeStart: Date | null;
-  timezone: string;
-  bucketInterval: string;
-  serverFilter: SQL;
-  endDate?: Date;
-  mediaTypeFilter?: SQL;
-  allMediaTypes?: boolean;
-  groupByMediaType?: boolean;
-  withDuration?: boolean;
-  /** Leave out an hour bucket the clocks skip, which would share its instant with the next. */
-  omitSkippedHours?: boolean;
-  /** The buckets the caller draws, when no play may fall outside them. */
-  labels?: string[] | null;
-}): Promise<PlayStats[]> {
+export async function queryPlaysOverTime(params: PlaysOverTimeParams): Promise<PlayStats[]> {
+  const result = await db.execute(playsOverTimeSql(params));
+
+  const raw = result.rows as unknown as (PlayStats & MediaGroupCount)[];
+  // pg returns bigint as a string
+  const rows = params.withDuration
+    ? raw.map((row) => ({ ...row, durationMs: Number(row.durationMs) }))
+    : raw;
+  if (!params.groupByMediaType) return rows;
+  return rows.map(({ media_group, ...row }) => ({ ...row, mediaType: media_group }));
+}
+
+export function playsOverTimeSql(params: PlaysOverTimeParams): SQL {
   const { rangeStart, timezone, bucketInterval, serverFilter, endDate, mediaTypeFilter } = params;
   const bucketOf = (instant: SQL) =>
     localBucketSql(instant, bucketInterval, timezone, params.labels);
@@ -138,13 +159,13 @@ export async function queryPlaysOverTime(params: {
 
   // Every bucket in the range gets a row for each server and media group that has plays, so a
   // chart draws a day without plays as zero instead of joining its neighbors across it.
-  const result = await db.execute(sql`
+  return sql`
     WITH counted AS (
       SELECT
         ${bucketOf(sql`started_at`)} AS bucket,
         server_id,
         COUNT(DISTINCT COALESCE(reference_id, id))::int AS count${duration.column}${group.column}
-      FROM sessions
+      FROM ${params.from ?? ALL_SESSIONS}
       ${baseWhere}
       ${group.filter}
       ${mediaTypeFilter ?? sql``}
@@ -169,15 +190,7 @@ export async function queryPlaysOverTime(params: {
         : sql``
     }
     ORDER BY 1, 2${group.key}
-  `);
-
-  const raw = result.rows as unknown as (PlayStats & MediaGroupCount)[];
-  // pg returns bigint as a string
-  const rows = params.withDuration
-    ? raw.map((row) => ({ ...row, durationMs: Number(row.durationMs) }))
-    : raw;
-  if (!params.groupByMediaType) return rows;
-  return rows.map(({ media_group, ...row }) => ({ ...row, mediaType: media_group }));
+  `;
 }
 
 /**
@@ -239,14 +252,15 @@ const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
  * Play counts grouped by day of week (0 = Sunday, 6 = Saturday).
  * Returns all 7 days, filling missing days with count 0.
  */
-export async function queryPlaysByDayOfWeek(params: {
-  rangeStart: Date | null;
-  timezone: string;
-  serverFilter: SQL;
-  endDate?: Date;
-  allMediaTypes?: boolean;
-  groupByMediaType?: boolean;
-}): Promise<DayOfWeekStats[]> {
+export async function queryPlaysByDayOfWeek(params: PlaysInRange): Promise<DayOfWeekStats[]> {
+  const result = await db.execute(playsByDayOfWeekSql(params));
+  return fillDaysOfWeek(
+    result.rows as unknown as (MediaGroupCount & { day: number })[],
+    params.groupByMediaType
+  );
+}
+
+export function playsByDayOfWeekSql(params: PlaysInRange): SQL {
   const { rangeStart, timezone, serverFilter, endDate } = params;
   const group = mediaGroupFragments(params.groupByMediaType, params.allMediaTypes);
 
@@ -254,23 +268,28 @@ export async function queryPlaysByDayOfWeek(params: {
     ? sql`WHERE started_at >= ${rangeStart} AND ${countedSessionSql()}`
     : sql`WHERE ${countedSessionSql()}`;
 
-  const result = await db.execute(sql`
+  return sql`
     SELECT
       EXTRACT(DOW FROM started_at AT TIME ZONE ${timezone})::int AS day,
       COUNT(DISTINCT COALESCE(reference_id, id))::int AS count${group.column}
-    FROM sessions
+    FROM ${params.from ?? ALL_SESSIONS}
     ${baseWhere}
     ${group.filter}
     ${endDate ? sql`AND started_at < ${endDate}` : sql``}
     ${serverFilter}
     GROUP BY 1${group.key}
     ORDER BY 1${group.key}
-  `);
+  `;
+}
 
+export function fillDaysOfWeek(
+  rows: (MediaGroupCount & { day: number })[],
+  groupByMediaType?: boolean
+): DayOfWeekStats[] {
   return fillSlots(
-    result.rows as unknown as (MediaGroupCount & { day: number })[],
+    rows,
     (row) => row.day,
-    params.groupByMediaType,
+    groupByMediaType,
     (countAt) => DAY_NAMES.map((name, day) => ({ day, name, count: countAt(day) }))
   );
 }
@@ -283,14 +302,15 @@ export async function queryPlaysByDayOfWeek(params: {
  * Play counts grouped by hour of day (0-23).
  * Returns all 24 hours, filling missing hours with count 0.
  */
-export async function queryPlaysByHourOfDay(params: {
-  rangeStart: Date | null;
-  timezone: string;
-  serverFilter: SQL;
-  endDate?: Date;
-  allMediaTypes?: boolean;
-  groupByMediaType?: boolean;
-}): Promise<HourOfDayStats[]> {
+export async function queryPlaysByHourOfDay(params: PlaysInRange): Promise<HourOfDayStats[]> {
+  const result = await db.execute(playsByHourOfDaySql(params));
+  return fillHoursOfDay(
+    result.rows as unknown as (MediaGroupCount & { hour: number })[],
+    params.groupByMediaType
+  );
+}
+
+export function playsByHourOfDaySql(params: PlaysInRange): SQL {
   const { rangeStart, timezone, serverFilter, endDate } = params;
   const group = mediaGroupFragments(params.groupByMediaType, params.allMediaTypes);
 
@@ -298,23 +318,28 @@ export async function queryPlaysByHourOfDay(params: {
     ? sql`WHERE started_at >= ${rangeStart} AND ${countedSessionSql()}`
     : sql`WHERE ${countedSessionSql()}`;
 
-  const result = await db.execute(sql`
+  return sql`
     SELECT
       EXTRACT(HOUR FROM started_at AT TIME ZONE ${timezone})::int AS hour,
       COUNT(DISTINCT COALESCE(reference_id, id))::int AS count${group.column}
-    FROM sessions
+    FROM ${params.from ?? ALL_SESSIONS}
     ${baseWhere}
     ${group.filter}
     ${endDate ? sql`AND started_at < ${endDate}` : sql``}
     ${serverFilter}
     GROUP BY 1${group.key}
     ORDER BY 1${group.key}
-  `);
+  `;
+}
 
+export function fillHoursOfDay(
+  rows: (MediaGroupCount & { hour: number })[],
+  groupByMediaType?: boolean
+): HourOfDayStats[] {
   return fillSlots(
-    result.rows as unknown as (MediaGroupCount & { hour: number })[],
+    rows,
     (row) => row.hour,
-    params.groupByMediaType,
+    groupByMediaType,
     (countAt) => Array.from({ length: 24 }, (_, hour) => ({ hour, count: countAt(hour) }))
   );
 }

@@ -43,7 +43,6 @@ services:
       # Behind a reverse proxy: true trusts one hop, 2 for two chained proxies, or proxy IPs/CIDRs
       # - TRUST_PROXY=true
       - LOG_LEVEL=${LOG_LEVEL:-info}
-      # - DATABASE_POOL_MAX=50  # Database connection pool size (default: 50)
     depends_on:
       timescale:
         condition: service_healthy

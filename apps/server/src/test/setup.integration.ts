@@ -46,7 +46,6 @@ process.env.DATABASE_URL = workerUrl.toString();
 process.env.TEST_DATABASE_URL = process.env.DATABASE_URL;
 // Use port 6380 for test Redis to avoid conflicts with dev; each worker owns a DB index.
 process.env.REDIS_URL = `redis://localhost:6380/${poolId}`;
-process.env.DATABASE_POOL_MAX = '5';
 process.env.BETTER_AUTH_SECRET = 'test-better-auth-secret-32-chars!!';
 // The image cache guard's default floor can exceed actual free disk on a dev
 // box (Task 5 hit this); disable the guard for integration tests so it never
@@ -74,6 +73,10 @@ beforeAll(async () => {
 
   // Set up database connection (migrations + TimescaleDB init run once in globalSetup)
   cleanup = await setupIntegrationTests();
+
+  // Every worker has a pool of its own on the one server
+  const { setPoolMax } = await import('../db/client.js');
+  setPoolMax(5);
 }, 60000); // 60s timeout for database connection setup
 
 // Reset database and factories before each test for isolation

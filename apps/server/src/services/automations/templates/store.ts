@@ -150,9 +150,10 @@ export async function getTemplate(
 
 export async function getTemplateVersion(
   id: string,
-  version: number
+  version: number,
+  executor: Executor = db
 ): Promise<TemplateVersionPayload | null> {
-  const rows = await db
+  const rows = await executor
     .select({
       version: automationTemplateVersions.version,
       inputs: automationTemplateVersions.inputs,

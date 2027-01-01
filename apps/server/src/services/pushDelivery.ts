@@ -158,7 +158,7 @@ const setActive = (tx: Executor, id: string, isActive: boolean) =>
 async function rebind(tx: Executor, row: AutomationRow, to: string[], isActive: boolean) {
   const pinned =
     row.templateId && row.templateVersion !== null
-      ? await getTemplateVersion(row.templateId, row.templateVersion)
+      ? await getTemplateVersion(row.templateId, row.templateVersion, tx)
       : null;
   if (!pinned) throw new Error(`automation ${row.id}: its template version is gone`);
   const inputs = { ...row.templateInputs, to };

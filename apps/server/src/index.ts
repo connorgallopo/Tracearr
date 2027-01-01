@@ -257,7 +257,7 @@ import { rehydratePauseWakes, stopPauseWakes } from './services/automations/wake
 import { rehydratePlayWakes, stopPlayWakes } from './services/automations/wakes/playWakes.js';
 import { processPushReceipts, pushNotificationService } from './services/pushNotification.js';
 import { cleanupMobileTokens } from './jobs/cleanupMobileTokens.js';
-import { canStartOnDatabase, db, recreatePool } from './db/client.js';
+import { asPageRead, canStartOnDatabase, db, recreatePool } from './db/client.js';
 import { updateTimescaleExtensions } from './db/extensionUpdate.js';
 import { runMigrationsGuarded } from './db/migrationRunner.js';
 import {
@@ -405,6 +405,12 @@ async function buildApp() {
         maintenance: true,
       });
     }
+  });
+
+  // Not the writes: one that adds a server starts tracking it, which would then count as a page
+  app.addHook('onRequest', (request, _reply, done) => {
+    if (request.method === 'GET') asPageRead(done);
+    else done();
   });
 
   // Security plugins - relaxed for HTTP-only deployments
@@ -933,8 +939,7 @@ async function initializeServices(app: FastifyInstance) {
     app.log.error({ err }, 'Failed to check for library history before 2015');
   });
 
-  // Size the pg pool from the server's real max_connections and the live
-  // instance count (no-op when DATABASE_POOL_MAX is set explicitly)
+  // Size the pg pool from what the server has room for and the live instance count
   try {
     await startConnectionBudget(app.redis);
   } catch (err) {

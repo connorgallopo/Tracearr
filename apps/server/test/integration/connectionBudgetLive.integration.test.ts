@@ -1,18 +1,18 @@
 /**
- * Connection budget against the real database: reads the actual
- * max_connections, resizes the live pool, and proves queries still flow
- * through the resized pool. The registry arithmetic is unit-tested; what a
- * mock cannot prove is the SHOW round-trip and pg-pool honoring a runtime
- * options.max change.
+ * Connection budget against the real database: reads what it reports
+ * of itself, resizes the live pool, and proves queries still flow through the
+ * resized pool. The registry arithmetic is unit-tested; what a mock cannot
+ * prove is the read itself and pg-pool honoring a runtime options.max change.
  *
- * Run with: pnpm --filter @tracearr/server test:integration -- connectionBudgetLive
+ * Run with: pnpm --filter @tracearr/server test:integration connectionBudgetLive
  */
 
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { sql } from 'drizzle-orm';
 import { db, getPoolMax, setPoolMax } from '../../src/db/client.js';
 import {
   computePoolShare,
+  readDatabaseCapacity,
   startConnectionBudget,
   stopConnectionBudget,
 } from '../../src/services/connectionBudget.js';
@@ -29,31 +29,28 @@ function stubRegistry(instanceCount: number) {
 }
 
 describe('connection budget against real postgres', () => {
-  // The harness pins DATABASE_POOL_MAX=5 per worker, which the budget rightly
-  // treats as explicit config - clear it to exercise the auto path
   let originalPoolMax: number;
   beforeEach(() => {
     originalPoolMax = getPoolMax();
-    vi.stubEnv('DATABASE_POOL_MAX', '');
   });
 
   afterEach(async () => {
     await stopConnectionBudget();
-    vi.unstubAllEnvs();
     setPoolMax(originalPoolMax);
   });
 
-  it('sizes the pool from the real max_connections and keeps queries flowing', async () => {
-    const shown = await db.execute(sql`SHOW max_connections`);
-    const maxConnections = parseInt(
-      (shown.rows[0] as { max_connections: string }).max_connections,
-      10
-    );
-    expect(maxConnections).toBeGreaterThan(0);
+  it('sizes the pool from the real settings and chunks and keeps queries flowing', async () => {
+    const capacity = await readDatabaseCapacity();
+    const { rows } = await db.execute<{ max_connections: string; chunks: number }>(sql`
+      SELECT current_setting('max_connections') AS max_connections,
+        (SELECT count(*)::int FROM timescaledb_information.chunks WHERE hypertable_name = 'sessions') AS chunks
+    `);
+    expect(capacity?.maxConnections).toBe(Number(rows[0]?.max_connections));
+    expect(capacity?.chunks).toBe(rows[0]?.chunks);
+    expect(capacity?.effectiveCacheBytes).toBeGreaterThan(capacity?.sharedBuffersBytes ?? 0);
 
     await startConnectionBudget(stubRegistry(2) as never);
-
-    expect(getPoolMax()).toBe(computePoolShare(maxConnections, 2));
+    expect(getPoolMax()).toBe(computePoolShare(capacity!, 2).connections);
 
     // The resized pool still serves queries (pg-pool reads options.max live)
     const ping = await db.execute(sql`SELECT 1 AS ok`);
@@ -61,10 +58,10 @@ describe('connection budget against real postgres', () => {
 
     await stopConnectionBudget();
 
-    // Enough instances that the fair share drops below the 50 cap
-    await startConnectionBudget(stubRegistry(6) as never);
-    const sixWayShare = computePoolShare(maxConnections, 6);
-    expect(sixWayShare).toBeLessThan(50);
-    expect(getPoolMax()).toBe(sixWayShare);
+    // Enough instances that the fair share drops below the pool's own cap
+    await startConnectionBudget(stubRegistry(16) as never);
+    const sixteenWayShare = computePoolShare(capacity!, 16).connections;
+    expect(sixteenWayShare).toBeLessThan(20);
+    expect(getPoolMax()).toBe(sixteenWayShare);
   });
 });

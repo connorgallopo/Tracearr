@@ -494,8 +494,9 @@ fi
 # =============================================================================
 # The Node/Redis reserve shrinks the budget timescaledb-tune sees, and its
 # tuned max_connections can dip below the stock 100. At a 2GB+ postgres
-# budget 100 backends are affordable, so restore the floor; smaller
-# containers keep tune's value.
+# budget restore the floor, as room for backups, restores and other clients;
+# smaller containers keep tune's value. The app's own pool does not grow with
+# it: that one is sized to postgres's memory (connectionBudget.ts).
 PG_BUDGET_MB=""
 if [ -n "${PG_TUNE_MB:-}" ]; then
     PG_BUDGET_MB="$PG_TUNE_MB"
@@ -517,50 +518,18 @@ if [ -n "$PG_BUDGET_MB" ] && [ "$PG_BUDGET_MB" -ge 2048 ] 2>/dev/null && [ -f "$
 fi
 
 # =============================================================================
-# Configure database connection pool to match PostgreSQL max_connections
+# No parallel query workers on a small postgres memory budget
 # =============================================================================
-# After timescaledb-tune runs, read the configured max_connections and set
-# DATABASE_POOL_MAX accordingly. This prevents pool exhaustion on high-memory
-# systems while avoiding connection conflicts on low-memory systems.
-PG_MAX_CONN=""
-
-# Try to read max_connections from postgresql.conf
-if [ -f "$PG_DATA/postgresql.conf" ]; then
-    PG_MAX_CONN=$(grep -E "^max_connections\s*=" "$PG_DATA/postgresql.conf" 2>/dev/null | grep -oE '[0-9]+' | head -1 || echo "")
-fi
-
-# Reserve connections for superuser, maintenance, and replication
-# - 3 for superuser reserved connections
-# - 2 for maintenance/backup operations
-# Both branches below treat "safe" as leaving this many connections free.
-RESERVED_CONN=5
-
-if [ -z "${DATABASE_POOL_MAX:-}" ]; then
-    # Fallback: use a safe default if we couldn't read the config
-    if [ -z "$PG_MAX_CONN" ] || [ "$PG_MAX_CONN" -eq 0 ] 2>/dev/null; then
-        PG_MAX_CONN=100
-        warn "Could not read max_connections from postgresql.conf, assuming $PG_MAX_CONN"
-    fi
-
-    POOL_MAX=$((PG_MAX_CONN - RESERVED_CONN))
-
-    # Enforce minimum and maximum bounds
-    if [ "$POOL_MAX" -lt 10 ]; then
-        POOL_MAX=10
-        warn "Calculated pool max too low, using minimum of $POOL_MAX"
-    elif [ "$POOL_MAX" -gt 100 ]; then
-        # Cap at 100 - more than enough for a single-user self-hosted app
-        POOL_MAX=100
-    fi
-
-    export DATABASE_POOL_MAX="$POOL_MAX"
-    log "Database pool configured: max=$POOL_MAX (PostgreSQL max_connections=$PG_MAX_CONN)"
-else
-    if [ -n "$PG_MAX_CONN" ] && [ "$DATABASE_POOL_MAX" -gt "$((PG_MAX_CONN - RESERVED_CONN))" ] 2>/dev/null; then
-        warn "DATABASE_POOL_MAX=$DATABASE_POOL_MAX exceeds PostgreSQL max_connections=$PG_MAX_CONN minus $RESERVED_CONN reserved for superuser/maintenance - expect \"sorry, too many clients already\" errors under load"
-    fi
-
-    log "Using user-specified DATABASE_POOL_MAX=$DATABASE_POOL_MAX"
+# timescaledb-tune allows them by the host's CPUs, whatever the memory. Each
+# worker of a read over all history loads every chunk's indexes for itself,
+# ~130 MB after five years, so a few pages at once are killed for memory.
+if [ "$SETTINGS_FIT" = true ] && [ -n "$PG_BUDGET_MB" ] && [ "$PG_BUDGET_MB" -lt 4096 ] 2>/dev/null &&
+    [ -f "$PG_DATA/postgresql.conf" ]; then
+    log "Turning parallel query workers off (postgres budget ${PG_BUDGET_MB}MB)"
+    {
+        sed -i "/^max_parallel_workers_per_gather\s*=/d" "$PG_DATA/postgresql.conf" &&
+            echo "max_parallel_workers_per_gather = 0" >> "$PG_DATA/postgresql.conf"
+    } || warn "Could not rewrite postgresql.conf (read-only?) - parallel query workers stay on"
 fi
 
 # =============================================================================

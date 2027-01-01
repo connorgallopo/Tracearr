@@ -29,7 +29,6 @@ tracearr:
     CORS_ORIGIN: "*"
     # TRUST_PROXY: "true"  # one proxy hop; "2" for two chained proxies, or proxy IPs/CIDRs
     TZ: UTC
-    # DATABASE_POOL_MAX: "50"
     # POLLER_ENABLED: "true"
     # POLLER_INTERVAL: "15000"
     # GZIP_ENABLED: "true"

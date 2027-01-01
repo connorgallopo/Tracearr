@@ -33,9 +33,11 @@ import {
 } from '../../routes/users/queries/index.js';
 import { computeStreaks } from '../../routes/stats/me.js';
 import {
-  queryPlaysByDayOfWeek,
-  queryPlaysByHourOfDay,
-  queryPlaysOverTime,
+  fillDaysOfWeek,
+  fillHoursOfDay,
+  playsByDayOfWeekSql,
+  playsByHourOfDaySql,
+  playsOverTimeSql,
 } from '../../routes/stats/queries.js';
 import {
   dayInRangeSql,
@@ -145,16 +147,36 @@ interface IdentityScope {
   resolvedServerIds: string[] | undefined;
 }
 
-function identitySessionsWhere(input: IdentityScope, range: DateRange): SQL {
-  return sql`${serverUserIdAnyFragment(input.serverUserIds, 's.server_user_id')}
-    ${sessionBoundsSql(range.start, range.end)}
-    ${buildMultiServerFragment(input.resolvedServerIds, 's.server_id')}`;
+/** The rows of `query` as one jsonb array, for a statement that answers several questions. */
+function rowsSql(query: SQL): SQL {
+  return sql`(SELECT COALESCE(jsonb_agg(r), '[]'::jsonb) FROM (${query}) r)`;
 }
 
-// The same per-chain columns user_media_plays_daily keeps, read from sessions so the window
-// can start and end at any instant.
-function identityChainsCte(input: IdentityScope & DateRange): SQL {
+/**
+ * One identity's sessions in a range, read once as `person_sessions` and folded into `chains`, for
+ * every answer of the page. Planning a read of a long history costs more than running it, and
+ * grows the connection's memory, so the answers share one. `chains` has the same per-chain columns
+ * user_media_plays_daily keeps, from sessions so the window can start and end at any instant.
+ */
+function identityReadSql(
+  input: IdentityScope & { range: DateRange },
+  answers: Record<string, SQL>
+): SQL {
+  const columns = Object.entries(answers).map(
+    ([name, query]) => sql`${rowsSql(query)} AS ${sql.identifier(name)}`
+  );
   return sql`
+    WITH person_sessions AS MATERIALIZED (
+      SELECT
+        s.id, s.reference_id, s.server_id, s.profile_id, s.media_id, s.show_media_id, s.media_type,
+        s.started_at, s.duration_ms, s.total_duration_ms, s.watched, s.bitrate, s.video_decision,
+        s.audio_decision, s.device_id, s.player_name, s.product, s.device, s.platform, s.is_local,
+        s.geo_city, s.geo_region, s.geo_country, s.geo_lat
+      FROM sessions s
+      WHERE ${serverUserIdAnyFragment(input.serverUserIds, 's.server_user_id')}
+        ${sessionBoundsSql(input.range.start, input.range.end)}
+        ${buildMultiServerFragment(input.resolvedServerIds, 's.server_id')}
+    ),
     chains AS (
       SELECT
         ${CHAIN_S} AS chain_id,
@@ -166,18 +188,17 @@ function identityChainsCte(input: IdentityScope & DateRange): SQL {
         SUM(CASE WHEN ${countedSessionSql('s')} THEN s.duration_ms ELSE 0 END) AS watched_ms,
         MAX(s.total_duration_ms) AS content_duration_ms,
         BOOL_OR(s.watched) AS any_watched
-      FROM sessions s
-      WHERE ${identitySessionsWhere(input, input)}
+      FROM person_sessions s
       GROUP BY 1
-    )`;
+    )
+    SELECT ${sql.join(columns, sql`, `)}
+  `;
 }
 
-/** Plays, watch time, finish split and media type split for one identity's accounts. */
-export function buildIdentityPlaysSql(input: IdentityScope & DateRange): SQL {
-  return sql`
-    WITH ${identityChainsCte(input)}
+/** Plays, watch time, finish split and media type split. */
+const IDENTITY_PLAYS_SQL = sql`
     SELECT
-      COUNT(DISTINCT chain_id) FILTER (WHERE counted)::int AS plays,
+      COUNT(*) FILTER (WHERE counted)::int AS plays,
       COALESCE(SUM(watched_ms), 0)::bigint AS watch_ms,
       COUNT(*) FILTER (WHERE any_watched)::int AS finished,
       COUNT(*) FILTER (WHERE ${JUDGED_SQL} AND NOT any_watched)::int AS abandoned,
@@ -187,7 +208,6 @@ export function buildIdentityPlaysSql(input: IdentityScope & DateRange): SQL {
       COUNT(*) FILTER (WHERE counted AND media_type NOT IN ('movie', 'episode', 'track'))::int AS other
     FROM chains
   `;
-}
 
 /**
  * Plays and watch time per profile, each chain counted once for every profile with a segment in
@@ -195,15 +215,14 @@ export function buildIdentityPlaysSql(input: IdentityScope & DateRange): SQL {
  * hold two profiles, so only for those can the profiles' plays add up to more than the account's.
  * A profile with no counted play, or a segment with no profile, adds no row.
  */
-function identityProfilePlaysSql(input: IdentityScope & DateRange): SQL {
-  return sql`
+const IDENTITY_PROFILE_PLAYS_SQL = sql`
     WITH profile_chains AS (
       SELECT
         s.profile_id,
         BOOL_OR(${countedSessionSql('s')}) AS counted,
         SUM(CASE WHEN ${countedSessionSql('s')} THEN s.duration_ms ELSE 0 END) AS watched_ms
-      FROM sessions s
-      WHERE ${identitySessionsWhere(input, input)} AND s.profile_id IS NOT NULL
+      FROM person_sessions s
+      WHERE s.profile_id IS NOT NULL
       GROUP BY ${CHAIN_S}, s.profile_id
     )
     SELECT
@@ -217,22 +236,13 @@ function identityProfilePlaysSql(input: IdentityScope & DateRange): SQL {
     FROM profile_chains pc
     JOIN server_profiles sp ON sp.id = pc.profile_id
     JOIN server_users su ON su.id = sp.server_user_id
-    -- Uncorrelated, so Postgres runs it once as a one-time filter and skips the sessions read
-    -- when no account has a profile
-    WHERE EXISTS (
-      SELECT 1 FROM server_profiles
-      WHERE ${serverUserIdAnyFragment(input.serverUserIds, 'server_user_id')}
-    )
     GROUP BY sp.id, su.username
     HAVING BOOL_OR(counted)
   `;
-}
 
 // A merged copy's finishes and plays land on the canonical title, as in me.ts.
-function identityMostFinishedSql(input: IdentityScope & DateRange) {
-  return sql`
-    WITH ${identityChainsCte(input)},
-    per_media AS (
+const IDENTITY_MOST_FINISHED_SQL = sql`
+    WITH per_media AS (
       SELECT COALESCE(show_media_id, media_id) AS media_id, COUNT(*)::int AS finished,
              MAX(server_id) AS server_id
       FROM chains
@@ -261,27 +271,120 @@ function identityMostFinishedSql(input: IdentityScope & DateRange) {
     ) poster ON true
     ORDER BY tm.finished DESC, tm.title
   `;
+
+const IDENTITY_SESSION_TOTALS_SQL = sql`
+    SELECT
+      ${BYTES_SQL} AS bytes,
+      (SUM(COALESCE(s.bitrate, 0)::bigint) / NULLIF(COUNT(*), 0))::bigint AS avg_bitrate,
+      COUNT(DISTINCT ${CHAIN_S}) FILTER (WHERE ${countedSessionSql('s')})::int AS plays,
+      COUNT(DISTINCT ${CHAIN_S}) FILTER (WHERE ${countedSessionSql('s')} AND ${TRANSCODED_SQL})::int AS transcodes,
+      COUNT(DISTINCT ${CHAIN_S}) FILTER (WHERE ${countedSessionSql('s')} AND ${localSessionSql('s')})::int AS local_plays
+    FROM person_sessions s
+  `;
+
+const IDENTITY_DEVICES_SQL = sql`
+    WITH plays AS (
+      SELECT DISTINCT ON (${CHAIN_S})
+        s.device_id, s.player_name, s.product, s.device, s.platform, s.started_at,
+        BOOL_OR(${TRANSCODED_SQL}) OVER (PARTITION BY ${CHAIN_S}) AS transcoded
+      FROM person_sessions s
+      ORDER BY ${CHAIN_S}, s.started_at DESC
+    )
+    SELECT
+      ${deviceKeySql('p')} AS device_key,
+      ${lastKnownSql('player_name')} AS player_name,
+      ${lastKnownSql('product')} AS product,
+      ${lastKnownSql('device')} AS device,
+      ${lastKnownSql('platform')} AS platform,
+      COUNT(*)::int AS sessions,
+      COUNT(*) FILTER (WHERE transcoded)::int AS transcodes,
+      MAX(p.started_at) AS last_seen_at
+    FROM plays p
+    GROUP BY 1
+    ORDER BY sessions DESC, last_seen_at DESC
+    LIMIT 5
+  `;
+
+const IDENTITY_LOCATIONS_SQL = sql`
+    WITH plays AS (
+      SELECT DISTINCT ON (${CHAIN_S})
+        s.geo_city, s.geo_region, s.geo_country, ${localSessionSql('s')} AS is_local, s.started_at
+      FROM person_sessions s
+      ORDER BY ${CHAIN_S}, s.started_at DESC
+    )
+    SELECT geo_city AS city, geo_region AS region, geo_country AS country, is_local,
+           COUNT(*)::int AS sessions, MAX(started_at) AS last_seen_at
+    FROM plays
+    GROUP BY 1, 2, 3, 4
+    ORDER BY sessions DESC, last_seen_at DESC
+    LIMIT 5
+  `;
+
+/** The answers of identityReadSql by name. Numbers arrive as JSON, so a bigint is no string. */
+interface IdentityAnswers extends Record<string, unknown> {
+  totals: {
+    plays: number;
+    watch_ms: number;
+    finished: number;
+    abandoned: number;
+    movie: number;
+    episode: number;
+    track: number;
+    other: number;
+  }[];
+  profiles: {
+    profile_id: string;
+    name: string;
+    removed: boolean;
+    is_primary: boolean | null;
+    account_username: string;
+    plays: number;
+    watch_ms: number;
+  }[];
+  most_finished: {
+    media_id: string;
+    title: string;
+    type: string;
+    finished: number;
+    thumb_path: string | null;
+    server_id: string;
+  }[];
+  top_genres: UserRangeStats['topGenres'];
+  session_totals: {
+    bytes: number | null;
+    avg_bitrate: number | null;
+    plays: number;
+    transcodes: number;
+    local_plays: number;
+  }[];
+  devices: {
+    device_key: string;
+    player_name: string | null;
+    product: string | null;
+    device: string | null;
+    platform: string | null;
+    sessions: number;
+    transcodes: number;
+    last_seen_at: string | null;
+  }[];
+  locations: {
+    city: string | null;
+    region: string | null;
+    country: string | null;
+    is_local: boolean;
+    sessions: number;
+    last_seen_at: string | null;
+  }[];
+  days: { day: string }[];
+  series: { date: string; count: number }[];
+  plays_by_dow: { day: number; count: number }[];
+  plays_by_hour: { hour: number; count: number }[];
 }
 
-type ProfilePlaysRow = {
-  profile_id: string;
-  name: string;
-  removed: boolean;
-  is_primary: boolean | null;
-  account_username: string;
-  plays: number;
-  watch_ms: string | number;
-};
-
-interface IdentityPlaysRow {
-  plays: number;
-  watch_ms: string | number;
-  finished: number;
-  abandoned: number;
-  movie: number;
-  episode: number;
-  track: number;
-  other: number;
+/** What the page shows beside the person: everybody on the same servers in the same range. */
+interface EveryoneAnswers extends Record<string, unknown> {
+  average: { date: string; count: number }[];
+  plays_by_hour: { hour: number; count: number }[];
 }
 
 export async function queryIdentityRangeStats(input: {
@@ -293,150 +396,100 @@ export async function queryIdentityRangeStats(input: {
   const { serverUserIds, hasProfiles, resolvedServerIds, window } = input;
   const { range, prior, timezone, now } = window;
   const scope = { serverUserIds, resolvedServerIds };
-  const current = { ...scope, ...range };
-  const where = identitySessionsWhere(scope, range);
   const bucketInterval = getBucketInterval(window.period);
-  const personFilter = sql`${buildMultiServerFragment(resolvedServerIds)} AND ${serverUserIdAnyFragment(serverUserIds, 'server_user_id')}`;
-  const serverFilter = buildMultiServerFragment(resolvedServerIds);
+  const personSeriesSql = ({ start, end }: DateRange, seriesLabels: string[] | null) =>
+    playsOverTimeSql({
+      rangeStart: start,
+      endDate: end,
+      labels: seriesLabels,
+      timezone,
+      bucketInterval,
+      allMediaTypes: true,
+      serverFilter: sql``,
+      from: sql`person_sessions`,
+    });
   const labels = range.start
     ? bucketLabels(range.start, range.end, bucketInterval, timezone)
     : null;
   const priorLabels = prior ? bucketLabels(prior.start, prior.end, bucketInterval, timezone) : null;
-  const seriesRange = {
+  const slots = {
     rangeStart: range.start,
-    timezone,
     endDate: range.end,
+    timezone,
     allMediaTypes: true,
+    serverFilter: sql``,
   };
+  const personSlots = { ...slots, from: sql`person_sessions` };
 
-  const [
-    totals,
-    priorTotals,
-    profiles,
-    mostFinished,
-    topGenres,
-    sessionTotals,
-    devices,
-    locations,
-    days,
-    series,
-    priorSeries,
-    serverAvg,
-    playsByDow,
-    playsByHour,
-    serverHours,
-  ] = await Promise.all([
-    db.execute(buildIdentityPlaysSql(current)),
-    prior ? db.execute(buildIdentityPlaysSql({ ...scope, ...prior })) : null,
-    hasProfiles ? db.execute<ProfilePlaysRow>(identityProfilePlaysSql(current)) : null,
-    db.execute(identityMostFinishedSql(current)),
-    db.execute(
-      topGenresSql(sql`WITH ${identityChainsCte(current)} SELECT * FROM chains WHERE counted`, 6)
-    ),
-    db.execute(sql`
-      SELECT
-        ${BYTES_SQL} AS bytes,
-        (SUM(COALESCE(s.bitrate, 0)::bigint) / NULLIF(COUNT(*), 0))::bigint AS avg_bitrate,
-        COUNT(DISTINCT ${CHAIN_S}) FILTER (WHERE ${countedSessionSql('s')})::int AS plays,
-        COUNT(DISTINCT ${CHAIN_S}) FILTER (WHERE ${countedSessionSql('s')} AND ${TRANSCODED_SQL})::int AS transcodes,
-        COUNT(DISTINCT ${CHAIN_S}) FILTER (WHERE ${countedSessionSql('s')} AND ${localSessionSql('s')})::int AS local_plays
-      FROM sessions s
-      WHERE ${where}
-    `),
-    db.execute(sql`
-      WITH plays AS (
-        SELECT DISTINCT ON (${CHAIN_S})
-          s.device_id, s.player_name, s.product, s.device, s.platform, s.started_at,
-          BOOL_OR(${TRANSCODED_SQL}) OVER (PARTITION BY ${CHAIN_S}) AS transcoded
-        FROM sessions s
-        WHERE ${where}
-        ORDER BY ${CHAIN_S}, s.started_at DESC
-      )
-      SELECT
-        ${deviceKeySql('p')} AS device_key,
-        ${lastKnownSql('player_name')} AS player_name,
-        ${lastKnownSql('product')} AS product,
-        ${lastKnownSql('device')} AS device,
-        ${lastKnownSql('platform')} AS platform,
-        COUNT(*)::int AS sessions,
-        COUNT(*) FILTER (WHERE transcoded)::int AS transcodes,
-        MAX(p.started_at) AS last_seen_at
-      FROM plays p
-      GROUP BY 1
-      ORDER BY sessions DESC, last_seen_at DESC
-      LIMIT 5
-    `),
-    db.execute(sql`
-      WITH plays AS (
-        SELECT DISTINCT ON (${CHAIN_S})
-          s.geo_city, s.geo_region, s.geo_country, ${localSessionSql('s')} AS is_local, s.started_at
-        FROM sessions s
-        WHERE ${where}
-        ORDER BY ${CHAIN_S}, s.started_at DESC
-      )
-      SELECT geo_city AS city, geo_region AS region, geo_country AS country, is_local,
-             COUNT(*)::int AS sessions, MAX(started_at) AS last_seen_at
-      FROM plays
-      GROUP BY 1, 2, 3, 4
-      ORDER BY sessions DESC, last_seen_at DESC
-      LIMIT 5
-    `),
-    db.execute(sql`
-      SELECT
-        COALESCE(
-          ARRAY_AGG(DISTINCT to_char(${dayInRangeSql(sql`(s.started_at AT TIME ZONE ${timezone})::date`, timezone, range)}, 'YYYY-MM-DD')),
-          '{}'
-        ) AS local_days
-      FROM sessions s
-      WHERE ${where} AND ${countedSessionSql('s')}
-    `),
-    queryPlaysOverTime({ ...seriesRange, bucketInterval, labels, serverFilter: personFilter }),
-    prior
-      ? queryPlaysOverTime({
-          rangeStart: prior.start,
-          endDate: prior.end,
-          allMediaTypes: true,
-          timezone,
-          bucketInterval,
-          labels: priorLabels,
-          serverFilter: personFilter,
-        })
-      : [],
-    db.execute(sql`
-      SELECT
-        ${localBucketSql(sql`s.started_at`, bucketInterval, timezone, labels)}::text AS date,
-        ROUND(
-          COUNT(DISTINCT ${CHAIN_S}) FILTER (WHERE ${countedSessionSql('s')})::numeric
-            / NULLIF(${countedViewersSql(countedSessionSql('s'))}, 0),
-          2
-        )::float8 AS count
-      FROM sessions s
-      JOIN server_users su ON su.id = s.server_user_id
-      WHERE true ${sessionBoundsSql(range.start, range.end)}
-        ${buildMultiServerFragment(resolvedServerIds, 's.server_id')}
-      GROUP BY 1
-      ORDER BY 1
-    `),
-    queryPlaysByDayOfWeek({ ...seriesRange, serverFilter: personFilter }),
-    queryPlaysByHourOfDay({ ...seriesRange, serverFilter: personFilter }),
-    queryPlaysByHourOfDay({ ...seriesRange, serverFilter }),
-  ]);
+  const { current, before, everyone } = await db.transaction(
+    async (tx) => ({
+      current: await tx.execute<Partial<IdentityAnswers>>(
+        identityReadSql(
+          { ...scope, range },
+          {
+            totals: IDENTITY_PLAYS_SQL,
+            ...(hasProfiles && { profiles: IDENTITY_PROFILE_PLAYS_SQL }),
+            most_finished: IDENTITY_MOST_FINISHED_SQL,
+            top_genres: topGenresSql(sql`SELECT * FROM chains WHERE counted`, 6),
+            session_totals: IDENTITY_SESSION_TOTALS_SQL,
+            devices: IDENTITY_DEVICES_SQL,
+            locations: IDENTITY_LOCATIONS_SQL,
+            days: sql`
+              SELECT DISTINCT to_char(${dayInRangeSql(sql`(s.started_at AT TIME ZONE ${timezone})::date`, timezone, range)}, 'YYYY-MM-DD') AS day
+              FROM person_sessions s
+              WHERE ${countedSessionSql('s')}
+              ORDER BY 1
+            `,
+            series: personSeriesSql(range, labels),
+            plays_by_dow: playsByDayOfWeekSql(personSlots),
+            plays_by_hour: playsByHourOfDaySql(personSlots),
+          }
+        )
+      ),
+      before: prior
+        ? await tx.execute<Partial<IdentityAnswers>>(
+            identityReadSql(
+              { ...scope, range: prior },
+              { totals: IDENTITY_PLAYS_SQL, series: personSeriesSql(prior, priorLabels) }
+            )
+          )
+        : null,
+      everyone: await tx.execute<EveryoneAnswers>(sql`
+        WITH everyones_sessions AS MATERIALIZED (
+          SELECT s.id, s.reference_id, s.started_at, s.duration_ms, s.watched, su.user_id
+          FROM sessions s
+          JOIN server_users su ON su.id = s.server_user_id
+          WHERE true ${sessionBoundsSql(range.start, range.end)}
+            ${buildMultiServerFragment(resolvedServerIds, 's.server_id')}
+        )
+        SELECT
+          ${rowsSql(sql`
+            SELECT
+              ${localBucketSql(sql`s.started_at`, bucketInterval, timezone, labels)}::text AS date,
+              ROUND(
+                COUNT(DISTINCT ${CHAIN_S}) FILTER (WHERE ${countedSessionSql('s')})::numeric
+                  / NULLIF(${countedViewersSql(countedSessionSql('s'), sql`s.user_id`)}, 0),
+                2
+              )::float8 AS count
+            FROM everyones_sessions s
+            GROUP BY 1
+            ORDER BY 1
+          `)} AS average,
+          ${rowsSql(playsByHourOfDaySql({ ...slots, from: sql`everyones_sessions` }))} AS plays_by_hour
+      `),
+    }),
+    { accessMode: 'read only' }
+  );
 
-  const t = totals.rows[0] as IdentityPlaysRow | undefined;
-  const pt = priorTotals?.rows[0] as IdentityPlaysRow | undefined;
-  const st = sessionTotals.rows[0] as
-    | {
-        bytes: string | null;
-        avg_bitrate: string | null;
-        plays: number;
-        transcodes: number;
-        local_plays: number;
-      }
-    | undefined;
+  const answers = current.rows[0];
+  const t = answers?.totals?.[0];
+  const pt = before?.rows[0]?.totals?.[0];
+  const st = answers?.session_totals?.[0];
+  const playsByHour = fillHoursOfDay(answers?.plays_by_hour ?? []);
   const judged = (t?.finished ?? 0) + (t?.abandoned ?? 0);
   const sessionPlays = st?.plays ?? 0;
   const transcodes = st?.transcodes ?? 0;
-  const activeDays = (days.rows[0] as { local_days: string[] } | undefined)?.local_days ?? [];
+  const activeDays = (answers?.days ?? []).map((row) => row.day);
   const dayNumber = (instant: Date) => Date.parse(localDay(timezone, instant)) / TIME_MS.DAY;
 
   return {
@@ -448,26 +501,26 @@ export async function queryIdentityRangeStats(input: {
     },
     plays: t?.plays ?? 0,
     priorPlays: prior ? (pt?.plays ?? 0) : null,
-    watchMs: Number(t?.watch_ms ?? 0),
-    priorWatchMs: prior ? Number(pt?.watch_ms ?? 0) : null,
+    watchMs: t?.watch_ms ?? 0,
+    priorWatchMs: prior ? (pt?.watch_ms ?? 0) : null,
     finishedRate: percent(t?.finished ?? 0, judged),
     abandonedRate: percent(t?.abandoned ?? 0, judged),
     directPlayRate: percent(sessionPlays - transcodes, sessionPlays),
     transcodes,
     localShare: percent(st?.local_plays ?? 0, sessionPlays),
-    bytes: Number(st?.bytes ?? 0),
-    avgBitrateKbps: st?.avg_bitrate == null ? null : Number(st.avg_bitrate),
+    bytes: st?.bytes ?? 0,
+    avgBitrateKbps: st?.avg_bitrate ?? null,
     activeDays: activeDays.length,
     daysInRange: range.start
       ? dayNumber(new Date(range.end.getTime() - 1)) - dayNumber(range.start) + 1
       : null,
     currentStreak: computeStreaks(activeDays, now, timezone).currentStreak,
-    playsByDay: toSeries(series, labels),
-    priorPlaysByDay: prior ? toSeries(priorSeries, priorLabels) : [],
-    serverAvgPlaysByDay: toSeries(serverAvg.rows as { date: string; count: number }[], labels),
-    playsByDow,
+    playsByDay: toSeries(answers?.series ?? [], labels),
+    priorPlaysByDay: prior ? toSeries(before?.rows[0]?.series ?? [], priorLabels) : [],
+    serverAvgPlaysByDay: toSeries(everyone.rows[0]?.average ?? [], labels),
+    playsByDow: fillDaysOfWeek(answers?.plays_by_dow ?? []),
     playsByHour,
-    serverPeakHour: peakHour(serverHours),
+    serverPeakHour: peakHour(fillHoursOfDay(everyone.rows[0]?.plays_by_hour ?? [])),
     personPeakHour: peakHour(playsByHour),
     mediaTypeSplit: {
       movie: t?.movie ?? 0,
@@ -475,35 +528,24 @@ export async function queryIdentityRangeStats(input: {
       track: t?.track ?? 0,
       other: t?.other ?? 0,
     },
-    profiles: profiles
-      ? profiles.rows
-          .map((row) => ({
-            profileId: row.profile_id,
-            name: row.name,
-            removed: row.removed,
-            main: isMainProfile(row.is_primary),
-            accountUsername: row.account_username,
-            plays: row.plays,
-            watchMs: Number(row.watch_ms),
-          }))
-          .sort(
-            (a, b) =>
-              b.plays - a.plays ||
-              compareNames(a.name, b.name) ||
-              a.profileId.localeCompare(b.profileId)
-          )
-      : [],
-    topGenres: topGenres.rows as UserRangeStats['topGenres'],
-    mostFinished: (
-      mostFinished.rows as {
-        media_id: string;
-        title: string;
-        type: string;
-        finished: number;
-        thumb_path: string | null;
-        server_id: string;
-      }[]
-    ).map((row) => ({
+    profiles: (answers?.profiles ?? [])
+      .map((row) => ({
+        profileId: row.profile_id,
+        name: row.name,
+        removed: row.removed,
+        main: isMainProfile(row.is_primary),
+        accountUsername: row.account_username,
+        plays: row.plays,
+        watchMs: row.watch_ms,
+      }))
+      .sort(
+        (a, b) =>
+          b.plays - a.plays ||
+          compareNames(a.name, b.name) ||
+          a.profileId.localeCompare(b.profileId)
+      ),
+    topGenres: answers?.top_genres ?? [],
+    mostFinished: (answers?.most_finished ?? []).map((row) => ({
       mediaId: row.media_id,
       title: row.title,
       type: row.type,
@@ -511,18 +553,7 @@ export async function queryIdentityRangeStats(input: {
       thumbPath: row.thumb_path,
       serverId: row.server_id,
     })),
-    devices: (
-      devices.rows as {
-        device_key: string;
-        player_name: string | null;
-        product: string | null;
-        device: string | null;
-        platform: string | null;
-        sessions: number;
-        transcodes: number;
-        last_seen_at: Date | string | null;
-      }[]
-    ).map((row) => ({
+    devices: (answers?.devices ?? []).map((row) => ({
       deviceKey: row.device_key,
       playerName: row.player_name,
       product: row.product,
@@ -532,16 +563,7 @@ export async function queryIdentityRangeStats(input: {
       directPlayRate: percent(row.sessions - row.transcodes, row.sessions),
       lastSeenAt: toIso(row.last_seen_at),
     })),
-    locations: (
-      locations.rows as {
-        city: string | null;
-        region: string | null;
-        country: string | null;
-        is_local: boolean;
-        sessions: number;
-        last_seen_at: Date | string | null;
-      }[]
-    ).map((row) => ({
+    locations: (answers?.locations ?? []).map((row) => ({
       city: row.city,
       region: row.region,
       country: row.country,
