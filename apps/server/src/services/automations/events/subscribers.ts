@@ -202,6 +202,7 @@ export async function runRulePipeline(
           nodeId: node.id,
           edgeKey: edgeKeyOf(event, node),
           at: event.at,
+          ...(event.type === 'session.held_for' && { pausedAt: event.pauseData.lastPausedAt }),
         },
         marker,
         tx: executor,

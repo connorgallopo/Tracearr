@@ -39,6 +39,8 @@ export interface RunTrigger {
   edgeKey: string | null;
   /** The event's own timestamp, so the run's duration covers the evaluation. */
   at: Date;
+  /** When the pause a held_for firing is about began; a node fires once in it, released or not. */
+  pausedAt?: Date | null;
 }
 
 export interface RecordRunArgs {
@@ -159,6 +161,8 @@ export function buildRunValues(args: RecordRunArgs): typeof automationRuns.$infe
   };
 }
 
+const RELEASED_NODE_ID = sql<string | null>`${automationRuns.data}->>'releasedTriggerId'`;
+
 /**
  * Only completed runs gate; stopped and error rows never block a later match.
  * Each branch reads its own kind, so flipping an automation's kind re-arms it
@@ -177,13 +181,27 @@ function gateFor(args: RecordRunArgs): SQL | undefined {
   const completed = eq(automationRuns.outcome, 'completed');
 
   if (automation.kind === 'notification') {
+    const sameEdge = [
+      sql`${automationRuns.data}->>'triggerId' IS NOT DISTINCT FROM ${trigger.nodeId}`,
+      sql`${automationRuns.data}->>'edgeKey' IS NOT DISTINCT FROM ${trigger.edgeKey}`,
+    ];
     return and(
       eq(automationRuns.automationId, automation.id),
       eq(automationRuns.subjectKey, subjectKeyOf(scope)),
       eq(automationRuns.kind, 'notification'),
       completed,
-      sql`${automationRuns.data}->>'triggerId' IS NOT DISTINCT FROM ${trigger.nodeId}`,
-      sql`${automationRuns.data}->>'edgeKey' IS NOT DISTINCT FROM ${trigger.edgeKey}`
+      // One statement for both: releaseRun takes no lock, and two reads could each miss the run.
+      ...(trigger.pausedAt
+        ? [
+            or(
+              and(...sameEdge),
+              and(
+                eq(RELEASED_NODE_ID, trigger.nodeId),
+                gte(automationRuns.startedAt, trigger.pausedAt)
+              )
+            ),
+          ]
+        : sameEdge)
     );
   }
 
@@ -256,9 +274,8 @@ export async function releasedNodes(
   since?: Date
 ): Promise<Set<string>> {
   if (automationIds.length === 0) return new Set();
-  const nodeId = sql<string | null>`${automationRuns.data}->>'releasedTriggerId'`;
   const rows = await db
-    .select({ automationId: automationRuns.automationId, nodeId })
+    .select({ automationId: automationRuns.automationId, nodeId: RELEASED_NODE_ID })
     .from(automationRuns)
     .where(
       and(
@@ -266,7 +283,7 @@ export async function releasedNodes(
         eq(automationRuns.subjectKey, subjectKey),
         eq(automationRuns.kind, 'notification'),
         eq(automationRuns.outcome, 'completed'),
-        isNotNull(nodeId),
+        isNotNull(RELEASED_NODE_ID),
         since && gte(automationRuns.startedAt, since)
       )
     );

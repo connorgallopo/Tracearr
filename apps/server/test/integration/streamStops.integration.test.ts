@@ -32,6 +32,8 @@ import {
 import { DelayedError, type Job } from 'bullmq';
 import type * as LeaderLeaseModule from '../../src/services/leaderLease.js';
 import type * as MediaServerModule from '../../src/services/mediaServer/index.js';
+import type * as PollerDatabaseModule from '../../src/jobs/poller/database.js';
+import type * as RunRecorderModule from '../../src/services/automations/runRecorder.js';
 import { db } from '../../src/db/client.js';
 import {
   automationRuns,
@@ -81,7 +83,10 @@ import { setActionExecutorDeps } from '../../src/services/automations/executors/
 import { createActionExecutorDeps } from '../../src/services/automations/v2Integration.js';
 import { terminateSession } from '../../src/services/termination.js';
 
-const { stopOnServer } = vi.hoisted(() => ({ stopOnServer: vi.fn() }));
+const { stopOnServer, onReleasedRead } = vi.hoisted(() => ({
+  stopOnServer: vi.fn(),
+  onReleasedRead: vi.fn<() => Promise<void>>(),
+}));
 
 vi.mock('../../src/services/mediaServer/index.js', async (importOriginal) => {
   const fake = await import('../../src/test/mediaServerFakes.js');
@@ -103,6 +108,25 @@ vi.mock('../../src/services/leaderLease.js', async (importOriginal) => ({
   ...(await importOriginal<typeof LeaderLeaseModule>()),
   isLeader: () => true,
 }));
+
+// A new automation looks at every paused stream in the background, which would race the wakes
+// these tests start themselves. The listener also outlives the test that registered it.
+vi.mock('../../src/jobs/poller/database.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof PollerDatabaseModule>()),
+  onActiveAutomationsRefill: () => undefined,
+}));
+
+vi.mock('../../src/services/automations/runRecorder.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof RunRecorderModule>();
+  return {
+    ...actual,
+    releasedNodes: async (...args: Parameters<typeof actual.releasedNodes>) => {
+      const nodes = await actual.releasedNodes(...args);
+      await onReleasedRead();
+      return nodes;
+    },
+  };
+});
 
 const MIN = 60_000;
 const redis = new Redis(process.env.REDIS_URL ?? 'redis://localhost:6380');
@@ -794,6 +818,11 @@ describe('an automation whose trigger comes round again in the same play', () =>
 
   async function comeRound(repeat: Repeat, rule: { id: string; node: TriggerNode }, id: string) {
     await set(id, repeat.between);
+    // The first firing was in the first pause, before the one that comes now.
+    await db
+      .update(automationRuns)
+      .set({ startedAt: ago(100) })
+      .where(eq(automationRuns.automationId, rule.id));
     await set(id, repeat.again);
     await fire(rule, id);
     // The same crossing once more, as when a wake is set again after a restart.
@@ -887,9 +916,9 @@ describe('an automation whose trigger comes round again in the same play', () =>
 
     const skipped = await begin(total, [kill]);
     await set(skipped.id, total.between);
-    await runQueued();
+    expect(await runQueued()).toEqual(['skipped_condition_cleared']);
     await pause(skipped.id);
-    await expect.poll(pendingWakeCount).toBe(1);
+    expect(pendingWakeCount()).toBe(1);
   });
 });
 
@@ -990,6 +1019,30 @@ describe('a held-for automation that is looked at again and again during one pau
     await patch(row.id, { lastPausedAt: ago(35) });
     await lookAtPauses();
     expect(await runQueued()).toEqual(['killed']);
+  });
+
+  it('announces once when its stop is skipped while the next look is under way', async () => {
+    const rule = await automation({ heldFor: 'current' }, [
+      send,
+      { type: 'if', conditions: when('is_transcoding', true), then: [kill], else: [] },
+    ]);
+    const row = await stream(
+      await viewer(),
+      { state: 'paused', startedAt: ago(180), lastPausedAt: ago(35) },
+      TRANSCODING
+    );
+    await lookAtPauses();
+    await patch(row.id, DIRECT_PLAY);
+
+    let skipped: (string | null)[] = [];
+    onReleasedRead.mockImplementationOnce(async () => {
+      skipped = await runQueued();
+    });
+    await lookAtPauses();
+
+    expect(skipped).toEqual(['skipped_condition_cleared']);
+    expect(announced).toBe(1);
+    expect(await runsOf(rule.id)).toHaveLength(1);
   });
 });
 
