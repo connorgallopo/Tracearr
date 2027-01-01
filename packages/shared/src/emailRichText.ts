@@ -7,7 +7,7 @@ export const EMAIL_RICH_TEXT_MAX_MARKS = 3;
 /** Estimated rendered bytes per field. The clip budget is enforced at render time (apps/server/src/services/newsletters/fit.ts); this cap keeps one field from spending the whole digest. */
 export const EMAIL_RICH_TEXT_MAX_WEIGHT = 3500;
 
-/** Rendered bytes each node costs in packages/emails, measured against @react-email/components 1.0.12 on 2026-09-04. */
+/** Rendered bytes each node costs in packages/emails, measured against react-email 6.11.24 on 2027-01-01. */
 const WEIGHT = {
   paragraph: 138,
   bulletList: 60,

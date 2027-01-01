@@ -39,22 +39,22 @@
     "cli": "pnpm --filter @tracearr/server cli"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.12",
     "@types/react": "19.3.4",
-    "@vitest/coverage-v8": "^5.1.0",
-    "globals": "^17.14.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "globals": "^17.15.1",
     "husky": "^9.1.7",
-    "lint-staged": "^17.6.0",
-    "oxlint": "^1.93.0",
-    "oxlint-tsgolint": "^7.0.2007",
-    "prettier": "^3.10.1",
+    "lint-staged": "^17.7.1",
+    "oxlint": "^1.100.0",
+    "oxlint-tsgolint": "^7.1.2000",
+    "prettier": "^3.10.3",
     "prettier-plugin-tailwindcss": "^0.8.1",
-    "shadcn": "^4.23.0",
-    "turbo": "^2.11.11",
-    "typescript": "^7.0.2",
-    "vitest": "^5.1.0"
+    "shadcn": "^4.24.1",
+    "turbo": "^2.11.19",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
   },
-  "packageManager": "pnpm@12.30.1+sha512.d097715d3b7b03933428fe0674dbcebd8feba73d08a05d9e0280138846b4aefecf56d8bf809fca0cd7e7362f28e16cb5fdd5fcd9effd5b44269da9895d4ac7a9",
+  "packageManager": "pnpm@12.31.0+sha512.90cdfee8c65ef9820815252693b0ca14d16bb15283fb5729d82b37dc33c46f69a0dc2539c0cca8a7f737a5a1e20a351d630611ce0809504f824daa7e36f4b9d0",
   "engines": {
     "node": ">=26.13.0",
     "pnpm": ">=12.0.0"

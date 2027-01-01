@@ -1,4 +1,4 @@
-import { Body, Head, Html, Preview } from '@react-email/components';
+import { Body, Head, Html, Preview } from 'react-email';
 import type { ReactNode } from 'react';
 import { body, frame, framePadding } from '../styles.js';
 import { Cell } from './Cell.js';

@@ -146,13 +146,7 @@
     // Vitest and Vite share peer-deps; bumping one without the other breaks the runner.
     {
       "matchManagers": ["npm"],
-      "matchPackageNames": [
-        "vitest",
-        "@vitest/*",
-        "vite",
-        "@vitejs/*",
-        "vite-plugin-node-polyfills"
-      ],
+      "matchPackageNames": ["vitest", "@vitest/*", "vite", "@vitejs/*"],
       "matchUpdateTypes": ["minor", "patch"],
       "groupName": "Vitest and Vite"
     },

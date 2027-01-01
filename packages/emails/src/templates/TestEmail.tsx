@@ -1,4 +1,4 @@
-import { Text } from '@react-email/components';
+import { Text } from 'react-email';
 import { Cell } from '../components/Cell.js';
 import { Layout } from '../components/Layout.js';
 import { card, heading, paragraph } from '../styles.js';

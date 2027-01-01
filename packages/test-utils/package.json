@@ -47,7 +47,7 @@
   "dependencies": {
     "@tracearr/shared": "workspace:*",
     "drizzle-orm": "^0.45.4",
-    "ioredis": "^6.0.0",
+    "ioredis": "^6.2.0",
     "ioredis-mock": "^9.0.0",
     "jsonwebtoken": "^9.0.3",
     "pg": "^8.23.1"
@@ -55,8 +55,8 @@
   "devDependencies": {
     "@types/jsonwebtoken": "^9.0.10",
     "@types/pg": "^8.23.1",
-    "typescript": "^7.0.2",
-    "vitest": "^5.1.0"
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
   },
   "peerDependencies": {
     "vitest": "^5.0.0"

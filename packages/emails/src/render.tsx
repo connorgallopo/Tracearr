@@ -1,4 +1,4 @@
-import { render } from '@react-email/components';
+import { render } from 'react-email';
 import type { ReactElement } from 'react';
 import { DigestEmail } from './templates/DigestEmail.js';
 import { EventEmail } from './templates/EventEmail.js';

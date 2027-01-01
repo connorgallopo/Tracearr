@@ -1,4 +1,4 @@
-import { Column, Img, Link, Row, Text } from '@react-email/components';
+import { Column, Img, Link, Row, Text } from 'react-email';
 import { Fragment } from 'react';
 import { Cell } from '../components/Cell.js';
 import { Layout } from '../components/Layout.js';

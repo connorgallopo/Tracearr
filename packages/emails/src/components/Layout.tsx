@@ -1,4 +1,4 @@
-import { Hr, Img, Text } from '@react-email/components';
+import { Hr, Img, Text } from 'react-email';
 import type { ReactNode } from 'react';
 import { colors, muted, paragraph } from '../styles.js';
 import type { EmailBranding } from '../types.js';

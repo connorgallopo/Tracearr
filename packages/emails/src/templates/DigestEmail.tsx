@@ -1,4 +1,4 @@
-import { Heading, Hr, Img, Link, Text } from '@react-email/components';
+import { Heading, Hr, Img, Link, Text } from 'react-email';
 import type { CSSProperties, ReactNode } from 'react';
 import { Cell } from '../components/Cell.js';
 import { Columns } from '../components/Columns.js';

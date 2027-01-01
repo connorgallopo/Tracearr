@@ -1,4 +1,4 @@
-import { Link, Text } from '@react-email/components';
+import { Link, Text } from 'react-email';
 import { Fragment, type CSSProperties, type ReactNode } from 'react';
 import { colors, link, paragraph } from '../styles.js';
 import type { RichTextDoc, RichTextInline, RichTextParagraph } from '../types.js';
