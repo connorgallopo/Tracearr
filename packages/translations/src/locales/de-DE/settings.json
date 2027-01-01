@@ -73,7 +73,7 @@
     "themeSystem": "",
     "application": "Anwendung",
     "applicationDesc": "Grundeinstellungen der Anwendung konfigurieren.",
-    "unitSystemDesc": "Entfernungen und Geschwindigkeiten in Automationsregeln werden in Meilen oder Kilometern angegeben.",
+    "unitSystemDesc": "Entfernungen und Geschwindigkeiten in Automatisierungsregeln werden in Meilen oder Kilometern angegeben.",
     "sessionSync": "",
     "sessionSyncDesc": "Sitzungsverfolgung für Ihre Medienserver aktivieren.",
     "syncInterval": "Synchronisierungsintervall",
