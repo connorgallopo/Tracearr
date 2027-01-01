@@ -2,15 +2,15 @@
   "toast": {
     "success": {
       "serverAdded": {
-        "title": "Palvelin Lisätty",
+        "title": "Palvelin lisätty",
         "message": "{{name}} on yhdistetty onnistuneesti"
       },
       "serverRemoved": {
-        "title": "Palvelin Poistettu",
+        "title": "Palvelin poistettu",
         "message": "Palvelin on poistettu onnistuneesti"
       },
       "serverSynced": {
-        "title": "Palvelin Synkronoitu"
+        "title": "Palvelin synkronoitu"
       },
       "serverMarkedHistorical": {
         "title": "Palvelin merkitty historialliseksi",
@@ -21,7 +21,7 @@
         "message": "Tracearr ottaa uudestaan yhteyttä palvelimeen {{name}}."
       },
       "settingsUpdated": {
-        "title": "Asetukset Päivitetty",
+        "title": "Asetukset päivitetty",
         "message": "Asetuksesi on tallennettu"
       },
       "violationAcknowledged": {
@@ -33,26 +33,26 @@
         "message": "Rikkomus on hylätty"
       },
       "deviceRemoved": {
-        "title": "Laite Poistettu",
-        "message": "Laite on katkaistu"
+        "title": "Laite poistettiin",
+        "message": "Laitteen yhteys on katkaistu"
       },
       "deviceRenamed": {
-        "title": "Laite Nimetään Uudelleen",
+        "title": "Laite nimettiin uudelleen",
         "message": "Laitteen nimi on päivitetty"
       },
       "sessionsRevoked": {
-        "title": "Istunnot Peruttu"
+        "title": "Istunnot peruttu"
       },
       "loggedIn": {
         "title": "Onnistui",
-        "message": "Kirjautunut onnistuneesti"
+        "message": "Sisäänkirjautuminen onnistui"
       },
       "plexAccountLinked": {
-        "title": "Plex Tili Yhdistetty",
-        "message": "Voit nyt lisätä palvelimia Plex tilisi"
+        "title": "Plex-tili linkitetty",
+        "message": "Voit nyt lisätä palvelimia Plex-tililtäsi"
       },
       "plexAccountUnlinked": {
-        "title": "Plex Tili Linkittämätön",
+        "title": "Plex-tilin linkitys poistettu",
         "message": "Yhteys Plex-tiliisi on katkaistu"
       },
       "plexAccountReauthorized": {
@@ -64,7 +64,7 @@
         "message_other": "{{count}} palvelinta yhdistettiin uudelleen"
       },
       "jobCompleted": {
-        "title": "Työ Suoritettu"
+        "title": "Työ suoritettu"
       },
       "automationCreated": {
         "title": "Automaatio luotu",
@@ -80,14 +80,14 @@
       },
       "streamTerminated": {
         "title": "Striimi lopetettu",
-        "message": "Toiston istunto on pysäytetty"
+        "message": "Toistoistunto on pysäytetty"
       },
       "serverUrlUpdated": {
-        "title": "Palvelimen URL Päivitetty",
+        "title": "Palvelimen URL-osoite päivitetty",
         "message": "Palvelimen URL on päivitetty onnistuneesti"
       },
       "serverUpdated": {
-        "title": "Palvelin Päivitetty",
+        "title": "Palvelin päivitetty",
         "message": "Palvelin on päivitetty onnistuneesti"
       },
       "serverLocationSaved": {
@@ -99,7 +99,7 @@
         "title": "Synkronointi suoritettu virheiden kanssa"
       },
       "sessionsDeleted": {
-        "title": "Istunnot Poistettu",
+        "title": "Istunnot poistettu",
         "message_one": "{{count}} istunto poistettu",
         "message_other": "{{count}} istuntoa poistettu"
       },
@@ -109,25 +109,25 @@
         "message_other": "{{count}} rikkomusta kuitattu"
       },
       "violationsDismissed": {
-        "title": "Rikkomukset Hylätty",
+        "title": "Rikkomukset hylätty",
         "message_one": "{{count}} rikkomus hylätty",
         "message_other": "{{count}} rikkomusta hylätty"
       },
       "apiKeyGenerated": {
-        "title": "Api Avain Luotu",
+        "title": "API-avain luotu",
         "message": "Uusi API-avaimesi on valmis käytettäväksi"
       },
       "mobileAccessEnabled": {
-        "title": "Mobiilikäyttö Käytössä",
-        "message": "Skannaa QR-koodi Tracearr mobiilisovelluksella, jotta voit muodostaa yhteyden"
+        "title": "Mobiilikäyttö käytössä",
+        "message": "Skannaa QR-koodi Tracearr-mobiilisovelluksella, jotta voit muodostaa yhteyden"
       },
       "mobileAccessDisabled": {
-        "title": "Mobiilikäyttö Pois Käytöstä",
-        "message": "Kaikki mobiiliistunnot on peruutettu"
+        "title": "Mobiilikäyttö pois käytöstä",
+        "message": "Kaikki mobiili-istunnot on peruutettu"
       },
       "pairTokenGenerated": {
         "title": "Paritustunnus luotu",
-        "message": "Skannaa QR-koodi mobiililaitteellasi, jotta voit muodostaa parin"
+        "message": "Parita laite skannaamalla QR-koodi mobiililaitteellasi"
       },
       "identityUpdated": "Profiili päivitetty",
       "trustScoresReset": {
@@ -137,7 +137,7 @@
       },
       "claimCodeValidated": {
         "title": "Lunastuskoodi vahvistettu",
-        "message": "Voit nyt jatkaa asetuksia"
+        "message": "Voit nyt jatkaa asennusta"
       },
       "usersMerged": {
         "title": "Käyttäjät yhdistetty",
@@ -186,19 +186,19 @@
       "serverReorderFailed": "Palvelimien uudelleenjärjestäminen epäonnistui",
       "sessionsDeleteFailed": "Istuntojen poistaminen epäonnistui",
       "apiKeyGenerateFailed": "API-avaimen luonti epäonnistui",
-      "mobileAccessEnableFailed": "Mobiiliyhteyden käyttöoikeuden käyttöönotto epäonnistui",
-      "mobileAccessDisableFailed": "Mobiiliyhteyden käyttöoikeuden poistaminen käytöstä epäonnistui",
+      "mobileAccessEnableFailed": "Mobiilikäytön käyttöönotto epäonnistui",
+      "mobileAccessDisableFailed": "Mobiilikäytön poistaminen käytöstä epäonnistui",
       "pairTokenGenerateFailed": "Paritustunnuksen luonti epäonnistui",
       "deviceRemoveFailed": "Laitteen poistaminen epäonnistui",
       "deviceRenameFailed": "Laitteen uudelleennimeäminen epäonnistui",
       "sessionsRevokeFailed": "Istuntojen peruuttaminen epäonnistui",
       "identityUpdateFailed": "Profiilia ei voitu päivittää",
       "trustScoresResetFailed": "Luottamuspisteiden nollaaminen epäonnistui",
-      "plexUnlinkFailed": "Plex tilin poisto epäonnistui",
+      "plexUnlinkFailed": "Plex-tilin linkityksen poistaminen epäonnistui",
       "plexReauthorizeFailed": "Plex-tilin uudelleenvaltuutus epäonnistui",
       "jobAlreadyRunning": "Työ on jo käynnissä",
       "jobStartFailed": "Työn aloittaminen epäonnistui",
-      "jobLoadFailed": "Huoltotehtävien lataaminen epäonnistui",
+      "jobLoadFailed": "Huoltotöiden lataaminen epäonnistui",
       "userMergeFailed": "Käyttäjien yhdistäminen epäonnistui",
       "serverUserSplitFailed": "Tilin jakaminen epäonnistui",
       "mergeSuggestionDismissFailed": "Ehdotusta ei voitu hylätä",
@@ -228,12 +228,12 @@
     },
     "warning": {
       "jobFailed": {
-        "title": "Työ Epäonnistui"
+        "title": "Työ epäonnistui"
       }
     },
     "info": {
       "updateAvailable": {
-        "title": "Päivitys Saatavilla",
+        "title": "Päivitys saatavilla",
         "message": "Tracearr {{version}} on saatavilla"
       },
       "violationDetected": {
@@ -243,26 +243,26 @@
     }
   },
   "settings": {
-    "allSeverity": "Kaikki (matala, Varoitus, Korkea)",
-    "warningAndHigh": "Vain varoitus ja Korkea",
+    "allSeverity": "Kaikki (Matala, Varoitus, Korkea)",
+    "warningAndHigh": "Vain Varoitus ja Korkea",
     "highOnly": "Vain korkea vakavuus",
-    "rateLimit": "Nykyisen Nopeusrajan Tila",
-    "perMinute": "Minuuttia kohti",
-    "perHour": "Per Tunti",
-    "enablePushNotifications": "Ota Push-Ilmoitukset Käyttöön",
+    "rateLimit": "Lähetysnopeuden rajoituksen nykyinen tila",
+    "perMinute": "Minuuttia kohden",
+    "perHour": "Tuntia kohden",
+    "enablePushNotifications": "Ota push-ilmoitukset käyttöön",
     "notificationEvents": "Ilmoitustapahtumat",
     "violationDetected": "Rikkomus havaittu",
     "streamStarted": "Striimi aloitettu",
     "streamStopped": "Striimi pysäytetty",
     "concurrentStreams": "Samanaikaiset striimit",
-    "newDevice": "Uusi Laite",
+    "newDevice": "Uusi laite",
     "trustScoreChanged": "Luottamuspisteet muutettu",
-    "serverDown": "Palvelin Alas",
-    "serverUp": "Palvelin Ylös",
+    "serverDown": "Palvelin alhaalla",
+    "serverUp": "Palvelin ylhäällä",
     "minimumSeverity": "Vähimmäisvakavuus",
-    "quietHours": "Hiljaiset Tunnit",
-    "enableQuietHours": "Ota Hiljaisuusaika Käyttöön",
-    "overrideForCritical": "Ohita kriittinen",
-    "rateLimiting": "Arvostele Rajoitus"
+    "quietHours": "Hiljaisuusaika",
+    "enableQuietHours": "Ota hiljaisuusaika käyttöön",
+    "overrideForCritical": "Salli kriittiset ilmoitukset",
+    "rateLimiting": "Lähetysnopeuden rajoitus"
   }
 }

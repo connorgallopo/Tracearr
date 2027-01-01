@@ -2,35 +2,35 @@
   "pair": {
     "welcome": "Welkom bij Tracearr",
     "connectToServer": "Verbinden met server",
-    "enterServerDetails": "Voer de URL van je Tracearr-server en mobiele toegangstoken in",
+    "enterServerDetails": "Voer de URL van je Tracearr-server en je mobiele toegangstoken in",
     "serverUrl": "Server-URL",
     "accessToken": "Toegangstoken",
-    "scanQrCodeInstead": "QR-code scannen",
+    "scanQrCodeInstead": "In plaats daarvan QR-code scannen",
     "enterManually": "URL en token handmatig invoeren",
     "cameraPermissionRequired": "Cameratoegang is vereist om QR-codes te scannen",
     "scanQrInstructions": "Open Instellingen → Mobiele app in je Tracearr-controlepaneel en scan de QR-code",
     "urlPlaceholder": "",
     "tokenPlaceholder": "",
-    "missingToken": "Ontbrekende Token",
-    "pleaseEnterToken": "Voer de toegangstoken in"
+    "missingToken": "Token ontbreekt",
+    "pleaseEnterToken": "Voer je toegangstoken in"
   },
   "errors": {
     "invalidUrl": "Ongeldige URL",
     "pleaseEnterValidUrl": "Voer een geldige server-URL in",
     "pairingFailed": "Koppelen mislukt",
-    "unableToPair": "Kan geen verbinding maken met de server",
+    "unableToPair": "Kan niet koppelen met de server",
     "invalidQrCode": "Ongeldige QR-code",
     "invalidQrCodeMissingData": "Ongeldige QR-code: koppelingsgegevens ontbreken",
-    "invalidQrCodeFormat": "Ongeldig indeling QR-code. Genereer een nieuwe code.",
+    "invalidQrCodeFormat": "Ongeldige indeling van de QR-code. Genereer een nieuwe code.",
     "invalidQrCodeMissingUrl": "Ongeldige QR-code: server-URL ontbreekt",
     "invalidQrCodeMissingToken": "Ongeldige QR-code: koppeltoken ontbreekt",
     "errorDetails": "",
-    "connectionLost": "Verbinding kwijt",
+    "connectionLost": "Verbinding verbroken",
     "failedToLoadSession": "Sessie laden mislukt"
   },
   "settings": {
     "preferences": "Voorkeuren",
-    "notifications": "Notificaties",
+    "notifications": "Meldingen",
     "configureNotifications": "Configureer de voorkeuren voor pushmeldingen",
     "language": "Taal",
     "community": "",
@@ -43,7 +43,7 @@
     "github": "",
     "viewSourceCode": "Broncode weergeven",
     "sponsor": "",
-    "supportDevelopment": "Support ontwikkeling",
+    "supportDevelopment": "Steun de ontwikkeling",
     "account": "",
     "disconnect": "Ontkoppelen",
     "disconnectServer": "Server ontkoppelen",
@@ -68,11 +68,11 @@
   "notifications": {
     "testSent": "Test verzonden",
     "testFailed": "Test mislukt",
-    "failedToSendTest": "Versturen testmelding mislukt",
+    "failedToSendTest": "Testmelding versturen mislukt",
     "loadingPreferences": "Voorkeuren laden...",
     "unableToLoadPreferences": "Voorkeuren laden mislukt",
     "receiveAlerts": "Ontvang waarschuwingen op dit apparaat",
-    "ruleViolationTriggered": "Regelovertreding geactiveerd",
+    "ruleViolationTriggered": "Er is een regel overtreden",
     "newPlaybackBegan": "Afspelen is begonnen",
     "playbackEnded": "Afspelen beëindigd",
     "newDeviceDetected": "Nieuw apparaat gedetecteerd voor gebruiker",
@@ -81,15 +81,15 @@
     "serverBackOnline": "Mediaserver weer online",
     "allViolationTypes": "Alle soorten overtredingen",
     "notifyForEveryRule": "Meldingen voor elk regeltype",
-    "severityDescription": "Meld overtredingen alleen bij een ernstigheid van dit niveau of hoger",
-    "quietHoursDescription": "Niet-essentiële meldingen uitschakelen gedurende bepaalde uren",
-    "startTime": "Start Tijd",
-    "endTime": "Eind Tijd",
-    "to": "aan",
+    "severityDescription": "Meld alleen overtredingen met deze ernst of hoger",
+    "quietHoursDescription": "Niet-kritieke meldingen pauzeren tijdens de ingestelde uren",
+    "startTime": "Starttijd",
+    "endTime": "Eindtijd",
+    "to": "tot",
     "timezoneLabel": "Tijdzone: {{timezone}}",
-    "criticalOverrideDescription": "Ernstige overtredingen worden ook tijdens rustige uren nog gemeld",
-    "rateLimitDescription": "Snelheidslimieten voorkomen spam met meldingen. Huidige limieten: {{perMinute}}/min, {{perHour}}/uur.",
-    "sendTestNotification": "Stuur Test Notificatie",
+    "criticalOverrideDescription": "Ernstige overtredingen worden ook tijdens stille uren nog gemeld",
+    "rateLimitDescription": "Aanvraaglimieten voorkomen een overvloed aan meldingen. Huidige limieten: {{perMinute}}/min, {{perHour}}/uur.",
+    "sendTestNotification": "Testmelding versturen",
     "testReach": "",
     "pushNotifications": "",
     "ruleTypes": {
@@ -122,8 +122,8 @@
   },
   "session": {
     "streamTerminated": "Stream afgebroken",
-    "sessionStopped": "De afspeelsessie is gestopt.",
-    "failedToTerminate": "Het beëindigen is mislukt"
+    "sessionStopped": "De afspeelsessie is afgebroken.",
+    "failedToTerminate": "Stream afbreken mislukt"
   },
   "userDetail": {
     "userMayBeRemoved": "Deze gebruiker is mogelijk verwijderd.",
@@ -136,17 +136,17 @@
     "terminatedByName": "",
     "trustScoreConfirm": "",
     "trustScoreRange": "",
-    "moreLocations_one": "",
-    "moreLocations_other": "+{{count}} meer locaties",
-    "moreDevices_one": "",
-    "moreDevices_other": "+{{count}} meer apparaten"
+    "moreLocations_one": "Nog {{count}} locatie",
+    "moreLocations_other": "Nog {{count}} locaties",
+    "moreDevices_one": "Nog {{count}} apparaat",
+    "moreDevices_other": "Nog {{count}} apparaten"
   },
   "violation": {
     "violationNotFoundDesc": "Deze overtreding is mogelijk genegeerd of niet langer beschikbaar.",
     "ips": ""
   },
   "alerts": {
-    "clearFilters": "Filters opschonen",
+    "clearFilters": "Filters wissen",
     "acknowledgeAll": "",
     "acknowledgeAllBody": "",
     "acknowledgeAllBodySeverity": "",
@@ -179,9 +179,9 @@
   },
   "users": {
     "owner": "Eigenaar",
-    "noUsers": "Geen Gebruikers",
-    "usersWillAppear": "Gebruikers verschijnen hier nadat de synchronisatie met uw mediaserver is voltooid",
-    "noUsersMatch": "Geen gebruikers overeengekomen met \"{{query}}\"",
+    "noUsers": "Geen gebruikers",
+    "usersWillAppear": "Gebruikers verschijnen hier nadat de synchronisatie met je mediaserver is voltooid",
+    "noUsersMatch": "Geen gebruikers gevonden voor \"{{query}}\"",
     "joinedRelative": "",
     "sortActive": "",
     "sortTrust": "",
@@ -191,11 +191,11 @@
     "playsOverTime": "Weergaven over tijd",
     "concurrentStreams": "Gelijktijdige streams",
     "platforms": "",
-    "playbackQuality": "Playback kwaliteit"
+    "playbackQuality": "Afspeelkwaliteit"
   },
   "unauthenticated": {
-    "connectionLost": "Verbinding Verbroken",
-    "accessRevoked": "Je toegang tot {{serverName}} is ingetrokken. Vraag de servereigenaar om een nieuwe koppelcode.",
+    "connectionLost": "Verbinding verbroken",
+    "accessRevoked": "{{serverName}} accepteert dit apparaat niet meer. Koppel het opnieuw met een nieuwe code uit de webapp.",
     "deviceRemoved": "",
     "expired": "",
     "scanQrCode": ""
@@ -207,13 +207,13 @@
   },
   "serverSelector": {
     "servers": "",
-    "selectServers": "Selecteer Servers",
+    "selectServers": "Servers selecteren",
     "serversSelected": "{{selected}} van {{total}} servers geselecteerd",
     "allServers": "Alle servers"
   },
   "reconnected": "Opnieuw verbonden",
   "a11y": {
-    "selectServer": "Selecteer server",
+    "selectServer": "Server selecteren",
     "alerts": "Waarschuwingen",
     "settings": "Instellingen",
     "trustScore": "",
@@ -221,7 +221,7 @@
     "increaseTrustScore": "",
     "sortAscending": "",
     "sortDescending": "",
-    "alertsCount_one": "",
+    "alertsCount_one": "Waarschuwingen, {{count}} ongelezen",
     "alertsCount_other": "Waarschuwingen, {{count}} ongelezen",
     "filtersActive_one": "",
     "filtersActive_other": ""

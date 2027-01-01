@@ -21,8 +21,8 @@
         "message": ""
       },
       "settingsUpdated": {
-        "title": "Réglages mis à jour",
-        "message": "Vos réglages ont été sauvegardés"
+        "title": "Paramètres mis à jour",
+        "message": "Vos paramètres ont été enregistrés"
       },
       "violationAcknowledged": {
         "title": "Violation reconnue",
@@ -58,10 +58,10 @@
       "plexAccountReauthorized": {
         "title": "Compte Plex réautorisé",
         "messageNoServers": "Jeton de compte mis à jour",
-        "partial": "Jeton mis à jour, mais {{names}} l'a toujours refusé",
-        "unmatched": "Jeton mis à jour, mais {{names}} n'a pas pu être ré-lié",
-        "message_one": "Serveur {{count}} reconnecté",
-        "message_other": "Les serveurs {{count}} ont été reconnectés"
+        "partial": "Jeton mis à jour, mais encore refusé par {{names}}",
+        "unmatched": "Jeton mis à jour, mais impossible de relier à nouveau {{names}}",
+        "message_one": "{{count}} serveur reconnecté",
+        "message_other": "{{count}} serveurs reconnectés"
       },
       "jobCompleted": {
         "title": "Tâche terminée"
@@ -136,7 +136,7 @@
         "message_other": "{{count}} utilisateurs réinitialisés à 100"
       },
       "claimCodeValidated": {
-        "title": "Code de réclamation validé",
+        "title": "Code de revendication validé",
         "message": "Vous pouvez maintenant procéder à la configuration"
       },
       "usersMerged": {
@@ -171,7 +171,7 @@
       "serverSyncFailed": "Échec de la synchronisation du serveur",
       "firstSyncFailed": "",
       "serverHistoricalFailed": "",
-      "settingsUpdateFailed": "Échec de la mise à jour des réglages",
+      "settingsUpdateFailed": "Échec de la mise à jour des paramètres",
       "copyManual": "",
       "acknowledgeFailed": "Échec de la reconnaissance de la violation",
       "dismissFailed": "Impossible d'ignorer la violation",
@@ -179,10 +179,10 @@
       "automationCreateFailed": "Échec de la création de l'automatisation",
       "automationUpdateFailed": "Échec de la mise à jour de l'automatisation",
       "automationDeleteFailed": "Échec de la suppression de l'automatisation",
-      "streamTerminateFailed": "Échec de l'arrêt de la lecture",
+      "streamTerminateFailed": "Échec de l'interruption de la lecture",
       "serverUrlUpdateFailed": "Échec de la mise à jour de l'URL du serveur",
       "serverUpdateFailed": "Échec de la mise à jour du serveur",
-      "serverLocationSaveFailed": "Impossible de sauvegarder l'emplacement du serveur",
+      "serverLocationSaveFailed": "Impossible d'enregistrer l'emplacement du serveur",
       "serverReorderFailed": "Échec de la réorganisation des serveurs",
       "sessionsDeleteFailed": "Échec de la suppression des sessions",
       "apiKeyGenerateFailed": "Échec de la génération de la clé API",
@@ -204,13 +204,13 @@
       "mergeSuggestionDismissFailed": "",
       "mergeSuggestionRestoreFailed": "",
       "invalidClaimCode": {
-        "title": "Code de réclamation invalide",
+        "title": "Code de revendication invalide",
         "message": "Veuillez vérifier les journaux du serveur"
       },
       "destinationSaveFailed": "Impossible d'enregistrer la destination : {{error}}",
       "destinationDeleteFailed": "Impossible de supprimer la destination : {{error}}",
       "destinationTestFailed": "Test échoué : {{error}}",
-      "destinationInUse": "Toujours utilisé par : {{rules}}",
+      "destinationInUse": "Encore utilisée par : {{rules}}",
       "destinationUsedByNewsletters": "",
       "newsletterSaveFailed": "",
       "newsletterDeleteFailed": "",
@@ -249,7 +249,7 @@
     "rateLimit": "État actuel de la limite de débit",
     "perMinute": "Par minute",
     "perHour": "Par heure",
-    "enablePushNotifications": "Activer les notifications Push",
+    "enablePushNotifications": "Activer les notifications push",
     "notificationEvents": "Événements de notification",
     "violationDetected": "Violation détectée",
     "streamStarted": "Lecture démarrée",
@@ -262,7 +262,7 @@
     "minimumSeverity": "Gravité minimum",
     "quietHours": "Heures silencieuses",
     "enableQuietHours": "Activer les heures silencieuses",
-    "overrideForCritical": "Remplacer pour Critique",
+    "overrideForCritical": "Exception pour les violations critiques",
     "rateLimiting": "Limitation de débit"
   }
 }

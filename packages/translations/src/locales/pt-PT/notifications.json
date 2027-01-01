@@ -3,7 +3,7 @@
     "success": {
       "serverAdded": {
         "title": "Servidor adicionado",
-        "message": "{{name}} foi conectado com sucesso"
+        "message": "{{name}} foi ligado com sucesso"
       },
       "serverRemoved": {
         "title": "Servidor removido",
@@ -21,8 +21,8 @@
         "message": ""
       },
       "settingsUpdated": {
-        "title": "Configurações Atualizadas",
-        "message": "Suas configurações foram salvas"
+        "title": "Definições atualizadas",
+        "message": "As suas definições foram guardadas"
       },
       "violationAcknowledged": {
         "title": "Violação Reconhecida",
@@ -34,7 +34,7 @@
       },
       "deviceRemoved": {
         "title": "Dispositivo removido",
-        "message": "O dispositivo foi desconectado"
+        "message": "O dispositivo foi desligado"
       },
       "deviceRenamed": {
         "title": "Dispositivo Renomeado",
@@ -49,11 +49,11 @@
       },
       "plexAccountLinked": {
         "title": "Conta Plex Vinculada",
-        "message": "Agora você pode adicionar servidores a partir da sua conta Plex"
+        "message": "Já pode adicionar servidores da sua conta Plex"
       },
       "plexAccountUnlinked": {
         "title": "Conta Plex desvinculada",
-        "message": "Sua conta Plex foi desconectada"
+        "message": "A sua conta Plex foi desvinculada"
       },
       "plexAccountReauthorized": {
         "title": "",
@@ -64,7 +64,7 @@
         "message_other": ""
       },
       "jobCompleted": {
-        "title": "Trabalho Completado"
+        "title": "Tarefa concluída"
       },
       "automationCreated": {
         "title": "",
@@ -80,7 +80,7 @@
       },
       "streamTerminated": {
         "title": "Transmissão terminada",
-        "message": "A sessão de reprodução foi interrompida"
+        "message": "A sessão de reprodução foi terminada"
       },
       "serverUrlUpdated": {
         "title": "URL do servidor atualizada",
@@ -118,8 +118,8 @@
         "message": "A sua nova chave de API está pronta para uso"
       },
       "mobileAccessEnabled": {
-        "title": "Acesso móvel habilitado",
-        "message": "Digitalize o código QR com o aplicativo móvel Tracearr para conectar-se"
+        "title": "Acesso móvel ativado",
+        "message": "Leia o código QR com a aplicação móvel Tracearr para ligar"
       },
       "mobileAccessDisabled": {
         "title": "Acesso móvel desativado",
@@ -136,8 +136,8 @@
         "message_other": "{{count}} utilizadores repostos para 100"
       },
       "claimCodeValidated": {
-        "title": "Recuperar código validado",
-        "message": "Agora você pode prosseguir com a configuração"
+        "title": "Código de reivindicação validado",
+        "message": "Já pode prosseguir com a configuração"
       },
       "usersMerged": {
         "title": "",
@@ -171,7 +171,7 @@
       "serverSyncFailed": "Falha ao sincronizar servidor",
       "firstSyncFailed": "",
       "serverHistoricalFailed": "",
-      "settingsUpdateFailed": "Falha ao atualizar as configurações",
+      "settingsUpdateFailed": "Falha ao atualizar as definições",
       "copyManual": "",
       "acknowledgeFailed": "Falha ao reconhecer violação",
       "dismissFailed": "Falha ao descartar a violação",
@@ -186,26 +186,26 @@
       "serverReorderFailed": "Falha ao reordenar servidores",
       "sessionsDeleteFailed": "Falha ao eliminar sessões",
       "apiKeyGenerateFailed": "Falha ao gerar chave de API",
-      "mobileAccessEnableFailed": "Falha ao habilitar o acesso móvel",
+      "mobileAccessEnableFailed": "Falha ao ativar o acesso móvel",
       "mobileAccessDisableFailed": "Falha ao desativar o acesso móvel",
       "pairTokenGenerateFailed": "Falha ao gerar token de emparelhamento",
       "deviceRemoveFailed": "Falha ao remover o dispositivo",
       "deviceRenameFailed": "Falha ao renomear dispositivo",
       "sessionsRevokeFailed": "Falha ao revogar sessões",
       "identityUpdateFailed": "",
-      "trustScoresResetFailed": "Falha ao redefinir pontuações de confiança",
+      "trustScoresResetFailed": "Falha ao repor pontuações de confiança",
       "plexUnlinkFailed": "Falha ao desvincular a conta Plex",
       "plexReauthorizeFailed": "",
-      "jobAlreadyRunning": "Trabalho já em execução",
-      "jobStartFailed": "Falha ao iniciar o trabalho",
-      "jobLoadFailed": "Falha ao carregar trabalhos de manutenção",
+      "jobAlreadyRunning": "A tarefa já está em execução",
+      "jobStartFailed": "Falha ao iniciar a tarefa",
+      "jobLoadFailed": "Falha ao carregar as tarefas de manutenção",
       "userMergeFailed": "",
       "serverUserSplitFailed": "",
       "mergeSuggestionDismissFailed": "",
       "mergeSuggestionRestoreFailed": "",
       "invalidClaimCode": {
         "title": "Código de reivindicação inválido",
-        "message": "Por favor, verifique os logs do servidor"
+        "message": "Verifique os registos do servidor"
       },
       "destinationSaveFailed": "",
       "destinationDeleteFailed": "",
@@ -243,26 +243,26 @@
     }
   },
   "settings": {
-    "allSeverity": "Todos (Baixa, Aviso, Alto)",
-    "warningAndHigh": "Alerta e Alto apenas",
-    "highOnly": "Alta severidade apenas",
-    "rateLimit": "Taxa atual de Status Limite",
+    "allSeverity": "Todas (Baixa, Aviso, Alta)",
+    "warningAndHigh": "Apenas Aviso e Alta",
+    "highOnly": "Apenas severidade alta",
+    "rateLimit": "Estado atual do limite de notificações",
     "perMinute": "Por Minuto",
     "perHour": "Por hora",
     "enablePushNotifications": "Ativar Notificações Push",
     "notificationEvents": "Eventos de Notificação",
-    "violationDetected": "Violação detectada",
+    "violationDetected": "Violação detetada",
     "streamStarted": "Transmissão Iniciada",
-    "streamStopped": "Transmissão interrompida",
+    "streamStopped": "Transmissão parada",
     "concurrentStreams": "Transmissões simultâneas",
     "newDevice": "Novo Dispositivo",
     "trustScoreChanged": "Pontuação de confiança alterada",
     "serverDown": "Servidor indisponível",
     "serverUp": "Servidor disponível",
     "minimumSeverity": "Severidade mínima",
-    "quietHours": "Horas de tranquilidade",
-    "enableQuietHours": "Habilitar Horas de Silêncio",
-    "overrideForCritical": "Substituir para Crítico",
-    "rateLimiting": "Taxa Limitada"
+    "quietHours": "Horas de silêncio",
+    "enableQuietHours": "Ativar horas de silêncio",
+    "overrideForCritical": "Exceção para violações críticas",
+    "rateLimiting": "Limite de notificações"
   }
 }

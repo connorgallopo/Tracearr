@@ -10,7 +10,7 @@
         "message": "Ο διακομιστής αφαιρέθηκε με επιτυχία"
       },
       "serverSynced": {
-        "title": "Συγχρονισμός Διακομιστή"
+        "title": "Ο διακομιστής συγχρονίστηκε"
       },
       "serverMarkedHistorical": {
         "title": "",
@@ -25,7 +25,7 @@
         "message": "Οι ρυθμίσεις σας έχουν αποθηκευτεί"
       },
       "violationAcknowledged": {
-        "title": "Παραβίαση Αναγνωρισμένο",
+        "title": "Η παραβίαση αναγνωρίστηκε",
         "message": "Η παραβίαση έχει επισημανθεί ως αναγνωρισμένη"
       },
       "violationDismissed": {
@@ -41,18 +41,18 @@
         "message": "Το όνομα της συσκευής έχει ενημερωθεί"
       },
       "sessionsRevoked": {
-        "title": "Ανακληθείσες Συνεδρίες"
+        "title": "Οι συνεδρίες ανακλήθηκαν"
       },
       "loggedIn": {
         "title": "Επιτυχία",
         "message": "Επιτυχής σύνδεση"
       },
       "plexAccountLinked": {
-        "title": "Συνδεδεμένος Λογαριασμός Plex",
+        "title": "Ο λογαριασμός Plex συνδέθηκε",
         "message": "Τώρα μπορείτε να προσθέσετε διακομιστές από το λογαριασμό σας στο Plex"
       },
       "plexAccountUnlinked": {
-        "title": "Αποσύνδεση Λογαριασμού Plex",
+        "title": "Ο λογαριασμός Plex αποσυνδέθηκε",
         "message": "Ο λογαριασμός σας στο Plex έχει αποσυνδεθεί"
       },
       "plexAccountReauthorized": {
@@ -80,10 +80,10 @@
       },
       "streamTerminated": {
         "title": "Η Ροή Τερματίστηκε",
-        "message": "Η συνεδρία αναπαραγωγής έχει διακοπεί"
+        "message": "Η συνεδρία αναπαραγωγής τερματίστηκε"
       },
       "serverUrlUpdated": {
-        "title": "Το Url Του Διακομιστή Ενημερώθηκε",
+        "title": "Το URL του διακομιστή ενημερώθηκε",
         "message": "Η διεύθυνση URL του διακομιστή έχει ενημερωθεί με επιτυχία"
       },
       "serverUpdated": {
@@ -100,29 +100,29 @@
       },
       "sessionsDeleted": {
         "title": "Οι Συνεδρίες Διαγράφηκαν",
-        "message_one": "Η συνεδρία {{count}} διαγράφηκε",
-        "message_other": ""
+        "message_one": "{{count}} συνεδρία διαγράφηκε",
+        "message_other": "{{count}} συνεδρίες διαγράφηκαν"
       },
       "violationsAcknowledged": {
-        "title": "Παραβιάσεις Που Αναγνωρίζονται",
+        "title": "Οι παραβιάσεις αναγνωρίστηκαν",
         "message_one": "",
         "message_other": ""
       },
       "violationsDismissed": {
-        "title": "Παραβιάσεις Απορρίφθηκαν",
-        "message_one": "",
-        "message_other": "Οι παραβιάσεις {{count}} απορρίφθηκαν"
+        "title": "Οι παραβιάσεις απορρίφθηκαν",
+        "message_one": "{{count}} παραβίαση απορρίφθηκε",
+        "message_other": "{{count}} παραβιάσεις απορρίφθηκαν"
       },
       "apiKeyGenerated": {
-        "title": "Το Κλειδί Api Δημιουργήθηκε",
+        "title": "Το κλειδί API δημιουργήθηκε",
         "message": "Το νέο κλειδί API είναι έτοιμο προς χρήση"
       },
       "mobileAccessEnabled": {
-        "title": "Πρόσβαση Για Κινητά",
+        "title": "Η πρόσβαση για κινητά ενεργοποιήθηκε",
         "message": "Σαρώστε τον κωδικό QR με την εφαρμογή Tracearr για να συνδεθείτε"
       },
       "mobileAccessDisabled": {
-        "title": "Απενεργοποιημένη Πρόσβαση Κινητού",
+        "title": "Η πρόσβαση για κινητά απενεργοποιήθηκε",
         "message": "Όλες οι συνεδρίες για κινητά έχουν ανακληθεί"
       },
       "pairTokenGenerated": {
@@ -132,12 +132,12 @@
       "identityUpdated": "",
       "trustScoresReset": {
         "title": "Οι Βαθμολογίες Εμπιστοσύνης Επαναφέρθηκαν",
-        "message_one": "Επαναφορά του {{count}} χρήστη στο 100",
-        "message_other": ""
+        "message_one": "{{count}} χρήστης επαναφέρθηκε στο 100",
+        "message_other": "{{count}} χρήστες επαναφέρθηκαν στο 100"
       },
       "claimCodeValidated": {
-        "title": "Επικυρωμένος κωδικός αξίωσης",
-        "message": "Τώρα μπορείτε να προχωρήσετε με την εγκατάσταση"
+        "title": "Ο κωδικός διεκδίκησης επικυρώθηκε",
+        "message": "Τώρα μπορείτε να προχωρήσετε στη ρύθμιση"
       },
       "usersMerged": {
         "title": "",
@@ -167,7 +167,7 @@
     },
     "error": {
       "serverAddFailed": "Αποτυχία προσθήκης διακομιστή",
-      "serverRemoveFailed": "Αποτυχία κατάργησης διακομιστή",
+      "serverRemoveFailed": "Αποτυχία αφαίρεσης διακομιστή",
       "serverSyncFailed": "Αποτυχία συγχρονισμού διακομιστή",
       "firstSyncFailed": "",
       "serverHistoricalFailed": "",
@@ -180,7 +180,7 @@
       "automationUpdateFailed": "",
       "automationDeleteFailed": "",
       "streamTerminateFailed": "Αποτυχία τερματισμού ροής",
-      "serverUrlUpdateFailed": "Αποτυχία ενημέρωσης του διακομιστή URL",
+      "serverUrlUpdateFailed": "Αποτυχία ενημέρωσης του URL του διακομιστή",
       "serverUpdateFailed": "Αποτυχία ενημέρωσης διακομιστή",
       "serverLocationSaveFailed": "",
       "serverReorderFailed": "Απέτυχε η αναδιάταξη διακομιστών",
@@ -189,7 +189,7 @@
       "mobileAccessEnableFailed": "Αποτυχία ενεργοποίησης πρόσβασης για κινητά",
       "mobileAccessDisableFailed": "Αποτυχία απενεργοποίησης πρόσβασης για κινητά",
       "pairTokenGenerateFailed": "Αποτυχία δημιουργίας διακριτικού σύζευξης",
-      "deviceRemoveFailed": "Αποτυχία κατάργησης συσκευής",
+      "deviceRemoveFailed": "Αποτυχία αφαίρεσης συσκευής",
       "deviceRenameFailed": "Αποτυχία μετονομασίας συσκευής",
       "sessionsRevokeFailed": "Αποτυχία ανάκλησης συνεδριών",
       "identityUpdateFailed": "",
@@ -204,7 +204,7 @@
       "mergeSuggestionDismissFailed": "",
       "mergeSuggestionRestoreFailed": "",
       "invalidClaimCode": {
-        "title": "Μη έγκυρος κωδικός απαίτησης",
+        "title": "Μη έγκυρος κωδικός διεκδίκησης",
         "message": "Παρακαλούμε ελέγξτε τα αρχεία καταγραφής του διακομιστή"
       },
       "destinationSaveFailed": "",
@@ -243,10 +243,10 @@
     }
   },
   "settings": {
-    "allSeverity": "Όλα (Χαμηλή, Προειδοποίηση, Υψηλή)",
+    "allSeverity": "Όλες (Χαμηλή, Προειδοποίηση, Υψηλή)",
     "warningAndHigh": "Μόνο προειδοποίηση & υψηλή",
-    "highOnly": "Μόνο υψηλή βαρύτητα",
-    "rateLimit": "Τρέχουσα Κατάσταση Ορίου Αξιολόγησης",
+    "highOnly": "Μόνο υψηλή σοβαρότητα",
+    "rateLimit": "Τρέχουσα κατάσταση ορίου ειδοποιήσεων",
     "perMinute": "Ανά Λεπτό",
     "perHour": "Ανά Ώρα",
     "enablePushNotifications": "Ενεργοποίηση Ειδοποιήσεων Push",
@@ -261,8 +261,8 @@
     "serverUp": "Διακομιστής σε λειτουργία",
     "minimumSeverity": "Ελάχιστη Σοβαρότητα",
     "quietHours": "Ώρες Ησυχίας",
-    "enableQuietHours": "Ενεργοποίηση Ώρες Ησυχίας",
-    "overrideForCritical": "Παράκαμψη κρίσιμης σημασίας",
-    "rateLimiting": "Περιορισμός Αξιολόγησης"
+    "enableQuietHours": "Ενεργοποίηση ωρών ησυχίας",
+    "overrideForCritical": "Παράκαμψη για κρίσιμες ειδοποιήσεις",
+    "rateLimiting": "Όριο ειδοποιήσεων"
   }
 }

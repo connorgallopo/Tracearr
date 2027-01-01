@@ -21,8 +21,8 @@
         "message": ""
       },
       "settingsUpdated": {
-        "title": "Ajustes Actualizados.",
-        "message": "Su configuración ha sido guardada."
+        "title": "Ajustes actualizados",
+        "message": "Tus ajustes se han guardado"
       },
       "violationAcknowledged": {
         "title": "Infracción reconocida",
@@ -53,7 +53,7 @@
       },
       "plexAccountUnlinked": {
         "title": "Cuenta Plex desvinculada",
-        "message": "Tu cuenta de Plex ha sido desconectada"
+        "message": "Tu cuenta de Plex ha sido desvinculada"
       },
       "plexAccountReauthorized": {
         "title": "",
@@ -64,7 +64,7 @@
         "message_other": ""
       },
       "jobCompleted": {
-        "title": "Trabajo completado"
+        "title": "Tarea completada"
       },
       "automationCreated": {
         "title": "",
@@ -80,14 +80,14 @@
       },
       "streamTerminated": {
         "title": "Reproducción terminada",
-        "message": "Se detuvo la sesión de reproducción"
+        "message": "La sesión de reproducción se ha terminado"
       },
       "serverUrlUpdated": {
         "title": "URL del servidor actualizada",
         "message": "La URL del servidor se ha actualizado correctamente"
       },
       "serverUpdated": {
-        "title": "Servidor Actualizado",
+        "title": "Servidor actualizado",
         "message": "El servidor ha sido actualizado correctamente"
       },
       "serverLocationSaved": {
@@ -96,7 +96,7 @@
         "waiting": ""
       },
       "syncCompletedWithErrors": {
-        "title": "Sincronización Completada con errores"
+        "title": "Sincronización completada con errores"
       },
       "sessionsDeleted": {
         "title": "Sesiones eliminadas",
@@ -104,7 +104,7 @@
         "message_other": "{{count}} sesiones eliminadas"
       },
       "violationsAcknowledged": {
-        "title": "Infracción reconocidas",
+        "title": "Infracciones reconocidas",
         "message_one": "{{count}} infracción reconocida",
         "message_other": "{{count}} infracciones reconocidas"
       },
@@ -118,16 +118,16 @@
         "message": "Tu nueva clave API está lista para usar"
       },
       "mobileAccessEnabled": {
-        "title": "Acceso móvil habilitado",
-        "message": "Escanea el código QR con la aplicación móvil Tracearr para conectar"
+        "title": "Acceso móvil activado",
+        "message": "Escanea el código QR con la aplicación móvil Tracearr para conectarte"
       },
       "mobileAccessDisabled": {
-        "title": "Acceso móvil deshabilitado",
+        "title": "Acceso móvil desactivado",
         "message": "Todas las sesiones móviles han sido revocadas"
       },
       "pairTokenGenerated": {
         "title": "Token de emparejamiento generado",
-        "message": "Escanea el código QR con tu dispositivo móvil para emparejar"
+        "message": "Escanea el código QR con tu dispositivo móvil para emparejarlo"
       },
       "identityUpdated": "",
       "trustScoresReset": {
@@ -136,8 +136,8 @@
         "message_other": "{{count}} usuarios restablecidos a 100"
       },
       "claimCodeValidated": {
-        "title": "Código CLAIM validado",
-        "message": "Ahora puede continuar con la configuración"
+        "title": "Código de activación validado",
+        "message": "Ahora puedes continuar con la configuración"
       },
       "usersMerged": {
         "title": "",
@@ -171,9 +171,9 @@
       "serverSyncFailed": "Error al sincronizar el servidor",
       "firstSyncFailed": "",
       "serverHistoricalFailed": "",
-      "settingsUpdateFailed": "Error al actualizar ajustes",
+      "settingsUpdateFailed": "Error al actualizar los ajustes",
       "copyManual": "",
-      "acknowledgeFailed": "Fallo al reconocer infracción",
+      "acknowledgeFailed": "Error al reconocer la infracción",
       "dismissFailed": "Error al descartar la infracción",
       "authFailed": "Autenticación fallida",
       "automationCreateFailed": "",
@@ -186,9 +186,9 @@
       "serverReorderFailed": "Error al reordenar servidores",
       "sessionsDeleteFailed": "Error al eliminar las sesiones",
       "apiKeyGenerateFailed": "No se pudo generar la clave API",
-      "mobileAccessEnableFailed": "No se pudo habilitar el acceso móvil",
-      "mobileAccessDisableFailed": "Error al deshabilitar el acceso móvil",
-      "pairTokenGenerateFailed": "Error al generar el token de emparejado",
+      "mobileAccessEnableFailed": "No se pudo activar el acceso móvil",
+      "mobileAccessDisableFailed": "Error al desactivar el acceso móvil",
+      "pairTokenGenerateFailed": "Error al generar el token de emparejamiento",
       "deviceRemoveFailed": "Error al eliminar el dispositivo",
       "deviceRenameFailed": "Error al renombrar el dispositivo",
       "sessionsRevokeFailed": "Error al revocar las sesiones",
@@ -196,16 +196,16 @@
       "trustScoresResetFailed": "Error al restablecer las puntuaciones de confianza",
       "plexUnlinkFailed": "Error al desvincular la cuenta de Plex",
       "plexReauthorizeFailed": "",
-      "jobAlreadyRunning": "Trabajo ya en ejecución",
-      "jobStartFailed": "Error al iniciar el trabajo",
-      "jobLoadFailed": "Error al cargar los trabajos de mantenimiento",
+      "jobAlreadyRunning": "La tarea ya está en ejecución",
+      "jobStartFailed": "Error al iniciar la tarea",
+      "jobLoadFailed": "Error al cargar las tareas de mantenimiento",
       "userMergeFailed": "",
       "serverUserSplitFailed": "",
       "mergeSuggestionDismissFailed": "",
       "mergeSuggestionRestoreFailed": "",
       "invalidClaimCode": {
-        "title": "Código CLAIM no válido",
-        "message": "Por favor, compruebe los registros del servidor"
+        "title": "Código de activación no válido",
+        "message": "Comprueba los registros del servidor"
       },
       "destinationSaveFailed": "",
       "destinationDeleteFailed": "",
@@ -234,7 +234,7 @@
     "info": {
       "updateAvailable": {
         "title": "Actualización disponible",
-        "message": "La {{version}} de Tracearr está disponible."
+        "message": "Tracearr {{version}} está disponible"
       },
       "violationDetected": {
         "title": "Nueva infracción: {{ruleName}}",
@@ -243,13 +243,13 @@
     }
   },
   "settings": {
-    "allSeverity": "Todo (Arriba, Advertencia, Alta)",
-    "warningAndHigh": "Advertencia y solo alta",
-    "highOnly": "Sólo alta gravedad",
-    "rateLimit": "Estado actual del límite de tasa",
+    "allSeverity": "Todas (Baja, Advertencia, Alta)",
+    "warningAndHigh": "Solo advertencia y alta",
+    "highOnly": "Solo gravedad alta",
+    "rateLimit": "Estado actual del límite de notificaciones",
     "perMinute": "Por minuto",
     "perHour": "Por hora",
-    "enablePushNotifications": "Activar Notificaciones Push",
+    "enablePushNotifications": "Activar notificaciones push",
     "notificationEvents": "Eventos de notificaciones",
     "violationDetected": "Infracción detectada",
     "streamStarted": "Reproducción iniciada",
@@ -261,8 +261,8 @@
     "serverUp": "Servidor en línea",
     "minimumSeverity": "Gravedad mínima",
     "quietHours": "Horario de silencio",
-    "enableQuietHours": "Activar horas de silencio",
-    "overrideForCritical": "Sobrescribir por Crítico",
-    "rateLimiting": "Limite de tasa"
+    "enableQuietHours": "Activar horario de silencio",
+    "overrideForCritical": "Excepción para infracciones críticas",
+    "rateLimiting": "Límite de notificaciones"
   }
 }

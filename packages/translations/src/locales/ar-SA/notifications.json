@@ -2,15 +2,15 @@
   "toast": {
     "success": {
       "serverAdded": {
-        "title": "تم إضافة الخادم",
+        "title": "تمت إضافة الخادم",
         "message": "تم توصيل {{name}} بنجاح"
       },
       "serverRemoved": {
         "title": "تمت إزالة الخادم",
-        "message": "تم إزالة الخادم بنجاح"
+        "message": "تمت إزالة الخادم بنجاح"
       },
       "serverSynced": {
-        "title": "مزامنة الخادم"
+        "title": "تمت مزامنة الخادم"
       },
       "serverMarkedHistorical": {
         "title": "",
@@ -25,34 +25,34 @@
         "message": "تم حفظ الإعدادات الخاصة بك"
       },
       "violationAcknowledged": {
-        "title": "تم الاعتراف بالانتهاك",
-        "message": "وقد وُسم الانتهاك بأنه معترف به"
+        "title": "تم الإقرار بالانتهاك",
+        "message": "تم تسجيل الإقرار بالانتهاك"
       },
       "violationDismissed": {
         "title": "تم رفض الانتهاك",
         "message": "تم رفض الانتهاك"
       },
       "deviceRemoved": {
-        "title": "تم حذف الجهاز",
+        "title": "تمت إزالة الجهاز",
         "message": "تم قطع اتصال الجهاز"
       },
       "deviceRenamed": {
-        "title": "تم إعادة تسمية الجهاز",
+        "title": "تمت إعادة تسمية الجهاز",
         "message": "تم تحديث اسم الجهاز"
       },
       "sessionsRevoked": {
-        "title": "الجلسات الملغاة"
+        "title": "تم إلغاء الجلسات"
       },
       "loggedIn": {
         "title": "نجاح",
         "message": "تم تسجيل الدخول بنجاح"
       },
       "plexAccountLinked": {
-        "title": "حساب Plex مرتبط",
+        "title": "تم ربط حساب Plex",
         "message": "يمكنك الآن إضافة خوادم من حساب Plex الخاص بك"
       },
       "plexAccountUnlinked": {
-        "title": "حساب Plex غير مرتبط",
+        "title": "تم إلغاء ربط حساب Plex",
         "message": "تم قطع اتصال حساب Plex الخاص بك"
       },
       "plexAccountReauthorized": {
@@ -68,7 +68,7 @@
         "message_other": ""
       },
       "jobCompleted": {
-        "title": "اكتمل العمل"
+        "title": "اكتملت المهمة"
       },
       "automationCreated": {
         "title": "",
@@ -84,11 +84,11 @@
       },
       "streamTerminated": {
         "title": "تم إنهاء البث",
-        "message": "تم إيقاف جلسة التشغيل"
+        "message": "تم إنهاء جلسة التشغيل"
       },
       "serverUrlUpdated": {
-        "title": "تم تحديث رابط الخادم",
-        "message": "تم تحديث رابط الخادم بنجاح"
+        "title": "تم تحديث عنوان URL للخادم",
+        "message": "تم تحديث عنوان URL للخادم بنجاح"
       },
       "serverUpdated": {
         "title": "تم تحديث الخادم",
@@ -100,60 +100,60 @@
         "waiting": ""
       },
       "syncCompletedWithErrors": {
-        "title": "اكتمل المزامنة مع الأخطاء"
+        "title": "اكتملت المزامنة مع أخطاء"
       },
       "sessionsDeleted": {
-        "title": "الجلسات المحذوفة",
-        "message_zero": "",
-        "message_one": "تم حذف جلسة {{count}}",
-        "message_two": "",
-        "message_few": "",
-        "message_many": "",
-        "message_other": ""
+        "title": "تم حذف الجلسات",
+        "message_zero": "لم يتم حذف أي جلسة",
+        "message_one": "تم حذف جلسة واحدة",
+        "message_two": "تم حذف جلستين",
+        "message_few": "تم حذف {{count}} جلسات",
+        "message_many": "تم حذف {{count}} جلسة",
+        "message_other": "الجلسات المحذوفة: {{count}}"
       },
       "violationsAcknowledged": {
-        "title": "الانتهاكات المعترف بها",
-        "message_zero": "",
-        "message_one": "",
-        "message_two": "",
-        "message_few": "",
-        "message_many": "",
-        "message_other": "تم الاعتراف بانتهاكات {{count}}"
+        "title": "تم الإقرار بالانتهاكات",
+        "message_zero": "لم يتم الإقرار بأي انتهاك",
+        "message_one": "تم الإقرار بانتهاك واحد",
+        "message_two": "تم الإقرار بانتهاكين",
+        "message_few": "تم الإقرار بـ {{count}} انتهاكات",
+        "message_many": "تم الإقرار بـ {{count}} انتهاكًا",
+        "message_other": "الانتهاكات التي تم الإقرار بها: {{count}}"
       },
       "violationsDismissed": {
         "title": "تم رفض الانتهاكات",
-        "message_zero": "",
-        "message_one": "تم رفض {{count}} انتهاك",
-        "message_two": "",
-        "message_few": "",
-        "message_many": "",
-        "message_other": "تم رفض انتهاكات {{count}}"
+        "message_zero": "لم يتم رفض أي انتهاك",
+        "message_one": "تم رفض انتهاك واحد",
+        "message_two": "تم رفض انتهاكين",
+        "message_few": "تم رفض {{count}} انتهاكات",
+        "message_many": "تم رفض {{count}} انتهاكًا",
+        "message_other": "الانتهاكات المرفوضة: {{count}}"
       },
       "apiKeyGenerated": {
         "title": "تم إنشاء مفتاح API",
         "message": "مفتاح API الجديد الخاص بك جاهز للاستخدام"
       },
       "mobileAccessEnabled": {
-        "title": "تمكين الوصول إلى الجوال",
-        "message": "امسح رمز QR باستخدام تطبيق Tracearr المحمول للاتصال"
+        "title": "تم تمكين الوصول عبر الجوال",
+        "message": "امسح رمز QR باستخدام تطبيق Tracearr للجوال للاتصال"
       },
       "mobileAccessDisabled": {
-        "title": "تم تعطيل الوصول إلى الجوال",
-        "message": "تم إلغاء جميع الجلسات المتنقلة"
+        "title": "تم تعطيل الوصول عبر الجوال",
+        "message": "تم إلغاء جميع جلسات الجوال"
       },
       "pairTokenGenerated": {
-        "title": "تم توليد رمز الاقتران",
+        "title": "تم إنشاء رمز الإقران",
         "message": "قم بمسح رمز QR باستخدام جهازك المحمول للإقران"
       },
       "identityUpdated": "",
       "trustScoresReset": {
-        "title": "إعادة تعيين نقاط الثقة",
-        "message_zero": "",
-        "message_one": "",
-        "message_two": "",
-        "message_few": "",
-        "message_many": "",
-        "message_other": "تمت إعادة تعيين {{count}} مستخدمين إلى 100"
+        "title": "تمت إعادة تعيين نقاط الثقة",
+        "message_zero": "لم تتم إعادة تعيين أي مستخدم إلى 100",
+        "message_one": "تمت إعادة تعيين مستخدم واحد إلى 100",
+        "message_two": "تمت إعادة تعيين مستخدمين اثنين إلى 100",
+        "message_few": "تمت إعادة تعيين {{count}} مستخدمين إلى 100",
+        "message_many": "تمت إعادة تعيين {{count}} مستخدمًا إلى 100",
+        "message_other": "المستخدمون الذين أُعيد تعيينهم إلى 100: {{count}}"
       },
       "claimCodeValidated": {
         "title": "تم التحقق من صحة رمز المطالبة",
@@ -197,30 +197,30 @@
       "serverHistoricalFailed": "",
       "settingsUpdateFailed": "فشل تحديث الإعدادات",
       "copyManual": "",
-      "acknowledgeFailed": "فشل في الاعتراف بالانتهاك",
+      "acknowledgeFailed": "فشل في الإقرار بالانتهاك",
       "dismissFailed": "فشل في رفض الانتهاك",
       "authFailed": "فشل المصادقة",
       "automationCreateFailed": "",
       "automationUpdateFailed": "",
       "automationDeleteFailed": "",
       "streamTerminateFailed": "فشل في إنهاء البث",
-      "serverUrlUpdateFailed": "فشل تحديث رابط الخادم",
+      "serverUrlUpdateFailed": "فشل تحديث عنوان URL للخادم",
       "serverUpdateFailed": "فشل تحديث الخادم",
       "serverLocationSaveFailed": "",
       "serverReorderFailed": "فشل في إعادة ترتيب الخوادم",
       "sessionsDeleteFailed": "فشل في حذف الجلسات",
       "apiKeyGenerateFailed": "فشل في إنشاء مفتاح API",
-      "mobileAccessEnableFailed": "فشل في تمكين الوصول إلى الجوال",
-      "mobileAccessDisableFailed": "فشل في تعطيل الوصول إلى الجوال",
+      "mobileAccessEnableFailed": "فشل في تمكين الوصول عبر الجوال",
+      "mobileAccessDisableFailed": "فشل في تعطيل الوصول عبر الجوال",
       "pairTokenGenerateFailed": "فشل في إنشاء رمز الإقران",
       "deviceRemoveFailed": "فشل في إزالة الجهاز",
       "deviceRenameFailed": "فشل في إعادة تسمية الجهاز",
       "sessionsRevokeFailed": "فشل في إلغاء الجلسات",
       "identityUpdateFailed": "",
       "trustScoresResetFailed": "فشل في إعادة تعيين نقاط الثقة",
-      "plexUnlinkFailed": "فشل فك ربط حساب Plex",
+      "plexUnlinkFailed": "فشل في إلغاء ربط حساب Plex",
       "plexReauthorizeFailed": "",
-      "jobAlreadyRunning": "العمل قيد التشغيل مسبقاً",
+      "jobAlreadyRunning": "المهمة قيد التشغيل بالفعل",
       "jobStartFailed": "فشل في بدء المهمة",
       "jobLoadFailed": "فشل تحميل مهام الصيانة",
       "userMergeFailed": "",
@@ -252,7 +252,7 @@
     },
     "warning": {
       "jobFailed": {
-        "title": "فشل العمل"
+        "title": "فشلت المهمة"
       }
     },
     "info": {
@@ -267,13 +267,13 @@
     }
   },
   "settings": {
-    "allSeverity": "الكل (منخفض، تحذير، عالي)",
-    "warningAndHigh": "تحذير و ارتفاع فقط",
-    "highOnly": "الخطورة العالية فقط",
+    "allSeverity": "الكل (منخفض، تحذير، مرتفع)",
+    "warningAndHigh": "تحذير ومرتفع فقط",
+    "highOnly": "الخطورة المرتفعة فقط",
     "rateLimit": "حالة حد المعدل الحالي",
     "perMinute": "لكل دقيقة",
     "perHour": "لكل ساعة",
-    "enablePushNotifications": "تمكين الإشعارات",
+    "enablePushNotifications": "تمكين الإشعارات الفورية",
     "notificationEvents": "أحداث الإشعارات",
     "violationDetected": "تم اكتشاف انتهاك",
     "streamStarted": "بدأ البث",
@@ -284,9 +284,9 @@
     "serverDown": "الخادم متوقف",
     "serverUp": "الخادم يعمل",
     "minimumSeverity": "أدنى درجة من الخطورة",
-    "quietHours": "ساعات هادئة",
+    "quietHours": "ساعات الهدوء",
     "enableQuietHours": "تمكين ساعات الهدوء",
-    "overrideForCritical": "التجاوز للنقد",
-    "rateLimiting": "تحديد السعر"
+    "overrideForCritical": "استثناء للانتهاكات الحرجة",
+    "rateLimiting": "تحديد المعدل"
   }
 }

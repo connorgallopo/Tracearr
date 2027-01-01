@@ -1,7 +1,7 @@
 {
   "login": {
     "title": "Tracearr",
-    "tagline": "Tracearr - Gestion d'accès aux lectures",
+    "tagline": "Tracearr - Gestion de l'accès aux flux",
     "signInHeading": "Connectez-vous à votre compte",
     "signInDescription": "Connectez-vous pour accéder à votre tableau de bord",
     "selectPlexServer": "Choisissez votre serveur Plex",
@@ -14,7 +14,7 @@
     "username": "Nom d'utilisateur",
     "usernamePlaceholder": "votrenomdutilisateur",
     "emailPlaceholder": "votre@courriel.fr",
-    "displayNamePlaceholder": "Choisissez un nom d'utilisateur",
+    "displayNamePlaceholder": "Choisissez un nom d'affichage",
     "passwordPlaceholder": "8 caractères minimum",
     "yourPasswordPlaceholder": "Votre mot de passe",
     "localDisabledHint": "La connexion locale est désactivée pour cette instance. Demandez à un administrateur d'exécuter \"enable-local-login\" depuis la ligne de commande Tracearr pour la réactiver.",
@@ -23,33 +23,33 @@
     "connectedTo": "Connecté à {{name}}",
     "plexAuthFailed": "Échec de l'authentification à Plex",
     "plexStartFailed": "Échec du démarrage de la connexion à Plex",
-    "plexExpired": "L'authentification Plex a expiré. Démarrer là de nouveau.",
+    "plexExpired": "La connexion à Plex a expiré. Recommencez.",
     "serverConnectFailed": "Échec de la connexion au serveur",
     "createAccountFailed": "Échec de la création du compte",
-    "invalidCredentials": "Adresse email ou mot de passe invalide",
-    "claimCodeRequired": "La première configuration nécessite un code de réclamation",
-    "enterClaimCode": "Entrez le code de réclamation",
-    "claimCodeDescription": "Vérifiez le code de réclamation dans les journaux de votre serveur pour poursuivre la configuration",
-    "claimCodeLabel": "Code de réclamation",
-    "claimCodeHint": "Le code de réclamation est inscrit dans les journaux du serveur au démarrage du conteneur",
-    "validateClaimCode": "Valider le code de réclamation",
+    "invalidCredentials": "Nom d'utilisateur, adresse email ou mot de passe invalide",
+    "claimCodeRequired": "La première configuration nécessite un code de revendication",
+    "enterClaimCode": "Entrez le code de revendication",
+    "claimCodeDescription": "Cherchez le code de revendication dans les journaux de votre serveur pour poursuivre la configuration",
+    "claimCodeLabel": "Code de revendication",
+    "claimCodeHint": "Le code de revendication est inscrit dans les journaux du serveur au démarrage du conteneur",
+    "validateClaimCode": "Valider le code de revendication",
     "claimCodeSecurityNote": "Cette mesure de sécurité garantit que seuls les utilisateurs autorisés peuvent effectuer la configuration initiale",
     "member": {
       "tabLocal": "Compte Tracearr",
       "tabMember": "Serveur multimédia",
       "server": "Serveur",
-      "signingInTo": "Se connecter à {{name}}",
+      "signingInTo": "Connexion à {{name}}",
       "passwordHint": "Utilisez le nom d'utilisateur et le mot de passe pour {{name}}.",
-      "quickConnectHint": "Ouvrez Jellyfin, dirigez-vous vers connexion rapide, et entrez ce code.",
+      "quickConnectHint": "Ouvrez Jellyfin, allez dans Connexion rapide et entrez ce code.",
       "waiting": "En attente d'approbation",
-      "copyCode": "Copié le code",
-      "usePassword": "Utilisez votre mot de passe à la place",
-      "useQuickConnect": "Utilisé la connexion rapide à la place",
+      "copyCode": "Copier le code",
+      "usePassword": "Utiliser un mot de passe à la place",
+      "useQuickConnect": "Utiliser la connexion rapide à la place",
       "codeExpired": "Ce code a expiré.",
       "newCode": "Nouveau code",
       "refused": "Connexion non disponible pour ce compte.",
       "signInUnavailable": "",
-      "notPermitted": "Vous n'êtes pas autorisé à vous connecter. S'il vous plaît, contacter le propriétaire du serveur."
+      "notPermitted": "Vous n'êtes pas autorisé à vous connecter. Veuillez contacter le propriétaire du serveur."
     }
   },
   "setup": {
@@ -112,11 +112,11 @@
     "watchTime": "Temps de visionnage",
     "activeUsers": "Utilisateurs actifs",
     "nowPlaying": "Lecture en cours",
-    "streamLocations": "Emplacements des lectures",
+    "streamLocations": "Emplacements des flux",
     "serverResources": "Ressources du serveur",
     "bandwidth": "Bande passante",
-    "noActiveStreams": "Aucune lecture en cours",
-    "streamsAppearHere": "Les lectures actives apparaîtront ici lorsque les utilisateurs commenceront à regarder",
+    "noActiveStreams": "Aucun flux actif",
+    "streamsAppearHere": "Les flux actifs apparaîtront ici lorsque les utilisateurs commenceront à regarder",
     "dayStreak": "Séquence de jours",
     "noServers": "",
     "view": {
@@ -125,20 +125,20 @@
       "me": "Personnel"
     },
     "me": {
-      "last30": "Dernier 30 jours",
-      "streakDetail": "jours consécutif avec une lecture",
+      "last30": "30 derniers jours",
+      "streakDetail": "jours consécutifs avec une lecture",
       "topTitles": "Vos titres les plus populaires",
       "welcome": {
-        "title": "Votre tableau de bord se rempli selon vos visionnages",
+        "title": "Votre tableau de bord se remplit au fil de vos visionnages",
         "description": "Lectures, séquences et vos titres les plus populaires s'affichent ici quelques minutes après le démarrage d'un visionnage.",
         "browse": "Parcourir la bibliothèque"
       },
       "requests": {
-        "title": "Vos requêtes",
-        "requestedAgo": "Demandé il y'a {{age}}",
+        "title": "Vos demandes",
+        "requestedAgo": "Demandé il y a {{age}}",
         "seeAll": "Tout voir",
         "availableThisWeek_one": "Devenu disponible cette semaine : {{count}}",
-        "availableThisWeek_other": "Devenu disponible cette semaine: {{count}}"
+        "availableThisWeek_other": "Devenu disponible cette semaine : {{count}}"
       },
       "link": {
         "title": "",
@@ -159,25 +159,25 @@
       "needsPlugin": "",
       "pluginProblem": "",
       "lastReading": "",
-      "average": "Moy:",
+      "average": "Moy. :",
       "total": ""
     },
     "unknownLocation": "Localisation inconnue",
     "unknownQuality": "Qualité inconnue",
-    "othersStreaming_one": "{{count}} lecture d'autre flux",
-    "othersStreaming_other": "{{count}} lectures d'autres flux"
+    "othersStreaming_one": "{{count}} autre flux en cours",
+    "othersStreaming_other": "{{count}} autres flux en cours"
   },
   "yourStats": {
     "titles": "Titres",
     "howYouWatch": "De quelle façon vous regardez",
     "viewerType": {
       "completionist": {
-        "label": "Complétioniste",
+        "label": "Complétionniste",
         "desc": "Vous avez terminé {{rate}}% des contenus débutés."
       },
       "rewatcher": {
         "label": "Revisionneur",
-        "desc": "Vous êtes revenu à vos favoris."
+        "desc": "Vous revenez à vos favoris."
       },
       "sampler": {
         "label": "Explorateur",
@@ -188,7 +188,7 @@
         "desc": ""
       }
     },
-    "habits": "Votre jour le plus occupé est le {{day}}, et votre heure la plus occupée est à {{hour}}",
+    "habits": "Votre jour le plus actif est le {{day}}, et votre heure la plus active est {{hour}}.",
     "seeActivity": "Voir l'activité",
     "allTime": "Depuis toujours",
     "watchTime": "Temps de visionnage",
@@ -248,7 +248,7 @@
     "mergeIrreversibleBody": "",
     "mergeServerLabel": "Serveur",
     "mergeServerUnknown": "Serveur inconnu",
-    "mergeIrreversibleAcknowledge": "Je comprends que les deux comptes sur ce serveur ne pourront être re-séparé",
+    "mergeIrreversibleAcknowledge": "Je comprends que les deux comptes sur ce serveur ne pourront plus être séparés",
     "mergeServerAccountRemoved": "Supprimé",
     "mergeConfirmInto": "Fusionner vers {{keepName}}",
     "mergeSelectTwo": "Sélectionnez exactement deux utilisateurs à fusionner",
@@ -260,7 +260,7 @@
     "suggestionsPairLinked": "",
     "suggestionsPairUsername": "",
     "suggestionsSheetDescription": "",
-    "suggestionsReview": "Vérification",
+    "suggestionsReview": "Vérifier",
     "suggestionsNotSame": "Pas la même personne",
     "suggestionsMatchEmail": "Même adresse email",
     "suggestionsMatchEmailUsername": "",
@@ -481,12 +481,12 @@
     "title": "Bibliothèque",
     "overview": {
       "lastUpdated": "Dernière mise à jour :",
-      "totalItems": "Total des articles",
+      "totalItems": "Total des éléments",
       "added": "Ajouté",
-      "libraryGrowth": "Développement de la bibliothèque",
+      "libraryGrowth": "Croissance de la bibliothèque",
       "failedToLoad": "Impossible de charger les statistiques de la bibliothèque",
       "failedToLoadDesc": "Impossible de récupérer les données de la bibliothèque. Veuillez réessayer.",
-      "thisPeriod": "cette période",
+      "thisPeriod": "sur cette période",
       "thisWeek": "cette semaine",
       "thisMonth": "ce mois-ci",
       "thisYear": "cette année",
@@ -541,8 +541,8 @@
       "totalStorage": "Stockage total",
       "growthRate": "Taux de croissance",
       "duplicates": "Doublons",
-      "staleContent": "Contenu de l'histoire",
-      "staleContentDesc": "Contenu pouvant être des candidats à la suppression",
+      "staleContent": "Contenu délaissé",
+      "staleContentDesc": "Contenu qui pourrait être supprimé.",
       "storageTrend": "Tendance de stockage",
       "confidence": "Confiance",
       "confidenceHigh": "Élevée",
@@ -550,16 +550,16 @@
       "confidenceLow": "Faible",
       "zeroGrowth": "0 Go/mois",
       "predictions": "Prédictions",
-      "contentROI": "Content ROI",
-      "contentROIDesc": "Regarder la valeur par coût de stockage",
-      "avgHoursPerGB": "heure moyenne/Go",
+      "contentROI": "Rentabilité du contenu",
+      "contentROIDesc": "Valeur de visionnage par coût de stockage.",
+      "avgHoursPerGB": "heures moy./Go",
       "insufficientData": "Données insuffisantes",
       "failedToLoad": "Impossible de charger les données de stockage",
       "failedToLoadDesc": "Impossible de récupérer les données de stockage. Veuillez réessayer.",
       "duplicatesTitle": "Doublons",
       "duplicatesDesc": "Titres stockés dans plus d'un fichier.",
       "noneFound": "Aucun",
-      "growthPreChangeover": "basé sur l'historique de pré-mise à jour",
+      "growthPreChangeover": "basé sur l'historique d'avant la mise à jour",
       "duplicatesFailed": "Échec du chargement des doublons",
       "noDuplicatesTitle": "Aucun doublon trouvé",
       "colTitle": "Titre",
@@ -647,19 +647,19 @@
     "watch": {
       "totalWatchTime": "Temps de visionnage total",
       "completed": "Terminé",
-      "peakHour": "Heure du pic",
-      "viewingHours": "Visualisation des heures",
+      "peakHour": "Heure de pointe",
+      "viewingHours": "Heures de visionnage",
       "peak": "Pic :",
       "viewingTrend": "",
-      "busiest": "Mouvementé:",
-      "quietest": "Silencieux:",
+      "busiest": "Le plus actif :",
+      "quietest": "Le plus calme :",
       "bingeHighlights": "Temps forts des marathons",
-      "bingeHighlightsDesc": "Montre avec les modèles de visualisation les plus intenses",
+      "bingeHighlightsDesc": "Séries avec les habitudes de visionnage les plus intensives.",
       "consecutivePlays": "",
-      "noData": "Aucune donnée de surveillance pour le moment",
+      "noData": "Aucune donnée de visionnage pour le moment",
       "noDataDesc": "Les analyses de visionnage apparaîtront ici une fois que du contenu aura été lu. Revenez après un peu d'activité de visionnage.",
       "failedToLoad": "Impossible de charger les analyses de visionnage",
-      "failedToLoadDesc": "Impossible de récupérer les données de surveillance.",
+      "failedToLoadDesc": "Impossible de récupérer les données de visionnage.",
       "mostWatched": "",
       "binge": {
         "columns": {
@@ -709,7 +709,7 @@
       },
       "notSynced": {
         "title": "Bibliothèque pas encore synchronisée",
-        "body": "Les statistiques de la bibliothèque apparaîtront ici une fois celle-ci synchronisée. Cela se produit généralement automatiquement chaque heure."
+        "body": "Les statistiques de la bibliothèque apparaîtront ici une fois celle-ci synchronisée. La synchronisation démarre à l'ajout d'un serveur et se répète toutes les 12 heures."
       },
       "syncQueued": {
         "title": "",
@@ -726,11 +726,11 @@
         "title": "Génération des données historiques...",
         "fallbackBody": "Création d’instantanés à partir de l’historique de la bibliothèque. Cela peut prendre quelques minutes.",
         "progress": "{{processed}} sur {{total}} bibliothèques",
-        "snapshotsSuffix_one": "",
+        "snapshotsSuffix_one": " ({{count}} instantané)",
         "snapshotsSuffix_other": " ({{count}} instantanés)"
       },
       "multiServer": {
-        "title": "Certaines bibliothèques nécessitent une attention",
+        "title": "Certaines bibliothèques nécessitent votre attention",
         "body": "Synchronisez les serveurs ci-dessous pour voir les statistiques combinées de la bibliothèque.",
         "needsBackfillIntro": "Ces serveurs sont synchronisés mais n’ont pas encore de données historiques :"
       },
@@ -748,11 +748,11 @@
       }
     },
     "versionsBackfill": {
-      "banner": "Les données de la version du fichier sont toujours en cours de collecte pour ce serveur. Exécutez une synchronisation de la bibliothèque pour finir.",
+      "banner": "Les données de version des fichiers sont encore en cours de collecte pour ce serveur. Lancez une synchronisation de la bibliothèque pour terminer.",
       "action": "Synchroniser maintenant",
       "syncStarted": "Synchronisation de la bibliothèque démarrée.",
-      "syncFailed_one": "",
-      "syncFailed_other": "La synchronisation n'a pas pu démarrer sur {{count}} serveur(s). Vérifiez vos permissions et l'état du serveur."
+      "syncFailed_one": "La synchronisation n'a pas pu démarrer sur {{count}} serveur. Vérifiez vos permissions et l'état du serveur.",
+      "syncFailed_other": "La synchronisation n'a pas pu démarrer sur {{count}} serveurs. Vérifiez vos permissions et l'état des serveurs."
     },
     "charts": {
       "storage": {
@@ -804,15 +804,15 @@
     "totalHours": "{{value}} au total",
     "perPlay": "",
     "concurrentStreams": "Flux simultanés",
-    "engagementBreakdown": "Répartition des engagements",
+    "engagementBreakdown": "Répartition de l'engagement",
     "howUsersEngage": "Comment les utilisateurs interagissent avec le contenu",
     "howYouEngage": "",
-    "playsVsSessions": "Lectures contre Sessions",
+    "playsVsSessions": "Lectures et sessions",
     "playsVsSessionsDesc": "Compte une lecture dès qu’un titre est vu, puis une autre pour chaque durée complète de visionnage supplémentaire",
     "activityByDayOfWeek": "Activité par jour de la semaine",
     "activityByHourOfDay": "Activité par heure de la journée",
     "platforms": "Plateformes",
-    "streamQuality": "Qualité de lecture",
+    "streamQuality": "Qualité du flux",
     "noEngagementData": "",
     "noPlatformData": "",
     "noQualityData": "",
@@ -827,18 +827,18 @@
     "title": "Violations",
     "tryAdjustingFilters": "Essayez d'ajuster vos filtres",
     "dismissViolation": "Ignorer la violation",
-    "dismissViolationConfirm": "Êtes-vous sûr de vouloir ignorer cette violation ? Elle sera définitivement supprimée du journal de violation.",
-    "dismissViolationsConfirm": "Êtes-vous sûr de vouloir l'ignorer ? Elle sera définitivement supprimée du journal de violation et les scores de confiance associés seront restaurés.",
+    "dismissViolationConfirm": "Êtes-vous sûr de vouloir ignorer cette violation ? Elle sera définitivement supprimée du journal des violations.",
+    "dismissViolationsConfirm": "Êtes-vous sûr de vouloir les ignorer ? Elles seront définitivement supprimées du journal des violations et les scores de confiance associés seront restaurés.",
     "noViolationsFound": "Aucune violation trouvée",
     "noViolationsRecorded": "Il n'y a pas encore de violation enregistrée.",
     "allSeverities": "Toutes les gravités",
     "allStatuses": "Tous les états",
     "allRules": "Toutes les règles",
-    "filterPeople": "Personne",
+    "filterPeople": "Personnes",
     "allPeople": "Toutes les personnes",
     "personFilterPlaceholder": "Filtrer par personne",
     "personFilterEmpty": "Aucune personne trouvée",
-    "personFilterError": "Échec du chargement de la personne",
+    "personFilterError": "Échec du chargement des personnes",
     "filterByPerson": "Filtrer les violations par cette personne",
     "detail": {
       "notFound": "Violation introuvable",
@@ -860,18 +860,18 @@
       "neverActive": "Jamais actif",
       "conditionEvidence": "Preuve de la condition",
       "conditionGroup": "Groupe de conditions {{index}}",
-      "matched": "{{matched}}/{{total}} correspond",
+      "matched": "{{matched}}/{{total}} correspondances",
       "actual": "Réel",
       "actionResults": "",
       "relatedSessions_one": "{{count}} session liée",
       "relatedSessions_other": "{{count}} sessions liées"
     },
-    "selectAllViolations_one": "",
+    "selectAllViolations_one": "Sélectionner {{count}} violation correspondant aux filtres",
     "selectAllViolations_other": "Sélectionner les {{count}} violations correspondant aux filtres",
     "dismissViolations_one": "Ignorer {{count}} violation",
     "dismissViolations_other": "Ignorer {{count}} violations",
-    "peopleSelectedCount_one": "",
-    "peopleSelectedCount_other": "{{count}} personne"
+    "peopleSelectedCount_one": "{{count}} personne",
+    "peopleSelectedCount_other": "{{count}} personnes"
   },
   "automations": {
     "message": {
@@ -1013,7 +1013,7 @@
             "description": ""
           }
         },
-        "ran": "Envoyer une notification"
+        "ran": "Notification envoyée"
       },
       "trust": {
         "label": "Score de confiance",
@@ -1034,17 +1034,17 @@
       },
       "kill_stream": {
         "label": "Interrompre la lecture",
-        "description": "Terminer le flux actif",
+        "description": "Interrompre le flux actif",
         "fields": {
           "cooldown_minutes": {
             "description": "Temps minimum entre les interruptions pour le même utilisateur"
           },
           "delay_seconds": {
-            "label": "Fenêtre de support",
-            "description": "Attend ce nombre de secondes, puis interrompt le flux uniquement si l'automatisation est toujours valide. 0 interruption immédiatement après une dernière vérification."
+            "label": "Délai de confirmation",
+            "description": "Attend ce nombre de secondes, puis interrompt le flux uniquement si l'automatisation correspond toujours. Avec 0, le flux est interrompu juste après une dernière vérification."
           },
           "target": {
-            "description": "Quelles sessions arrêter"
+            "description": "Quelles sessions interrompre"
           },
           "message": {
             "placeholder": "Message facultatif"
@@ -1053,7 +1053,7 @@
         "ran": "Le flux a été arrêté"
       },
       "message_client": {
-        "label": "Message Client",
+        "label": "Envoyer un message au lecteur",
         "description": "Envoyer un message au lecteur multimédia",
         "hint": "Jellyfin, Emby et Silo uniquement. Un lecteur Silo sans connexion en direct à Silo ne le reçoit pas. Plex et tofa n'affichent un message que lorsque vous interrompez un flux.",
         "fields": {
@@ -1064,7 +1064,7 @@
             "placeholder": "Message à afficher..."
           }
         },
-        "ran": "Mettre un message sur le lecteur"
+        "ran": "Message affiché sur le lecteur"
       }
     },
     "activity": {
@@ -1074,7 +1074,7 @@
       "who": "Qui",
       "where": "Où",
       "playing": "Lecture en cours",
-      "from": "De",
+      "from": "Depuis",
       "summary": "Résumé",
       "started": "Démarré",
       "finished": "Terminé",
@@ -1086,7 +1086,7 @@
       },
       "empty": "Pas encore d'exécutions",
       "emptyDescription": "Les exécutions sont listées ici une fois qu'un déclencheur correspond.",
-      "runTitle": "Exécuter",
+      "runTitle": "Exécution",
       "runLoading": "Chargement de l'exécution",
       "triggeredBy": "Déclenché par {{trigger}}",
       "unknownStep": "Étape non reconnue",
@@ -1098,30 +1098,30 @@
       },
       "group": "Groupe {{number}}",
       "branch": {
-        "then": "A pris les étapes 'si'",
-        "else": "A pris les étapes 'sinon'"
+        "then": "A suivi les étapes « si »",
+        "else": "A suivi les étapes « sinon »"
       },
-      "whyBranch": "Ce qu'il a lu",
-      "openInEditor": "Ouvre dans le constructeur avec cette exécution",
+      "whyBranch": "Valeurs lues",
+      "openInEditor": "Ouvrir dans le constructeur avec cette exécution",
       "tabsLabel": "Filtrer par résultat",
       "emptyRan": "Aucune correspondance n'a encore été trouvée",
-      "item": "Éléments",
+      "item": "Élément",
       "recordedViolation": "Une violation a été enregistrée",
-      "emptyRanDescription_one": "{{count}} vérifications ont été effectuées et n'ont pas abouti à une correspondance.",
+      "emptyRanDescription_one": "{{count}} vérification a été effectuée et n'a pas abouti à une correspondance.",
       "emptyRanDescription_other": "{{count}} vérifications ont été effectuées et n'ont pas abouti à une correspondance."
     },
     "allKinds": "Tous les types",
-    "allStatuses": "Tous les status",
-    "allSeverities": "Toutes les sévérités",
+    "allStatuses": "Tous les états",
+    "allSeverities": "Toutes les gravités",
     "bind": {
       "nameHelper": "Le nom dans la liste des automatisations.",
       "namePlaceholder": "Un nom pour cette automatisation",
-      "activeLabel": "Activez-le maintenant",
+      "activeLabel": "Activer maintenant",
       "submit": "Utiliser ceci",
-      "submitting": "Configuration de…",
+      "submitting": "Configuration en cours…",
       "customize": "Ouvrir dans le constructeur",
       "doors": {
-        "helper": "Utilisez ceci pour garder les étapes telles qu'elles sont ; les réponses ci-dessus peuvent changer plus tard. Ouvert dans le constructeur rend chaque étape modifiable et termine le lien vers l'automatisation prête à l'emploi."
+        "helper": "« Utiliser ceci » conserve les étapes telles quelles ; les réponses ci-dessus pourront être modifiées plus tard. « Ouvrir dans le constructeur » rend chaque étape modifiable et rompt le lien avec l'automatisation prête à l'emploi."
       },
       "anyServer": "N’importe quel serveur",
       "serverHelper": "N'importe quel serveur les désigne tous.",
@@ -1129,15 +1129,15 @@
       "accountLabel": "Quel compte",
       "personLabel": "Quelle personne",
       "destinationsLabel": "Envoyer à",
-      "required": "Choisissez au moins un.",
+      "required": "Faites au moins un choix.",
       "needs": {
-        "title": "Ce dont il a besoin"
+        "title": "Ce dont elle a besoin"
       },
       "helper": {
         "killMessage": "Affiché sur le lecteur quand le flux s'arrête.",
-        "clientMessage": "Affiché sur le lecteur pendant qu'il continue à jouer."
+        "clientMessage": "Affiché sur le lecteur pendant que la lecture continue."
       },
-      "noInputs": "Il n'y a rien à remplir",
+      "noInputs": "Il n'y a rien à remplir.",
       "failed": "Impossible de configurer cela. Réessayez.",
       "created": "{{name}} est configuré et en cours d'exécution.",
       "createdOff": "{{name}} a été créé et est désactivé. Activez-le dans la liste."
@@ -1149,20 +1149,20 @@
       "newDestination": "Nouvelle destination",
       "errors": {
         "sendNeedsDestination": "Choisissez au moins une destination",
-        "nameRequired": "Donner un nom à cette automatisation",
-        "scopeIncomplete": "Choisir à qui cela s'applique",
-        "triggerRequired": "Ajoute ce qui déclenche tout ça, ou réactive l'étape précédente",
+        "nameRequired": "Donnez un nom à cette automatisation",
+        "scopeIncomplete": "Choisissez à qui cela s'applique",
+        "triggerRequired": "Ajoutez un déclencheur, ou réactivez-en un",
         "policyNeedsSubject": "Les violations concernent une personne, donc cela nécessite un déclencheur de flux ou de compte.",
         "fieldUnavailable": "Cette vérification n'est pas disponible pour chaque déclencheur ici",
-        "operatorInvalid": "La comparaison ne correspond pas à la vérification",
+        "operatorInvalid": "Cette comparaison ne correspond pas à la vérification",
         "valueInvalid": "Cette valeur ne correspond pas à la vérification",
         "actionUnavailable": "Ces déclencheurs ne fournissent pas ce dont cette action a besoin",
-        "variableUnavailable": "Le message nomme quelque chose que ne contient pas tous les déclencheurs",
+        "variableUnavailable": "Le message utilise un élément que certains déclencheurs ici ne fournissent pas",
         "minutesRange": "Entre {{min}} et {{max}} minutes",
         "daysRange": "Entre {{min}} et {{max}} jours",
         "measureInvalid": "Choisissez comment les minutes sont comptées",
         "fieldNotAvailableFor": "Non disponible pour : {{triggers}}",
-        "trustAmountRange": "Faire confiance aux changements de -100 à 100 points",
+        "trustAmountRange": "La confiance change de -100 à 100 points",
         "trustValueRange": "Le score de confiance est compris entre 0 et 100",
         "messageRequired": "Tapez le message à afficher",
         "tooLong": "Au maximum {{max}} caractères",
@@ -1179,14 +1179,14 @@
       "recordAs": {
         "label": "Lorsque cela s'exécute, enregistrez-le comme",
         "policy": "Une violation",
-        "policyDescription": "Listés en Violations ; peuvent être reconnus.",
+        "policyDescription": "Répertoriée dans Violations ; peut être reconnue.",
         "notification": "Une alerte",
-        "notificationDescription": "Enregistré dans Activité ; jamais une violation."
+        "notificationDescription": "Enregistrée dans Activité ; jamais une violation."
       },
-      "severityLabel": "À quel point ?",
+      "severityLabel": "Quelle gravité ?",
       "activeLabel": "Actif",
-      "saving": "Enregistrement ...",
-      "selectPlaceholder": "Sélectionner",
+      "saving": "Enregistrement…",
+      "selectPlaceholder": "Sélectionner…",
       "searchPlaceholder": "Rechercher…",
       "noMatches": "Aucune correspondance",
       "clearSelection": "Effacer la sélection",
@@ -1199,9 +1199,9 @@
         "serverLabel": "Serveur",
         "serverPlaceholder": "Sélectionner le serveur",
         "accountLabel": "Compte",
-        "accountPlaceholder": "Sélectionnez un compte",
+        "accountPlaceholder": "Sélectionner un compte",
         "personLabel": "Personne",
-        "personPlaceholder": "Sélectionner personne",
+        "personPlaceholder": "Sélectionner une personne",
         "personHelper": "Correspond à cette personne sur chaque serveur sur lequel elle a un compte.",
         "noServers": "Aucun serveur connecté pour le moment.",
         "historicalNote": "",
@@ -1211,7 +1211,7 @@
       "conditions": {
         "addGroup": "Ajouter un ensemble de vérifications séparé",
         "fieldPlaceholder": "Choisissez quelque chose à vérifier",
-        "windowPrefix": "dans",
+        "windowPrefix": "en",
         "windowUnit": "heures",
         "uniqueDevices": "Appareils uniques",
         "uniqueDevicesHint": "Ne compte que les sessions provenant de différents appareils physiques.",
@@ -1225,17 +1225,17 @@
         "allCountries": "Tous les pays",
         "sectionTitle": "Et seulement si…",
         "optional": "optionnel",
-        "helper": "Vérifications qui doivent passer en premier. Vide signifie qu'il s'exécute à chaque fois.",
-        "emptyLine": "Aucun contrôle supplémentaire. Cela s'exécute à chaque fois.",
+        "helper": "Vérifications à réussir d'abord. Si c'est vide, l'automatisation s'exécute à chaque fois.",
+        "emptyLine": "Aucune vérification supplémentaire. L'automatisation s'exécute à chaque fois.",
         "all": "et",
         "any": "ou",
         "allHint": "et : chaque vérification doit être réussie",
         "anyHint": "ou : une seule vérification suffit",
-        "matchLabel": "Rejoindre ces vérifications avec",
+        "matchLabel": "Relier ces vérifications par",
         "fieldLabel": "Que vérifier",
-        "operatorLabel": "S'agit-il de",
+        "operatorLabel": "Comparaison",
         "valueLabel": "Valeur",
-        "canNeverPass": "Cela ne peut jamais passer. Le déclencheur se déclenche déjà à {{threshold}}.",
+        "canNeverPass": "Cette vérification ne peut jamais réussir. Le déclencheur s'active déjà à {{threshold}}.",
         "noFields": "Aucune vérification n'est disponible pour ces déclencheurs. Ajoutez d'abord un déclencheur de flux ou de compte.",
         "groupSeparator": "et aussi",
         "addAnother": "Ajouter une vérification",
@@ -1243,22 +1243,22 @@
         "removeGroup": "Retirer cet ensemble de vérifications"
       },
       "actions": {
-        "add": "Ajoutez une autre action",
+        "add": "Ajouter une autre action",
         "sectionTitle": "Puis faites…",
         "ifTitle": "Si…",
         "helper": "Celles-ci se déroulent dans l'ordre, de haut en bas.",
         "emptyTitle": "Que doit-il se passer ?",
-        "emptyDescription": "Envoyer une notification, arrêter le flux, changer un score de confiance ou exécuter des étapes seulement quand une vérification supplémentaire passe.",
+        "emptyDescription": "Envoyer une notification, interrompre le flux, changer un score de confiance ou exécuter des étapes seulement quand une vérification supplémentaire réussit.",
         "emptyAction": "Choisir ce qu'il se passe",
         "moveUp": "Déplacer {{name}} vers le haut",
         "moveDown": "Déplacer {{name}} vers le bas",
         "menu": "Plus pour {{name}}",
         "branchName": "cette branche",
         "confirmRemoveTitle": "Supprimer cette action ?",
-        "confirmRemoveDescription": "Arrêt lors de la sauvegarde.",
+        "confirmRemoveDescription": "Elle ne s'exécutera plus après l'enregistrement.",
         "policyNote": "Ce n'est pas une branche qui détermine si cela est signalé, mais la section Et seulement si…",
         "branchThen": "Faire ceci",
-        "branchElse": "Ou bien",
+        "branchElse": "Sinon",
         "branchElseEmpty": "Rien. L'automatisation continue.",
         "ifNothing": "rien n'a encore été sélectionné",
         "ifAddCheck": "Ajouter une autre vérification",
@@ -1268,15 +1268,15 @@
       },
       "when": {
         "title": "Quand...",
-        "helper": "Chacun de ces éléments démarre. Au moins un est requis.",
-        "emptyTitle": "Par quoi commencer ?",
-        "emptyDescription": "Un flux en cours de démarrage, un serveur en panne, un compte se calme.",
-        "emptyAction": "Choisissez ce qui commence",
+        "helper": "N'importe lequel de ces éléments la déclenche. Il en faut au moins un.",
+        "emptyTitle": "Qu'est-ce qui doit la déclencher ?",
+        "emptyDescription": "Un flux qui démarre, un serveur qui passe hors ligne, un compte qui devient inactif.",
+        "emptyAction": "Choisir ce qui la déclenche",
         "add": "Ajouter un autre déclencheur",
         "or": "ou"
       },
       "heldFor": {
-        "prefix": "Un flux a été mis en pause pour",
+        "prefix": "Un flux a été en pause pendant",
         "minutesLabel": "Minutes",
         "unit": "minutes",
         "measureLabel": "Compté",
@@ -1289,7 +1289,7 @@
         "pauseResets": ""
       },
       "inactiveFor": {
-        "prefix": "Un compte a été inactif pendant",
+        "prefix": "Un compte est inactif depuis",
         "daysLabel": "Jours",
         "unit": "jours"
       },
@@ -1309,8 +1309,8 @@
       "picker": {
         "searchPlaceholder": "Rechercher ou décrire ce qui devrait se passer",
         "empty": "Rien ne correspond à cela.",
-        "navigate": "déplacer",
-        "select": "Sélectionner",
+        "navigate": "naviguer",
+        "select": "sélectionner",
         "close": "fermer"
       },
       "sentence": {
@@ -1323,57 +1323,57 @@
         "search": "pour rechercher",
         "problems_one": "{{count}} chose à corriger",
         "problems_other": "{{count}} choses à corriger",
-        "remaining_one": "{{{count}}} avant la fin",
-        "remaining_other": "{{{count}}} avant la fin"
+        "remaining_one": "{{count}} élément à compléter",
+        "remaining_other": "{{count}} éléments à compléter"
       },
       "leave": {
-        "title": "Quitter sans sauvegarder ?",
+        "title": "Quitter sans enregistrer ?",
         "confirm": "Quitter"
       },
       "liveCheck": {
         "title": "Actuellement sur les serveurs",
-        "checking": "Vérification de ce qui est en train de jouer…",
-        "empty": "Rien ne joue en ce moment ; rien à vérifier.",
+        "checking": "Vérification des lectures en cours…",
+        "empty": "Aucune lecture en cours ; rien à vérifier.",
         "failed": "Impossible d'accéder aux serveurs pour vérifier.",
-        "footnote": "Les temps de recharge et les sessions déjà gérées ne sont pas simulés.",
-        "expand": "Afficher ce qui correspond à {{name}}",
+        "footnote": "Les délais d'attente et les sessions déjà traitées ne sont pas simulés.",
+        "expand": "Afficher les correspondances pour {{name}}",
         "passed": "Réussi",
         "notPassed": "N'a pas réussi",
         "actual": "maintenant {{value}}",
         "unfinished": "Affiche ce que cela ferait une fois l'automatisation terminée.",
-        "paused": "Suspendu pendant les sauvegardes",
+        "paused": "En pause pendant l'enregistrement",
         "sampleTitle": "Ce que cela ferait pour cette exécution",
-        "sampleGone": "Cette session n'est plus enregistrée; rien à vérifier.",
+        "sampleGone": "Cette session n'est plus enregistrée ; rien à vérifier.",
         "backToLive": "Revenir à ce qui est en cours de lecture"
       },
-      "selectedCount_one": "",
+      "selectedCount_one": "{{count}} sélectionné",
       "selectedCount_other": "{{count}} sélectionnés"
     },
     "categories": {
       "session_behavior": "Comportement de session",
       "stream_quality": "Qualité du flux",
       "user_attributes": "Attributs des utilisateurs",
-      "device_client": "Appareil & Client",
-      "network_location": "Réseau & Localisation",
+      "device_client": "Appareil et client",
+      "network_location": "Réseau et localisation",
       "scope": "Qui et où",
       "media": "Média"
     },
     "createAutomation": "Créer une automatisation",
     "customAutomation": "Automatisation personnalisée",
-    "deleteAutomationConfirm": "Êtes-vous sûr de vouloir supprimer cette automatisation? Cette action est irréversible.",
+    "deleteAutomationConfirm": "Êtes-vous sûr de vouloir supprimer cette automatisation ? Cette action est irréversible.",
     "deleteAutomationsConfirm": "Êtes-vous sûr de vouloir supprimer ceci ? Cette action est irréversible.",
     "describe": {
       "noValues": "(aucun)",
       "includesSameDevice": "inclut le même appareil",
-      "uniqueIps": "IPs uniques",
+      "uniqueIps": "IP uniques",
       "deviceTypesOnly": "{{types}} seulement",
       "when": "Quand {{text}}",
       "or": "ou {{text}}",
       "nothing": "rien pour le moment",
       "onlyWhen": "et seulement si",
       "andAlso": "et aussi",
-      "allOf": "tous les :",
-      "anyOf": "l'un des :",
+      "allOf": "toutes les conditions :",
+      "anyOf": "l'une des conditions :",
       "joinAll": "et",
       "joinAny": "ou",
       "then": "puis {{text}}",
@@ -1391,21 +1391,21 @@
         "sessionStopped": "un flux s'arrête",
         "sessionTranscodeChanged": "le transcodage démarre ou s'arrête",
         "sessionPaused": "un flux est mis en pause",
-        "sessionHeldFor": "un flux a été mis en pause depuis {{duration}}",
-        "sessionHeldForTotal": "un flux a été mis en pause pendant {{duration}} au total",
+        "sessionHeldFor": "un flux est en pause depuis {{duration}}",
+        "sessionHeldForTotal": "un flux a été en pause pendant {{duration}} au total",
         "sessionPlayedFor": "",
         "sessionPlayedForReset": "",
         "sessionWatched": "",
         "accountInactiveFor": "un compte est inactif depuis {{duration}}",
         "accountNewDevice": "un compte lance une lecture depuis un nouvel appareil",
-        "accountTrustChanged": "changement de score de confiance d'un compte",
+        "accountTrustChanged": "le score de confiance d'un compte change",
         "accountMediaDownloaded": "",
-        "mediaAdded": "média ajouté",
+        "mediaAdded": "un média est ajouté",
         "mediaAddedNoWait": "",
         "mediaAddedWait": "",
-        "mediaUpgraded": "média mis à jour",
-        "serverDown": "un serveur est en panne",
-        "serverUp": "un serveur est de retour",
+        "mediaUpgraded": "un média est remplacé par une meilleure version",
+        "serverDown": "un serveur passe hors ligne",
+        "serverUp": "un serveur est de nouveau en ligne",
         "pluginUpdateAvailable": "une mise à jour du plugin est disponible",
         "serverUpdateAvailable": "une mise à jour du serveur est disponible",
         "tracearrUpdateAvailable": "une mise à jour Tracearr est disponible",
@@ -1419,8 +1419,8 @@
         "gte": "est supérieur ou égal à",
         "lt": "est inférieur à",
         "lte": "est inférieur ou égal à",
-        "in": "est un de",
-        "not_in": "n'est pas un de",
+        "in": "est parmi",
+        "not_in": "n'est pas parmi",
         "contains": "contient",
         "not_contains": "ne contient pas"
       },
@@ -1440,7 +1440,7 @@
         "source_dynamic_range": "",
         "source_video_codec": "",
         "is_transcoding": "le transcodage",
-        "is_transcode_downgrade": "le downgrade",
+        "is_transcode_downgrade": "la baisse de qualité",
         "is_subtitle_burn_in": "",
         "source_bitrate_mbps": "le débit source",
         "user_id": "l'utilisateur",
@@ -1470,8 +1470,8 @@
           "no": "l'utilisateur n'est pas sur le réseau local"
         },
         "is_transcode_downgrade": {
-          "yes": "le flux est rétrogradé",
-          "no": "le flux n'est pas rétrogradé"
+          "yes": "la qualité du flux est réduite",
+          "no": "la qualité du flux n'est pas réduite"
         },
         "is_subtitle_burn_in": {
           "yes": "",
@@ -1488,10 +1488,10 @@
           },
           "video_or_audio": {
             "yes": "le flux est en cours de transcodage",
-            "no": "Le flux n'est pas transcodé"
+            "no": "le flux n'est pas transcodé"
           },
           "neither": {
-            "yes": "Le flux n'est pas transcodé",
+            "yes": "le flux n'est pas transcodé",
             "no": "le flux est en cours de transcodage"
           }
         }
@@ -1499,12 +1499,12 @@
       "actions": {
         "if": "si",
         "flagIt": "le signaler",
-        "doNothing": "Ne rien faire",
+        "doNothing": "ne rien faire",
         "send": "envoyer vers {{destinations}}",
-        "sendAnywhere": "Envoyer une notification",
-        "kill_stream": "arrêter le flux",
+        "sendAnywhere": "envoyer une notification",
+        "kill_stream": "interrompre le flux",
         "message_client": "envoyer un message au lecteur",
-        "trustUp": "augmenter la confiance par {{amount}}",
+        "trustUp": "augmenter la confiance de {{amount}}",
         "trustDown": "réduire la confiance de {{amount}}",
         "trustAdjust": "ajuster la confiance de {{amount}}",
         "trustSet": "définir la confiance sur {{value}}",
@@ -1516,7 +1516,7 @@
         "person": "une personne"
       },
       "sameDeviceInput": "même appareil : {{input}}",
-      "uniqueIpsInput": "IP uniques: {{input}}",
+      "uniqueIpsInput": "IP uniques : {{input}}",
       "unbound": {
         "server": "un serveur sélectionné",
         "account": "un compte sélectionné",
@@ -1525,7 +1525,7 @@
         "field_value": "une valeur sélectionnée",
         "select": "une option sélectionnée",
         "number": "un nombre sélectionné",
-        "duration": "une durée de temps sélectionnée",
+        "duration": "une durée sélectionnée",
         "text": "un message sélectionné",
         "boolean": "un paramètre sélectionné",
         "listed": "ceux sélectionnés"
@@ -1533,7 +1533,7 @@
       "more_one": "+{{count}} de plus",
       "more_other": "+{{count}} de plus"
     },
-    "description": "Les automatisations surveillent vos serveurs et agissent quand leurs conditions correspondent",
+    "description": "Les automatisations surveillent vos serveurs et agissent quand leurs conditions correspondent.",
     "detail": {
       "notFound": "Automatisation non trouvée",
       "title": "Automatisation",
@@ -1546,39 +1546,39 @@
     "editAutomation": "Modifier l'automatisation",
     "effects": {
       "title": "Ce que cela fera",
-      "kill": "Peut arrêter un flux en cours de lecture.",
+      "kill": "Peut interrompre un flux en cours de lecture.",
       "trust": "Modifie les scores de confiance.",
       "message": "Affiche un message sur un lecteur.",
       "violation": "Enregistre une violation contre la personne correspondante.",
       "tellsOnly": "Se contente d'envoyer des notifications. N'interrompt jamais un flux et ne modifie jamais de compte.",
-      "allServers": "Exécute sur chaque serveur à moins que l'un ne soit choisi.",
-      "everyServer": "Exécute sur tous les serveurs.",
-      "oneServer": "Exécute uniquement sur {{server}}."
+      "allServers": "S'exécute sur tous les serveurs, sauf si un serveur est choisi.",
+      "everyServer": "S'exécute sur tous les serveurs.",
+      "oneServer": "S'exécute uniquement sur {{server}}."
     },
     "emptyTitle": "Pas encore d'automatisation",
     "emptyDescription": "Automatisations prêtes à l'emploi. Choisissez-en une et remplissez les blancs.",
-    "emptySeeAll": "Voir toutes les {{count}}",
+    "emptySeeAll": "Tout afficher ({{count}})",
     "emptySeeAllLoading": "Tout afficher",
     "enable": "Activer",
     "evaluations": {
-      "disclosure": "Correspondances qui n'ont pas démarré une exécution ({{total}})",
+      "disclosure": "Correspondances qui n'ont pas lancé d'exécution ({{total}})",
       "reasons": {
-        "cooldown_active": "Le délai de récupération a été actif",
-        "edge_replayed": "Ce bord a déjà été traité",
-        "gate_blocked": "Un run ouvert couvre déjà ceci",
+        "cooldown_active": "Le délai d'attente était actif",
+        "edge_replayed": "Ce changement a déjà été traité",
+        "gate_blocked": "Une exécution en cours couvre déjà ce cas",
         "trigger_filter_failed": "Seuil de déclenchement non atteint"
       }
     },
     "export": {
       "title": "Partager cette automatisation",
       "description": "",
-      "carries": "Le code ne comporte que les étapes. Les destinations, les serveurs et les comptes ne sont pas inclus; le côté récepteur se remplit dans le sien.",
+      "carries": "Le code ne comporte que les étapes. Les destinations, les serveurs et les comptes ne sont pas inclus ; le destinataire renseigne les siens.",
       "copyCode": "Copier le code de partage",
       "copyJson": "Copier le JSON",
       "authorLabel": "Auteur",
       "authorPlaceholder": "Nom",
-      "authorHelper": "Affiché sur la page de la galerie et porté dans le code. Optionnel.",
-      "save": "Enregistrer comme prêt",
+      "authorHelper": "Affiché sur la page de la galerie et inclus dans le code. Optionnel.",
+      "save": "Enregistrer comme prête à l'emploi",
       "saved": "",
       "saveFailed": "",
       "failed": "",
@@ -2269,22 +2269,22 @@
     },
     "openGallery": "",
     "deleteAutomation_one": "Supprimer l'automatisation",
-    "deleteAutomation_other": "Supprimer {{count}} automatisations "
+    "deleteAutomation_other": "Supprimer {{count}} automatisations"
   },
   "terminateStream": {
     "title": "Interrompre la lecture",
     "stopMedia": "Interrompre « {{mediaTitle}} » pour @{{username}} ?",
     "stopMediaFor": "",
     "messageLabel": "Message à l'utilisateur (facultatif)",
-    "messagePlaceholder": "ex. : Merci de ne pas partager ton compte",
+    "messagePlaceholder": "ex. : Merci de ne pas partager votre compte",
     "messageHint": "Ce message sera affiché lors de la lecture",
-    "terminating": "Arrêt en cours..."
+    "terminating": "Interruption en cours..."
   },
   "settings": {
     "plex": {
       "noServersFound": "Aucun serveur Plex trouvé",
       "noServersFoundHint": "Assurez-vous d'être propriétaire d'au moins un serveur Plex",
-      "noReachableConnections": "Aucune connexion accessible",
+      "noReachableConnections": "Aucune connexion joignable",
       "local": "",
       "remote": "Distant",
       "custom": "Personnalisé",
@@ -2293,7 +2293,7 @@
       "recommended": "Recommandé",
       "customUrl": "URL personnalisée",
       "connectionError": {
-        "timeout": "Expiré",
+        "timeout": "Délai dépassé",
         "dns": "Erreur DNS",
         "refused": "Connexion refusée",
         "unreachable": "Hôte injoignable",
@@ -2318,11 +2318,11 @@
       "reauthorizeAccount": "",
       "deleteServersFirst": "Supprimez d'abord les serveurs actifs connectés via ce compte, ou marquez-les comme archivés",
       "unlinkPlexAccount": "Dissocier le compte Plex",
-      "unlinkConfirm": "Êtes-vous sûr de vouloir dissocier ce compte Plex ? Vous ne pourrez plus ajouter de serveurs depuis ce compte tant que vous ne l’aurez pas associé à nouveau.",
-      "connectionsAvailable_one": "",
+      "unlinkConfirm": "Êtes-vous sûr de vouloir dissocier ce compte Plex ? Vous ne pourrez plus ajouter de serveurs depuis ce compte tant que vous ne l'aurez pas lié à nouveau.",
+      "connectionsAvailable_one": "{{count}} connexion disponible",
       "connectionsAvailable_other": "{{count}} connexions disponibles",
-      "moreConnections_one": "",
-      "moreConnections_other": "Plus de {{count}} connexions supplémentaires",
+      "moreConnections_one": "+{{count}} connexion supplémentaire",
+      "moreConnections_other": "+{{count}} connexions supplémentaires",
       "serversConnected_one": "{{count}} serveur connecté",
       "serversConnected_other": "{{count}} serveurs connectés"
     },
@@ -2463,10 +2463,10 @@
       "creating_restore_point": "Création d'un point de restauration",
       "shutting_down": "Arrêt des services",
       "restoring_database": "Restauration de la base de données",
-      "running_migrations": "Exécutions de migrations",
+      "running_migrations": "Exécution des migrations",
       "rebuilding_aggregates": "Reconstruction des agrégats",
       "restarting": "Redémarrage des services",
-      "complete": "Restauration complète"
+      "complete": "Restauration terminée"
     },
     "initStep": {
       "migrations": "",
@@ -2516,9 +2516,9 @@
     "inViewCount_other": ""
   },
   "devices": {
-    "noDeviceDataPeriod": "Aucune donnée de l'appareil pendant cette période",
+    "noDeviceDataPeriod": "Aucune donnée d'appareil pendant cette période",
     "legend": "Légende :",
-    "directPlayHigh": "≥80% Direct",
+    "directPlayHigh": "≥80 % en lecture directe",
     "directPlayMid": "",
     "directPlayLow": "",
     "hours": {
@@ -2534,7 +2534,7 @@
     "matrix": "Lecture directe de la vidéo par appareil et format",
     "mostTranscoded": "Le plus de vidéo transcodée",
     "cell": "{{device}}, {{format}}",
-    "cellAudioOnly": "Seulement l'audio sur {{count, number}} de plus",
+    "cellAudioOnly": "Audio seul : {{count, number}} de plus",
     "mostly": {
       "resolution": "Surtout {{from}} envoyé en {{to}}",
       "bitrate": "Surtout envoyé avec un débit inférieur",
@@ -2553,8 +2553,8 @@
     "cellNothingTranscoded": "Aucune vidéo n'a été transcodée ici",
     "cellDirectPlay_one": "{{device}}, {{format}} : lecture directe de la vidéo pour {{percent}} % de {{count, number}} lecture",
     "cellDirectPlay_other": "{{device}}, {{format}} : lecture directe de la vidéo pour {{percent}} % de {{count, number}} lectures",
-    "cellSummary_one": "Vidéo transcodée sur {{transcoded, number}} de {{count, number}} lecture",
-    "cellSummary_other": "Vidéo transcodée sur {{transcoded, number}} des {{count, number}} lectures"
+    "cellSummary_one": "Vidéo transcodée : {{transcoded, number}} sur {{count, number}} lecture",
+    "cellSummary_other": "Vidéo transcodée : {{transcoded, number}} sur {{count, number}} lectures"
   },
   "downloads": {
     "dataDownloaded": "",
@@ -2606,7 +2606,7 @@
   },
   "statsUsers": {
     "noActivity": "Pas encore d'activité",
-    "noActivityDesc": "Commencez à diffuser pour voir vos meilleurs utilisateurs ici",
+    "noActivityDesc": "Lancez une lecture pour voir vos utilisateurs les plus actifs ici.",
     "rankBy": "",
     "rank": {
       "hours": "",
@@ -2646,14 +2646,14 @@
   "apiDocs": {
     "backToSettings": "Retour aux paramètres",
     "apiKeyAutoLoaded": "Clé API chargée automatiquement",
-    "noApiKey": "Aucune clé API générée - créez une clé dans les paramètres pour tester les terminaux",
+    "noApiKey": "Aucune clé API générée - créez une clé dans les paramètres pour tester les points de terminaison",
     "versionV1": "",
     "versionV2": "",
     "specLoadError": ""
   },
   "debug": {
     "title": "Outils de débogage",
-    "description": "Utilitaires d'administration pour le dépannage et la gestion des données",
+    "description": "Utilitaires d'administration pour le dépannage et la gestion des données.",
     "overview": "Vue d'ensemble",
     "librarySnapshots": "Instantanés de la bibliothèque",
     "tasks": "Tâches",
@@ -2664,13 +2664,13 @@
     "environment": "Environnement",
     "systemInformation": "Informations du système",
     "database": "Base de données",
-    "databaseDesc": "Taille de la base de données et statistiques du tableau",
+    "databaseDesc": "Taille de la base de données et statistiques des tables.",
     "totalSize": "Taille totale",
-    "maintenance": "Entretien",
-    "destructiveActions": "Actions Destructives",
+    "maintenance": "Maintenance",
+    "destructiveActions": "Actions destructrices",
     "refreshAggregates": "Actualiser les agrégats",
     "clearStuckJobs": "Effacer les tâches bloquées",
-    "obliterateAllJobs": "Oblitération de toutes les tâches",
+    "obliterateAllJobs": "Supprimer définitivement toutes les tâches",
     "clearQueryCache": "Vider le cache des requêtes",
     "clearMobileDevices": "Effacer les appareils mobiles",
     "clearViolations": "Effacer les violations",
@@ -2683,18 +2683,18 @@
     "clearServers": "Effacer les serveurs",
     "factoryReset": "Réinitialisation d'usine",
     "manageSnapshots": "Gérer les instantanés de la bibliothèque utilisés pour les tendances de stockage et les graphiques d'évolution de qualité",
-    "suspiciousOnly": "Suspicieux seulement",
+    "suspiciousOnly": "Suspects uniquement",
     "load": "Charger",
     "noSuspiciousSnapshots": "Aucun instantané suspect trouvé",
     "clickLoadToView": "Cliquez sur \"Charger\" pour voir les instantanés",
     "deleteSelected": "Supprimer la sélection",
     "deleteAllSuspicious": "Supprimer tous les suspects",
-    "suspicious": "Soudain",
-    "ok": "Ok",
-    "selected": "slectionns",
+    "suspicious": "Suspect",
+    "ok": "OK",
+    "selected": "sélectionnés",
     "snapshots": "",
-    "of": "de",
-    "logExplorerUnavailable": "L'explorateur de logs n'est disponible que dans les environnements Docker",
+    "of": "sur",
+    "logExplorerUnavailable": "L'explorateur de journaux n'est disponible que dans les environnements Docker",
     "tasksTab": {
       "loading": "",
       "failedToLoad": "",
@@ -2759,7 +2759,7 @@
           "week": "7 derniers jours",
           "month": "30 derniers jours",
           "year": "12 derniers mois",
-          "all": "tout le temps",
+          "all": "depuis toujours",
           "custom": "plage de dates sélectionnée"
         }
       },
@@ -2769,8 +2769,8 @@
         "newEpisodes_other": "{{count}} nouveaux épisodes",
         "replacedEpisodes_one": "",
         "replacedEpisodes_other": "",
-        "newEpisodesChip_one": "",
-        "newEpisodesChip_other": "{{count}} nouveau"
+        "newEpisodesChip_one": "{{count}} nouveau",
+        "newEpisodesChip_other": "{{count}} nouveaux"
       },
       "deadWeight": {
         "viewAll": "Voir tout"
@@ -2850,7 +2850,7 @@
         },
         "availability": {
           "added": "ajouté {{date}}",
-          "addedRemoved": "a ajouté {{added}} - a supprimé {{removed}}",
+          "addedRemoved": "ajouté {{added}} – supprimé {{removed}}",
           "replaced": ""
         },
         "removedEverywhere": {
@@ -2877,7 +2877,7 @@
           "caption": ""
         },
         "watchTime": {
-          "detail": "+{{hours, number}} heures dans les 30 derniers jours"
+          "detail": "+{{hours, number}} h au cours des 30 derniers jours"
         },
         "viewers": {
           "label": "",
@@ -3030,7 +3030,7 @@
         "libraryLabel": "Bibliothèque",
         "libraryAll": "Toutes les bibliothèques",
         "yearFromLabel": "Depuis l'année",
-        "yearToLabel": "Vers l'année",
+        "yearToLabel": "Jusqu'à l'année",
         "addedLabel": "",
         "sizeGbMinLabel": "Taille min. (Go)",
         "sizeGbMaxLabel": "Taille max. (Go)",
@@ -3054,7 +3054,7 @@
         "label": "Aller à la lettre",
         "current": "Lettre {{letter}}"
       },
-      "loaderError": "Échec du chargement des titres",
+      "loaderError": "Impossible de charger plus de titres",
       "emptyFilter": "Aucun titre ne correspond à ces filtres",
       "emptySearch": "Aucun titre ne correspond à « {{query}} »",
       "loadError": "Échec du chargement du catalogue"

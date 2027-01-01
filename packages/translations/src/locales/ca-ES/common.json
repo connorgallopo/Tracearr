@@ -21,7 +21,7 @@
     "next": "Següent",
     "acknowledge": "Confirma",
     "dismiss": "Descarta",
-    "terminate": "Finalitza",
+    "terminate": "Atura",
     "search": "Cerca",
     "sort": "Ordena",
     "clear": "Neteja",
@@ -60,7 +60,7 @@
     "unreachable": "Inaccessible"
   },
   "playback": {
-    "playing": "S'està reproduïnt",
+    "playing": "S'està reproduint",
     "paused": "En pausa",
     "buffering": "Emmagatzemant a la memòria intermèdia",
     "endsAt": "Acaba a les {{time}}",
@@ -156,7 +156,7 @@
     "version": "Versió",
     "deviceId": "ID del dispositiu",
     "total": "total",
-    "mediaLength": "Mida dels fitxers",
+    "mediaLength": "Durada del contingut",
     "streamDetails": "Detalls de la transmissió",
     "transcodeReason": "Raó per a la transcodificació",
     "loadMore": "Veure més",

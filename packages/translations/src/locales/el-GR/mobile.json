@@ -2,13 +2,13 @@
   "pair": {
     "welcome": "Καλώς ήλθατε στο Tracearr",
     "connectToServer": "Σύνδεση σε διακομιστή",
-    "enterServerDetails": "Εισάγετε τη διεύθυνση URL του διακομιστή Tracearr και το διακριτικό πρόσβασης από το κινητό",
-    "serverUrl": "Url Διακομιστή",
+    "enterServerDetails": "Εισάγετε τη διεύθυνση URL του διακομιστή Tracearr και το διακριτικό πρόσβασης για κινητά",
+    "serverUrl": "URL διακομιστή",
     "accessToken": "Διακριτικό Πρόσβασης",
-    "scanQrCodeInstead": "Σάρωση Κωδικού Qr Αντ' αυτού",
+    "scanQrCodeInstead": "Σάρωση κωδικού QR αντ' αυτού",
     "enterManually": "Χειροκίνητη εισαγωγή URL και διακριτικού",
     "cameraPermissionRequired": "Απαιτείται άδεια κάμερας για τη σάρωση κωδικών QR",
-    "scanQrInstructions": "Ανοίξτε τις Ρυθμίσεις → Mobile App στο ταμπλό του Tracearr και σαρώστε τον κωδικό QR",
+    "scanQrInstructions": "Ανοίξτε τις Ρυθμίσεις → Εφαρμογή για κινητά στο ταμπλό του Tracearr και σαρώστε τον κωδικό QR",
     "urlPlaceholder": "",
     "tokenPlaceholder": "",
     "missingToken": "",
@@ -29,7 +29,7 @@
     "failedToLoadSession": ""
   },
   "settings": {
-    "preferences": "Ρυθμίσεις",
+    "preferences": "Προτιμήσεις",
     "notifications": "",
     "configureNotifications": "",
     "language": "",
@@ -47,8 +47,8 @@
     "account": "Λογαριασμός",
     "disconnect": "",
     "disconnectServer": "Αποσύνδεση Διακομιστή",
-    "disconnectConfirm": "Είστε βέβαιοι ότι θέλετε να αποσυνδεθείτε από το \"{{serverName}}\"? Θα χρειαστεί να κάνετε ξανά σύζευξη για να χρησιμοποιήσετε την εφαρμογή.",
-    "disconnectConfirmGeneric": "Είστε βέβαιοι ότι θέλετε να αποσυνδεθείτε? Θα χρειαστεί να κάνετε ξανά σύζευξη για να χρησιμοποιήσετε την εφαρμογή.",
+    "disconnectConfirm": "Είστε βέβαιοι ότι θέλετε να αποσυνδεθείτε από το \"{{serverName}}\"; Θα χρειαστεί να κάνετε ξανά σύζευξη για να χρησιμοποιήσετε την εφαρμογή.",
+    "disconnectConfirmGeneric": "Είστε βέβαιοι ότι θέλετε να αποσυνδεθείτε; Θα χρειαστεί να κάνετε ξανά σύζευξη για να χρησιμοποιήσετε την εφαρμογή.",
     "currentlyConnected": "Συνδεδεμένο με το {{serverName}}",
     "version": "",
     "build": ""
@@ -66,7 +66,7 @@
     "waiting": ""
   },
   "notifications": {
-    "testSent": "Απεσταλμένη Δοκιμή",
+    "testSent": "Η δοκιμή στάλθηκε",
     "testFailed": "Αποτυχία Δοκιμής",
     "failedToSendTest": "Αποτυχία αποστολής δοκιμαστικής ειδοποίησης",
     "loadingPreferences": "Φόρτωση προτιμήσεων...",

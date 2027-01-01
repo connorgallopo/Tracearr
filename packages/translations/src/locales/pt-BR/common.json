@@ -1,24 +1,24 @@
 {
   "actions": {
-    "save": "Guardar",
+    "save": "Salvar",
     "cancel": "Cancelar",
-    "delete": "Eliminar",
+    "delete": "Excluir",
     "edit": "Editar",
     "add": "Adicionar",
     "update": "Atualizar",
     "remove": "Remover",
-    "connect": "Ligar",
-    "disconnect": "Desligar",
+    "connect": "Conectar",
+    "disconnect": "Desconectar",
     "close": "Fechar",
     "retry": "Tentar novamente",
     "refresh": "Atualizar",
     "sync": "Sincronizar",
-    "signIn": "Iniciar sessão",
-    "signOut": "Terminar sessão",
+    "signIn": "Entrar",
+    "signOut": "Sair",
     "continue": "Continuar",
     "back": "Voltar",
     "skip": "",
-    "next": "Seguinte",
+    "next": "Próximo",
     "acknowledge": "Reconhecer",
     "dismiss": "Descartar",
     "terminate": "Terminar",
@@ -26,7 +26,7 @@
     "sort": "Ordenar",
     "clear": "Limpar",
     "apply": "Aplicar",
-    "reset": "Repor",
+    "reset": "Redefinir",
     "selectAll": "Selecionar tudo",
     "deselectAll": "Desselecionar tudo",
     "export": "Exportar",
@@ -42,7 +42,7 @@
     "reload": ""
   },
   "states": {
-    "loading": "A carregar...",
+    "loading": "Carregando...",
     "error": "Erro",
     "success": "Sucesso",
     "failed": "Falhou",
@@ -52,15 +52,15 @@
     "inactive": "Inativo",
     "enabled": "Ativado",
     "disabled": "Desativado",
-    "connecting": "A ligar...",
-    "connected": "Ligado",
-    "saving": "A guardar...",
+    "connecting": "Conectando...",
+    "connected": "Conectado",
+    "saving": "Salvando...",
     "dismissing": "Descartando...",
     "acknowledging": "",
     "unreachable": "Inacessível"
   },
   "playback": {
-    "playing": "A reproduzir",
+    "playing": "Reproduzindo",
     "paused": "Pausado",
     "buffering": "",
     "endsAt": "",
@@ -93,7 +93,7 @@
   },
   "time": {
     "today": "Hoje",
-    "allTime": "Todo o tempo",
+    "allTime": "Todo o período",
     "ago": ""
   },
   "periods": {
@@ -118,15 +118,15 @@
     "moreInfo": "",
     "ipAddress": "Endereço IP",
     "quality": "Qualidade",
-    "status": "Estado",
+    "status": "Status",
     "rule": "Regra",
     "media": "Conteúdo",
     "started": "Iniciado",
     "stopped": "Parado",
-    "joined": "Aderiu",
+    "joined": "Entrou em",
     "server": "Servidor",
     "device": "Dispositivo",
-    "player": "Cliente de reprodução",
+    "player": "Player",
     "unknown": "Desconhecido",
     "never": "Nunca",
     "when": "Quando",
@@ -146,12 +146,12 @@
     "days": "",
     "totalSessions": "Total de Sessões",
     "sessions": "Sessões",
-    "apiKey": "Chave API",
+    "apiKey": "Chave de API",
     "rank": "Classificação",
-    "data": "Dado",
+    "data": "Dados",
     "size": "Tamanho",
-    "items": "itens",
-    "name": "Nome:",
+    "items": "Itens",
+    "name": "Nome",
     "product": "",
     "version": "Versão",
     "deviceId": "",
@@ -204,12 +204,12 @@
     "episode": "",
     "episode_plural": "Episódios",
     "track": "",
-    "track_plural": "Acompanhamentos",
+    "track_plural": "Faixas",
     "artist_plural": "",
     "liveTV": "",
     "photo": "",
     "tv": "Televisão",
-    "tvShows": "Programas de TV",
+    "tvShows": "Séries",
     "music": "Música"
   },
   "validation": {
@@ -260,7 +260,7 @@
     "segment_other": ""
   },
   "messages": {
-    "noChangesDetected": "Nenhuma alteração detetada"
+    "noChangesDetected": "Nenhuma alteração detectada"
   },
   "duration": {
     "second_one": "{{count}} segundo",
@@ -284,7 +284,7 @@
     "noLocationData": ""
   },
   "confirmations": {
-    "unsavedChanges": "Tem alterações não guardadas. Tem a certeza de que quer sair?"
+    "unsavedChanges": "Você tem alterações não salvas. Tem certeza de que deseja sair?"
   },
   "beta": "",
   "or": "",

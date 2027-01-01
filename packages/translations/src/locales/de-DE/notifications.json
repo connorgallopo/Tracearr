@@ -48,7 +48,7 @@
         "message": "Erfolgreich angemeldet"
       },
       "plexAccountLinked": {
-        "title": "Plex-Konto verbunden",
+        "title": "Plex-Konto verknüpft",
         "message": "Sie können jetzt Server aus Ihrem Plex-Konto hinzufügen"
       },
       "plexAccountUnlinked": {
@@ -67,20 +67,20 @@
         "title": "Aufgabe abgeschlossen"
       },
       "automationCreated": {
-        "title": "Automatisierung erstellt",
-        "message": "Die Automatisierung wurde erfolgreich erstellt"
+        "title": "Automation erstellt",
+        "message": "Die Automation wurde erfolgreich erstellt"
       },
       "automationUpdated": {
-        "title": "Automatisierung aktualisiert",
+        "title": "Automation aktualisiert",
         "message": ""
       },
       "automationDeleted": {
-        "title": "Automatisierung gelöscht",
-        "message": "Die Automatisierung wurde erfolgreich gelöscht"
+        "title": "Automation gelöscht",
+        "message": "Die Automation wurde erfolgreich gelöscht"
       },
       "streamTerminated": {
         "title": "Stream beendet",
-        "message": "Die Wiedergabesitzung wurde gestoppt"
+        "message": "Die Wiedergabesitzung wurde beendet"
       },
       "serverUrlUpdated": {
         "title": "Server-URL aktualisiert",
@@ -91,7 +91,7 @@
         "message": "Der Server wurde erfolgreich aktualisiert"
       },
       "serverLocationSaved": {
-        "title": "Server Standort gespeichert",
+        "title": "Serverstandort gespeichert",
         "queued": "",
         "waiting": ""
       },
@@ -119,7 +119,7 @@
       },
       "mobileAccessEnabled": {
         "title": "Mobiler Zugriff aktiviert",
-        "message": "Scannen Sie den QR-Code mit der Tracearr Mobile App um sich zu verbinden"
+        "message": "Scannen Sie den QR-Code mit der mobilen Tracearr-App, um sich zu verbinden"
       },
       "mobileAccessDisabled": {
         "title": "Mobiler Zugriff deaktiviert",
@@ -127,7 +127,7 @@
       },
       "pairTokenGenerated": {
         "title": "Kopplungs-Token generiert",
-        "message": "Scannen Sie den QR-Code mit Ihrem Mobilgerät"
+        "message": "Scannen Sie den QR-Code mit Ihrem Mobilgerät, um es zu koppeln"
       },
       "identityUpdated": "Profil aktualisiert",
       "trustScoresReset": {
@@ -136,7 +136,7 @@
         "message_other": "{{count}} Benutzer auf 100 zurückgesetzt"
       },
       "claimCodeValidated": {
-        "title": "Claim Code validiert",
+        "title": "Claim-Code validiert",
         "message": "Sie können nun mit dem Setup fortfahren"
       },
       "usersMerged": {
@@ -150,7 +150,7 @@
       "mergeSuggestionRestored": "",
       "destinationSaved": "Ziel gespeichert",
       "destinationDeleted": "Ziel gelöscht",
-      "destinationTestSent": "Test Benachrichtigung gesendet",
+      "destinationTestSent": "Testbenachrichtigung gesendet",
       "destinationTestSentTo": "Test an {{address}} gesendet",
       "newsletterSaved": "Newsletter gespeichert",
       "newsletterDeleted": "Newsletter gelöscht",
@@ -160,52 +160,52 @@
       "brandingSaved": "",
       "suppressionAdded": "",
       "suppressionRemoved": "",
-      "ownerAccountLinked": "Konto verbunden",
+      "ownerAccountLinked": "Konto verknüpft",
       "ownerAccountUnlinked": "Konto getrennt",
       "newsletterRetryQueued_one": "",
       "newsletterRetryQueued_other": ""
     },
     "error": {
-      "serverAddFailed": "Server hinzufügen fehlgeschlagen",
-      "serverRemoveFailed": "Server entfernen fehlgeschlagen",
+      "serverAddFailed": "Server konnte nicht hinzugefügt werden",
+      "serverRemoveFailed": "Server konnte nicht entfernt werden",
       "serverSyncFailed": "Server-Synchronisation fehlgeschlagen",
       "firstSyncFailed": "",
       "serverHistoricalFailed": "",
-      "settingsUpdateFailed": "Einstellungen aktualisieren fehlgeschlagen",
-      "copyManual": "Drücke Ctrl+C oder ⌘C zum Kopieren",
-      "acknowledgeFailed": "Verstoß bestätigen fehlgeschlagen",
-      "dismissFailed": "Verstoß verwerfen fehlgeschlagen",
+      "settingsUpdateFailed": "Einstellungen konnten nicht aktualisiert werden",
+      "copyManual": "Drücken Sie Strg+C oder ⌘C zum Kopieren",
+      "acknowledgeFailed": "Verstoß konnte nicht bestätigt werden",
+      "dismissFailed": "Verstoß konnte nicht verworfen werden",
       "authFailed": "Authentifizierung fehlgeschlagen",
       "automationCreateFailed": "",
       "automationUpdateFailed": "",
-      "automationDeleteFailed": "Löschen der Automatisierung fehlgeschlagen",
+      "automationDeleteFailed": "Löschen der Automation fehlgeschlagen",
       "streamTerminateFailed": "Stream konnte nicht beendet werden",
-      "serverUrlUpdateFailed": "Server-URL aktualisieren fehlgeschlagen",
-      "serverUpdateFailed": "Server aktualisieren fehlgeschlagen",
+      "serverUrlUpdateFailed": "Server-URL konnte nicht aktualisiert werden",
+      "serverUpdateFailed": "Server konnte nicht aktualisiert werden",
       "serverLocationSaveFailed": "",
-      "serverReorderFailed": "Server neu ordnen fehlgeschlagen",
-      "sessionsDeleteFailed": "Sitzungen löschen fehlgeschlagen",
-      "apiKeyGenerateFailed": "API-Schlüssel generieren fehlgeschlagen",
-      "mobileAccessEnableFailed": "Mobilen Zugriff aktivieren fehlgeschlagen",
-      "mobileAccessDisableFailed": "Mobilen Zugriff deaktivieren fehlgeschlagen",
+      "serverReorderFailed": "Reihenfolge der Server konnte nicht geändert werden",
+      "sessionsDeleteFailed": "Sitzungen konnten nicht gelöscht werden",
+      "apiKeyGenerateFailed": "API-Schlüssel konnte nicht generiert werden",
+      "mobileAccessEnableFailed": "Mobiler Zugriff konnte nicht aktiviert werden",
+      "mobileAccessDisableFailed": "Mobiler Zugriff konnte nicht deaktiviert werden",
       "pairTokenGenerateFailed": "Kopplungs-Token konnte nicht generiert werden",
-      "deviceRemoveFailed": "Gerät entfernen fehlgeschlagen",
-      "deviceRenameFailed": "Gerät umbenennen fehlgeschlagen",
-      "sessionsRevokeFailed": "Sitzungen widerrufen fehlgeschlagen",
+      "deviceRemoveFailed": "Gerät konnte nicht entfernt werden",
+      "deviceRenameFailed": "Gerät konnte nicht umbenannt werden",
+      "sessionsRevokeFailed": "Sitzungen konnten nicht widerrufen werden",
       "identityUpdateFailed": "Konnte Profil nicht aktualisieren",
       "trustScoresResetFailed": "Vertrauenswerte konnten nicht zurückgesetzt werden",
-      "plexUnlinkFailed": "Plex-Konto trennen fehlgeschlagen",
+      "plexUnlinkFailed": "Plex-Konto konnte nicht getrennt werden",
       "plexReauthorizeFailed": "",
       "jobAlreadyRunning": "Aufgabe läuft bereits",
-      "jobStartFailed": "Aufgabe starten fehlgeschlagen",
-      "jobLoadFailed": "Wartungsaufgaben laden fehlgeschlagen",
+      "jobStartFailed": "Aufgabe konnte nicht gestartet werden",
+      "jobLoadFailed": "Wartungsaufgaben konnten nicht geladen werden",
       "userMergeFailed": "Zusammenführen der Benutzer ist fehlgeschlagen",
       "serverUserSplitFailed": "Die Aufteilung des Kontos ist fehlgeschlagen",
       "mergeSuggestionDismissFailed": "Der Vorschlag konnte nicht verworfen werden",
       "mergeSuggestionRestoreFailed": "Der Vorschlag konnte nicht wiederhergestellt werden",
       "invalidClaimCode": {
-        "title": "Ungültiger Claim Code",
-        "message": "Bitte überprüfen Sie die Server Logs"
+        "title": "Ungültiger Claim-Code",
+        "message": "Bitte überprüfen Sie die Serverprotokolle"
       },
       "destinationSaveFailed": "",
       "destinationDeleteFailed": "Fehler beim Löschen des Ziels: {{error}}",
@@ -223,7 +223,7 @@
       "brandingSaveFailed": "",
       "suppressionAddFailed": "",
       "suppressionRemoveFailed": "",
-      "ownerAccountLinkFailed": "Konto Verbindung fehlgeschlagen",
+      "ownerAccountLinkFailed": "Konto konnte nicht verknüpft werden",
       "ownerAccountUnlinkFailed": ""
     },
     "warning": {
@@ -246,7 +246,7 @@
     "allSeverity": "Alle (Niedrig, Warnung, Hoch)",
     "warningAndHigh": "Nur Warnung & Hoch",
     "highOnly": "Nur hoher Schweregrad",
-    "rateLimit": "Aktueller Anfragelimit-Status",
+    "rateLimit": "Aktueller Status der Ratenbegrenzung",
     "perMinute": "Pro Minute",
     "perHour": "Pro Stunde",
     "enablePushNotifications": "Push-Benachrichtigungen aktivieren",
@@ -261,8 +261,8 @@
     "serverUp": "Server wieder erreichbar",
     "minimumSeverity": "Mindestschweregrad",
     "quietHours": "Ruhezeiten",
-    "enableQuietHours": "Erlaube Ruhezeiten",
-    "overrideForCritical": "Überschreibung für Kritisch",
-    "rateLimiting": "Anfragen begrenzen"
+    "enableQuietHours": "Ruhezeiten aktivieren",
+    "overrideForCritical": "Ausnahme für kritische Verstöße",
+    "rateLimiting": "Ratenbegrenzung"
   }
 }

@@ -53,7 +53,7 @@
       },
       "plexAccountUnlinked": {
         "title": "Account Plex Scollegato",
-        "message": "Il tuo account Plex è stato disconnesso"
+        "message": "Il tuo account Plex è stato scollegato"
       },
       "plexAccountReauthorized": {
         "title": "",
@@ -64,7 +64,7 @@
         "message_other": ""
       },
       "jobCompleted": {
-        "title": "Lavoro Completato"
+        "title": "Operazione completata"
       },
       "automationCreated": {
         "title": "",
@@ -80,10 +80,10 @@
       },
       "streamTerminated": {
         "title": "Stream Terminato",
-        "message": "La sessione di riproduzione è stata interrotta"
+        "message": "La sessione di riproduzione è stata terminata"
       },
       "serverUrlUpdated": {
-        "title": "Url Del Server Aggiornato",
+        "title": "URL del server aggiornato",
         "message": "L'URL del server è stato aggiornato con successo"
       },
       "serverUpdated": {
@@ -131,12 +131,12 @@
       },
       "identityUpdated": "",
       "trustScoresReset": {
-        "title": "Resetta Punteggi Di Fiducia",
-        "message_one": "{{count}} utente resettato a 100",
+        "title": "Punteggi di fiducia reimpostati",
+        "message_one": "{{count}} utente reimpostato a 100",
         "message_other": "{{count}} utenti reimpostati a 100"
       },
       "claimCodeValidated": {
-        "title": "Codice sinistro convalidato",
+        "title": "Codice di rivendicazione convalidato",
         "message": "Ora puoi procedere con la configurazione"
       },
       "usersMerged": {
@@ -187,24 +187,24 @@
       "sessionsDeleteFailed": "Impossibile eliminare le sessioni",
       "apiKeyGenerateFailed": "Impossibile generare la chiave API",
       "mobileAccessEnableFailed": "Impossibile abilitare l'accesso mobile",
-      "mobileAccessDisableFailed": "Impossibile disattivare l'accesso mobile",
+      "mobileAccessDisableFailed": "Impossibile disabilitare l'accesso mobile",
       "pairTokenGenerateFailed": "Impossibile generare il token di accoppiamento",
       "deviceRemoveFailed": "Impossibile rimuovere il dispositivo",
       "deviceRenameFailed": "Impossibile rinominare il dispositivo",
       "sessionsRevokeFailed": "Impossibile revocare le sessioni",
       "identityUpdateFailed": "",
-      "trustScoresResetFailed": "Impossibile ripristinare i punteggi di fiducia",
+      "trustScoresResetFailed": "Impossibile reimpostare i punteggi di fiducia",
       "plexUnlinkFailed": "Scollegamento account Plex non riuscito",
       "plexReauthorizeFailed": "",
-      "jobAlreadyRunning": "Job già in esecuzione",
-      "jobStartFailed": "Impossibile avviare il processo",
-      "jobLoadFailed": "Impossibile caricare i lavori di manutenzione",
+      "jobAlreadyRunning": "Operazione già in esecuzione",
+      "jobStartFailed": "Impossibile avviare l'operazione",
+      "jobLoadFailed": "Impossibile caricare le operazioni di manutenzione",
       "userMergeFailed": "",
       "serverUserSplitFailed": "",
       "mergeSuggestionDismissFailed": "",
       "mergeSuggestionRestoreFailed": "",
       "invalidClaimCode": {
-        "title": "Codice sinistro non valido",
+        "title": "Codice di rivendicazione non valido",
         "message": "Controlla i log del server"
       },
       "destinationSaveFailed": "",
@@ -228,7 +228,7 @@
     },
     "warning": {
       "jobFailed": {
-        "title": "Job Fallito"
+        "title": "Operazione non riuscita"
       }
     },
     "info": {
@@ -243,12 +243,12 @@
     }
   },
   "settings": {
-    "allSeverity": "Tutto (Low, Attenzione, Alto)",
-    "warningAndHigh": "Solo avvertimento & alto",
-    "highOnly": "Solo gravità elevata",
-    "rateLimit": "Stato Limite Tariffa Attuale",
+    "allSeverity": "Tutte (Bassa, Attenzione, Alta)",
+    "warningAndHigh": "Solo Attenzione e Alta",
+    "highOnly": "Solo gravità alta",
+    "rateLimit": "Stato attuale del limite di notifiche",
     "perMinute": "Al Minuto",
-    "perHour": "Per Ora",
+    "perHour": "All'ora",
     "enablePushNotifications": "Abilita Notifiche Push",
     "notificationEvents": "Eventi Di Notifica",
     "violationDetected": "Violazione Rilevata",
@@ -257,12 +257,12 @@
     "concurrentStreams": "Stream Simultanei",
     "newDevice": "Nuovo Dispositivo",
     "trustScoreChanged": "Punteggio Di Fiducia Cambiato",
-    "serverDown": "Server Giù",
-    "serverUp": "Server Su",
+    "serverDown": "Server irraggiungibile",
+    "serverUp": "Server di nuovo raggiungibile",
     "minimumSeverity": "Gravità Minima",
-    "quietHours": "Ore Di Tranquillo",
+    "quietHours": "Ore silenziose",
     "enableQuietHours": "Abilita Ore Silenziose",
-    "overrideForCritical": "Sovrascrivi per Critico",
-    "rateLimiting": "Limite Di Tasso"
+    "overrideForCritical": "Eccezione per le violazioni critiche",
+    "rateLimiting": "Limite di notifiche"
   }
 }

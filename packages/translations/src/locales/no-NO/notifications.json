@@ -7,10 +7,10 @@
       },
       "serverRemoved": {
         "title": "Serveren ble fjernet",
-        "message": "Serveren er fjernet vellykket"
+        "message": "Serveren er fjernet"
       },
       "serverSynced": {
-        "title": "Synkronisert server"
+        "title": "Server synkronisert"
       },
       "serverMarkedHistorical": {
         "title": "",
@@ -22,38 +22,38 @@
       },
       "settingsUpdated": {
         "title": "Innstillinger oppdatert",
-        "message": "Dine lagret innstillinger har blitt"
+        "message": "Innstillingene dine er lagret"
       },
       "violationAcknowledged": {
         "title": "Brudd bekreftet",
         "message": "Bruddet er markert som bekreftet"
       },
       "violationDismissed": {
-        "title": "Brudd Avvist",
-        "message": "Brudd er blitt avvist"
+        "title": "Brudd avvist",
+        "message": "Bruddet er avvist"
       },
       "deviceRemoved": {
         "title": "Enheten ble fjernet",
-        "message": "Enheten har blitt frakoblet"
+        "message": "Enheten er koblet fra"
       },
       "deviceRenamed": {
         "title": "Enhet byttet navn",
         "message": "Enhetsnavnet er oppdatert"
       },
       "sessionsRevoked": {
-        "title": "Opphevede økter"
+        "title": "Økter tilbakekalt"
       },
       "loggedIn": {
         "title": "Vellykket",
         "message": "Innlogging vellykket"
       },
       "plexAccountLinked": {
-        "title": "Plex konto lenket",
-        "message": "Du kan nå legge til servere fra din Plex konto"
+        "title": "Plex-konto koblet til",
+        "message": "Du kan nå legge til servere fra Plex-kontoen din"
       },
       "plexAccountUnlinked": {
-        "title": "Plex konto frakoblet",
-        "message": "Din Plex konto har blitt frakoblet"
+        "title": "Plex-konto koblet fra",
+        "message": "Plex-kontoen din er koblet fra"
       },
       "plexAccountReauthorized": {
         "title": "",
@@ -80,11 +80,11 @@
       },
       "streamTerminated": {
         "title": "Strømmen er avsluttet",
-        "message": "Avspillingsøkten har blitt stoppet"
+        "message": "Avspillingsøkten er avsluttet"
       },
       "serverUrlUpdated": {
         "title": "Server-URL oppdatert",
-        "message": "Serverens nettadresse er oppdatert"
+        "message": "Server-URL-en er oppdatert"
       },
       "serverUpdated": {
         "title": "Serveren er oppdatert",
@@ -118,25 +118,25 @@
         "message": "Den nye API-nøkkelen er klar til bruk"
       },
       "mobileAccessEnabled": {
-        "title": "Mobile tilgang aktivert",
-        "message": "Skann QR-koden med Tracearr mobile app for å koble til"
+        "title": "Mobiltilgang aktivert",
+        "message": "Skann QR-koden med Tracearr-mobilappen for å koble til"
       },
       "mobileAccessDisabled": {
         "title": "Mobiltilgang deaktivert",
-        "message": "Alle mobiløkter har blitt trukket tilbake"
+        "message": "Alle mobiløkter er tilbakekalt"
       },
       "pairTokenGenerated": {
         "title": "Sammenkoblingstoken generert",
-        "message": "Skann QR-koden med din mobile enhet for å pare"
+        "message": "Skann QR-koden med mobilenheten din for å koble sammen"
       },
       "identityUpdated": "",
       "trustScoresReset": {
         "title": "Tillitsscorer tilbakestilt",
-        "message_one": "{{count}} bruker tilbakestiller til 100",
-        "message_other": "{{count}} brukere tilbakestiller til 100"
+        "message_one": "{{count}} bruker tilbakestilt til 100",
+        "message_other": "{{count}} brukere tilbakestilt til 100"
       },
       "claimCodeValidated": {
-        "title": "Krever kode godkjent",
+        "title": "Kravkode godkjent",
         "message": "Nå kan du fortsette med oppsettet"
       },
       "usersMerged": {
@@ -175,15 +175,15 @@
       "copyManual": "",
       "acknowledgeFailed": "Kunne ikke bekrefte brudd",
       "dismissFailed": "Kunne ikke avvise brudd",
-      "authFailed": "Godkjenning mislyktes",
+      "authFailed": "Autentisering mislyktes",
       "automationCreateFailed": "",
       "automationUpdateFailed": "",
       "automationDeleteFailed": "",
       "streamTerminateFailed": "Kan ikke avslutte strømmen",
-      "serverUrlUpdateFailed": "Klarte ikke å oppdatere nettadressen til serveren",
+      "serverUrlUpdateFailed": "Kunne ikke oppdatere server-URL-en",
       "serverUpdateFailed": "Kunne ikke oppdatere serveren",
       "serverLocationSaveFailed": "",
-      "serverReorderFailed": "Kan ikke flytte servere",
+      "serverReorderFailed": "Kunne ikke endre rekkefølgen på serverne",
       "sessionsDeleteFailed": "Kunne ikke slette økter",
       "apiKeyGenerateFailed": "Kunne ikke generere API-nøkkel",
       "mobileAccessEnableFailed": "Kunne ikke aktivere mobiltilgang",
@@ -194,9 +194,9 @@
       "sessionsRevokeFailed": "Kan ikke tilbakekalle økter",
       "identityUpdateFailed": "",
       "trustScoresResetFailed": "Kunne ikke tilbakestille tillitsscorer",
-      "plexUnlinkFailed": "Klarte ikke koble fra Plex konto",
+      "plexUnlinkFailed": "Kunne ikke koble fra Plex-kontoen",
       "plexReauthorizeFailed": "",
-      "jobAlreadyRunning": "Jobb kjører allerede",
+      "jobAlreadyRunning": "Jobben kjører allerede",
       "jobStartFailed": "Kan ikke starte jobb",
       "jobLoadFailed": "Kunne ikke laste vedlikeholdsjobber",
       "userMergeFailed": "",
@@ -204,8 +204,8 @@
       "mergeSuggestionDismissFailed": "",
       "mergeSuggestionRestoreFailed": "",
       "invalidClaimCode": {
-        "title": "Ugyldig reklamasjonskode",
-        "message": "Vennligst sjekk server loggene"
+        "title": "Ugyldig kravkode",
+        "message": "Sjekk serverloggene"
       },
       "destinationSaveFailed": "",
       "destinationDeleteFailed": "",
@@ -243,26 +243,26 @@
     }
   },
   "settings": {
-    "allSeverity": "Alt (Low, Advarsel, Høy)",
-    "warningAndHigh": "Advarsel og høy",
+    "allSeverity": "Alle (Lav, Advarsel, Høy)",
+    "warningAndHigh": "Kun advarsel og høy",
     "highOnly": "Bare høy alvorlighetsgrad",
-    "rateLimit": "Gjeldende sats grense status",
+    "rateLimit": "Gjeldende status for frekvensbegrensning",
     "perMinute": "Per minutt",
     "perHour": "Per time",
     "enablePushNotifications": "Aktiver push-varsler",
-    "notificationEvents": "Varsel Hendelser",
+    "notificationEvents": "Varselhendelser",
     "violationDetected": "Brudd oppdaget",
     "streamStarted": "Strøm startet",
     "streamStopped": "Strøm stoppet",
     "concurrentStreams": "Samtidige strømmer",
     "newDevice": "Ny enhet",
     "trustScoreChanged": "Tillitsscore endret",
-    "serverDown": "Server ned",
-    "serverUp": "Server opp",
-    "minimumSeverity": "Minimum Alvorlighetsgrad",
-    "quietHours": "Stille Timer",
+    "serverDown": "Server nede",
+    "serverUp": "Server oppe",
+    "minimumSeverity": "Laveste alvorlighetsgrad",
+    "quietHours": "Stilletid",
     "enableQuietHours": "Aktiver stilletid",
-    "overrideForCritical": "Overstyr for kritiske",
-    "rateLimiting": "Vurder begrensning"
+    "overrideForCritical": "Unntak for kritiske brudd",
+    "rateLimiting": "Frekvensbegrensning"
   }
 }

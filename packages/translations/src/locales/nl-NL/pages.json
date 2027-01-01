@@ -9,7 +9,7 @@
     "completeInPopup": "Voltooi de aanmelding in het pop-upvenster",
     "reopenPlexLogin": "Plex-aanmelding heropenen",
     "continueWith": "Ga verder met {{provider}}",
-    "usernameOrEmail": "Gebruikersnaam of Email",
+    "usernameOrEmail": "Gebruikersnaam of e-mailadres",
     "identifierPlaceholder": "Gebruikersnaam of e-mailadres",
     "username": "Gebruikersnaam",
     "usernamePlaceholder": "jegebruikersnaam",
@@ -18,7 +18,7 @@
     "passwordPlaceholder": "Minimaal 8 tekens",
     "yourPasswordPlaceholder": "Je wachtwoord",
     "localDisabledHint": "Lokale aanmelding is voor deze instantie uitgeschakeld. Vraag een beheerder om `enable-local-login` uit te voeren via de Tracearr CLI om dit opnieuw in te schakelen.",
-    "oidcError": "Aanmelden is mislukt. Probeer het opnieuw of gebruik een andere aanmeldmethode.",
+    "oidcError": "Single sign-on is mislukt. Probeer het opnieuw of gebruik een andere aanmeldmethode.",
     "accountCreated": "Account succesvol aangemaakt!",
     "connectedTo": "Verbonden met {{name}}",
     "plexAuthFailed": "Plex-authenticatie mislukt",
@@ -26,7 +26,7 @@
     "plexExpired": "",
     "serverConnectFailed": "Verbinden met server mislukt",
     "createAccountFailed": "Account aanmaken mislukt",
-    "invalidCredentials": "Ongeldig e-mailadres of wachtwoord",
+    "invalidCredentials": "Ongeldige gebruikersnaam, e-mailadres of wachtwoord",
     "claimCodeRequired": "De eerste keer instellen vereist een claimcode",
     "enterClaimCode": "Claimcode invoeren",
     "claimCodeDescription": "Controleer je serverlogboek op een claimcode om verder te gaan met instellen",
@@ -221,11 +221,11 @@
   },
   "users": {
     "title": "Gebruikers",
-    "showRemoved": "Show verwijdert",
+    "showRemoved": "Verwijderde tonen",
     "noUsersFound": "Geen gebruikers gevonden.",
-    "resetTrustScore": "Vertrouwensscore herstellen",
-    "resetTrustScoreConfirm": "Weet je zeker dat je de vertrouwensscore wilt herstellen naar 100? Dit kan niet ongedaan worden gemaakt.",
-    "mergeUsers": "Voeg gebruikers samen",
+    "resetTrustScore": "Vertrouwensscore resetten",
+    "resetTrustScoreConfirm": "Weet je zeker dat je de vertrouwensscore wilt resetten naar 100? Dit kan niet ongedaan worden gemaakt.",
+    "mergeUsers": "Gebruikers samenvoegen",
     "mergeTitleSuggestion": "",
     "mergeTitleBulk": "",
     "mergeReasonEmail": "",
@@ -249,7 +249,7 @@
     "mergeServerLabel": "",
     "mergeServerUnknown": "",
     "mergeIrreversibleAcknowledge": "",
-    "mergeServerAccountRemoved": "Verwijdert",
+    "mergeServerAccountRemoved": "Verwijderd",
     "mergeConfirmInto": "",
     "mergeSelectTwo": "Selecteer precies twee gebruikers om samen te voegen",
     "mergeSameIdentity": "Deze accounts behoren al toe aan dezelfde gebruiker",
@@ -273,7 +273,7 @@
     "suggestionsRestore": "",
     "suggestionsError": "Samenvoegingssuggesties konden niet worden geladen",
     "filterHasAccessTo": "Heeft toegang tot",
-    "filterHasAccessToPlaceholder": "Alle servers",
+    "filterHasAccessToPlaceholder": "Willekeurige server",
     "filterHasAccessToHint": "Toont personen met een actief account op elke geselecteerde server.",
     "merged": "",
     "filterRoleAll": "",
@@ -285,10 +285,10 @@
     "signInOff": "",
     "signedInAgo": "",
     "neverSignedIn": "",
-    "selectAllUsers_one": "",
+    "selectAllUsers_one": "{{count}} gebruiker selecteren",
     "selectAllUsers_other": "Alle {{count}} gebruikers selecteren",
-    "resetTrustScoreTitle_one": "Vertrouwensscore voor {{count}} gebruiker herstellen",
-    "resetTrustScoreTitle_other": "Vertrouwensscore voor {{count}} gebruikers herstellen",
+    "resetTrustScoreTitle_one": "Vertrouwensscore voor {{count}} gebruiker resetten",
+    "resetTrustScoreTitle_other": "Vertrouwensscore voor {{count}} gebruikers resetten",
     "mergeMoves_one": "",
     "mergeMoves_other": "",
     "suggestionsCount_one": "",
@@ -309,7 +309,7 @@
     "userNotFound": "Gebruiker niet gevonden",
     "sessions": "Sessies",
     "violations": "Overtredingen",
-    "terminationHistory": "Afbreekgeschiedenis",
+    "terminationHistory": "Afgebroken streams",
     "noViolationsFound": "Geen overtredingen voor deze gebruiker.",
     "noTerminationsFound": "Geen afgebroken streams voor deze gebruiker.",
     "byRule": "Door / Regel",
@@ -317,16 +317,16 @@
     "unknownRule": "Onbekende regel",
     "adjustTrustScore": "Vertrouwensscore aanpassen",
     "linkedAccounts": "Gekoppelde accounts",
-    "splitAccount": "Gesplitst in afzonderlijke gebruiker",
-    "splitConfirmTitle": "Gesplitst serveraccount",
+    "splitAccount": "Afsplitsen naar aparte gebruiker",
+    "splitConfirmTitle": "Serveraccount afsplitsen",
     "splitConfirmDescription": "Maak van dit serveraccount een aparte gebruiker. De kijkgeschiedenis en overtredingen gaan mee.",
-    "splitConfirmLoading": "Splitsen...",
+    "splitConfirmLoading": "Afsplitsen...",
     "acrossAllServers": "Voor alle gekoppelde accounts:",
     "overallTrust": "Algemeen vertrouwen",
     "serverScope": "",
     "allServers": "Alle servers",
     "allProfiles": "",
-    "title": "Gebruiker details",
+    "title": "Gebruikersdetails",
     "editIdentity": "",
     "editIdentityDescription": "",
     "displayName": "",
@@ -481,9 +481,9 @@
     "title": "Bibliotheek",
     "overview": {
       "lastUpdated": "Laatst bijgewerkt:",
-      "totalItems": "Totaal aantal artikelen",
+      "totalItems": "Totaal aantal items",
       "added": "Toegevoegd",
-      "libraryGrowth": "Bibliotheek groei",
+      "libraryGrowth": "Bibliotheekgroei",
       "failedToLoad": "Laden van bibliotheekstatistieken mislukt",
       "failedToLoadDesc": "Kan bibliotheekgegevens niet ophalen. Probeer het opnieuw.",
       "thisPeriod": "deze periode",
@@ -502,8 +502,8 @@
       "showCount_other": ""
     },
     "quality": {
-      "qualityEvolution": "Kwaliteit evolutie",
-      "all": "Allemaal",
+      "qualityEvolution": "Kwaliteitsontwikkeling",
+      "all": "Alles",
       "failedToLoad": "Laden van kwaliteitsgegevens mislukt",
       "failedToLoadDesc": "Kwaliteitsgegevens kunnen niet worden opgehaald. Probeer het opnieuw.",
       "codecBrowse": {
@@ -539,20 +539,20 @@
     },
     "storage": {
       "totalStorage": "Totale opslag",
-      "growthRate": "Groei tarief",
+      "growthRate": "Groeisnelheid",
       "duplicates": "Duplicaten",
       "staleContent": "Verouderde inhoud",
-      "staleContentDesc": "Inhoud die mogelijk kandidaten voor verwijdering is",
-      "storageTrend": "Opslag Trend",
-      "confidence": "Vertrouwen",
+      "staleContentDesc": "Inhoud die mogelijk kan worden verwijderd.",
+      "storageTrend": "Opslagtrend",
+      "confidence": "Betrouwbaarheid",
       "confidenceHigh": "Hoog",
-      "confidenceMedium": "Middelgroot",
+      "confidenceMedium": "Gemiddeld",
       "confidenceLow": "Laag",
       "zeroGrowth": "0 GB/maand",
       "predictions": "Voorspellingen",
       "contentROI": "",
-      "contentROIDesc": "Let op waarde per opslagkosten",
-      "avgHoursPerGB": "gemiddeld uren/GB",
+      "contentROIDesc": "Kijkwaarde per opslagkosten.",
+      "avgHoursPerGB": "gem. uren/GB",
       "insufficientData": "Onvoldoende gegevens",
       "failedToLoad": "Opslaggegevens laden mislukt",
       "failedToLoadDesc": "Opslaggegevens kunnen niet worden opgehaald. Probeer het opnieuw.",
@@ -570,8 +570,8 @@
       "uhdPlaysNote": "Alleen weergaven die Tracearr kent, tellen mee.",
       "sizeOfTotal": "{{size}} van {{total}}",
       "colCopies": "Kopieën",
-      "colRecoverable": "Herstelbare ruimte",
-      "mirror": "Spiegel",
+      "colRecoverable": "Vrij te maken ruimte",
+      "mirror": "Spiegelkopie",
       "missingOnServer": "",
       "missingOnServerHint": "",
       "copyPath": "",
@@ -647,14 +647,14 @@
     "watch": {
       "totalWatchTime": "Totale kijktijd",
       "completed": "Voltooid",
-      "peakHour": "Piek uur",
-      "viewingHours": "Bekijkt uren",
+      "peakHour": "Piekuur",
+      "viewingHours": "Kijkuren",
       "peak": "Piek:",
       "viewingTrend": "",
       "busiest": "",
-      "quietest": "Stiltesten:",
+      "quietest": "Rustigst:",
       "bingeHighlights": "Hoogtepunten kijkmarathons",
-      "bingeHighlightsDesc": "Toont de meest intensieve kijkpatronen",
+      "bingeHighlightsDesc": "Series met de meest intensieve kijkpatronen.",
       "consecutivePlays": "",
       "noData": "Nog geen kijkgegevens",
       "noDataDesc": "Kijkanalyse verschijnt hier zodra er content is afgespeeld. Kom terug na wat kijkactiviteit.",
@@ -709,7 +709,7 @@
       },
       "notSynced": {
         "title": "Bibliotheek nog niet gesynchroniseerd",
-        "body": "De bibliotheekstatistieken verschijnen hier zodra de bibliotheek is gesynchroniseerd. Dit gebeurt doorgaans automatisch elk uur."
+        "body": "De bibliotheekstatistieken verschijnen hier zodra de bibliotheek is gesynchroniseerd. De synchronisatie start wanneer een server wordt toegevoegd en wordt elke 12 uur herhaald."
       },
       "syncQueued": {
         "title": "",
@@ -719,7 +719,7 @@
         "title": "Nog geen films of series beschikbaar",
         "body": "Deze bibliotheek is gesynchroniseerd, maar bevat nog geen films of series."
       },
-      "syncNow": "Synchroniseer Nu",
+      "syncNow": "Nu synchroniseren",
       "syncing": "Synchroniseren...",
       "notSyncedShort": "Nog niet gesynchroniseerd",
       "backfillRunning": {
@@ -739,7 +739,7 @@
         "syncStartedTitle": "Bibliotheeksynchronisatie gestart",
         "syncStartedDesc": "Dit kan een paar minuten duren, afhankelijk van de grootte van de bibliotheek.",
         "syncFailedTitle": "Synchronisatie starten is mislukt",
-        "genericRetry": "Probeer opnieuw.",
+        "genericRetry": "Probeer het opnieuw.",
         "backfillStartedTitle": "Backfill gestart",
         "backfillStartedDesc": "Er worden historische snapshots gegenereerd.",
         "backfillFailedTitle": "Het starten van de backfill is mislukt",
@@ -749,10 +749,10 @@
     },
     "versionsBackfill": {
       "banner": "Er worden nog steeds versiegegevens van bestanden verzameld voor deze server. Voer een bibliotheeksynchronisatie uit om dit te voltooien.",
-      "action": "Synchroniseer nu",
+      "action": "Nu synchroniseren",
       "syncStarted": "Bibliotheeksynchronisatie gestart.",
-      "syncFailed_one": "",
-      "syncFailed_other": "De synchronisatie is mislukt op {{count}} server(s). Controleer de machtigingen en de serverstatus."
+      "syncFailed_one": "De synchronisatie kon op {{count}} server niet worden gestart. Controleer je machtigingen en de serverstatus.",
+      "syncFailed_other": "De synchronisatie kon op {{count}} servers niet worden gestart. Controleer je machtigingen en de serverstatus."
     },
     "charts": {
       "storage": {
@@ -828,18 +828,18 @@
     "tryAdjustingFilters": "Probeer je filters aan te passen",
     "dismissViolation": "Overtreding negeren",
     "dismissViolationConfirm": "Weet je zeker dat je deze overtreding wilt negeren? Deze zal permanent uit het logboek worden verwijderd.",
-    "dismissViolationsConfirm": "Weet je zeker dat je wilt negeren? De overtredingen zullen permanent uit het logboek worden verwijderd en bijbehorende vertrouwensscores zullen worden hersteld.",
+    "dismissViolationsConfirm": "Weet je zeker dat je deze overtredingen wilt negeren? Ze worden permanent uit het logboek verwijderd en de bijbehorende vertrouwensscores worden hersteld.",
     "noViolationsFound": "Geen overtredingen gevonden",
     "noViolationsRecorded": "Er zijn nog geen overtredingen geregistreerd.",
     "allSeverities": "Alle ernstniveaus",
     "allStatuses": "Alle statussen",
     "allRules": "Alle regels",
-    "filterPeople": "Mensen",
-    "allPeople": "Alle mensen",
+    "filterPeople": "Personen",
+    "allPeople": "Alle personen",
     "personFilterPlaceholder": "Filteren op persoon",
     "personFilterEmpty": "Geen overeenkomende personen gevonden",
     "personFilterError": "Het laden van de personen is mislukt",
-    "filterByPerson": "Filterovertredingen van deze persoon",
+    "filterByPerson": "Overtredingen filteren op deze persoon",
     "detail": {
       "notFound": "Overtreding niet gevonden",
       "violationDetails": "Details overtreding",
@@ -858,20 +858,20 @@
       "threshold": "Drempel",
       "lastActivity": "Laatste activiteit",
       "neverActive": "Nooit actief",
-      "conditionEvidence": "Voorwaarde bewijs",
-      "conditionGroup": "Voorwaarde Groep {{index}}",
-      "matched": "{{matched}}/{{total}} komt overeen",
+      "conditionEvidence": "Bewijs per voorwaarde",
+      "conditionGroup": "Voorwaardegroep {{index}}",
+      "matched": "{{matched}}/{{total}} komen overeen",
       "actual": "Werkelijk",
       "actionResults": "",
       "relatedSessions_one": "{{count}} gerelateerde sessie",
       "relatedSessions_other": "{{count}} gerelateerde sessies"
     },
-    "selectAllViolations_one": "",
+    "selectAllViolations_one": "{{count}} overtreding selecteren die overeenkomt met filters",
     "selectAllViolations_other": "Alle {{count}} overtredingen selecteren die overeenkomen met filters",
     "dismissViolations_one": "{{count}} overtreding negeren",
     "dismissViolations_other": "{{count}} overtredingen negeren",
-    "peopleSelectedCount_one": "",
-    "peopleSelectedCount_other": "{{count}} mensen"
+    "peopleSelectedCount_one": "{{count}} persoon",
+    "peopleSelectedCount_other": "{{count}} personen"
   },
   "automations": {
     "message": {
@@ -1013,7 +1013,7 @@
             "description": ""
           }
         },
-        "ran": "Stuur een melding"
+        "ran": "Er is een melding verstuurd"
       },
       "trust": {
         "label": "Vertrouwensscore",
@@ -1040,31 +1040,31 @@
             "description": "Minimale tijd tussen afgebroken streams voor dezelfde gebruiker"
           },
           "delay_seconds": {
-            "label": "Window vasthouden",
-            "description": "Wacht dit aantal seconden, dan stopt de stream alleen als de automatisering nog steeds overeenkomt. 0 stops meteen na een laatste hercontrole."
+            "label": "Wachttijd",
+            "description": "Wacht dit aantal seconden en breekt de stream daarna alleen af als de automatisering nog steeds overeenkomt. Bij 0 gebeurt dat meteen na een laatste controle."
           },
           "target": {
-            "description": "Welke sessies te beëindigen"
+            "description": "Welke sessies moeten worden afgebroken"
           },
           "message": {
             "placeholder": "Optioneel bericht"
           }
         },
-        "ran": "De stream is gestopt"
+        "ran": "De stream is afgebroken"
       },
       "message_client": {
-        "label": "Bericht client",
+        "label": "Bericht aan client sturen",
         "description": "Stuur een bericht naar de mediaspeler",
-        "hint": "Alleen Jellyfin, Emby en Silo. Een Silo-speler zonder liveverbinding met Silo ontvangt het bericht niet. Plex en tofa tonen alleen een bericht bij het stoppen van een stream.",
+        "hint": "Alleen Jellyfin, Emby en Silo. Een Silo-speler zonder liveverbinding met Silo ontvangt het bericht niet. Plex en tofa tonen alleen een bericht bij het afbreken van een stream.",
         "fields": {
           "target": {
-            "description": "Welke sessies berichten te sturen"
+            "description": "Welke sessies een bericht krijgen"
           },
           "message": {
             "placeholder": "Weer te geven bericht…"
           }
         },
-        "ran": "Plaats een bericht op de speler"
+        "ran": "Er is een bericht op de speler getoond"
       }
     },
     "activity": {
@@ -1181,7 +1181,7 @@
         "policy": "",
         "policyDescription": "",
         "notification": "Een waarschuwing",
-        "notificationDescription": "Opgenomen in activiteit; nooit een overtreding."
+        "notificationDescription": "Wordt vastgelegd in Activiteit; nooit een overtreding."
       },
       "severityLabel": "",
       "activeLabel": "Actief",
@@ -1212,12 +1212,12 @@
         "addGroup": "",
         "fieldPlaceholder": "",
         "windowPrefix": "",
-        "windowUnit": "uren",
+        "windowUnit": "uur",
         "uniqueDevices": "Unieke apparaten",
         "uniqueDevicesHint": "",
-        "uniqueIps": "Unieke IPs",
+        "uniqueIps": "Unieke IP's",
         "uniqueIpsHint": "",
-        "allDeviceTypes": "Alle apparaat types",
+        "allDeviceTypes": "Alle apparaattypen",
         "deviceTypesHint": "",
         "yes": "Ja",
         "no": "Nee",
@@ -1225,7 +1225,7 @@
         "allCountries": "Alle landen",
         "sectionTitle": "",
         "optional": "optioneel",
-        "helper": "Controles die eerst moeten worden uitgevoerd. Leeg betekent dat het elke keer wordt uitgevoerd.",
+        "helper": "Controles die eerst moeten slagen. Leeg betekent dat het elke keer wordt uitgevoerd.",
         "emptyLine": "",
         "all": "",
         "any": "",
@@ -1253,9 +1253,9 @@
         "moveUp": "Verplaats {{name}} omhoog",
         "moveDown": "Verplaats {{name}} omlaag",
         "menu": "Meer voor {{name}}",
-        "branchName": "deze branch",
+        "branchName": "deze vertakking",
         "confirmRemoveTitle": "Deze actie verwijderen?",
-        "confirmRemoveDescription": "Stopt bij opslaan.",
+        "confirmRemoveDescription": "Gebeurt niet meer zodra je opslaat.",
         "policyNote": "",
         "branchThen": "",
         "branchElse": "",
@@ -1263,12 +1263,12 @@
         "ifNothing": "",
         "ifAddCheck": "Nog een controle toevoegen",
         "addBranch": "",
-        "expandBranch": "Toon stappen van deze branch",
-        "collapseBranch": "Verberg de stappen van deze branch"
+        "expandBranch": "Stappen van deze vertakking tonen",
+        "collapseBranch": "Stappen van deze vertakking verbergen"
       },
       "when": {
         "title": "Wanneer...",
-        "helper": "Een van deze dingen start ermee, er is ten minste één nodig.",
+        "helper": "Elk hiervan start de automatisering. Er is er minstens één nodig.",
         "emptyTitle": "Wat moet dit starten?",
         "emptyDescription": "",
         "emptyAction": "Kies wat het start",
@@ -1276,7 +1276,7 @@
         "or": "of"
       },
       "heldFor": {
-        "prefix": "Een stream is gepauzeerd voor",
+        "prefix": "Een stream is gepauzeerd gedurende",
         "minutesLabel": "Minuten",
         "unit": "minuten",
         "measureLabel": "Geteld",
@@ -1346,7 +1346,7 @@
         "sampleGone": "",
         "backToLive": ""
       },
-      "selectedCount_one": "",
+      "selectedCount_one": "{{count}} geselecteerd",
       "selectedCount_other": "{{count}} geselecteerd"
     },
     "categories": {
@@ -1372,7 +1372,7 @@
       "nothing": "nog niks",
       "onlyWhen": "",
       "andAlso": "en ook",
-      "allOf": "alles van:",
+      "allOf": "al het volgende:",
       "anyOf": "een van:",
       "joinAll": "en",
       "joinAny": "of",
@@ -1386,17 +1386,17 @@
         "days_other": "{{count}} dagen"
       },
       "triggers": {
-        "sessionStarted": "een stream gestart",
+        "sessionStarted": "een stream start",
         "sessionFirstSeen": "",
         "sessionStopped": "een stream stopt",
         "sessionTranscodeChanged": "",
         "sessionPaused": "een stream is gepauzeerd",
-        "sessionHeldFor": "een stream is gepauzeerd voor {{duration}}",
-        "sessionHeldForTotal": "een stream is in totaal gepauzeerd voor {{duration}}",
+        "sessionHeldFor": "een stream al {{duration}} is gepauzeerd",
+        "sessionHeldForTotal": "een stream in totaal {{duration}} is gepauzeerd",
         "sessionPlayedFor": "",
         "sessionPlayedForReset": "",
         "sessionWatched": "",
-        "accountInactiveFor": "een account is inactief voor {{duration}}",
+        "accountInactiveFor": "een account al {{duration}} inactief is",
         "accountNewDevice": "",
         "accountTrustChanged": "",
         "accountMediaDownloaded": "",
@@ -1404,11 +1404,11 @@
         "mediaAddedNoWait": "",
         "mediaAddedWait": "",
         "mediaUpgraded": "media is geüpgraded",
-        "serverDown": "een server gaat uit",
-        "serverUp": "een server komt terug",
-        "pluginUpdateAvailable": "een plugin update is beschikbaar",
-        "serverUpdateAvailable": "er is een serverupdate beschikbaar",
-        "tracearrUpdateAvailable": "er is een Tracearr update beschikbaar",
+        "serverDown": "een server offline gaat",
+        "serverUp": "een server weer online komt",
+        "pluginUpdateAvailable": "een plugin-update beschikbaar is",
+        "serverUpdateAvailable": "een serverupdate beschikbaar is",
+        "tracearrUpdateAvailable": "een Tracearr-update beschikbaar is",
         "newsletterSent": "",
         "newsletterFailed": ""
       },
@@ -1416,8 +1416,8 @@
         "eq": "",
         "neq": "is niet",
         "gt": "is hoger dan",
-        "gte": "is tenminste",
-        "lt": "is onder",
+        "gte": "is ten minste",
+        "lt": "is lager dan",
         "lte": "is hooguit",
         "in": "is één van",
         "not_in": "is niet één van",
@@ -1442,7 +1442,7 @@
         "is_transcoding": "de transcodering",
         "is_transcode_downgrade": "de downgrade",
         "is_subtitle_burn_in": "",
-        "source_bitrate_mbps": "de bron bitrate",
+        "source_bitrate_mbps": "de bronbitrate",
         "user_id": "",
         "trust_score": "",
         "account_age_days": "",
@@ -1524,7 +1524,7 @@
         "destinations": "een gekozen bestemming",
         "field_value": "een gekozen waarde",
         "select": "een gekozen optie",
-        "number": "een gekozen nummer",
+        "number": "een gekozen getal",
         "duration": "een gekozen tijdsduur",
         "text": "een gekozen bericht",
         "boolean": "een gekozen instelling",
@@ -1533,7 +1533,7 @@
       "more_one": "",
       "more_other": ""
     },
-    "description": "Automatiseringen kijken naar uw servers en handelen wanneer hun voorwaarden overeenkomen",
+    "description": "Automatiseringen houden je servers in de gaten en doen iets zodra aan hun voorwaarden is voldaan.",
     "detail": {
       "notFound": "Automatisering niet gevonden",
       "title": "Automatisering",
@@ -1546,11 +1546,11 @@
     "editAutomation": "",
     "effects": {
       "title": "",
-      "kill": "Kan een stream die speelt stoppen.",
+      "kill": "Kan een stream die speelt afbreken.",
       "trust": "Wijzigt vertrouwensscores.",
-      "message": "Plaats een bericht op de speler.",
+      "message": "Toont een bericht op een speler.",
       "violation": "Registreert een overtreding voor de betreffende persoon.",
-      "tellsOnly": "Alleen meldingen. Stopt nooit een stream of wijzigt een account.",
+      "tellsOnly": "Stuurt alleen meldingen. Breekt nooit een stream af en wijzigt nooit een account.",
       "allServers": "Werkt op elke server tenzij er een wordt gekozen.",
       "everyServer": "Werkt op elke server.",
       "oneServer": "Werkt enkel op {{server}}."
@@ -1561,17 +1561,17 @@
     "emptySeeAllLoading": "Alles weergeven",
     "enable": "Inschakelen",
     "evaluations": {
-      "disclosure": "Uitkomsten die niet zijn uitgevoerd ({{total}})",
+      "disclosure": "Overeenkomsten die geen uitvoering hebben gestart ({{total}})",
       "reasons": {
         "cooldown_active": "Afkoeltijd was actief",
-        "edge_replayed": "Deze rand wordt al afgehandeld",
-        "gate_blocked": "Een open run dekt dit al",
-        "trigger_filter_failed": "Trigger drempel niet bereikt"
+        "edge_replayed": "Deze gebeurtenis is al verwerkt",
+        "gate_blocked": "Een lopende uitvoering dekt dit al",
+        "trigger_filter_failed": "Triggerdrempel niet bereikt"
       }
     },
     "export": {
       "title": "Deel deze automatisering",
-      "description": "Een code die een andere Tracearr kan plakken.",
+      "description": "Een code die je in een andere Tracearr kunt plakken.",
       "carries": "",
       "copyCode": "",
       "copyJson": "",
@@ -2287,24 +2287,24 @@
       "noReachableConnections": "Geen bereikbare verbindingen",
       "local": "Lokaal",
       "remote": "Extern",
-      "custom": "Aanpassen",
+      "custom": "Aangepast",
       "secure": "Veilig",
-      "mayNotConnect": "Mag niet verbinden",
+      "mayNotConnect": "Maakt mogelijk geen verbinding",
       "recommended": "Aanbevolen",
       "customUrl": "Aangepaste URL",
       "connectionError": {
         "timeout": "",
-        "dns": "DNS fout",
-        "refused": "Connectie geweigerd",
+        "dns": "DNS-fout",
+        "refused": "Verbinding geweigerd",
         "unreachable": "Host niet bereikbaar",
-        "reset": "Verbinding reset",
-        "tls": "TLS fout",
+        "reset": "Verbinding gereset",
+        "tls": "TLS-fout",
         "http": "",
         "relay": "",
         "unknown": "Verbinding mislukt"
       },
       "connectionsReachable": "{{reachable}} van {{total}} verbindingen bereikbaar",
-      "hideFiltered": "Gefliterde verbergen",
+      "hideFiltered": "Gefilterde verbergen",
       "showAll": "Alles weergeven",
       "connectingTo": "Verbinden met {{name}}...",
       "ownerOnly": "",
@@ -2315,21 +2315,21 @@
       "linking": "Koppelen...",
       "loginEnabled": "Aanmelden ingeschakeld",
       "unlinkAccount": "Dit Plex-account ontkoppelen",
-      "reauthorizeAccount": "Autoriseer dit Plex account opnieuw",
+      "reauthorizeAccount": "Dit Plex-account opnieuw autoriseren",
       "deleteServersFirst": "Verwijder eerst de actieve servers die via dit account zijn verbonden, of markeer ze als historisch",
       "unlinkPlexAccount": "Plex-account ontkoppelen",
       "unlinkConfirm": "Weet je zeker dat je dit Plex-account wilt ontkoppelen? Je kunt geen servers van dit account meer toevoegen totdat je opnieuw koppelt.",
-      "connectionsAvailable_one": "",
+      "connectionsAvailable_one": "{{count}} verbinding beschikbaar",
       "connectionsAvailable_other": "{{count}} verbindingen beschikbaar",
-      "moreConnections_one": "",
-      "moreConnections_other": "+{{count}} meer connecties",
+      "moreConnections_one": "Nog {{count}} verbinding",
+      "moreConnections_other": "Nog {{count}} verbindingen",
       "serversConnected_one": "{{count}} server verbonden",
       "serversConnected_other": "{{count}} servers verbonden"
     },
     "destinations": {
       "add": "Bestemming toevoegen",
       "builtinNote": "Ingebouwd",
-      "clearSecret": "Maak leeg",
+      "clearSecret": "Wissen",
       "deleteConfirm": "",
       "description": "",
       "emailDescription": "",
@@ -2407,14 +2407,14 @@
         "presetBrevo": "",
         "presetGmail": ""
       },
-      "ownerOnly": "Alleen de eigenaar kan de bestemming van meldingen beheren.",
+      "ownerOnly": "Alleen de eigenaar kan meldingsbestemmingen beheren.",
       "pushNote": "Verzonden naar gekoppelde mobiele apparaten; elk apparaat filtert de meldingen in zijn eigen instellingen.",
       "receiveViolations": "",
       "receiveViolationsHint": "",
       "receiveViolationsNeedsRecipients": "",
-      "reencrypt": "Voer opnieuw de code van deze bestemming in",
+      "reencrypt": "Voer de geheime sleutel van deze bestemming opnieuw in",
       "rowActions": "",
-      "secretSet": "Instellen (leeg laten om te behouden)",
+      "secretSet": "Ingesteld (leeg laten om te behouden)",
       "test": "",
       "testHint": "Sla eerst op om te testen",
       "testNeedsForm": "Vul de verplichte velden in om te testen",
@@ -2451,9 +2451,9 @@
     "startingTitle": "Tracearr opstarten...",
     "interruptionTitle": "Dienstonderbreking",
     "startingDescription": "De server wacht op de beschikbaarheid van achtergronddiensten. De pagina ververst automatisch wanneer alles klaar is.",
-    "interruptionDescription": "Een of meerdere achtergronddiensten zijn niet meer beschikbaar. De pagina ververst automatisch wanneer de verbinding is hesteld.",
-    "unreachable": "De Tracearr server is momenteel niet bereikbaar. Live updates zijn gepauzeerd en worden vanzelf hervat.",
-    "restoreTitle": "Herstellen van back-up...",
+    "interruptionDescription": "Een of meerdere achtergronddiensten zijn niet meer beschikbaar. De pagina ververst automatisch wanneer de verbinding is hersteld.",
+    "unreachable": "De Tracearr-server is momenteel niet bereikbaar. Live updates zijn gepauzeerd en worden vanzelf hervat.",
+    "restoreTitle": "Backup terugzetten...",
     "restoreDuration": "",
     "restoreFailed": "Terugzetten niet gelukt",
     "restoreDataUnchanged": "",
@@ -2463,15 +2463,15 @@
       "creating_restore_point": "Een herstelpunt maken",
       "shutting_down": "Diensten afsluiten",
       "restoring_database": "Database terugzetten",
-      "running_migrations": "Lopende migraties",
-      "rebuilding_aggregates": "Opnieuw opbouwen aggregates",
+      "running_migrations": "Migraties uitvoeren",
+      "rebuilding_aggregates": "Aggregaten opnieuw opbouwen",
       "restarting": "Diensten herstarten",
-      "complete": "Herstel voltooid"
+      "complete": "Terugzetten voltooid"
     },
     "initStep": {
       "migrations": "Databasemigraties toepassen",
       "timescale": "TimescaleDB voorbereiden (dit kan na een upgrade even duren)",
-      "services": "Start diensten"
+      "services": "Diensten starten"
     },
     "doNotRestart": "Start de server niet opnieuw op en stop hem niet terwijl dit proces loopt. Een onderbreking kan ertoe leiden dat de database slechts gedeeltelijk is bijgewerkt."
   },
@@ -2532,7 +2532,7 @@
       "notTranscoded": "Niet getranscodeerd"
     },
     "matrix": "Video direct afspelen per apparaat en formaat",
-    "mostTranscoded": "Meeste video getranscodeerd",
+    "mostTranscoded": "Meest getranscodeerde video",
     "cell": "{{device}}, {{format}}",
     "cellAudioOnly": "Alleen de audio bij nog {{count, number}}",
     "mostly": {
@@ -2590,7 +2590,7 @@
     "serverPeak": "",
     "serverPeaks": "",
     "chooseServer": "",
-    "noData": "Geen bandbreedte-data beschikbaar",
+    "noData": "Geen bandbreedtegegevens beschikbaar",
     "topPeopleTitle": "",
     "topPeopleCaption": "",
     "peakCombined": "",
@@ -2606,7 +2606,7 @@
   },
   "statsUsers": {
     "noActivity": "Nog geen activiteit",
-    "noActivityDesc": "Start met streamen om je top gebruikers hier te zien",
+    "noActivityDesc": "Start met streamen om je topgebruikers hier te zien.",
     "rankBy": "",
     "rank": {
       "hours": "",
@@ -2649,52 +2649,52 @@
     "noApiKey": "Geen API-sleutel gegenereerd - maak er één in Instellingen om eindpunten te testen",
     "versionV1": "",
     "versionV2": "",
-    "specLoadError": "Het laden van de API specificatie is mislukt. Controleer de API sleutel en probeer het opnieuw."
+    "specLoadError": "Het laden van de API-specificatie is mislukt. Controleer je API-sleutel en probeer het opnieuw."
   },
   "debug": {
-    "title": "Foutopsporing Gereedschap",
-    "description": "Administratieve toepassingen voor probleemoplossing en gegevensbeheer",
+    "title": "Hulpmiddelen voor foutopsporing",
+    "description": "Beheerhulpmiddelen voor probleemoplossing en gegevensbeheer.",
     "overview": "Overzicht",
-    "librarySnapshots": "Bibliotheek snapshots",
+    "librarySnapshots": "Bibliotheeksnapshots",
     "tasks": "Taken",
     "logs": "Logboeken",
     "plexAccounts": "",
-    "terminations": "Beëindiging",
-    "libraryItems": "Bibliotheek Items",
-    "environment": "Milieu",
-    "systemInformation": "Systeem informatie",
+    "terminations": "Afgebroken streams",
+    "libraryItems": "Bibliotheekitems",
+    "environment": "Omgeving",
+    "systemInformation": "Systeeminformatie",
     "database": "",
-    "databaseDesc": "Database grootte en tabel statistieken",
+    "databaseDesc": "Databasegrootte en tabelstatistieken.",
     "totalSize": "Totale grootte",
     "maintenance": "Onderhoud",
     "destructiveActions": "Vernietigende acties",
-    "refreshAggregates": "Aggregates vernieuwen",
-    "clearStuckJobs": "Verwijder vastgelopen taken",
-    "obliterateAllJobs": "Vernietigen van alle taken",
-    "clearQueryCache": "Query Cache wissen",
-    "clearMobileDevices": "Wis mobiele apparaten",
+    "refreshAggregates": "Aggregaten vernieuwen",
+    "clearStuckJobs": "Vastgelopen taken wissen",
+    "obliterateAllJobs": "Alle taken vernietigen",
+    "clearQueryCache": "Querycache wissen",
+    "clearMobileDevices": "Mobiele apparaten wissen",
     "clearViolations": "Overtredingen wissen",
     "clearAutomations": "",
     "clearAutomationsConfirm": "",
-    "clearTerminationLogs": "Beëindigingslogboeken wissen",
+    "clearTerminationLogs": "Logboek van afgebroken streams wissen",
     "clearLibraryCache": "Bibliotheekcache legen",
     "clearSessions": "Sessies wissen",
     "clearUsers": "Gebruikers wissen",
     "clearServers": "Servers wissen",
     "factoryReset": "Terugzetten op fabrieksinstellingen",
-    "manageSnapshots": "Beheer snapshots van de bibliotheek voor Storage Trend en Quality Evolution charts",
+    "manageSnapshots": "Beheer de bibliotheeksnapshots voor de grafieken Opslagtrend en Kwaliteitsontwikkeling",
     "suspiciousOnly": "Enkel verdachte",
-    "load": "Belasting",
+    "load": "Laden",
     "noSuspiciousSnapshots": "Geen verdachte snapshots gevonden",
     "clickLoadToView": "Klik op \"Laden\" om snapshots te bekijken",
     "deleteSelected": "Geselecteerde verwijderen",
-    "deleteAllSuspicious": "Verwijder alle verdachte",
-    "suspicious": "Verdachtzaam",
-    "ok": "Ok",
-    "selected": "Geselecteerd",
+    "deleteAllSuspicious": "Alle verdachte verwijderen",
+    "suspicious": "Verdacht",
+    "ok": "OK",
+    "selected": "geselecteerd",
     "snapshots": "",
     "of": "van",
-    "logExplorerUnavailable": "Logverkenner is alleen beschikbaar in Docker omgevingen",
+    "logExplorerUnavailable": "Logverkenner is alleen beschikbaar in Docker-omgevingen",
     "tasksTab": {
       "loading": "",
       "failedToLoad": "",
@@ -2743,10 +2743,10 @@
     "landing": {
       "shelves": {
         "recentlyAddedMovies": "Recent toegevoegde films",
-        "recentlyAddedShows": "Recent toegevoegde Shows",
+        "recentlyAddedShows": "Recent toegevoegde series",
         "recentlyUpdated": "",
-        "mostPopularMovies": "Meest Populaire Films",
-        "mostPopularShows": "Meest Populaire Series",
+        "mostPopularMovies": "Meest populaire films",
+        "mostPopularShows": "Meest populaire series",
         "recentlyAddedAlbums": "",
         "mostPlayedArtists": "",
         "emptyRecentlyAdded": "Niks toegevoegd in deze periode",
@@ -2760,7 +2760,7 @@
           "month": "laatste 30 dagen",
           "year": "laatste 12 maanden",
           "all": "alle tijden",
-          "custom": "selecteer datum bereik"
+          "custom": "geselecteerde periode"
         }
       },
       "card": {
@@ -2769,7 +2769,7 @@
         "newEpisodes_other": "{{count}} nieuwe afleveringen",
         "replacedEpisodes_one": "",
         "replacedEpisodes_other": "",
-        "newEpisodesChip_one": "",
+        "newEpisodesChip_one": "{{count}} nieuw",
         "newEpisodesChip_other": "{{count}} nieuw"
       },
       "deadWeight": {
@@ -2806,7 +2806,7 @@
         "itemCount_other": "{{count, number}} titels"
       },
       "table": {
-        "title": "Genre indeling",
+        "title": "Genreverdeling",
         "columns": {
           "genre": "",
           "plays": "Weergaven",
@@ -2816,7 +2816,7 @@
       },
       "empty": {
         "title": "Nog geen genres geregistreerd",
-        "description": "De genres worden overgenomen uit de metadata synchronisatie van de mediaservers. Controleer het opnieuw nadat de volgende synchronisatie is voltooid."
+        "description": "Genres komen uit de metadatasynchronisatie van je mediaservers. Kijk opnieuw zodra de volgende synchronisatie is voltooid."
       },
       "loadError": "Kan genres niet laden",
       "sheet": {
@@ -2850,19 +2850,19 @@
         },
         "availability": {
           "added": "toegevoegd {{date}}",
-          "addedRemoved": "toegevoegd {{added}} – verwijdert {{removed}}",
+          "addedRemoved": "toegevoegd {{added}} – verwijderd {{removed}}",
           "replaced": "vervangen {{date}}"
         },
         "removedEverywhere": {
-          "caption": "Niet langer beschikbaar op aangesloten servers"
+          "caption": "Op geen enkele verbonden server meer beschikbaar"
         },
         "actions": {
-          "fullHistory": "Volledige historie",
+          "fullHistory": "Volledige geschiedenis",
           "openOnServer": "Open op de server"
         }
       },
       "kpis": {
-        "ariaLabel": "Kijk statistieken",
+        "ariaLabel": "Kijkstatistieken",
         "yourPlays": "",
         "yourWatchTime": "",
         "yourListenTime": "",
@@ -2870,14 +2870,14 @@
         "lastWatched": "",
         "lastPlayed": "",
         "episodesOf": "",
-        "loadError": "Kan kijk statistieken niet laden",
+        "loadError": "Kan kijkstatistieken niet laden",
         "completionLoadError": "Voltooiing kon niet worden geladen",
         "plays": {
           "label": "Weergaven, totaal",
-          "caption": "hervatting van de sessieketens, korte sessies uitgezonderd"
+          "caption": "hervatte sessies tellen als één, korte sessies niet meegeteld"
         },
         "watchTime": {
-          "detail": "+{{hours, number}} uren in de afgelopen 30 dagen"
+          "detail": "+{{hours, number}} uur in de afgelopen 30 dagen"
         },
         "viewers": {
           "label": "Kijkers",
@@ -2885,8 +2885,8 @@
           "detail": "over alle servers"
         },
         "completion": {
-          "label": "Gem voltooiing",
-          "detail": "{{finished}} van {{total}} van alle afleveringen voltooid",
+          "label": "Gem. voltooiing",
+          "detail": "{{finished}} van {{total}} hebben alle afleveringen afgekeken",
           "detailMovie": "{{finished}} van {{total}} volledig bekeken",
           "detailMusic": ""
         },
@@ -2898,7 +2898,7 @@
       "watchers": {
         "title": "Kijkers",
         "titleMusic": "",
-        "loadError": "Kon de watchers niet laden",
+        "loadError": "Kan kijkers niet laden",
         "empty": "Nog niemand heeft dit gezien.",
         "emptyMusic": "",
         "lastWatchedAgo": "{{age}} geleden",
@@ -2914,7 +2914,7 @@
       "seasons": {
         "title": "Seizoenen",
         "loadError": "Seizoensgegevens konden niet worden geladen",
-        "empty": "Geen seizoensdata beschikbaar",
+        "empty": "Nog geen seizoensgegevens",
         "watchedPct": "{{percent}}% bekeken",
         "stripSummary": "{{season}}: {{percent}}% bekeken",
         "episodeLabel": {
@@ -2952,7 +2952,7 @@
         }
       },
       "history": {
-        "title": "Historie",
+        "title": "Geschiedenis",
         "loadError": "Geschiedenis kon niet worden geladen",
         "empty": "Nog geen weergaven geregistreerd",
         "notWatched": "Nog niet afgemaakt",
@@ -3024,16 +3024,16 @@
         "atmosOnly": "",
         "atmosChip": "",
         "genreLabel": "",
-        "genreAll": "Ieder genre",
+        "genreAll": "Alle genres",
         "serverLabel": "",
         "serverAll": "Alle servers",
         "libraryLabel": "Bibliotheek",
-        "libraryAll": "Iedere bibliotheek",
-        "yearFromLabel": "Van het jaar",
-        "yearToLabel": "Tot jaar",
+        "libraryAll": "Alle bibliotheken",
+        "yearFromLabel": "Vanaf jaar",
+        "yearToLabel": "Tot en met jaar",
         "addedLabel": "",
-        "sizeGbMinLabel": "Min grootte (GB)",
-        "sizeGbMaxLabel": "Max grootte (GB)",
+        "sizeGbMinLabel": "Min. grootte (GB)",
+        "sizeGbMaxLabel": "Max. grootte (GB)",
         "sizeChipAtLeast": "",
         "sizeChipAtMost": "",
         "sizeChipRange": "",

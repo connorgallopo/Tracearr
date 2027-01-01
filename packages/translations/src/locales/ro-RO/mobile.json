@@ -1,14 +1,14 @@
 {
   "pair": {
     "welcome": "Bun venit la Tracearr",
-    "connectToServer": "Conectează-te la Server",
-    "enterServerDetails": "Introduceți URL-ul serverului Tracearr și indicativul de acces mobil",
-    "serverUrl": "URL Server",
+    "connectToServer": "Conectează-te la server",
+    "enterServerDetails": "Introdu URL-ul serverului Tracearr și tokenul de acces mobil",
+    "serverUrl": "URL server",
     "accessToken": "Token de acces",
-    "scanQrCodeInstead": "Scanați codul QR în schimb",
-    "enterManually": "Introduceți manual URL-ul și Token-ul",
+    "scanQrCodeInstead": "Scanează în schimb codul QR",
+    "enterManually": "Introdu manual URL-ul și tokenul",
     "cameraPermissionRequired": "Este necesară permisiunea camerei pentru a scana codurile QR",
-    "scanQrInstructions": "Deschide setările → Aplicaţia mobilă în tabloul de bord Tracearr şi scanează codul QR",
+    "scanQrInstructions": "Deschide Setări → Aplicație mobilă în tabloul de bord Tracearr și scanează codul QR",
     "urlPlaceholder": "",
     "tokenPlaceholder": "",
     "missingToken": "",
@@ -16,14 +16,14 @@
   },
   "errors": {
     "invalidUrl": "URL invalid",
-    "pleaseEnterValidUrl": "Te rog introdu un URL de server valid",
+    "pleaseEnterValidUrl": "Introdu un URL de server valid",
     "pairingFailed": "Asociere eșuată",
     "unableToPair": "",
     "invalidQrCode": "",
-    "invalidQrCodeMissingData": "Cod QR invalid: date lipsă",
-    "invalidQrCodeFormat": "Format de cod QR invalid. Vă rugăm să generați un nou cod.",
-    "invalidQrCodeMissingUrl": "Cod QR nevalid: URL-ul serverului lipsă",
-    "invalidQrCodeMissingToken": "Cod QR invalid: token lipsă de asociere",
+    "invalidQrCodeMissingData": "Cod QR invalid: lipsesc datele de asociere",
+    "invalidQrCodeFormat": "Format de cod QR invalid. Generează un cod nou.",
+    "invalidQrCodeMissingUrl": "Cod QR invalid: lipsește URL-ul serverului",
+    "invalidQrCodeMissingToken": "Cod QR invalid: lipsește tokenul de asociere",
     "errorDetails": "",
     "connectionLost": "",
     "failedToLoadSession": ""
@@ -47,8 +47,8 @@
     "account": "Cont",
     "disconnect": "",
     "disconnectServer": "Deconectare server",
-    "disconnectConfirm": "Ești sigur că vrei să te deconectezi de la \"{{serverName}}\"? Va trebui să asociezi din nou pentru a utiliza aplicația.",
-    "disconnectConfirmGeneric": "Sunteți sigur că doriți să vă deconectați? Va trebui să asociați din nou aplicația pentru a o utiliza.",
+    "disconnectConfirm": "Ești sigur că vrei să te deconectezi de la \"{{serverName}}\"? Va trebui să asociezi din nou aplicația pentru a o utiliza.",
+    "disconnectConfirmGeneric": "Ești sigur că vrei să te deconectezi? Va trebui să asociezi din nou aplicația pentru a o utiliza.",
     "currentlyConnected": "Conectat în prezent la {{serverName}}",
     "version": "",
     "build": ""
@@ -58,7 +58,7 @@
     "server": ""
   },
   "resources": {
-    "cpu": "procesor",
+    "cpu": "CPU",
     "ram": "",
     "item": "",
     "noData": "",
@@ -197,7 +197,7 @@
   },
   "activity": {
     "playsOverTime": "Vizionări în timp",
-    "concurrentStreams": "Stream-uri Concurente",
+    "concurrentStreams": "Stream-uri concurente",
     "platforms": "Platforme",
     "playbackQuality": ""
   },

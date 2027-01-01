@@ -1,6 +1,6 @@
 {
   "actions": {
-    "save": "Sauvegarder",
+    "save": "Enregistrer",
     "cancel": "Annuler",
     "delete": "Supprimer",
     "edit": "Modifier",
@@ -17,7 +17,7 @@
     "signOut": "Déconnexion",
     "continue": "Continuer",
     "back": "Retour",
-    "skip": "",
+    "skip": "Passer",
     "next": "Suivant",
     "acknowledge": "Reconnaître",
     "dismiss": "Ignorer",
@@ -38,8 +38,8 @@
     "viewProfile": "Voir le profil",
     "viewOnGithub": "Voir sur GitHub",
     "later": "Plus tard",
-    "previous": "Retour",
-    "reload": "Recharge"
+    "previous": "Précédent",
+    "reload": "Recharger"
   },
   "states": {
     "loading": "Chargement en cours...",
@@ -54,8 +54,8 @@
     "disabled": "Désactivé",
     "connecting": "Connexion en cours...",
     "connected": "Connecté",
-    "saving": "Sauvegarde en cours...",
-    "dismissing": "Ignorance en cours...",
+    "saving": "Enregistrement en cours...",
+    "dismissing": "En train d'ignorer...",
     "acknowledging": "Reconnaissance en cours...",
     "unreachable": "Injoignable"
   },
@@ -63,11 +63,11 @@
     "playing": "Lecture en cours",
     "paused": "En pause",
     "buffering": "Mise en mémoire tampon",
-    "endsAt": "",
+    "endsAt": "Se termine à {{time}}",
     "stopped": "Arrêté",
     "directPlay": "Lecture directe",
     "directStream": "Flux direct",
-    "audioTranscode": "Transcodage Audio",
+    "audioTranscode": "Transcodage audio",
     "transcode": "Transcodage",
     "hwTranscode": "Transcodage matériel",
     "burnIn": "Incrustation",
@@ -85,27 +85,27 @@
     "untrusted": "Non fiable"
   },
   "tasks": {
-    "title": "Taches en cours d'exécution",
+    "title": "Tâches en cours d'exécution",
     "running": "En cours d'exécution",
     "waiting": "En attente",
     "queued": "En file d'attente",
-    "startedAgo": "A démarré {{time}}"
+    "startedAgo": "Démarré {{time}}"
   },
   "time": {
     "today": "Aujourd'hui",
-    "allTime": "Tout le temps",
-    "ago": ""
+    "allTime": "Depuis toujours",
+    "ago": "il y a {{age}}"
   },
   "periods": {
     "last7Days": "7 derniers jours",
     "last30Days": "30 derniers jours",
-    "lastYear": "L'année dernière",
+    "lastYear": "12 derniers mois",
     "byDay": "Par jour",
     "byHour": "Par heure",
     "short7Days": "7 j",
     "short30Days": "30 j",
-    "shortYear": "1 a",
-    "shortAll": "Tous",
+    "shortYear": "1 an",
+    "shortAll": "Tout",
     "timeRange": "Période de temps"
   },
   "labels": {
@@ -115,7 +115,7 @@
     "platform": "Plateforme",
     "location": "Localisation",
     "local": "Local",
-    "moreInfo": "",
+    "moreInfo": "Plus d'informations",
     "ipAddress": "Adresse IP",
     "quality": "Qualité",
     "status": "État",
@@ -123,7 +123,7 @@
     "media": "Média",
     "started": "Démarré",
     "stopped": "Arrêté",
-    "joined": "Rejoint",
+    "joined": "Inscrit le",
     "server": "Serveur",
     "device": "Appareil",
     "player": "Lecteur",
@@ -148,7 +148,7 @@
     "sessions": "Sessions",
     "apiKey": "Clé API",
     "rank": "Rang",
-    "data": "Donnée",
+    "data": "Données",
     "size": "Taille",
     "items": "Éléments",
     "name": "Nom",
@@ -156,21 +156,21 @@
     "version": "Version",
     "deviceId": "ID de l'appareil",
     "total": "total",
-    "mediaLength": "Longueur du média",
+    "mediaLength": "Durée du média",
     "streamDetails": "Détails du flux",
     "transcodeReason": "Raison du transcodage",
     "loadMore": "Charger plus",
-    "playback": "Reprise",
+    "playback": "Lecture",
     "plays": "Lectures",
     "weekOf": "Semaine du {{date}}",
-    "soFar": "",
-    "viewers": "Auditeurs",
-    "watchHours": "Heures d'écoute",
+    "soFar": "jusqu'à présent",
+    "viewers": "Spectateurs",
+    "watchHours": "Heures de visionnage",
     "completion": "Complétion",
     "serverLegend": "Légende du serveur",
-    "profile": "",
-    "profiles": "",
-    "profileRemoved": ""
+    "profile": "Profil",
+    "profiles": "Profils",
+    "profileRemoved": "{{name}} (supprimé)"
   },
   "search": {
     "searchUsers": "Rechercher des utilisateurs...",
@@ -182,8 +182,8 @@
     "pageOf": "Page {{page, number}} sur {{total, number}}",
     "pagination": "Pagination",
     "goToPage": "Aller à la page {{page}}",
-    "sortedAscending": "",
-    "sortedDescending": ""
+    "sortedAscending": "Trié par {{column}}, ordre croissant",
+    "sortedDescending": "Trié par {{column}}, ordre décroissant"
   },
   "filters": {
     "clearAll": "Tout effacer",
@@ -275,22 +275,22 @@
   "empty": {
     "noResults": "Aucun résultat trouvé",
     "noData": "Aucune donnée disponible",
-    "noDeviceData": "Aucune donnée de l'appareil disponible",
+    "noDeviceData": "Aucune donnée d'appareil disponible",
     "noJobHistory": "Il n'y a pas encore d'historique de tâche",
     "noSessionsFound": "Aucune session trouvée",
     "noUserData": "Aucune donnée utilisateur disponible",
     "noPlayData": "Aucune donnée de lecture disponible",
-    "nothingPlayedInRange": "",
+    "nothingPlayedInRange": "Aucune lecture sur cette période",
     "noLocationData": "Aucune donnée d'emplacement disponible"
   },
   "confirmations": {
-    "unsavedChanges": "Vous avez des modifications non sauvegardées. Êtes-vous sûr de vouloir quitter ?"
+    "unsavedChanges": "Vous avez des modifications non enregistrées. Êtes-vous sûr de vouloir quitter ?"
   },
   "beta": "bêta",
   "or": "ou",
   "serverSelector": {
     "all": "Tous les serveurs",
-    "some": "{{count}} des serveurs {{total}}",
+    "some": "{{count}} serveurs sur {{total}}",
     "search": "Rechercher des serveurs...",
     "noMatches": "Aucun serveur trouvé",
     "historical": "Archivé"

@@ -1,5 +1,5 @@
 {
-  "dashboard": "Приладна дошка",
+  "dashboard": "Інформаційна панель",
   "map": "Карта",
   "history": "Історія",
   "stats": "Статистика",
@@ -21,7 +21,7 @@
   "bandwidth": "Пропускна здатність",
   "downloads": "",
   "jobs": "Завдання",
-  "mediaBrowse": "Огляд",
+  "mediaBrowse": "Каталог",
   "mediaGenres": "Жанри",
   "session": "Сеанс",
   "user": "Користувач",

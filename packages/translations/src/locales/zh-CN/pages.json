@@ -2,23 +2,23 @@
   "login": {
     "title": "Tracearr",
     "tagline": "Tracearr - 流访问管理",
-    "signInHeading": "登录到您的帐户",
+    "signInHeading": "登录到您的账户",
     "signInDescription": "登录以访问您的仪表板",
     "selectPlexServer": "选择您的Plex服务器",
     "waitingForPlex": "等待Plex授权……",
     "completeInPopup": "在弹出窗口中完成登录",
     "reopenPlexLogin": "重新打开Plex登录",
-    "continueWith": "使用登录 {{provider}}",
+    "continueWith": "使用 {{provider}} 继续",
     "usernameOrEmail": "用户名或电子邮件",
     "identifierPlaceholder": "用户名或电子邮件地址",
     "username": "用户名",
-    "usernamePlaceholder": "你的名字",
+    "usernamePlaceholder": "您的用户名",
     "emailPlaceholder": "您的电子邮箱",
     "displayNamePlaceholder": "选择显示名称",
     "passwordPlaceholder": "至少8个字符",
     "yourPasswordPlaceholder": "您的密码",
     "localDisabledHint": "本地登录已禁用。请管理员从 Tracearr CLI 运行 `enable-local-login` 以重新启用。",
-    "oidcError": "单次登录失败。请重试或使用其他登录方法。",
+    "oidcError": "单点登录失败。请重试或使用其他登录方法。",
     "accountCreated": "账户创建成功！",
     "connectedTo": "已连接到 {{name}}",
     "plexAuthFailed": "Plex身份验证失败",
@@ -26,13 +26,13 @@
     "plexExpired": "此 Plex 登录已过期。请重新开始。",
     "serverConnectFailed": "无法连接至服务器",
     "createAccountFailed": "创建账户失败",
-    "invalidCredentials": "无效的电子邮件或密码",
-    "claimCodeRequired": "首次设置需要一个索赔码",
-    "enterClaimCode": "输入索赔码",
-    "claimCodeDescription": "请检查您的服务器日志请求代码以继续设置",
-    "claimCodeLabel": "索赔代码",
-    "claimCodeHint": "当容器启动时在服务器日志中打印索赔码",
-    "validateClaimCode": "验证索赔代码",
+    "invalidCredentials": "用户名、电子邮件或密码无效",
+    "claimCodeRequired": "首次设置需要认领码",
+    "enterClaimCode": "输入认领码",
+    "claimCodeDescription": "请在服务器日志中查找认领码以继续设置",
+    "claimCodeLabel": "认领码",
+    "claimCodeHint": "认领码会在容器启动时输出到服务器日志中",
+    "validateClaimCode": "验证认领码",
     "claimCodeSecurityNote": "此安全措施确保只有授权的用户能够完成首次设置",
     "member": {
       "tabLocal": "Tracearr 账户",
@@ -224,11 +224,11 @@
     "mergeReasonLinked": "其中一台服务器把账户 {{value}} 记为这个人在另一台服务器上的账户。",
     "mergeReasonUsername": "两者都使用用户名 {{value}}。",
     "mergeKeep": "保留",
-    "mergeFoldIn": "折叠，然后删除",
-    "mergeSwap": "交换保留的内容",
+    "mergeFoldIn": "并入后删除",
+    "mergeSwap": "交换要保留的用户",
     "mergeRequired": "{{name}} 可以登录 Tracearr，因此保留 {{name}}。",
     "mergeLastActive": "最后活跃于 {{relative}}",
-    "mergeNeverActive": "从未激活",
+    "mergeNeverActive": "从未活跃",
     "mergeMoreServers": "+{{count}}",
     "mergeWhatHappens": "会发生什么",
     "mergeMovesNoCount": "{{foldName}} 的服务器账户和会话将转移到 {{keepName}}。",
@@ -236,28 +236,28 @@
     "mergeDeleted": "{{foldName}} 将被删除。你可以在 {{keepName}} 的页面将账户重新拆分出来。",
     "mergeRulesKept": "同名服务器规则会保留 {{keepName}} 的版本。",
     "mergeIrreversibleTitle": "此操作无法撤销",
-    "mergeIrreversibleBody": "这两个账户在同一个服务器上都有一个账户，这两个账户变成一个账户，其会话、违规和信任分数加在一起。 稍后拆分并不能使第二个账户退回。",
+    "mergeIrreversibleBody": "两者在同一台服务器上都有账户。这两个账户会合并为一个，其会话、违规和信任分数也会合并。之后再拆分也无法恢复第二个账户。",
     "mergeServerLabel": "服务器",
     "mergeServerUnknown": "未知的服务器",
-    "mergeIrreversibleAcknowledge": "我理解这个服务器上的两个帐户不能再次被分隔",
+    "mergeIrreversibleAcknowledge": "我了解此服务器上的这两个账户无法再次分开",
     "mergeServerAccountRemoved": "已删除",
     "mergeConfirmInto": "合并到 {{keepName}}",
     "mergeSelectTwo": "只选择两个要合并的用户",
     "mergeSameIdentity": "这些账户已经属于同一用户",
-    "mergeSelectAllActive": "清除选中的全部选项，然后只选择两个用户进行合并",
+    "mergeSelectAllActive": "请取消全选，然后正好选择两个用户进行合并",
     "suggestionsTitle": "可能重复的用户",
     "suggestionsPairEmail": "{{first}} 和 {{second}} 共用一个邮箱",
     "suggestionsPairEmailUsername": "{{first}} 和 {{second}} 将同一地址用作用户名或账户邮箱",
     "suggestionsPairLinked": "{{first}} 和 {{second}} 在各自的服务器上已关联",
     "suggestionsPairUsername": "{{first}} 和 {{second}} 共用一个用户名",
-    "suggestionsSheetDescription": "合并时保留一个用户并删除另一个用户。一对被标记为不是同一个人停止显示直到你还原。",
+    "suggestionsSheetDescription": "合并会保留一个用户并删除另一个。被标记为不是同一个人的一对用户不会再显示，直到您将其还原。",
     "suggestionsReview": "审查",
     "suggestionsNotSame": "不是同一个人",
-    "suggestionsMatchEmail": "相同的邮件",
+    "suggestionsMatchEmail": "相同的邮箱",
     "suggestionsMatchEmailUsername": "两者都使用 {{value}} 作为用户名或账户邮箱",
     "suggestionsMatchLinked": "已关联账户",
     "suggestionsMatchUsername": "相同的用户名",
-    "suggestionsEmpty": "没有待处理的发现。",
+    "suggestionsEmpty": "没有待查看的建议。",
     "suggestionsDismissed": "已忽略 ({{count}})",
     "suggestionsDismissedPair": "{{first}} 和 {{second}}",
     "suggestionsDismissedAt": "已忽略 {{relative}}",
@@ -265,7 +265,7 @@
     "suggestionsError": "无法加载合并建议",
     "filterHasAccessTo": "有访问权限",
     "filterHasAccessToPlaceholder": "任何服务器",
-    "filterHasAccessToHint": "在选择的每个服务器上显示活跃账户的用户。",
+    "filterHasAccessToHint": "显示在所有选定服务器上都拥有活跃账户的人员。",
     "merged": "已合并",
     "filterRoleAll": "任意角色",
     "filterSignInAll": "任意登录状态",
@@ -274,7 +274,7 @@
     "menuOpenViolations": "在违规中打开",
     "signInOn": "开",
     "signInOff": "关",
-    "signedInAgo": "{{relative}} 前登录",
+    "signedInAgo": "{{relative}}登录",
     "neverSignedIn": "从未登录",
     "selectAllUsers_other": "选择所有{{count}}个用户",
     "resetTrustScoreTitle_other": "重置{{count}}个用户的信任分数",
@@ -293,28 +293,28 @@
     "violations": "违规",
     "terminationHistory": "终止历史记录",
     "noViolationsFound": "没有此用户的违规行为。",
-    "noTerminationsFound": "此用户没有流终止。",
-    "byRule": "按 / 规则",
+    "noTerminationsFound": "此用户没有已终止的流。",
+    "byRule": "操作者 / 规则",
     "manual": "手动",
     "unknownRule": "未知规则",
     "adjustTrustScore": "调整信任分数",
     "linkedAccounts": "已关联的账户",
     "splitAccount": "拆分为单独用户",
-    "splitConfirmTitle": "拆分服务器帐户",
+    "splitConfirmTitle": "拆分服务器账户",
     "splitConfirmDescription": "将此服务器账户拆分为独立用户。其观看历史和违规记录会一并移动。",
     "splitConfirmLoading": "拆分中……",
-    "acrossAllServers": "贯穿所有关联的账户：",
+    "acrossAllServers": "所有关联账户合计：",
     "overallTrust": "总体信任度",
     "serverScope": "服务器",
     "allServers": "所有服务器",
     "allProfiles": "所有个人资料",
     "title": "用户详情",
-    "editIdentity": "编辑姓名和联系人电子邮件",
+    "editIdentity": "编辑姓名和联系邮箱",
     "editIdentityDescription": "两者在所有位置都适用于此人。将名称留空则显示 @{{username}}。",
     "displayName": "显示名称",
     "contactEmail": "联系邮箱",
     "contactEmailHelp": "通讯发送到此地址。它不授予登录权限，也不会与同步的账户匹配。",
-    "contactEmailLabel": "通讯地址：",
+    "contactEmailLabel": "通讯接收邮箱：",
     "contactEmailNone": "未设置",
     "contactEmailNoLogin": "不允许登录。",
     "locations": "位置",
@@ -461,12 +461,12 @@
       "totalItems": "项目总数",
       "added": "已添加",
       "libraryGrowth": "媒体库增长",
-      "failedToLoad": "加载库统计失败",
-      "failedToLoadDesc": "无法获取库数据。请重试。",
+      "failedToLoad": "加载媒体库统计失败",
+      "failedToLoadDesc": "无法获取媒体库数据。请重试。",
       "thisPeriod": "此周期",
       "thisWeek": "本周",
       "thisMonth": "本月",
-      "thisYear": "今年：",
+      "thisYear": "今年",
       "serversNeedSync": "这些服务器需要同步：",
       "notWatchedByYou": "你尚未观看",
       "memberEmpty": {
@@ -477,8 +477,8 @@
       "showCount_other": "{{count, number}} 部剧集"
     },
     "quality": {
-      "qualityEvolution": "质量进化",
-      "all": "所有的",
+      "qualityEvolution": "质量演变",
+      "all": "全部",
       "failedToLoad": "加载质量数据失败",
       "failedToLoadDesc": "无法获取质量数据。请重试。",
       "codecBrowse": {
@@ -513,7 +513,7 @@
       "totalStorage": "总存储",
       "growthRate": "增长",
       "duplicates": "重复项",
-      "staleContent": "陈旧内容",
+      "staleContent": "长期未看内容",
       "staleContentDesc": "可能适合删除的内容。",
       "storageTrend": "存储趋势",
       "confidence": "置信度",
@@ -522,18 +522,18 @@
       "confidenceLow": "低",
       "zeroGrowth": "0 GB/月",
       "predictions": "预测",
-      "contentROI": "Content ROI",
+      "contentROI": "内容 ROI",
       "contentROIDesc": "单位存储成本对应的观看价值。",
-      "avgHoursPerGB": "avg小时/GB",
+      "avgHoursPerGB": "平均小时/GB",
       "insufficientData": "数据不足",
       "failedToLoad": "加载存储数据失败",
       "failedToLoadDesc": "无法获取存储数据。请重试。",
-      "duplicatesTitle": "副本",
+      "duplicatesTitle": "重复项",
       "duplicatesDesc": "以多个文件存储的条目。",
       "noneFound": "无",
-      "growthPreChangeover": "基于预更新历史",
+      "growthPreChangeover": "基于更新前的历史",
       "duplicatesFailed": "加载重复项失败",
-      "noDuplicatesTitle": "没有找到重复的记录",
+      "noDuplicatesTitle": "未找到重复项",
       "colTitle": "标题",
       "colWhyUnsure": "不确定的原因",
       "colUhdSize": "4K 大小",
@@ -542,7 +542,7 @@
       "uhdPlaysNote": "仅统计 Tracearr 已知的播放。",
       "sizeOfTotal": "{{size}}，共 {{total}}",
       "colCopies": "份数",
-      "colRecoverable": "可恢复的空间",
+      "colRecoverable": "可回收空间",
       "mirror": "镜像",
       "missingOnServer": "服务器上缺失",
       "missingOnServerHint": "服务器仍列出此文件，但在磁盘上找不到它。在 Plex 中，请清空媒体库回收站以清除。",
@@ -615,11 +615,11 @@
       "totalWatchTime": "总观看时长",
       "completed": "已完成",
       "peakHour": "高峰小时",
-      "viewingHours": "查看时间",
+      "viewingHours": "观看时段",
       "peak": "峰值：",
       "viewingTrend": "观看趋势",
       "busiest": "最繁忙：",
-      "quietest": "安静：",
+      "quietest": "最空闲：",
       "bingeHighlights": "追剧亮点",
       "bingeHighlightsDesc": "观看模式最密集的剧集。",
       "consecutivePlays": "连续播放次数",
@@ -660,23 +660,23 @@
       }
     },
     "emptyState": {
-      "checkingStatus": "正在检查库状态……",
+      "checkingStatus": "正在检查媒体库状态……",
       "backfillAvailable": {
         "title": "历史数据可用",
-        "bodyWithDays": "您的库已有 {{days}} 天的历史记录。生成快照以在图表中查看趋势。",
-        "bodyGeneric": "生成历史快照以查看库的长期趋势。",
-        "syncRunningTitle": "正在同步库……",
+        "bodyWithDays": "您的媒体库已有 {{days}} 天的历史记录。生成快照以在图表中查看趋势。",
+        "bodyGeneric": "生成历史快照以查看媒体库的长期趋势。",
+        "syncRunningTitle": "正在同步媒体库……",
         "syncRunningBody": "同步完成后，历史数据生成将自动开始。"
       },
       "generateHistory": "创建历史记录",
       "starting": "正在启动……",
       "syncInProgress": {
-        "title": "正在同步库……",
-        "body": "同步完成后将显示库统计数据。这可能需要几分钟，取决于库的大小。"
+        "title": "正在同步媒体库……",
+        "body": "同步完成后将显示媒体库统计数据。这可能需要几分钟，取决于媒体库的大小。"
       },
       "notSynced": {
-        "title": "库尚未同步",
-        "body": "库同步后，库统计将显示在这里。通常每小时自动发生。"
+        "title": "媒体库尚未同步",
+        "body": "媒体库同步后，媒体库统计将显示在这里。添加服务器时会开始同步，之后每 12 小时重复一次。"
       },
       "syncQueued": {
         "title": "媒体库同步已排队",
@@ -684,26 +684,26 @@
       },
       "noMedia": {
         "title": "尚无电影或剧集",
-        "body": "此库已同步，但还没有任何电影或节目。"
+        "body": "此媒体库已同步，但还没有任何电影或剧集。"
       },
       "syncNow": "立即同步",
       "syncing": "同步中……",
       "notSyncedShort": "尚未同步",
       "backfillRunning": {
-        "title": "生成历史数据……",
+        "title": "正在生成历史数据……",
         "fallbackBody": "正在根据媒体库历史创建快照。这可能需要几分钟。",
-        "progress": "{{processed}}/{{total}} 库",
+        "progress": "{{processed}}/{{total}} 个媒体库",
         "snapshotsSuffix_other": " ({{count}} 个快照)"
       },
       "multiServer": {
-        "title": "某些库需要关注",
-        "body": "同步下面的服务器以查看合并的库统计。",
+        "title": "某些媒体库需要关注",
+        "body": "同步下面的服务器以查看合并的媒体库统计。",
         "needsBackfillIntro": "这些服务器已同步，但尚无历史数据："
       },
       "toast": {
         "noServerSelected": "尚未选择任何服务器",
-        "syncStartedTitle": "库同步开始",
-        "syncStartedDesc": "这可能需要几分钟，取决于库的大小。",
+        "syncStartedTitle": "媒体库同步已开始",
+        "syncStartedDesc": "这可能需要几分钟，取决于媒体库的大小。",
         "syncFailedTitle": "同步启动失败",
         "genericRetry": "请重试。",
         "backfillStartedTitle": "回填已开始",
@@ -714,10 +714,10 @@
       }
     },
     "versionsBackfill": {
-      "banner": "正在为此服务器收集文件版本数据。运行库同步完成。",
+      "banner": "仍在收集此服务器的文件版本数据。运行一次媒体库同步即可完成。",
       "action": "立即同步",
-      "syncStarted": "库同步开始。",
-      "syncFailed_other": "在 {{count}} 台服务器上同步启动失败(s),请检查您的权限和服务器状态。"
+      "syncStarted": "媒体库同步已开始。",
+      "syncFailed_other": "在 {{count}} 台服务器上启动同步失败。请检查您的权限和服务器状态。"
     },
     "charts": {
       "storage": {
@@ -768,12 +768,12 @@
     "perPlay": "平均每次播放 {{value}}",
     "concurrentStreams": "并发流",
     "engagementBreakdown": "参与度分析",
-    "howUsersEngage": "用户如何参与内容",
+    "howUsersEngage": "用户如何与内容互动",
     "howYouEngage": "你如何与所观看的内容互动",
     "playsVsSessions": "播放与会话",
     "playsVsSessionsDesc": "影片看完后计为一次播放，之后观看时间每再达到一个完整时长就再计一次",
-    "activityByDayOfWeek": "每周活跃度",
-    "activityByHourOfDay": "每小时活跃度",
+    "activityByDayOfWeek": "按星期统计的活动",
+    "activityByHourOfDay": "按小时统计的活动",
     "platforms": "平台",
     "streamQuality": "流质量",
     "noEngagementData": "暂无互动数据",
@@ -782,7 +782,7 @@
     "noConcurrentData": "暂无并发媒体流数据",
     "peakConcurrent": "并发峰值：{{value}}",
     "tierItems_other": "{{count}} 个项目",
-    "playsShare_other": "<b>{{count}}</b> 播放次数 ({{percent}}%)"
+    "playsShare_other": "<b>{{count}}</b> 次播放（{{percent}}%）"
   },
   "violations": {
     "title": "违规",
@@ -799,32 +799,32 @@
     "allPeople": "所有人",
     "personFilterPlaceholder": "按人筛选",
     "personFilterEmpty": "没有找到匹配的人",
-    "personFilterError": "加载会话失败",
-    "filterByPerson": "过滤此人的违规行为",
+    "personFilterError": "加载人员失败",
+    "filterByPerson": "仅显示此人的违规",
     "detail": {
-      "notFound": "未发现违规行为",
+      "notFound": "未找到该违规",
       "violationDetails": "违规详情",
       "userInfo": "用户",
       "sessions": "会话",
       "noSessions": "没有与此违规相关的会话",
-      "trigger": "触发器",
+      "trigger": "触发会话",
       "map": "会话地点",
-      "actions": "处理内容",
+      "actions": "已执行的操作",
       "timestamps": "时间戳",
       "created": "创建时间",
       "acknowledged": "已确认",
-      "detected": "已探测",
-      "inactivity": "无活动详情",
-      "daysInactive": "非活动天数",
+      "detected": "检测时间",
+      "inactivity": "不活跃详情",
+      "daysInactive": "不活跃天数",
       "threshold": "阈值",
-      "lastActivity": "最后一次活动于",
+      "lastActivity": "最后活动",
       "neverActive": "从未活跃",
       "conditionEvidence": "条件证据",
       "conditionGroup": "条件组{{index}}",
-      "matched": "{{matched}}{{total}}匹配",
-      "actual": "实际的",
+      "matched": "{{matched}}/{{total}} 匹配",
+      "actual": "实际",
       "actionResults": "操作",
-      "relatedSessions_other": "{{count}}相关会话"
+      "relatedSessions_other": "{{count}} 个相关会话"
     },
     "selectAllViolations_other": "选择所有符合筛选条件的{{count}}个违规项",
     "dismissViolations_other": "忽略 {{count}} 条违规",
@@ -970,7 +970,7 @@
             "description": "供 Pushover、Gotify、ntfy 和 Telegram 使用"
           }
         },
-        "ran": "发送一个通知"
+        "ran": "已发送通知"
       },
       "trust": {
         "label": "信任分数",
@@ -980,48 +980,48 @@
             "label": "模式"
           },
           "amount": {
-            "label": "金额",
-            "description": "积极增加，消极反而减少"
+            "label": "数值",
+            "description": "正数增加，负数减少"
           },
           "value": {
             "label": "值"
           }
         },
-        "ran": "更改信任分数"
+        "ran": "已更改信任分数"
       },
       "kill_stream": {
         "label": "终止流",
         "description": "终止活动流",
         "fields": {
           "cooldown_minutes": {
-            "description": "同一用户终止之间的最小时间"
+            "description": "同一用户两次终止之间的最短时间"
           },
           "delay_seconds": {
-            "label": "保持窗口",
-            "description": "等待这么多秒钟，然后只在自动化仍然匹配时杀死流。0在最后重新检查后立即杀死。"
+            "label": "持续时间窗口",
+            "description": "等待指定的秒数，之后仅当自动化仍然匹配时才终止流。设为 0 则在最后一次重新检查后立即终止。"
           },
           "target": {
-            "description": "哪个会话要终止"
+            "description": "要终止哪些会话"
           },
           "message": {
             "placeholder": "可选填信息"
           }
         },
-        "ran": "停止流"
+        "ran": "已停止流"
       },
       "message_client": {
-        "label": "消息客户端",
+        "label": "向客户端发送消息",
         "description": "向媒体播放器发送消息",
         "hint": "仅限 Jellyfin、Emby 和 Silo。未与 Silo 保持实时连接的 Silo 播放器收不到消息。Plex 和 tofa 仅在终止流时显示消息。",
         "fields": {
           "target": {
-            "description": "哪个会话要消息"
+            "description": "向哪些会话发送消息"
           },
           "message": {
             "placeholder": "要显示的消息……"
           }
         },
-        "ran": "在播放器上放置一条消息"
+        "ran": "已在播放器上显示消息"
       }
     },
     "activity": {
@@ -1031,7 +1031,7 @@
       "who": "谁",
       "where": "地点",
       "playing": "播放中",
-      "from": "从",
+      "from": "来源",
       "summary": "摘要",
       "started": "已开始",
       "finished": "已完成",
@@ -1055,11 +1055,11 @@
       },
       "group": "组 {{number}}",
       "branch": {
-        "then": "注意到“如果”步骤",
-        "else": "“其他步骤”"
+        "then": "执行了“如果”分支的步骤",
+        "else": "执行了“否则”分支的步骤"
       },
-      "whyBranch": "阅读内容",
-      "openInEditor": "以此运行在生成器中打开",
+      "whyBranch": "读取到的值",
+      "openInEditor": "在构建器中打开此次运行",
       "tabsLabel": "按结果过滤",
       "emptyRan": "还没有匹配的内容",
       "item": "项目",
@@ -1074,20 +1074,20 @@
       "namePlaceholder": "此自动化的名称",
       "activeLabel": "立即打开",
       "submit": "使用这个",
-      "submitting": "设置为…",
+      "submitting": "正在设置……",
       "customize": "在构建器中打开",
       "doors": {
-        "helper": "使用此选项保持步骤不变；上面的答案稍后会改变。 在生成器中打开使得每一步都可以编辑并结束与现成自动化的链接。"
+        "helper": "选择“使用这个”会保持步骤不变；上面的答案以后仍可更改。在构建器中打开会使每一步都可编辑，并断开与现成自动化的关联。"
       },
-      "anyServer": "所有服务器",
-      "serverHelper": "任何服务器都意味着所有这些。",
+      "anyServer": "任意服务器",
+      "serverHelper": "“任意服务器”表示全部服务器。",
       "serverLabel": "哪个服务器",
       "accountLabel": "哪个账户",
-      "personLabel": "是谁",
+      "personLabel": "哪个人",
       "destinationsLabel": "发送到",
       "required": "选择至少一个。",
       "needs": {
-        "title": "它所需要的"
+        "title": "所需内容"
       },
       "helper": {
         "killMessage": "当流停止时显示在播放器上。",
@@ -1099,21 +1099,21 @@
       "createdOff": "{{name}} 已创建但处于关闭状态。请从列表中将其开启。"
     },
     "builder": {
-      "destinationDisabled": "禁用目标",
+      "destinationDisabled": "已禁用的目标",
       "noAlertRecipientsTooltip": "此目标没有警报收件人，因此不会发送警报。",
       "noDestinations": "尚无目标。添加一个以发送通知。",
       "newDestination": "新建目标",
       "errors": {
         "sendNeedsDestination": "选择至少一个目标",
         "nameRequired": "给这个自动化命名",
-        "scopeIncomplete": "选择谁适用于",
-        "triggerRequired": "添加开始的内容，或者切换返回的内容=",
+        "scopeIncomplete": "选择适用对象",
+        "triggerRequired": "添加启动条件，或重新启用一个",
         "policyNeedsSubject": "违规针对的是个人，因此需要流或账户触发器。",
         "fieldUnavailable": "此处并非每个触发器都可用此检查",
         "operatorInvalid": "此比较不适合检查",
         "valueInvalid": "此值不适合检查",
         "actionUnavailable": "这些触发器不提供此操作所需的内容",
-        "variableUnavailable": "消息指名的不是每个触发器都在这里提供",
+        "variableUnavailable": "消息中引用了并非此处每个触发器都能提供的内容",
         "minutesRange": "{{min}} 至 {{max}} 分钟之间",
         "daysRange": "在 {{min}} 到 {{max}} 天之间",
         "measureInvalid": "选择如何计算分钟",
@@ -1139,8 +1139,8 @@
         "notification": "一条警报",
         "notificationDescription": "记录在活动中，不会成为违规。"
       },
-      "severityLabel": "多么严重？",
-      "activeLabel": "活动",
+      "severityLabel": "严重程度如何？",
+      "activeLabel": "启用",
       "saving": "保存中……",
       "selectPlaceholder": "选择……",
       "searchPlaceholder": "搜索……",
@@ -1149,27 +1149,27 @@
       "scope": {
         "label": "这适用于",
         "global": "所有人",
-        "server": "在服务器上",
+        "server": "一台服务器",
         "account": "一个账户",
         "person": "一人",
         "serverLabel": "服务器",
         "serverPlaceholder": "选择服务器",
-        "accountLabel": "帐户",
+        "accountLabel": "账户",
         "accountPlaceholder": "选择账户",
         "personLabel": "个人",
         "personPlaceholder": "选择人员",
         "personHelper": "匹配此人在他们拥有账户的每个服务器上。",
         "noServers": "未连接服务器。",
         "historicalNote": "此服务器为历史服务器。需要其在线状态的触发器，例如流、服务器和更新事件，在恢复之前不会触发。",
-        "enforceAcrossServers": "在他们的任何服务器上对他们的流操作",
-        "enforceAcrossServersDescription": "在任何一个人的服务器上进行会话，不仅仅是触发它的会话。默认情况下关闭。"
+        "enforceAcrossServers": "对其在任意服务器上的流执行操作",
+        "enforceAcrossServersDescription": "对该人员在其任意服务器上的会话执行操作，而不仅仅是触发自动化的那一台。默认关闭。"
       },
       "conditions": {
         "addGroup": "添加单独的检查集",
         "fieldPlaceholder": "选择要检查的内容",
         "windowPrefix": "在",
-        "windowUnit": "小时",
-        "uniqueDevices": "唯一设备",
+        "windowUnit": "小时内",
+        "uniqueDevices": "独立设备",
         "uniqueDevicesHint": "只计数来自不同物理设备的会话。",
         "uniqueIps": "独立 IP",
         "uniqueIpsHint": "仅统计来自不同 IP 地址的会话，因此同一家庭的媒体流不会被计入。",
@@ -1348,7 +1348,7 @@
         "sessionPlayedForReset": "观众已连续播放 {{duration}}，暂停一分钟或更久将重新计时",
         "sessionWatched": "媒体流被判定为已观看",
         "accountInactiveFor": "账户已不活跃 {{duration}}",
-        "accountNewDevice": "一个帐户从新设备播放",
+        "accountNewDevice": "一个账户从新设备播放",
         "accountTrustChanged": "账户信任分数发生变化",
         "accountMediaDownloaded": "账户下载媒体",
         "mediaAdded": "新增媒体",
@@ -1483,7 +1483,7 @@
       },
       "more_other": "+{{count}} 更多"
     },
-    "description": "自动化会观看你的服务器，并在条件匹配时执行操作。",
+    "description": "自动化会监视你的服务器，并在条件匹配时执行操作。",
     "detail": {
       "notFound": "未找到自动化",
       "title": "自动化",
@@ -1526,7 +1526,7 @@
       "copyJson": "复制 JSON",
       "authorLabel": "作者",
       "authorPlaceholder": "姓名",
-      "authorHelper": "显示在画廊页面并携带在代码中。可选。",
+      "authorHelper": "显示在自动化库页面并携带在代码中。可选。",
       "save": "保存为现成模板",
       "saved": "{{name}} 已保存为现成自动化。",
       "saveFailed": "无法保存。",
@@ -1537,7 +1537,7 @@
       "groupHelper": "它列在自动化库的哪个部分下。",
       "gallery": {
         "trigger": "发布到社区自动化库",
-        "body": "画廊位于 docs.tracearr.com/templates，其中列出了共享的自动化。添加一个即向 Tracearr/automation-templates 提交包含下方 JSON 的拉取请求。Tracearr 从不读取该画廊。"
+        "body": "自动化库位于 docs.tracearr.com/templates，其中列出了共享的自动化。添加一个即向 Tracearr/automation-templates 提交包含下方 JSON 的拉取请求。Tracearr 从不读取该自动化库。"
       },
       "openRepository": "打开仓库"
     },
@@ -1706,7 +1706,7 @@
       "description": "现成自动化。选择一个并填写空白处。",
       "searchPlaceholder": "搜索",
       "noMatches": "没有与「{{query}}」匹配的内容。",
-      "noMatchesHint": "尝试用结果中的词：discord、offline、paused。",
+      "noMatchesHint": "尝试用结果中的词：discord、离线、暂停。",
       "group": {
         "notifications": "通知",
         "server_health": "服务器健康",
@@ -1741,7 +1741,7 @@
       "title": "粘贴分享代码",
       "description": "粘贴代码。所有内容都在代码中；Tracearr 不会抓取任何东西。",
       "reviewDescription": "代码的作用，以及需要填写的内容。",
-      "placeholder": "tracearr1。……",
+      "placeholder": "tracearr1.…",
       "formatHint": "代码以 tracearr1 开头。",
       "check": "检查",
       "checking": "正在读取……",
@@ -1864,7 +1864,7 @@
     "provenance": {
       "builtin": "内置 · {{name}} {{version}}",
       "imported": "于 {{date}} 从分享代码导入 · {{name}} {{version}}",
-      "importedBy": "由 {{author}} 于 {{date}} 从分享代码导入 · {{name}} {{version}}",
+      "importedBy": "于 {{date}} 从 {{author}} 的分享代码导入 · {{name}} {{version}}",
       "saved": "于 {{date}} 从 {{name}} 保存到此处 · {{version}}",
       "customized": "基于 {{name}} 定制",
       "customizedFromRemoved": "基于一个已被移除的现成自动化定制"
@@ -2109,7 +2109,7 @@
           "synonyms": "结束、完成、退出、关闭"
         },
         "sessionTranscodeChanged": {
-          "description": "服务器在直接播放与转码之间切换同一路流，并影响播放次数。",
+          "description": "服务器在直接播放与转码之间切换同一路流。",
           "synonyms": "转码, 转换, 直接播放, 播放次数, cpu"
         },
         "sessionPaused": {
@@ -2216,15 +2216,15 @@
       "trigger": "触发条件",
       "allTriggers": "所有触发器"
     },
-    "openGallery": "打开图库",
+    "openGallery": "打开自动化库",
     "deleteAutomation_other": "删除 {{count}} 个自动化"
   },
   "terminateStream": {
     "title": "终止流",
-    "stopMedia": "停止 \"{{mediaTitle}}\" 对 @{{username}} 吗？",
+    "stopMedia": "要为 @{{username}} 停止播放“{{mediaTitle}}”吗？",
     "stopMediaFor": "要为 {{name}} 停止播放“{{mediaTitle}}”吗？",
     "messageLabel": "给用户的消息(可选)",
-    "messagePlaceholder": "例如，请不要分享您的帐户",
+    "messagePlaceholder": "例如，请不要共享您的账户",
     "messageHint": "此消息将在播放时显示给他们",
     "terminating": "正在终止……"
   },
@@ -2237,8 +2237,8 @@
       "remote": "远程",
       "custom": "自定义",
       "secure": "安全",
-      "mayNotConnect": "可能未连接",
-      "recommended": "已推荐",
+      "mayNotConnect": "可能无法连接",
+      "recommended": "推荐",
       "customUrl": "自定义 URL",
       "connectionError": {
         "timeout": "超时",
@@ -2251,24 +2251,24 @@
         "relay": "Plex 中继",
         "unknown": "连接失败"
       },
-      "connectionsReachable": "{{reachable}} 个 {{total}} 个连接可达",
+      "connectionsReachable": "{{total}} 个连接中有 {{reachable}} 个可用",
       "hideFiltered": "隐藏已过滤",
       "showAll": "显示全部",
       "connectingTo": "正在连接到{{name}}……",
       "ownerOnly": "只有所有者才能管理关联的 Plex 账户。",
       "noAccountsLinked": "没有关联的Plex账户",
-      "noAccountsLinkedHint": "链接 Plex 帐户以将 Plex 服务器添加到 Tracearr。",
-      "linkPlexAccount": "链接Plex账户",
-      "linkAnotherAccount": "链接另一个Plex账户",
-      "linking": "正在连接……",
+      "noAccountsLinkedHint": "关联 Plex 账户以将 Plex 服务器添加到 Tracearr。",
+      "linkPlexAccount": "关联 Plex 账户",
+      "linkAnotherAccount": "关联另一个 Plex 账户",
+      "linking": "正在关联……",
       "loginEnabled": "登录已启用",
-      "unlinkAccount": "取消链接此Plex账户",
+      "unlinkAccount": "取消关联此 Plex 账户",
       "reauthorizeAccount": "重新授权此 Plex 账户",
-      "deleteServersFirst": "请先删除通过此帐户连接的活动服务器，或将其标记为历史服务器",
-      "unlinkPlexAccount": "取消链接Plex账户",
-      "unlinkConfirm": "您确定要取消链接此Plex帐户吗？在您再次链接之前，您将无法从此帐户添加服务器。",
+      "deleteServersFirst": "请先删除通过此账户连接的活动服务器，或将其标记为历史服务器",
+      "unlinkPlexAccount": "取消关联 Plex 账户",
+      "unlinkConfirm": "您确定要取消关联此 Plex 账户吗？在您再次关联之前，将无法从此账户添加服务器。",
       "connectionsAvailable_other": "{{count}} 个可用连接",
-      "moreConnections_other": "+{{count}} 个更多连接",
+      "moreConnections_other": "还有 {{count}} 个连接",
       "serversConnected_other": "{{count}} 台服务器已连接"
     },
     "destinations": {
@@ -2404,18 +2404,18 @@
       "validating": "验证备份",
       "creating_restore_point": "创建还原点",
       "shutting_down": "关闭服务",
-      "restoring_database": "恢复数据库",
+      "restoring_database": "正在还原数据库",
       "running_migrations": "运行迁移",
-      "rebuilding_aggregates": "正在重建合集",
+      "rebuilding_aggregates": "正在重建聚合数据",
       "restarting": "重新启动服务",
       "complete": "还原完成"
     },
     "initStep": {
-      "migrations": "正在迁移应用数据库",
+      "migrations": "正在应用数据库迁移",
       "timescale": "正在准备 TimescaleDB（升级后可能需要一段时间）",
       "services": "正在启动服务"
     },
-    "doNotRestart": "运行时不要重新启动或停止服务器。中断它可以让数据库处于半升级状态。"
+    "doNotRestart": "运行期间请勿重新启动或停止服务器。中断可能会使数据库停留在升级到一半的状态。"
   },
   "map": {
     "allUsers": "所有用户",
@@ -2454,7 +2454,7 @@
   },
   "devices": {
     "noDeviceDataPeriod": "在此期间没有设备数据",
-    "legend": "说明:",
+    "legend": "图例：",
     "directPlayHigh": "≥80% 直接播放",
     "directPlayMid": "50-79%",
     "directPlayLow": "<50%",
@@ -2476,7 +2476,7 @@
       "resolution": "主要为 {{from}} 以 {{to}} 发送",
       "bitrate": "主要以较低比特率发送",
       "subtitles": "主要为字幕烧录",
-      "sameQuality": "主要更换为其他格式，质量相同"
+      "sameQuality": "主要转换为其他格式，质量相同"
     },
     "change": {
       "resolution": "{{from}} 以 {{to}} 发送",
@@ -2493,7 +2493,7 @@
   },
   "downloads": {
     "dataDownloaded": "已下载数据",
-    "peopleDownloading": "正在下载的人",
+    "peopleDownloading": "下载人数",
     "mostDownloaded": "下载最多",
     "unknownUser": "未知用户",
     "appOnDevice": "{{device}} 上的 {{app}}",
@@ -2507,9 +2507,9 @@
   "statsBandwidth": {
     "dataTransferred": "已传输数据",
     "avgBitrate": "平均比特率",
-    "peakBitrate": "高峰{{value}}Mbps",
+    "peakBitrate": "峰值：{{value}} Mbps",
     "totalWatchTime": "总观看时长",
-    "uniqueUsers": "唯一用户",
+    "uniqueUsers": "不同用户",
     "dailyUsage": "带宽使用情况",
     "usageView": "图表显示的内容",
     "usageData": "已传输的数据，包括本地流。",
@@ -2539,7 +2539,7 @@
   },
   "statsUsers": {
     "noActivity": "尚无活动",
-    "noActivityDesc": "开始串流以在这里查看您的顶级用户",
+    "noActivityDesc": "开始播放后，这里会显示最活跃的用户。",
     "rankBy": "排序依据",
     "rank": {
       "hours": "时长",
@@ -2570,7 +2570,7 @@
       "transcodes": "所有人，占比最高者居前。",
       "requests": "所有人，以及他们的请求中有多少被观看。"
     },
-    "openPeople": "打开用户"
+    "openPeople": "打开成员页面"
   },
   "plexCallback": {
     "authComplete": "身份验证完成",
@@ -2578,8 +2578,8 @@
   },
   "apiDocs": {
     "backToSettings": "返回设置",
-    "apiKeyAutoLoaded": "API 密钥自动加载",
-    "noApiKey": "没有生成 API 密钥 - 在设置中创建一个测试端点",
+    "apiKeyAutoLoaded": "API 密钥已自动加载",
+    "noApiKey": "未生成 API 密钥 - 请在设置中创建一个，以便测试端点",
     "versionV1": "v1",
     "versionV2": "v2（当前）",
     "specLoadError": "无法加载 API 规格。请检查您的 API 密钥然后重试。"
@@ -2592,41 +2592,41 @@
     "tasks": "任务",
     "logs": "日志",
     "plexAccounts": "Plex账户",
-    "terminations": "终止",
-    "libraryItems": "媒体库数量",
+    "terminations": "已终止的流",
+    "libraryItems": "媒体库项目",
     "environment": "环境",
     "systemInformation": "系统信息",
     "database": "数据库",
     "databaseDesc": "数据库大小与表统计信息。",
     "totalSize": "总大小",
-    "maintenance": "维护费",
+    "maintenance": "维护",
     "destructiveActions": "破坏性操作",
     "refreshAggregates": "刷新聚合",
     "clearStuckJobs": "清除卡住任务",
-    "obliterateAllJobs": "Obliterate all Jobs",
+    "obliterateAllJobs": "彻底清除所有任务",
     "clearQueryCache": "清除查询缓存",
     "clearMobileDevices": "清除移动设备",
     "clearViolations": "清除违规行为",
     "clearAutomations": "删除所有自动化与运行记录",
     "clearAutomationsConfirm": "删除所有自动化及其全部运行记录？",
     "clearTerminationLogs": "清除终止日志",
-    "clearLibraryCache": "清除库缓存",
+    "clearLibraryCache": "清除媒体库缓存",
     "clearSessions": "清除会话",
     "clearUsers": "清除用户",
     "clearServers": "清除服务器",
     "factoryReset": "出厂重置",
-    "manageSnapshots": "管理用于存储趋势和质量进化图的库快照",
+    "manageSnapshots": "管理用于存储趋势和质量演变图表的媒体库快照",
     "suspiciousOnly": "仅可疑的",
-    "load": "负载",
+    "load": "加载",
     "noSuspiciousSnapshots": "没有发现可疑快照",
     "clickLoadToView": "点击“加载”查看快照",
     "deleteSelected": "删除选中的",
     "deleteAllSuspicious": "删除所有可疑的",
     "suspicious": "可疑的",
-    "ok": "好的",
+    "ok": "正常",
     "selected": "已选择",
     "snapshots": "快照",
-    "of": "共",
+    "of": "/",
     "logExplorerUnavailable": "日志浏览器仅在 Docker 环境中可用",
     "tasksTab": {
       "loading": "正在加载任务……",
@@ -2684,13 +2684,13 @@
         "emptyRecentlyAdded": "这段时间里没有添加任何内容",
         "emptyRecentlyUpdated": "此期间没有替换任何内容",
         "emptyMostPopular": "这段时间内没有播放",
-        "captionRecentlyAdded": "跨服务器支持",
+        "captionRecentlyAdded": "跨服务器去重",
         "captionRecentlyUpdated": "更好的副本替换了此处的版本",
         "captionMostPopular": {
           "day": "今天",
           "week": "最近 7 天",
           "month": "最近 30 天",
-          "year": "最后12个月",
+          "year": "最近 12 个月",
           "all": "所有时间",
           "custom": "所选日期范围"
         }
@@ -2796,10 +2796,10 @@
         "lastPlayed": "最近播放",
         "episodesOf": "共 {{total}} 集中的 {{watched}} 集",
         "loadError": "无法加载观看统计数据",
-        "completionLoadError": "无法加载完成",
+        "completionLoadError": "无法加载完成度",
         "plays": {
           "label": "累计播放次数",
-          "caption": "恢复链，排除短会话"
+          "caption": "续播合并计数，不含短会话"
         },
         "watchTime": {
           "detail": "最近 30 天 +{{hours, number}} 小时"
@@ -2807,10 +2807,10 @@
         "viewers": {
           "label": "观众",
           "labelMusic": "听众",
-          "detail": "跨越所有服务器"
+          "detail": "所有服务器合计"
         },
         "completion": {
-          "label": "平均完成",
+          "label": "平均完成度",
           "detail": "{{total}} 人中有 {{finished}} 人看完了每一集",
           "detailMovie": "{{total}} 人中有 {{finished}} 人完整看完",
           "detailMusic": "{{total}} 人中有 {{finished}} 人听完"
@@ -2822,14 +2822,14 @@
         "title": "观看者",
         "titleMusic": "听众",
         "loadError": "无法加载观看者",
-        "empty": "目前还没有人看到这一点。",
+        "empty": "还没有人观看过此内容。",
         "emptyMusic": "还没有人播放过此内容。",
         "lastWatchedAgo": "{{age}} 以前",
         "completionLabel": "已完成 {{percent}}%",
         "columns": {
           "plays": "播放",
-          "episodes": "剧集",
-          "completion": "完成",
+          "episodes": "单集",
+          "completion": "完成度",
           "lastWatched": "上次观看",
           "lastPlayed": "最近播放"
         }
@@ -2865,8 +2865,8 @@
       },
       "platforms": {
         "title": "平台",
-        "loadError": "无法加载平台故障信息",
-        "empty": "暂无季数据",
+        "loadError": "无法加载平台分布",
+        "empty": "暂无平台数据",
         "unknown": "未知",
         "columns": {
           "plays": "播放"
@@ -2882,12 +2882,12 @@
         }
       },
       "copies": {
-        "title": "份数",
-        "loadError": "无法加载类型",
-        "unknownLibrary": "未知库",
+        "title": "副本",
+        "loadError": "无法加载副本",
+        "unknownLibrary": "未知媒体库",
         "columns": {
           "library": "媒体库",
-          "episodes": "剧集",
+          "episodes": "单集",
           "added": "已添加"
         },
         "versionLabel": "文件 {{index}}"
@@ -2900,8 +2900,8 @@
       "watchedState": {
         "watched": "已观看",
         "partial": "部分观看",
-        "watchedByOthers": "其他人已观看的",
-        "watchedByYou": "您已观看的"
+        "watchedByOthers": "其他人已观看",
+        "watchedByYou": "您已观看"
       },
       "versionsChip": "{{count}}×",
       "moreServers": "+{{count}} 个更多",
@@ -2919,7 +2919,7 @@
         "done": "完成",
         "watchedLabel": "已观看",
         "watched": {
-          "all": "所有的",
+          "all": "全部",
           "watched": "已观看",
           "partial": "部分观看",
           "unwatched": "未观看"
@@ -2946,7 +2946,7 @@
         "serverLabel": "服务器",
         "serverAll": "所有服务器",
         "libraryLabel": "媒体库",
-        "libraryAll": "任何库",
+        "libraryAll": "任何媒体库",
         "yearFromLabel": "起始年份",
         "yearToLabel": "结束年份",
         "addedLabel": "添加日期",
@@ -2979,11 +2979,11 @@
   },
   "requests": {
     "status": {
-      "pending": "等待",
+      "pending": "待处理",
       "approved": "已批准",
       "declined": "已拒绝",
       "failed": "失败",
-      "completed": "可用的",
+      "completed": "可用",
       "deleted": "已删除"
     },
     "columns": {
@@ -3004,7 +3004,7 @@
     },
     "flags": {
       "fourK": "4K请求",
-      "auto": "从观察列表自动请求"
+      "auto": "从待看列表自动请求"
     },
     "hero": {
       "line": "由 {{name}} 请求 · {{date}} · {{tail}}",
@@ -3018,7 +3018,7 @@
     },
     "userCard": {
       "title": "请求",
-      "loadError": "无法加载任务",
+      "loadError": "无法加载请求",
       "viewAll": "查看全部（还有 {{count}} 个）",
       "showLess": "显示更少",
       "summary": {
@@ -3027,49 +3027,49 @@
         "approvalRate": "审批通过率",
         "neverWatched": "从未观看过"
       },
-      "empty": "暂无申请记录"
+      "empty": "暂无请求"
     },
     "unattributed": "不在此服务器",
     "watched": {
-      "byRequester": "被请求者观看",
-      "byOthers": "其他人观看的"
+      "byRequester": "请求人已观看",
+      "byOthers": "其他人已观看"
     },
     "page": {
       "title": "请求",
       "failedToLoad": "无法加载请求分析",
-      "notConfigured": "没有连接的 Seerr",
-      "notConfiguredDescription": "将 Seerr 实例链接到服务器，此页面在第一次同步后填充。",
-      "linkSeerr": "Link Seerr",
+      "notConfigured": "未关联 Seerr",
+      "notConfiguredDescription": "将 Seerr 实例关联到服务器，首次同步后此页面就会显示数据。",
+      "linkSeerr": "关联 Seerr",
       "kpi": {
         "requested": "已请求",
         "watched": "已观看",
         "neverPlayed": "从未播放过",
         "ofLanded": "占已完成的 {{share}}",
-        "onDisk": "{{size}}在磁盘上",
+        "onDisk": "占用磁盘 {{size}}",
         "landedOf_other": "{{count, number}} 个已完成"
       }
     },
     "funnel": {
-      "title": "请求结束的地方",
+      "title": "请求的去向",
       "description": "“已观看”遵循设置中的已观看阈值，与媒体库页面相同。请求必须先完成并与某个标题匹配，Tracearr 才能衡量这一点。",
       "requested": "已请求",
-      "landed": "已到达",
+      "landed": "已完成",
       "watched": "已观看",
       "share": "{{total, number}} 次请求中的 {{count, number}} 次",
-      "empty": "暂无申请记录"
+      "empty": "暂无请求"
     },
     "unplayed": {
-      "title": "登陆但从未播放",
-      "description": "下载是因为有人问过，而且在这些服务器上没有一个账号按下一次播放。",
-      "emptyTitle": "所有已到达的内容都已播放",
-      "emptyDescription": "这里没有任何东西可以没有理由地持有磁盘。"
+      "title": "已完成但从未播放",
+      "description": "因为有人请求而下载，但这些服务器上没有任何账户播放过，一次也没有。",
+      "emptyTitle": "所有已完成的请求都已播放",
+      "emptyDescription": "这里没有内容在无故占用磁盘。"
     },
     "outcomes": {
       "title": "标题",
       "requester": "请求者",
       "wait": "等待",
       "requested": "已请求",
-      "onDisk": "在磁盘上",
+      "onDisk": "磁盘占用",
       "untitled": "无标题",
       "failedToLoad": "无法加载这些请求"
     }

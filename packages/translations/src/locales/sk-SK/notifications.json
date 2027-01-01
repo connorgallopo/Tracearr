@@ -81,7 +81,7 @@
         "message": "Automatizácia bola úspešne odstránená"
       },
       "streamTerminated": {
-        "title": "Stream ukončený",
+        "title": "Stream zastavený",
         "message": "Relácia prehrávania bola zastavená"
       },
       "serverUrlUpdated": {
@@ -191,7 +191,7 @@
       "automationCreateFailed": "Nepodarilo sa vytvoriť automatizáciu",
       "automationUpdateFailed": "Nepodarilo sa aktualizovať automatizáciu",
       "automationDeleteFailed": "Nepodarilo sa odstrániť automatizáciu",
-      "streamTerminateFailed": "Nepodarilo sa ukončiť stream",
+      "streamTerminateFailed": "Nepodarilo sa zastaviť stream",
       "serverUrlUpdateFailed": "Nepodarilo sa aktualizovať URL servera",
       "serverUpdateFailed": "Nepodarilo sa aktualizovať server",
       "serverLocationSaveFailed": "Nepodarilo sa uložiť umiestnenie servera",

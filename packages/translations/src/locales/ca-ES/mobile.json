@@ -121,16 +121,16 @@
     "scopedSenders_other": "{{count}} d'elles estan limitades a un servidor"
   },
   "session": {
-    "streamTerminated": "Transmissió finalitzada",
+    "streamTerminated": "Transmissió aturada",
     "sessionStopped": "S'ha aturat la sessió de reproducció.",
-    "failedToTerminate": "No s'ha pogut finalitzar"
+    "failedToTerminate": "No s'ha pogut aturar la transmissió"
   },
   "userDetail": {
     "userMayBeRemoved": "Pot ser que aquest usuari s'hagi eliminat.",
     "noLocationsRecorded": "No hi ha cap ubicació registrada",
     "noDevicesRecorded": "No hi ha cap dispositiu registrat",
     "noViolations": "Cap incompliment",
-    "noTerminations": "Cap transmissió finalitzada",
+    "noTerminations": "No hi ha transmissions aturades",
     "lastSeen": "Vist per últim cop {{relative}}",
     "terminatedBy": "Per @{{username}}",
     "terminatedByName": "Per {{name}}",

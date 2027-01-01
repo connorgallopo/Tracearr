@@ -1,11 +1,11 @@
 {
   "pair": {
     "welcome": "Benvenuto su Tracearr",
-    "connectToServer": "Connetti al server",
+    "connectToServer": "Connettiti al server",
     "enterServerDetails": "Inserisci l'URL del tuo server Tracearr e il token di accesso mobile",
-    "serverUrl": "Url Del Server",
+    "serverUrl": "URL del server",
     "accessToken": "Token Di Accesso",
-    "scanQrCodeInstead": "Scansiona Il Codice QR Invece",
+    "scanQrCodeInstead": "Scansiona invece il codice QR",
     "enterManually": "Inserisci manualmente URL e Token",
     "cameraPermissionRequired": "È richiesto il permesso della fotocamera per la scansione dei codici QR",
     "scanQrInstructions": "Apri Impostazioni → App mobile nella tua dashboard Tracearr e scansiona il codice QR",
@@ -15,13 +15,13 @@
     "pleaseEnterToken": ""
   },
   "errors": {
-    "invalidUrl": "Url Non Valido",
+    "invalidUrl": "URL non valido",
     "pleaseEnterValidUrl": "Inserisci un URL valido del server",
     "pairingFailed": "Accoppiamento Fallito",
     "unableToPair": "",
     "invalidQrCode": "",
     "invalidQrCodeMissingData": "Codice QR non valido: dati di accoppiamento mancanti",
-    "invalidQrCodeFormat": "Formato del codice QR non valido. Si prega di generare un nuovo codice.",
+    "invalidQrCodeFormat": "Formato del codice QR non valido. Genera un nuovo codice.",
     "invalidQrCodeMissingUrl": "Codice QR non valido: URL server mancante",
     "invalidQrCodeMissingToken": "Codice QR non valido: token di accoppiamento mancante",
     "errorDetails": "",
@@ -46,9 +46,9 @@
     "supportDevelopment": "",
     "account": "",
     "disconnect": "",
-    "disconnectServer": "Disconnetti Server",
-    "disconnectConfirm": "Sei sicuro di voler disconnetterti da \"{{serverName}}\"? Dovrai accoppiarti di nuovo per usare l'app.",
-    "disconnectConfirmGeneric": "Sei sicuro di voler disconnetterti? Dovrai accoppiarti di nuovo per usare l'app.",
+    "disconnectServer": "Disconnettiti dal server",
+    "disconnectConfirm": "Sei sicuro di volerti disconnettere da \"{{serverName}}\"? Dovrai accoppiarti di nuovo per usare l'app.",
+    "disconnectConfirmGeneric": "Sei sicuro di volerti disconnettere? Dovrai accoppiarti di nuovo per usare l'app.",
     "currentlyConnected": "Attualmente connesso a {{serverName}}",
     "version": "",
     "build": ""

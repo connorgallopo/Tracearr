@@ -34,7 +34,7 @@
       },
       "deviceRemoved": {
         "title": "Enhed Fjernet",
-        "message": "Enheden er blevet afbrudt"
+        "message": "Forbindelsen til enheden er blevet afbrudt"
       },
       "deviceRenamed": {
         "title": "Enhed Omdøbt",
@@ -48,12 +48,12 @@
         "message": "Logget ind"
       },
       "plexAccountLinked": {
-        "title": "Plex Konto Linket",
-        "message": "Du kan nu tilføje servere fra din Plex konto"
+        "title": "Plex-konto tilknyttet",
+        "message": "Du kan nu tilføje servere fra din Plex-konto"
       },
       "plexAccountUnlinked": {
-        "title": "Plex Konto Ikke Linket",
-        "message": "Din Plex konto er blevet afbrudt"
+        "title": "Plex-konto frakoblet",
+        "message": "Din Plex-konto er blevet frakoblet"
       },
       "plexAccountReauthorized": {
         "title": "",
@@ -64,7 +64,7 @@
         "message_other": ""
       },
       "jobCompleted": {
-        "title": "Job Afsluttet"
+        "title": "Job fuldført"
       },
       "automationCreated": {
         "title": "",
@@ -80,10 +80,10 @@
       },
       "streamTerminated": {
         "title": "Stream Afsluttet",
-        "message": "Afspilningssessionen er blevet stoppet"
+        "message": "Afspilningssessionen er blevet afsluttet"
       },
       "serverUrlUpdated": {
-        "title": "Server URL Opdateret",
+        "title": "Server-URL opdateret",
         "message": "Serverens URL er blevet opdateret"
       },
       "serverUpdated": {
@@ -114,12 +114,12 @@
         "message_other": "{{count}} overtrædelser afvist"
       },
       "apiKeyGenerated": {
-        "title": "Api Nøgle Genereret",
+        "title": "API-nøgle genereret",
         "message": "Din nye API-nøgle er klar til brug"
       },
       "mobileAccessEnabled": {
         "title": "Mobil Adgang Aktiveret",
-        "message": "Scan QR-koden med Tracearr mobil-app'en for at oprette forbindelse"
+        "message": "Scan QR-koden med Tracearr-mobilappen for at oprette forbindelse"
       },
       "mobileAccessDisabled": {
         "title": "Mobil Adgang Deaktiveret",
@@ -136,8 +136,8 @@
         "message_other": "{{count}} brugere nulstillet til 100"
       },
       "claimCodeValidated": {
-        "title": "Anmodet kode valideret",
-        "message": "Du kan nu fortsætte med opsætning"
+        "title": "Claim-kode valideret",
+        "message": "Du kan nu fortsætte med opsætningen"
       },
       "usersMerged": {
         "title": "",
@@ -166,46 +166,46 @@
       "newsletterRetryQueued_other": ""
     },
     "error": {
-      "serverAddFailed": "Mislykkedes at tilføje server",
-      "serverRemoveFailed": "Mislykkedes at fjerne server",
+      "serverAddFailed": "Kunne ikke tilføje serveren",
+      "serverRemoveFailed": "Kunne ikke fjerne serveren",
       "serverSyncFailed": "Synkronisering af server mislykkedes",
       "firstSyncFailed": "",
       "serverHistoricalFailed": "",
       "settingsUpdateFailed": "Kunne ikke opdatere indstillinger",
       "copyManual": "",
-      "acknowledgeFailed": "Mislykkedes at anerkende overtrædelse",
-      "dismissFailed": "Mislykkedes at afvise overtrædelse",
+      "acknowledgeFailed": "Kunne ikke anerkende overtrædelsen",
+      "dismissFailed": "Kunne ikke afvise overtrædelsen",
       "authFailed": "Godkendelse mislykkedes",
       "automationCreateFailed": "",
       "automationUpdateFailed": "",
       "automationDeleteFailed": "",
       "streamTerminateFailed": "Kunne ikke afslutte stream",
       "serverUrlUpdateFailed": "Kunne ikke opdatere server-URL",
-      "serverUpdateFailed": "Mislykkedes at opdatere server",
+      "serverUpdateFailed": "Kunne ikke opdatere serveren",
       "serverLocationSaveFailed": "",
       "serverReorderFailed": "Kunne ikke omarrangere servere",
       "sessionsDeleteFailed": "Kunne ikke slette sessioner",
       "apiKeyGenerateFailed": "Kunne ikke generere API-nøgle",
-      "mobileAccessEnableFailed": "Mislykkedes at aktivere mobil adgang",
-      "mobileAccessDisableFailed": "Mislykkedes at deaktivere mobiladgang",
+      "mobileAccessEnableFailed": "Kunne ikke aktivere mobil adgang",
+      "mobileAccessDisableFailed": "Kunne ikke deaktivere mobil adgang",
       "pairTokenGenerateFailed": "Kunne ikke generere parringstoken",
       "deviceRemoveFailed": "Kunne ikke fjerne enheden",
       "deviceRenameFailed": "Kunne ikke omdøbe enhed",
-      "sessionsRevokeFailed": "Mislykkedes at tilbagekalde sessioner",
+      "sessionsRevokeFailed": "Kunne ikke tilbagekalde sessioner",
       "identityUpdateFailed": "",
       "trustScoresResetFailed": "Kunne ikke nulstille tillidsscorer",
-      "plexUnlinkFailed": "Kunne ikke frakoble Plex konto",
+      "plexUnlinkFailed": "Kunne ikke frakoble Plex-kontoen",
       "plexReauthorizeFailed": "",
       "jobAlreadyRunning": "Job kører allerede",
-      "jobStartFailed": "Mislykkedes at starte job",
+      "jobStartFailed": "Kunne ikke starte jobbet",
       "jobLoadFailed": "Kunne ikke indlæse vedligeholdelsesjob",
       "userMergeFailed": "",
       "serverUserSplitFailed": "",
       "mergeSuggestionDismissFailed": "",
       "mergeSuggestionRestoreFailed": "",
       "invalidClaimCode": {
-        "title": "Ugyldig erstatningskode",
-        "message": "Tjek venligst serverens logs"
+        "title": "Ugyldig claim-kode",
+        "message": "Tjek venligst serverens logfiler"
       },
       "destinationSaveFailed": "",
       "destinationDeleteFailed": "",
@@ -238,31 +238,31 @@
       },
       "violationDetected": {
         "title": "Ny Overtrædelse: {{ruleName}}",
-        "message": "{{user}} udløst {{ruleType}}"
+        "message": "{{user}} udløste {{ruleType}}"
       }
     }
   },
   "settings": {
-    "allSeverity": "Alle (lav, Advarsel, Høj)",
+    "allSeverity": "Alle (Lav, Advarsel, Høj)",
     "warningAndHigh": "Kun advarsel og høj",
     "highOnly": "Kun høj alvorlighed",
-    "rateLimit": "Nuværende Rate Limit Status",
+    "rateLimit": "Aktuel status for notifikationsgrænsen",
     "perMinute": "Pr. Minut",
     "perHour": "Pr. Time",
     "enablePushNotifications": "Aktiver Push-notifikationer",
-    "notificationEvents": "Notifikation Begivenheder",
+    "notificationEvents": "Notifikationshændelser",
     "violationDetected": "Overtrædelse Registreret",
     "streamStarted": "Stream Startet",
     "streamStopped": "Stream Stoppet",
     "concurrentStreams": "Samtidige Streams",
     "newDevice": "Ny Enhed",
     "trustScoreChanged": "Tillidsscore ændret",
-    "serverDown": "Server Ned",
-    "serverUp": "Server Op",
-    "minimumSeverity": "Minimum Alvorlighed",
+    "serverDown": "Server nede",
+    "serverUp": "Server oppe",
+    "minimumSeverity": "Minimumsalvorlighed",
     "quietHours": "Stille Timer",
     "enableQuietHours": "Aktiver Stille Timer",
-    "overrideForCritical": "Tilsidesæt for kritisk",
-    "rateLimiting": "Begrænsning Af Sats"
+    "overrideForCritical": "Undtagelse for kritiske overtrædelser",
+    "rateLimiting": "Notifikationsgrænse"
   }
 }

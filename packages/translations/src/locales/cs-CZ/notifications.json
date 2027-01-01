@@ -44,15 +44,15 @@
         "title": "Relace byly zrušeny"
       },
       "loggedIn": {
-        "title": "Úspěšně",
+        "title": "Úspěch",
         "message": "Přihlášení proběhlo úspěšně"
       },
       "plexAccountLinked": {
-        "title": "Účet Plexu propojen",
+        "title": "Účet Plex propojen",
         "message": "Nyní můžete přidat servery ze svého účtu Plex"
       },
       "plexAccountUnlinked": {
-        "title": "Účet Plex není propojen",
+        "title": "Účet Plex odpojen",
         "message": "Váš účet Plex byl odpojen"
       },
       "plexAccountReauthorized": {
@@ -82,7 +82,7 @@
       },
       "streamTerminated": {
         "title": "Stream ukončen",
-        "message": "Přehrávání bylo zastaveno"
+        "message": "Přehrávání bylo ukončeno"
       },
       "serverUrlUpdated": {
         "title": "Adresa URL serveru byla aktualizována",
@@ -103,21 +103,21 @@
       "sessionsDeleted": {
         "title": "Relace odstraněny",
         "message_one": "{{count}} relace smazána",
-        "message_few": "",
+        "message_few": "{{count}} relace smazány",
         "message_many": "",
-        "message_other": "{{count}} relace smazány"
+        "message_other": "{{count}} relací smazáno"
       },
       "violationsAcknowledged": {
-        "title": "Potvrzeno porušení",
+        "title": "Porušení potvrzena",
         "message_one": "{{count}} porušení potvrzeno",
-        "message_few": "",
+        "message_few": "{{count}} porušení potvrzena",
         "message_many": "",
         "message_other": "{{count}} porušení potvrzeno"
       },
       "violationsDismissed": {
-        "title": "Porušení odmítnuto",
+        "title": "Porušení odmítnuta",
         "message_one": "{{count}} porušení odmítnuto",
-        "message_few": "",
+        "message_few": "{{count}} porušení odmítnuta",
         "message_many": "",
         "message_other": "{{count}} porušení odmítnuto"
       },
@@ -131,7 +131,7 @@
       },
       "mobileAccessDisabled": {
         "title": "Mobilní přístup zakázán",
-        "message": "Všechny relace v mobilu byly zrušeny"
+        "message": "Všechny mobilní relace byly zrušeny"
       },
       "pairTokenGenerated": {
         "title": "Párovací token vygenerován",
@@ -140,13 +140,13 @@
       "identityUpdated": "",
       "trustScoresReset": {
         "title": "Skóre důvěryhodnosti resetováno",
-        "message_one": "Uživatel {{count}} byl resetován na 100",
-        "message_few": "",
+        "message_one": "Skóre {{count}} uživatele resetováno na 100",
+        "message_few": "Skóre {{count}} uživatelů resetováno na 100",
         "message_many": "",
-        "message_other": "{{count}} uživatelé resetovali na 100"
+        "message_other": "Skóre {{count}} uživatelů resetováno na 100"
       },
       "claimCodeValidated": {
-        "title": "Kód žádosti byl potvrzen",
+        "title": "Aktivační kód ověřen",
         "message": "Nyní můžete pokračovat s nastavením"
       },
       "usersMerged": {
@@ -206,17 +206,17 @@
       "sessionsRevokeFailed": "Nepodařilo se zrušit relace",
       "identityUpdateFailed": "",
       "trustScoresResetFailed": "Resetování skóre důvěryhodnosti se nezdařilo",
-      "plexUnlinkFailed": "Nepodařilo se odpojit Plex účet",
+      "plexUnlinkFailed": "Nepodařilo se odpojit účet Plex",
       "plexReauthorizeFailed": "",
-      "jobAlreadyRunning": "Pracovní pozice již běží",
-      "jobStartFailed": "Nepodařilo se spustit zakázku",
+      "jobAlreadyRunning": "Úloha již běží",
+      "jobStartFailed": "Nepodařilo se spustit úlohu",
       "jobLoadFailed": "Nepodařilo se načíst úlohy údržby",
       "userMergeFailed": "",
       "serverUserSplitFailed": "",
       "mergeSuggestionDismissFailed": "",
       "mergeSuggestionRestoreFailed": "",
       "invalidClaimCode": {
-        "title": "Neplatný kód pozemku",
+        "title": "Neplatný aktivační kód",
         "message": "Zkontrolujte protokoly serveru"
       },
       "destinationSaveFailed": "",
@@ -240,7 +240,7 @@
     },
     "warning": {
       "jobFailed": {
-        "title": "Pracovní pozice se nezdařila"
+        "title": "Úloha selhala"
       }
     },
     "info": {
@@ -250,18 +250,18 @@
       },
       "violationDetected": {
         "title": "Nové porušení: {{ruleName}}",
-        "message": "{{user}} spustil {{ruleType}}"
+        "message": "Uživatel {{user}} porušil pravidlo {{ruleType}}"
       }
     }
   },
   "settings": {
-    "allSeverity": "Vše (řádky, varování, vysoké)",
-    "warningAndHigh": "Upozornění a pouze vysoké",
+    "allSeverity": "Všechny (nízká, varování, vysoká)",
+    "warningAndHigh": "Pouze varování a vysoká závažnost",
     "highOnly": "Pouze vysoká závažnost",
-    "rateLimit": "Stav limitu aktuální sazby",
+    "rateLimit": "Aktuální stav limitu oznámení",
     "perMinute": "Za minutu",
     "perHour": "Za hodinu",
-    "enablePushNotifications": "Povolit Push oznámení",
+    "enablePushNotifications": "Povolit push oznámení",
     "notificationEvents": "Oznámení událostí",
     "violationDetected": "Detekováno porušení",
     "streamStarted": "Stream spuštěn",
@@ -269,12 +269,12 @@
     "concurrentStreams": "Souběžné streamy",
     "newDevice": "Nové zařízení",
     "trustScoreChanged": "Skóre důvěryhodnosti změněno",
-    "serverDown": "Server dolů",
-    "serverUp": "Server nahoru",
+    "serverDown": "Výpadek serveru",
+    "serverUp": "Server opět dostupný",
     "minimumSeverity": "Minimální závažnost",
     "quietHours": "Tiché hodiny",
-    "enableQuietHours": "Povolit Tiché hodiny",
-    "overrideForCritical": "Přepsat pro kritické",
-    "rateLimiting": "Omezení sazeb"
+    "enableQuietHours": "Povolit tiché hodiny",
+    "overrideForCritical": "Výjimka pro kritická porušení",
+    "rateLimiting": "Omezení počtu oznámení"
   }
 }
