@@ -23,6 +23,9 @@ export function subscribeToPageFetches(listener: () => void): () => void {
   };
 }
 
+/** `preload` fetches the code ahead of the first render. */
+export type LazyPage<P extends object = object> = ComponentType<P> & { preload: () => void };
+
 /**
  * A page, or a part whose failure takes the page with it, whose code is fetched the first
  * time it renders. A route guard around it also keeps the code from people who may not
@@ -30,11 +33,15 @@ export function subscribeToPageFetches(listener: () => void): () => void {
  */
 export function lazyPage<P extends object = object>(
   load: () => Promise<ComponentType<P>>
-): ComponentType<P> {
+): LazyPage<P> {
+  let ahead: Promise<ComponentType<P>> | null = null;
+
   function fetchPage(): Promise<{ default: ComponentType<P> }> {
     // This runs while the page renders, and no other component may update then
     queueMicrotask(() => countFetching(1));
-    return load()
+    const code = ahead ?? load();
+    ahead = null;
+    return code
       .then(
         (component) => ({ default: component }),
         (error: unknown) => {
@@ -51,9 +58,19 @@ export function lazyPage<P extends object = object>(
   // React keeps the outcome of a lazy component for good, a failure included
   let Page = lazy(fetchPage);
 
-  return function LazyPage(props) {
+  function LazyPage(props: P) {
     return <Page {...props} />;
+  }
+  LazyPage.preload = () => {
+    if (ahead) return;
+    ahead = load();
+    // The page fetches again when it renders, and a failure is shown only then
+    ahead.catch((error: unknown) => {
+      claimChunkError(error);
+      ahead = null;
+    });
   };
+  return LazyPage;
 }
 
 /**

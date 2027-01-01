@@ -28,7 +28,8 @@ export function ServerSelector() {
 
   const ordered = liveFirst(servers);
 
-  if (isLoading || (ordered.length === 0 && isFetching)) {
+  // On the first load the session already tells whether there will be a server to hold a place for
+  if (isLoading ? selectedServerIds.length > 0 : ordered.length === 0 && isFetching) {
     return (
       <div className="px-2 pb-2">
         <Skeleton className="h-8 w-full" />

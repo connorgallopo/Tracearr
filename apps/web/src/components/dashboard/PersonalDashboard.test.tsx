@@ -11,7 +11,6 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 
-vi.mock('@/components/charts/EngagementChart', () => ({ TIER_COLORS: {} }));
 vi.mock('@/components/history/SessionDetailSheet', () => ({ SessionDetailSheet: () => null }));
 vi.mock('@/components/sessions', () => ({
   NowPlayingCard: ({ session }: { session: { id: string } }) => (

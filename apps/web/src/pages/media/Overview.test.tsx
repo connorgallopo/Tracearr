@@ -298,7 +298,10 @@ describe('MediaOverview', () => {
     renderOverview();
 
     expect(screen.getByText('media.landing.shelves.recentlyAddedMovies')).toBeInTheDocument();
-    expect(screen.queryByTestId('library-growth-chart')).not.toBeInTheDocument();
+    const items = screen.getByText('library.overview.totalItems').parentElement;
+    expect(items?.querySelector('[data-slot="skeleton"]')).not.toBeNull();
+    // Without the chart in its place the shelves would move down once the stats are there
+    expect(screen.getByTestId('library-growth-chart')).toBeInTheDocument();
   });
 
   it('shows the sync-aware empty state (not the stats/shelves content) when every selected server needs sync', () => {

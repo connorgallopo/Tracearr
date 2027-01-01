@@ -29,7 +29,7 @@ const toggleServer = vi.fn();
 const selectAllServers = vi.fn();
 const deselectAllExcept = vi.fn();
 
-function mockServers(servers: Server[], selectedServerIds: string[]) {
+function mockServers(servers: Server[], selectedServerIds: string[], isLoading = false) {
   vi.mocked(useServer).mockReturnValue({
     servers,
     selectedServerIds,
@@ -37,8 +37,8 @@ function mockServers(servers: Server[], selectedServerIds: string[]) {
     toggleServer,
     selectAllServers,
     deselectAllExcept,
-    isLoading: false,
-    isFetching: false,
+    isLoading,
+    isFetching: isLoading,
   } as unknown as ReturnType<typeof useServer>);
 }
 
@@ -57,6 +57,18 @@ beforeEach(() => {
 });
 
 describe('ServerSelector', () => {
+  it('holds a place while the list loads only when the session names a server', () => {
+    const placeholder = () => document.querySelector('[data-slot="skeleton"]');
+    mockServers([], ['srv-plex'], true);
+    const { unmount } = renderSelector();
+    expect(placeholder()).not.toBeNull();
+    unmount();
+
+    mockServers([], [], true);
+    renderSelector();
+    expect(placeholder()).toBeNull();
+  });
+
   it('renders a static label rather than a picker for a single server', () => {
     mockServers([server()], ['srv-plex']);
     renderSelector();

@@ -40,8 +40,27 @@ export default defineConfig(({ command }) => ({
     rolldownOptions: {
       output: {
         codeSplitting: {
-          // Without this every icon that two pages share is a request of its own
-          groups: [{ name: 'icons', test: /lucide-react/ }],
+          // Without groups, whatever two pages share is a request of its own. A file is named after
+          // its content and the names of the files it imports, so a change renames everything
+          // above it. These are split so that an update leaves as much as possible in the
+          // browser's cache: libraries import nothing of ours, and the entry, which names every
+          // page, is imported by none of them.
+          groups: [
+            { name: 'icons', test: /lucide-react/, priority: 5 },
+            {
+              name: 'highcharts',
+              test: /highcharts\/highcharts\.js|highcharts-react/,
+              priority: 5,
+            },
+            { name: 'vendor', tags: ['$initial'], test: /node_modules/, priority: 4 },
+            {
+              name: 'common',
+              tags: ['$initial'],
+              test: (id) => !/index\.html|src\/(App|main)\.tsx/.test(id),
+              priority: 3,
+            },
+            { name: 'shell', test: /components\/layout\/Layout\.tsx/, priority: 2 },
+          ],
         },
       },
     },

@@ -19,13 +19,14 @@ vi.mock('./TopShowsTable', () => ({ TopShowsTable: () => null }));
 
 const query = { data: undefined, isLoading: false };
 
-function renderSection(timeRange: TimeRangeValue) {
+function renderSection(timeRange: TimeRangeValue, onFirstLoad = () => {}) {
   return (
     <MostWatchedSection
       serverIds={['srv-1']}
       selectedServers={[]}
       isMultiServer={false}
       timeRange={timeRange}
+      onFirstLoad={onFirstLoad}
     />
   );
 }
@@ -34,6 +35,17 @@ describe('MostWatchedSection', () => {
   beforeEach(() => {
     mockUseTopMovies.mockReturnValue(query);
     mockUseTopShows.mockReturnValue(query);
+  });
+
+  it('tells the page once the list that shows first is there', () => {
+    mockUseTopMovies.mockReturnValue({ ...query, isLoading: true });
+    const onFirstLoad = vi.fn();
+    const { rerender } = render(renderSection({ period: 'month' }, onFirstLoad));
+    expect(onFirstLoad).not.toHaveBeenCalled();
+
+    mockUseTopMovies.mockReturnValue(query);
+    rerender(renderSection({ period: 'month' }, onFirstLoad));
+    expect(onFirstLoad).toHaveBeenCalled();
   });
 
   it('queries the period of the time range it is given', () => {

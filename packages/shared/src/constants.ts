@@ -10,8 +10,6 @@ import {
 } from './resolution.js';
 import type { ServerType } from './serverTypes.js';
 
-export { IDENTITY_AWARE_CONDITION_FIELDS } from './automations/conditions.js';
-
 // Severity levels
 // A person's own sign-in access. default follows loginMethods.member; allow and block override it.
 export const LOGIN_ACCESS = ['default', 'allow', 'block'] as const;

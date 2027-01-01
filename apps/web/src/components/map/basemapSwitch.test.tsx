@@ -30,7 +30,34 @@ function archive(maxZoom: number): Uint8Array<ArrayBuffer> {
 }
 
 let served = { bytes: archive(12), etag: '"full"' };
-let browserHasPartOfAnother = false;
+let ignoresRanges = false;
+/** The version of the file whose parts the browser kept, by address. */
+let kept: Map<string, string>;
+let wholeAnswers: { address: string; signal: AbortSignal }[];
+
+/** The server, and a browser that names the version it has parts of, as Chrome does. */
+async function fetchPart(
+  address: string,
+  init: { headers: Headers; cache?: string; signal: AbortSignal }
+) {
+  const ifRange = init.cache === 'reload' ? undefined : kept.get(address);
+  kept.set(address, served.etag);
+  const headers = { ETag: served.etag };
+  const version = new URL(address, 'http://tracearr').searchParams.get('v');
+  if (version !== null && `"${version}"` !== served.etag) {
+    return new Response(null, { status: 416, headers });
+  }
+  if (ignoresRanges || (ifRange && ifRange !== served.etag)) {
+    wholeAnswers.push({ address, signal: init.signal });
+    return new Response(served.bytes, { headers: { ...headers, 'Content-Length': '191232673' } });
+  }
+  const [, start, end] = /bytes=(\d+)-(\d+)/.exec(init.headers.get('range') ?? '') ?? [];
+  const body = served.bytes.slice(Number(start), Number(end) + 1);
+  return new Response(body, {
+    status: 206,
+    headers: { ...headers, 'Content-Length': String(body.length) },
+  });
+}
 
 type LoadTile = (
   req: { type: string; url: string },
@@ -46,29 +73,31 @@ async function loadTile(basemapUrl: string | false | null): Promise<string> {
 
 describe('a map file that changes under an open tab', () => {
   beforeEach(() => {
-    vi.stubGlobal('fetch', async (_url: string, init: { headers: Headers; cache?: string }) => {
-      if (browserHasPartOfAnother && init.cache !== 'reload') {
-        browserHasPartOfAnother = false;
-        return new Response(served.bytes, {
-          headers: { ETag: served.etag, 'Content-Length': '191232673' },
-        });
-      }
-      const [, start, end] = /bytes=(\d+)-(\d+)/.exec(init.headers.get('range') ?? '') ?? [];
-      const body = served.bytes.slice(Number(start), Number(end) + 1);
-      return new Response(body, {
-        status: 206,
-        headers: { ETag: served.etag, 'Content-Length': String(body.length) },
-      });
-    });
+    served = { bytes: archive(12), etag: '"full"' };
+    ignoresRanges = false;
+    kept = new Map();
+    wholeAnswers = [];
+    vi.stubGlobal('fetch', fetchPart);
   });
 
   afterEach(() => vi.resetModules());
 
-  it('opens the map when the browser kept part of an older file and gets a whole one', async () => {
-    browserHasPartOfAnother = true;
+  it('never gets the whole file in a browser that kept parts of an older one', async () => {
+    const { checkBasemap, getBasemapUrl } = await import('./maplibre');
+    kept.set('/api/v1/map/basemap', '"older"');
+    await checkBasemap();
+
+    expect(await loadTile(getBasemapUrl())).toBe(TILE);
+    expect(wholeAnswers).toEqual([]);
+  });
+
+  it('cancels an answer that turns out to be the whole file', async () => {
     const { checkBasemap, getBasemapUrl } = await import('./maplibre');
     await checkBasemap();
-    expect(getBasemapUrl()).toBeTruthy();
+    ignoresRanges = true;
+
+    await expect(loadTile(getBasemapUrl())).rejects.toThrow('Byte Serving');
+    expect(wholeAnswers.map(({ signal }) => signal.aborted)).toEqual([true]);
   });
 
   it('moves the map to the new file and its zoom levels', async () => {
@@ -89,5 +118,6 @@ describe('a map file that changes under an open tab', () => {
     await waitFor(() => expect(result.current).not.toBe(before));
     expect(mapMaxZoom()).toBe(11);
     expect(await loadTile(result.current)).toBe(TILE);
+    expect(wholeAnswers).toEqual([]);
   });
 });

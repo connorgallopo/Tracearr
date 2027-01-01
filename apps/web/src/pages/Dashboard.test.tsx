@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router';
 import { liveSeries } from '@/test/liveStats';
@@ -85,7 +85,7 @@ vi.mock('@/components/history/SessionDetailSheet', () => ({
 }));
 
 vi.mock('@/components/map/StreamCard', () => ({
-  StreamCard: () => null,
+  StreamCard: () => <div data-testid="stream-map" />,
 }));
 
 vi.mock('@/components/sessions', () => ({
@@ -201,6 +201,39 @@ describe('Dashboard', () => {
     expect(refetchSessions).toHaveBeenCalled();
   });
 
+  it('fetches the stream map once it is nearly on screen', async () => {
+    let scrollNear!: () => void;
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        thresholds = [0];
+        constructor(onChange: (entries: unknown[]) => void) {
+          this.observe = (target) =>
+            (scrollNear = () => onChange([{ target, isIntersecting: true, intersectionRatio: 1 }]));
+        }
+        observe: (target: Element) => void;
+        unobserve() {}
+        disconnect() {}
+      }
+    );
+    mockUseDashboardStats.mockReturnValue({
+      data: undefined,
+      isLoading: true,
+      isError: false,
+    } as unknown as ReturnType<typeof useDashboardStats>);
+    mockUseActiveSessions.mockReturnValue({
+      data: [{ id: 'a', serverId: 's1' }],
+      isError: false,
+    } as unknown as ReturnType<typeof useActiveSessions>);
+    renderDashboard();
+    expect(screen.getByText('dashboard.streamLocations')).toBeInTheDocument();
+    expect(screen.queryByTestId('stream-map')).toBeNull();
+
+    act(() => scrollNear());
+    expect(await screen.findByTestId('stream-map')).toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+
   it('polls live stats only for the live servers in a multi-server view', () => {
     mockUseDashboardStats.mockReturnValue({
       data: undefined,
@@ -228,6 +261,39 @@ describe('Dashboard', () => {
     renderDashboard();
 
     expect(multiLiveStats).toHaveBeenCalledWith(['a']);
+  });
+
+  it('keeps the server resources out of sight until the number of streams above is known', () => {
+    mockUseDashboardStats.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isError: false,
+    } as unknown as ReturnType<typeof useDashboardStats>);
+    mockUseServer.mockReturnValue({
+      selectedServerIds: ['a', 'b'],
+      selectedServers: [
+        { id: 'a', name: 'Attic', type: 'plex', historicalAt: null },
+        { id: 'b', name: 'Den', type: 'plex', historicalAt: null },
+      ],
+      isMultiServer: true,
+      selectedServerId: null,
+    } as unknown as ReturnType<typeof useServer>);
+    multiLiveStats.mockReturnValue({ series: [], clockSkewMs: 0, isLoading: true } as never);
+    const sessionsReturn = (data: unknown[] | undefined) =>
+      mockUseActiveSessions.mockReturnValue({
+        data,
+        isError: false,
+      } as unknown as ReturnType<typeof useActiveSessions>);
+    const region = () => screen.getByText('dashboard.serverResources').closest('.invisible');
+
+    sessionsReturn(undefined);
+    const { unmount } = renderDashboard();
+    expect(region()).not.toBeNull();
+    unmount();
+
+    sessionsReturn([]);
+    renderDashboard();
+    expect(region()).toBeNull();
   });
 
   it('draws resource lines for the selected servers only', () => {

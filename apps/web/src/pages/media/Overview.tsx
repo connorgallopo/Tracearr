@@ -35,7 +35,6 @@ import { LibraryGrowthChart, type GrowthSeries } from '@/components/charts';
 import { ServerBadge } from '@/components/server';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { LibraryStatsSkeleton } from '@/components/ui/skeleton';
 import { StatCard } from '@/components/ui/stat-card';
 import type { TimeRangeValue } from '@/components/ui/time-range-picker';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -53,6 +52,7 @@ import { browseHref } from '@/lib/browseLinks';
 import { formatBytes, formatNumber } from '@/lib/formatters';
 import { libraryNeedsSetup } from '@/lib/libraryStatus';
 import { formatCompactAge, formatLastUpdated, toIsoDate } from '@/lib/dateFormat';
+import { cn } from '@/lib/utils';
 
 /**
  * Aggregate multi-server growth response into a single-server-shaped object.
@@ -620,9 +620,7 @@ export function MediaOverview() {
 
       {!isMember && (
         <div className="space-y-6">
-          {statsIsLoading ? (
-            <LibraryStatsSkeleton />
-          ) : statsIsError ? (
+          {statsIsError ? (
             <ErrorState
               title={t('library.overview.failedToLoad')}
               message={statsError?.message ?? t('library.overview.failedToLoadDesc')}
@@ -650,28 +648,32 @@ export function MediaOverview() {
                   label={t('library.overview.totalItems')}
                   value={formatNumber(stats?.totalItems ?? 0)}
                   subValue={allTimeLabel}
+                  isLoading={statsIsLoading}
                 />
                 <StatCard
                   icon={HardDrive}
                   label={t('debug.totalSize')}
                   value={formatBytes(stats?.totalSizeBytes)}
                   subValue={allTimeLabel}
+                  isLoading={statsIsLoading}
                 />
                 <StatCard
                   icon={Film}
                   label={t('common:media.movie_plural')}
                   value={formatNumber(stats?.movieCount ?? 0)}
                   subValue={allTimeLabel}
+                  isLoading={statsIsLoading}
                 />
                 <StatCard
                   icon={Tv}
                   label={t('common:media.episode_plural')}
                   value={formatNumber(stats?.episodeCount ?? 0)}
                   subValue={
-                    stats?.showCount
-                      ? `${t('library.overview.showCount', { count: stats.showCount })}, ${allTimeLabel}`
+                    showCount > 0 || statsIsLoading
+                      ? `${t('library.overview.showCount', { count: showCount })}, ${allTimeLabel}`
                       : allTimeLabel
                   }
+                  isLoading={statsIsLoading}
                 />
                 <StatCard
                   icon={TrendingUp}
@@ -687,14 +689,19 @@ export function MediaOverview() {
                   <CardTitle className="text-base font-medium">
                     {t('library.overview.libraryGrowth')}
                   </CardTitle>
-                  {!statsIsLoading && !statsIsError && (
-                    <CardAction className="text-muted-foreground flex items-center gap-1 text-xs">
-                      <Calendar className="h-3 w-3" />
-                      <span>
-                        {t('library.overview.lastUpdated')} {formatLastUpdated(stats?.asOf)}
-                      </span>
-                    </CardAction>
-                  )}
+                  {/* Takes its place while the stats load: on a phone it wraps and makes the card higher */}
+                  <CardAction
+                    className={cn(
+                      'text-muted-foreground flex items-center gap-1 text-xs',
+                      statsIsLoading && 'invisible'
+                    )}
+                  >
+                    <Calendar className="h-3 w-3" />
+                    <span>
+                      {t('library.overview.lastUpdated')}{' '}
+                      {formatLastUpdated(statsIsLoading ? new Date().toISOString() : stats?.asOf)}
+                    </span>
+                  </CardAction>
                 </CardHeader>
                 <CardContent>
                   <LibraryGrowthChart

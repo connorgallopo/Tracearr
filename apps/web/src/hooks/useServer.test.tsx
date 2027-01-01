@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor, act } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
+import { serverScopeFromIds, serverScopeKey } from '@tracearr/shared';
 
 const auth = vi.hoisted(() => ({
   loading: false,
@@ -145,8 +146,9 @@ describe('ServerProvider selection storage', () => {
   it('does not hand the owner pick to a different account', async () => {
     auth.user = { userId: 'member-2', role: 'member', serverIds: ['s1', 's2', 's3'] };
     const { result } = renderHook(() => useServer(), { wrapper: wrapper() });
-    await waitFor(() => expect(result.current.selectedServerIds).toEqual(['s1', 's2', 's3']));
+    await waitFor(() => expect(result.current.servers).toHaveLength(3));
 
+    expect(result.current.selectedServerIds).toEqual(['s1', 's2', 's3']);
     expect(saved()).toEqual({
       picked: [],
       leftOut: [],
@@ -200,6 +202,44 @@ describe('ServerProvider choice', () => {
     expect(result.current.selectedServerIds).toEqual(['s1', 's2']);
 
     await waitFor(() => expect(result.current.selectedServerIds).toEqual(['s1', 's2', 's3']));
+  });
+
+  it('takes the servers of the session on a first visit, and asks for the same ones afterwards', async () => {
+    auth.user = { userId: 'owner-1', role: 'owner', serverIds: ['s3', 's1', 's2'] };
+    answer(['s1', 's2', 's3']);
+    const asked = new Set<string>();
+    const { result } = renderHook(
+      () => {
+        const scope = useServer();
+        asked.add(serverScopeKey(serverScopeFromIds(scope.selectedServerIds)));
+        return scope;
+      },
+      { wrapper: wrapper() }
+    );
+    expect(result.current.selectedServerIds).toEqual(['s3', 's1', 's2']);
+    expect(saved()).toBeNull();
+
+    await waitFor(() => expect(result.current.servers).toHaveLength(3));
+    expect(asked).toEqual(new Set(['s1,s2,s3']));
+  });
+
+  it('goes by the list when it differs from the servers of the session', async () => {
+    auth.user = { userId: 'owner-1', role: 'owner', serverIds: ['s1', 's2'] };
+    answer(['s2', 's3']);
+    const { result } = renderHook(() => useServer(), { wrapper: wrapper() });
+    await waitFor(() => expect(result.current.servers).toHaveLength(2));
+
+    expect(result.current.selectedServerIds).toEqual(['s2', 's3']);
+  });
+
+  it('keeps the servers of a previewed user out of the stored choice', async () => {
+    auth.user = { role: 'member', serverIds: ['s1'], impersonatedBy: 'owner-1' };
+    answer(['s1']);
+    const { result } = renderHook(() => useServer(), { wrapper: wrapper() });
+    expect(result.current.selectedServerIds).toEqual(['s1']);
+    await waitFor(() => expect(result.current.servers).toHaveLength(1));
+
+    expect(saved()).toBeNull();
   });
 
   it('leaves a subset alone when servers come and go', async () => {

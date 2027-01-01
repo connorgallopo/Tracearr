@@ -437,6 +437,7 @@ export type {
 
 // Automation constants and schemas
 export {
+  IDENTITY_AWARE_CONDITION_FIELDS,
   AUTOMATION_KINDS,
   TRIGGERS,
   TRIGGER_GROUPS,
@@ -550,7 +551,6 @@ export {
   splitServerUserParamSchema,
   ownerLinkBodySchema,
   ownerLinkParamSchema,
-  USER_SORT_FIELDS,
   userRosterFilterSchema,
   userListQuerySchema,
   bulkResetTrustBodySchema,
@@ -558,8 +558,6 @@ export {
   sessionQuerySchema,
   historyQuerySchema,
   historyAggregatesQuerySchema,
-  joinListParam,
-  splitListParam,
   userSessionsQuerySchema,
   selfQuerySchema,
   filterOptionsQuerySchema,
@@ -587,7 +585,6 @@ export {
   bulkUpdateAutomationsSchema,
   bulkDeleteAutomationsSchema,
   // Violation
-  VIOLATION_SORT_FIELDS,
   violationRosterFilterSchema,
   violationQuerySchema,
   violationCountQuerySchema,
@@ -606,9 +603,7 @@ export {
   playsBreakdownQuerySchema,
   playsShareQuerySchema,
   playsQuerySchema,
-  BANDWIDTH_PEAK_STREAMS,
   bandwidthPeakQuerySchema,
-  PEOPLE_RANKS,
   peopleRankSchema,
   peopleQuerySchema,
   userRangeStatsQuerySchema,
@@ -645,7 +640,6 @@ export {
   libraryStatsQuerySchema,
   libraryStatusQuerySchema,
   libraryGrowthQuerySchema,
-  LIBRARY_MEDIA_TYPES,
   libraryMediaTypeSchema,
   genresQuerySchema,
   genreDetailQuerySchema,
@@ -876,7 +870,6 @@ export type {
 
 // Constant exports
 export {
-  IDENTITY_AWARE_CONDITION_FIELDS,
   SEVERITY_LEVELS,
   getSeverityPriority,
   type SeverityPriority,
@@ -999,8 +992,9 @@ export {
 export { LETTER_RAIL_ALPHABET } from './catalogLetters.js';
 
 // List-query contract
-export { listSortSchema, listDateBoundSchema, listPageCount } from './listQuery.js';
-export type { ListMeta, ListResponse } from './listQuery.js';
+export { listSortSchema, listDateBoundSchema } from './listQuery.js';
+export { listPageCount } from './listPage.js';
+export type { ListMeta, ListResponse } from './listPage.js';
 
 // Resolution classification
 export {
@@ -1136,6 +1130,17 @@ export {
   type RequestsStatus,
   type RequestsAnalyticsQuery,
 } from './requests.js';
+
+// Query parameters
+export {
+  BANDWIDTH_PEAK_STREAMS,
+  joinListParam,
+  LIBRARY_MEDIA_TYPES,
+  PEOPLE_RANKS,
+  splitListParam,
+  USER_SORT_FIELDS,
+  VIOLATION_SORT_FIELDS,
+} from './queryParams.js';
 
 // Release versions
 export {

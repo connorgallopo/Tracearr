@@ -149,6 +149,15 @@ export const mapRoutes: FastifyPluginAsync = async (app) => {
       return reply.status(304).send();
     }
 
+    // The web app puts the version it reads in the address. A part of another one is of no use
+    // to it, and a browser that kept parts of that one would be sent the whole file instead.
+    const { v } = request.query as { v?: unknown };
+    if (v !== undefined && request.headers.range && `"${String(v)}"` !== current.etag) {
+      reply.header('Cache-Control', 'no-store');
+      reply.header('Content-Range', `bytes */${current.size}`);
+      return reply.status(416).send();
+    }
+
     // If-Range names the version the client has a part of; of another one it needs the whole
     const ifRange = request.headers['if-range'];
     const sameVersion = ifRange === undefined || ifRange === current.etag;

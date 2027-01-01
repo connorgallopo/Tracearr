@@ -5,7 +5,7 @@ import type { DateRange, Matcher } from 'react-day-picker';
 import { fromIsoDate, toIsoDate } from '@/lib/dateFormat';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { Calendar } from '@/components/ui/calendar';
+import { calendarTriggerProps, LazyCalendar } from '@/components/ui/lazy-calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { selectTriggerClasses } from '@/components/ui/select';
 import type { DateRangeFieldLabels, DateRangeValue } from '../types';
@@ -76,6 +76,7 @@ export function DateRangeField({
           type="button"
           id={id}
           aria-labelledby={ariaLabelledBy}
+          {...calendarTriggerProps}
           className={cn(selectTriggerClasses, 'w-full', className)}
         >
           <span className="flex min-w-0 items-center gap-2">
@@ -130,7 +131,7 @@ export function DateRangeField({
             )}
           </div>
         )}
-        <Calendar
+        <LazyCalendar
           mode="range"
           defaultMonth={staged?.from ?? staged?.to}
           selected={staged}

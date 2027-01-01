@@ -34,6 +34,16 @@ function deltaTone(value: number): string {
   return 'text-muted-foreground';
 }
 
+/** A bar as high as the text it stands for, which can wrap, so the page stays put when that comes. */
+function LoadingLine({ text, className }: { text: string; className: string }) {
+  return (
+    <div className="text-dense relative">
+      <p className="invisible">{text}</p>
+      <Skeleton className={cn('absolute top-[3px] left-0 h-3', className)} />
+    </div>
+  );
+}
+
 /**
  * The one stat tile: a value line carrying the delta and its comparison, then the label, then the
  * sub value. It fills its grid cell, so every tile in a row is one height, and steps
@@ -72,9 +82,11 @@ export function StatCard({
       <div className="min-w-0 flex-1">
         {isLoading ? (
           <>
-            <Skeleton className="h-5 w-16" />
-            <Skeleton className="mt-1.5 h-3 w-20" />
-            {subValue && <Skeleton className="mt-1.5 h-3 w-24" />}
+            <div className="flex h-7 items-center">
+              <Skeleton className="h-5 w-16" />
+            </div>
+            <LoadingLine text={label} className="w-20" />
+            {subValue && <LoadingLine text={subValue} className="w-24" />}
           </>
         ) : (
           <>

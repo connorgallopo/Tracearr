@@ -12,17 +12,10 @@ import notificationsEn from './locales/en/notifications.json' with { type: 'json
 import settingsEn from './locales/en/settings.json' with { type: 'json' };
 import navEn from './locales/en/nav.json' with { type: 'json' };
 import pagesEn from './locales/en/pages.json' with { type: 'json' };
-import mobileEn from './locales/en/mobile.json' with { type: 'json' };
 
 export const defaultNS = 'common';
-export const namespaces = [
-  'common',
-  'notifications',
-  'settings',
-  'nav',
-  'pages',
-  'mobile',
-] as const;
+// The mobile texts are for the app alone, which has them from config.mobile.ts
+export const namespaces = ['common', 'notifications', 'settings', 'nav', 'pages'] as const;
 export type Namespace = (typeof namespaces)[number];
 
 // English is always available statically
@@ -33,7 +26,6 @@ export const resources = {
     settings: settingsEn,
     nav: navEn,
     pages: pagesEn,
-    mobile: mobileEn,
   },
 } as const;
 
@@ -82,9 +74,10 @@ export type SupportedLanguage = (typeof supportedLanguages)[number];
 type LocaleData = Record<string, Record<string, unknown>>;
 type LocaleLoader = () => Promise<LocaleData>;
 
-const localeModules = import.meta.glob<{ default: Record<string, unknown> }>(
-  './locales/*-*/*.json'
-);
+const localeModules = import.meta.glob<{ default: Record<string, unknown> }>([
+  './locales/*-*/*.json',
+  '!./locales/*/mobile.json',
+]);
 
 const localeLoaders: Record<string, LocaleLoader> = Object.fromEntries(
   supportedLanguages

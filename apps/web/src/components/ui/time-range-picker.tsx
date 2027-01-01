@@ -5,7 +5,7 @@ import type { DateRange } from 'react-day-picker';
 import { formatCustomRange } from '@/lib/dateFormat';
 import { Button } from '@/components/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { Calendar } from '@/components/ui/calendar';
+import { calendarTriggerProps, LazyCalendar } from '@/components/ui/lazy-calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
 export type TimeRangePeriod = 'day' | 'week' | 'month' | 'year' | 'all' | 'custom';
@@ -83,7 +83,7 @@ export function TimeRangePicker({ value, onChange, className }: TimeRangePickerP
 
       <Popover open={isOpen} onOpenChange={setIsOpen}>
         <PopoverTrigger asChild>
-          <ToggleGroupItem value="custom">
+          <ToggleGroupItem value="custom" {...calendarTriggerProps}>
             <CalendarIcon />
             {value.period === 'custom' ? formatDateRange() : 'Custom'}
           </ToggleGroupItem>
@@ -92,7 +92,7 @@ export function TimeRangePicker({ value, onChange, className }: TimeRangePickerP
             reach z-1000, so the default z-50 would render underneath them */}
         <PopoverContent className="z-[1100] w-auto p-0" align="end">
           <div className="p-3">
-            <Calendar
+            <LazyCalendar
               mode="range"
               defaultMonth={tempRange?.from}
               selected={tempRange}

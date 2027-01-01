@@ -31,19 +31,3 @@ export function listSortSchema<const TFields extends readonly [string, ...string
  * side only, which is why these are two bounds rather than one range object.
  */
 export const listDateBoundSchema = z.iso.date().optional();
-
-export interface ListMeta {
-  page: number;
-  pageSize: number;
-  total: number;
-}
-
-export interface ListResponse<T> {
-  data: T[];
-  meta: ListMeta;
-}
-
-/** Page count is derived from meta, never sent over the wire. */
-export function listPageCount(meta: Pick<ListMeta, 'pageSize' | 'total'>): number {
-  return meta.pageSize > 0 ? Math.ceil(meta.total / meta.pageSize) : 0;
-}

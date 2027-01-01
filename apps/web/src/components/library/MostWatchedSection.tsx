@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Film, Tv } from 'lucide-react';
 import type { Server } from '@tracearr/shared';
@@ -18,6 +18,8 @@ interface MostWatchedSectionProps {
   selectedServers: Server[];
   isMultiServer: boolean;
   timeRange: TimeRangeValue;
+  /** The list that shows first has come, so the height of the section is known. */
+  onFirstLoad: () => void;
 }
 
 /**
@@ -29,6 +31,7 @@ export function MostWatchedSection({
   selectedServers,
   isMultiServer,
   timeRange,
+  onFirstLoad,
 }: MostWatchedSectionProps) {
   const { t } = useTranslation(['pages', 'common']);
   const { period, startDate, endDate } = toApiLibraryParams(timeRange);
@@ -74,6 +77,11 @@ export function MostWatchedSection({
     startDate,
     endDate
   );
+
+  const hasMovies = !movies.isLoading;
+  useLayoutEffect(() => {
+    if (hasMovies) onFirstLoad();
+  }, [hasMovies, onFirstLoad]);
 
   // Handle movies sort
   const handleMoviesSortChange = (sortBy: MovieSortBy, sortOrder: SortOrder) => {

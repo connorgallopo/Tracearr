@@ -32,13 +32,13 @@ import {
   type NavItem,
 } from './nav-data';
 import { UpdateDialog } from './UpdateDialog';
-import { WhatsNewDialog } from '@/components/whats-new/WhatsNewDialog';
+import { loadReleaseNotes, type ReleaseNotesCode } from '@/components/whats-new/loadReleaseNotes';
 import { usePendingViolationsCount, useRequestsConfigured, useVersion } from '@/hooks/queries';
 import { useAuth } from '@/hooks/useAuth';
 import { useSocket } from '@/hooks/useSocket';
 import { formatNumber } from '@/lib/formatters';
 import { withRangeParams } from '@/lib/rangeParams';
-import { RELEASE_NOTES, selectReopen, type WhatsNewSections } from '@/lib/releaseNotes';
+import { claimChunkError } from '@/lib/chunkErrors';
 
 function PendingViolationsBadge({ enabled }: { enabled: boolean }) {
   const count = usePendingViolationsCount(enabled);
@@ -91,7 +91,7 @@ function NavMenuItem({ item, isStaff }: { item: NavItem; isStaff: boolean }) {
 function VersionDisplay({ isStaff }: { isStaff: boolean }) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
-  const [reopenSections, setReopenSections] = useState<WhatsNewSections | null>(null);
+  const [notes, setNotes] = useState<ReleaseNotesCode | null>(null);
   const { t } = useTranslation(['common', 'settings']);
   const { data: version, isLoading } = useVersion();
   const { serverConnectionStatuses } = useSocket();
@@ -125,9 +125,11 @@ function VersionDisplay({ isStaff }: { isStaff: boolean }) {
       <div className="flex items-center justify-center gap-2 group-data-[collapsible=icon]:hidden">
         <button
           type="button"
+          // Ahead of the click, whose own failure installChunkReload tells about
+          onPointerEnter={() => void loadReleaseNotes().catch(claimChunkError)}
           onClick={() => {
-            if (runningVersion) setReopenSections(selectReopen(RELEASE_NOTES, runningVersion));
             setNotesOpen(true);
+            void loadReleaseNotes().then(setNotes, () => undefined);
           }}
           title={t('settings:whatsNew.openNotes')}
           aria-label={`${t('settings:whatsNew.openNotes')}: ${displayVersion}`}
@@ -163,12 +165,12 @@ function VersionDisplay({ isStaff }: { isStaff: boolean }) {
         <UpdateDialog open={dialogOpen} onOpenChange={setDialogOpen} version={version} />
       )}
 
-      {reopenSections && runningVersion && (
-        <WhatsNewDialog
+      {notes && runningVersion && (
+        <notes.WhatsNewDialog
           open={notesOpen}
           onOpenChange={setNotesOpen}
           mode="reopen"
-          sections={reopenSections}
+          sections={notes.selectReopen(notes.RELEASE_NOTES, runningVersion)}
           runningVersion={runningVersion}
           sinceVersion={null}
           latestVersion={version.latest?.version ?? null}

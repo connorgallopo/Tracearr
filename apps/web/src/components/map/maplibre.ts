@@ -1,7 +1,7 @@
 import { addProtocol, setWorkerUrl } from 'maplibre-gl';
 import type { ExpressionSpecification, LayerSpecification, StyleSpecification } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-import { EtagMismatch, FetchSource, PMTiles, Protocol } from 'pmtiles';
+import { EtagMismatch, FetchSource, PMTiles, Protocol, type RangeResponse } from 'pmtiles';
 import { type Flavor, layers as flavorLayers, namedFlavor } from '@protomaps/basemaps';
 import type { Feature, FeatureCollection } from 'geojson';
 import type { LocationStats } from '@tracearr/shared';
@@ -23,20 +23,51 @@ const SWITCH_INTERVAL_MS = 30_000;
 let switchedAt = -Infinity;
 let switching: ReturnType<typeof setTimeout> | null = null;
 
+/**
+ * Reads the header past the browser cache and everything after it from an address with the
+ * version the header came with. A browser adds to a request for a file it kept parts of which
+ * version those are, and if the file has changed since, it is sent all of it.
+ */
 class BasemapSource extends FetchSource {
-  override async getBytes(...args: Parameters<FetchSource['getBytes']>) {
+  constructor(private readonly key: string) {
+    super(BASEMAP_URL);
+  }
+
+  override getKey() {
+    return this.key;
+  }
+
+  override async getBytes(
+    offset: number,
+    length: number,
+    signal?: AbortSignal,
+    etag?: string
+  ): Promise<RangeResponse> {
+    const isHeader = offset === 0;
+    if (isHeader) {
+      this.url = BASEMAP_URL;
+      this.mustReload = true;
+    }
+    // The library leaves an answer it does not want running when the caller can cancel it
+    const request = new AbortController();
+    const cancel = () => request.abort(signal?.reason);
+    if (signal?.aborted) cancel();
+    signal?.addEventListener('abort', cancel, { once: true });
     try {
-      return await super.getBytes(...args);
-    } catch (err) {
-      if (err instanceof EtagMismatch) {
-        if (this === archive.source) switchBasemap();
-      } else if (args[0] === 0 && !this.mustReload && !args[2]?.aborted) {
-        // A browser that kept part of an older file asks for the header in a way that a changed
-        // file answers whole. Past its cache it gets the part.
-        this.mustReload = true;
-        return super.getBytes(...args);
+      const part = await super.getBytes(offset, length, request.signal, etag);
+      if (isHeader) {
+        this.mustReload = false;
+        if (part.etag) {
+          this.url = `${BASEMAP_URL}?v=${encodeURIComponent(part.etag.replace(/"/g, ''))}`;
+        }
       }
+      return part;
+    } catch (err) {
+      request.abort();
+      if (err instanceof EtagMismatch && this === archive.source) switchBasemap();
       throw err;
+    } finally {
+      signal?.removeEventListener('abort', cancel);
     }
   }
 }
@@ -49,8 +80,8 @@ let basemapCheck: Promise<void> | null = null;
 let basemapUrl: string | false | null = null;
 const listeners = new Set<() => void>();
 
-function openArchive(url: string): PMTiles {
-  const opened = new PMTiles(new BasemapSource(url));
+function openArchive(key: string): PMTiles {
+  const opened = new PMTiles(new BasemapSource(key));
   protocol.add(opened);
   return opened;
 }
@@ -60,7 +91,7 @@ function setBasemap(url: string | false): void {
   for (const listener of listeners) listener();
 }
 
-/** Under a URL of its own, so nothing the browser kept of the old file answers for the new one. */
+/** Under a key of its own, so that the style changes and the map asks for its tiles again. */
 function switchBasemap(): void {
   switching ??= setTimeout(
     () => {
@@ -91,7 +122,7 @@ export function checkBasemap(): Promise<void> {
   return basemapCheck;
 }
 
-/** The URL tiles come from; false without a map file, null until that is known. */
+/** What the style names as the source of its tiles; false without a map file, null until that is known. */
 export function getBasemapUrl(): string | false | null {
   return basemapUrl;
 }

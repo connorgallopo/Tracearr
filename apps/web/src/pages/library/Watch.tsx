@@ -1,3 +1,4 @@
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Eye, Clock, CheckCircle2, Flame, BarChart3 } from 'lucide-react';
 import { StatCard } from '@/components/ui/stat-card';
@@ -16,11 +17,14 @@ import { useServer } from '@/hooks/useServer';
 import { toApiLibraryParams, useTimeRange } from '@/hooks/useTimeRange';
 import { weekdayName, formatWatchTime, formatTrendDate, formatHourOfDay } from '@/lib/dateFormat';
 import { formatDecimal, formatNumber, formatPercent } from '@/lib/formatters';
+import { cn } from '@/lib/utils';
 
 export function LibraryWatch() {
   const { t } = useTranslation(['pages', 'common']);
   const { selectedServerIds, selectedServers, isMultiServer } = useServer();
   const { value: timeRange } = useTimeRange();
+  const [isListThere, setIsListThere] = useState(false);
+  const showBelow = useCallback(() => setIsListThere(true), []);
 
   const range = toApiLibraryParams(timeRange);
   const watch = useLibraryWatch(selectedServerIds, null, range);
@@ -109,92 +113,100 @@ export function LibraryWatch() {
         selectedServers={selectedServers}
         isMultiServer={isMultiServer}
         timeRange={timeRange}
+        onFirstLoad={showBelow}
       />
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base font-medium">{t('common:labels.completion')}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <CompletionTable servers={selectedServers} range={range} />
-        </CardContent>
-      </Card>
-
-      {/* Viewing Patterns Section - Two Columns */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        {/* Left: Hourly Distribution */}
+      {/* How far down these stand depends on the list above, so they wait unseen for it */}
+      <div className={cn('space-y-6', !isListThere && 'invisible')}>
         <Card>
           <CardHeader>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <CardTitle className="text-base font-medium">
-                {t('library.watch.viewingHours')}
-              </CardTitle>
-              {peak && (
-                <Badge variant="outline">
-                  {t('library.watch.peak')} {formatHourOfDay(peak.peakHour)}
-                </Badge>
-              )}
-            </div>
+            <CardTitle className="text-base font-medium">{t('common:labels.completion')}</CardTitle>
           </CardHeader>
           <CardContent>
-            <HourlyDistributionChart
-              data={peakTimes?.hourlyDistribution}
+            <CompletionTable servers={selectedServers} range={range} />
+          </CardContent>
+        </Card>
+
+        {/* Viewing Patterns Section - Two Columns */}
+        <div className="grid gap-6 lg:grid-cols-2">
+          {/* Left: Hourly Distribution */}
+          <Card>
+            <CardHeader>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <CardTitle className="text-base font-medium">
+                  {t('library.watch.viewingHours')}
+                </CardTitle>
+                {peak && (
+                  <Badge variant="outline">
+                    {t('library.watch.peak')} {formatHourOfDay(peak.peakHour)}
+                  </Badge>
+                )}
+              </div>
+            </CardHeader>
+            <CardContent>
+              <HourlyDistributionChart
+                data={peakTimes?.hourlyDistribution}
+                isLoading={patterns.isLoading}
+                height={220}
+              />
+            </CardContent>
+          </Card>
+
+          {/* Right: Viewing trend with highlights */}
+          <Card>
+            <CardHeader>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <CardTitle className="text-base font-medium">
+                  {t('library.watch.viewingTrend')}
+                </CardTitle>
+                {trend?.busiest && trend.quietest && (
+                  <div className="flex flex-wrap gap-2">
+                    <Badge variant="success" className="text-xs">
+                      {t('library.watch.busiest')} {formatTrendDate(trend.busiest, trend.bucket)}
+                    </Badge>
+                    <Badge variant="outline" className="text-xs">
+                      {t('library.watch.quietest')} {formatTrendDate(trend.quietest, trend.bucket)}
+                    </Badge>
+                  </div>
+                )}
+              </div>
+            </CardHeader>
+            <CardContent>
+              <MonthlyTrendChart trend={trend} isLoading={patterns.isLoading} height={220} />
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Binge Highlights Section - Full Width */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base font-medium">
+              {t('library.watch.bingeHighlights')}
+            </CardTitle>
+            <p className="text-muted-foreground text-sm">
+              {t('library.watch.bingeHighlightsDesc')}
+            </p>
+            {patterns.data?.summary && (
+              <CardAction className="text-right">
+                <p className="text-lg font-medium">
+                  {formatPercent(patterns.data.summary.consecutivePlaysPct, 0)}
+                </p>
+                <p className="text-muted-foreground text-xs">
+                  {t('library.watch.consecutivePlays')}
+                </p>
+              </CardAction>
+            )}
+          </CardHeader>
+          <CardContent>
+            <BingeHighlightsTable
+              data={patterns.data?.bingeShows}
               isLoading={patterns.isLoading}
-              height={220}
+              selectedServers={selectedServers}
+              isMultiServer={isMultiServer}
             />
           </CardContent>
         </Card>
-
-        {/* Right: Viewing trend with highlights */}
-        <Card>
-          <CardHeader>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <CardTitle className="text-base font-medium">
-                {t('library.watch.viewingTrend')}
-              </CardTitle>
-              {trend?.busiest && trend.quietest && (
-                <div className="flex flex-wrap gap-2">
-                  <Badge variant="success" className="text-xs">
-                    {t('library.watch.busiest')} {formatTrendDate(trend.busiest, trend.bucket)}
-                  </Badge>
-                  <Badge variant="outline" className="text-xs">
-                    {t('library.watch.quietest')} {formatTrendDate(trend.quietest, trend.bucket)}
-                  </Badge>
-                </div>
-              )}
-            </div>
-          </CardHeader>
-          <CardContent>
-            <MonthlyTrendChart trend={trend} isLoading={patterns.isLoading} height={220} />
-          </CardContent>
-        </Card>
       </div>
-
-      {/* Binge Highlights Section - Full Width */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base font-medium">
-            {t('library.watch.bingeHighlights')}
-          </CardTitle>
-          <p className="text-muted-foreground text-sm">{t('library.watch.bingeHighlightsDesc')}</p>
-          {patterns.data?.summary && (
-            <CardAction className="text-right">
-              <p className="text-lg font-medium">
-                {formatPercent(patterns.data.summary.consecutivePlaysPct, 0)}
-              </p>
-              <p className="text-muted-foreground text-xs">{t('library.watch.consecutivePlays')}</p>
-            </CardAction>
-          )}
-        </CardHeader>
-        <CardContent>
-          <BingeHighlightsTable
-            data={patterns.data?.bingeShows}
-            isLoading={patterns.isLoading}
-            selectedServers={selectedServers}
-            isMultiServer={isMultiServer}
-          />
-        </CardContent>
-      </Card>
     </div>
   );
 }

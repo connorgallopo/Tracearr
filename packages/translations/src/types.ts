@@ -2,7 +2,7 @@
  * Type-safe translation key definitions.
  */
 
-import type { resources, defaultNS, Namespace } from './config.js';
+import type { resources, defaultNS, Namespace } from './config.mobile.js';
 
 // ============================================================================
 // Core Type Definitions

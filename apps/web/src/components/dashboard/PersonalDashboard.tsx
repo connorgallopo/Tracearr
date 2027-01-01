@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BarChart3, Calendar, Clock, Film, Flame, Link2, Play, Trophy } from 'lucide-react';
 import { Link } from 'react-router';
@@ -51,11 +51,14 @@ function LastThirtyDays({
   streak,
   othersStreaming,
   actions,
+  onFirstLoad,
 }: {
   serverIds: string[];
   streak: number;
   othersStreaming: number | undefined;
   actions?: ReactNode;
+  /** The totals have come, which can take more lines than their placeholders. */
+  onFirstLoad: () => void;
 }) {
   const { t } = useTranslation(['pages', 'common']);
   const [now] = useState(() => new Date(Math.floor(Date.now() / 60_000) * 60_000));
@@ -68,6 +71,11 @@ function LastThirtyDays({
   const counted = { ...own, excludeShortSessions: true };
   const plays = useHistoryAggregates({ ...counted, ...windows.current });
   const playsBefore = useHistoryAggregates({ ...counted, ...windows.previous });
+
+  const hasTotals = !time.isLoading && !plays.isLoading;
+  useLayoutEffect(() => {
+    if (hasTotals) onFirstLoad();
+  }, [hasTotals, onFirstLoad]);
 
   // With no heading to ride, the toggle keeps a row of its own so the admin view stays reachable
   const actionsRow = actions ? <ActionsRow>{actions}</ActionsRow> : null;
@@ -287,6 +295,9 @@ export function PersonalDashboard({ actions }: { actions?: ReactNode }) {
   const { data: othersStreaming } = useOthersActive(selectedServerIds, isConnected, true);
 
   const hasNoPlays = myStats.isSuccess && myStats.data.daysWatched === 0;
+  // How far down the shelves stand depends on the totals, so they wait unseen for those
+  const [areTotalsThere, setAreTotalsThere] = useState(false);
+  const showShelves = useCallback(() => setAreTotalsThere(true), []);
   // The toggle rides the first heading on the page
   const isStreaming = (streams.data?.length ?? 0) > 0;
 
@@ -313,11 +324,17 @@ export function PersonalDashboard({ actions }: { actions?: ReactNode }) {
           streak={myStats.data?.currentStreak ?? 0}
           othersStreaming={othersStreaming}
           actions={isStreaming ? undefined : actions}
+          onFirstLoad={showShelves}
         />
       )}
 
       {/* The shelf sizes to its posters, so a short list shares the row with the cards instead of stranding one poster in a full-width row */}
-      <div className="flex flex-wrap items-start gap-6 empty:hidden">
+      <div
+        className={cn(
+          'flex flex-wrap items-start gap-6 empty:hidden',
+          !areTotalsThere && !hasNoPlays && 'invisible'
+        )}
+      >
         {!hasNoPlays && <TopTitles serverIds={selectedServerIds} className={SHELF} />}
         {!hasNoPlays && <HowYouWatch serverIds={selectedServerIds} className={CARD} />}
         {!hasNoPlays &&

@@ -62,7 +62,7 @@ vi.mock('@/components/layout/Layout', async () => {
   return { Layout: () => <Outlet /> };
 });
 
-import { appRoutes } from './App';
+import { appRoutes, preloadPages } from './App';
 
 // The first test to open a page also imports it
 configure({ asyncUtilTimeout: 10_000 });
@@ -98,6 +98,16 @@ describe('App routes', { timeout: 20_000 }, () => {
 
     expect(await screen.findByText('404')).toBeInTheDocument();
     expect(fetched).toEqual(new Set(['app shell']));
+  });
+
+  it('fetches ahead what an address needs, and staff pages only for a role that may open them', async () => {
+    preloadPages('/users');
+    preloadPages('/users', 'member');
+    await waitFor(() => expect(fetched).toEqual(new Set(['app shell'])));
+    preloadPages('/users', 'admin');
+    await waitFor(() => expect(fetched).toEqual(new Set(['app shell', 'users'])));
+    preloadPages('/history');
+    await waitFor(() => expect(fetched).toEqual(new Set(['app shell', 'users', 'history'])));
   });
 
   it('renders the builder page for a new automation', async () => {

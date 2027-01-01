@@ -166,6 +166,25 @@ describe('GET /map/basemap', () => {
     expect(same.statusCode).toBe(206);
   });
 
+  it('refuses part of a version in the address that is gone, whatever else the browser kept', async () => {
+    basemap.path = join(dir, 'basemap.pmtiles');
+    const ask = (version: string, headers: Record<string, string> = {}) =>
+      app.inject({
+        method: 'GET',
+        url: `/map/basemap?v=${encodeURIComponent(version)}`,
+        headers: { range: 'bytes=4-7', ...headers },
+      });
+    const gone = await ask('another', { 'if-range': '"another"' });
+    expect(gone.statusCode).toBe(416);
+    expect(gone.rawPayload).toHaveLength(0);
+    expect(gone.headers['cache-control']).toBe('no-store');
+
+    const current = (gone.headers.etag as string).replaceAll('"', '');
+    const same = await ask(current);
+    expect(same.statusCode).toBe(206);
+    expect(same.rawPayload.toString()).toBe('4567');
+  });
+
   it('clamps an open-ended range to the file end', async () => {
     basemap.path = join(dir, 'basemap.pmtiles');
     const res = await app.inject({

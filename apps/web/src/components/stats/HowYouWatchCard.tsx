@@ -10,7 +10,7 @@ import type {
   UserEngagementProfile,
 } from '@tracearr/shared';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { TIER_COLORS } from '@/components/charts/EngagementChart';
+import { TIER_COLORS } from '@/components/charts/tierColors';
 import { SectionHeading } from '@/components/dashboard/SectionHeading';
 import { formatHourOfDay, weekdayName } from '@/lib/dateFormat';
 

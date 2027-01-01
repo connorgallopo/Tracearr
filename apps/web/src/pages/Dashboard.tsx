@@ -1,4 +1,4 @@
-import { Suspense, useMemo, type ReactNode } from 'react';
+import { Suspense, useMemo, useState, type ComponentProps, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Play,
@@ -10,6 +10,7 @@ import {
   ArrowRight,
   Server as ServerIcon,
 } from 'lucide-react';
+import { useInView } from 'react-intersection-observer';
 import { Link, useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -29,8 +30,33 @@ import { useServerColorMap } from '@/hooks/useServerColorMap';
 import { useSocket } from '@/hooks/useSocket';
 import { formatWatchTime } from '@/lib/dateFormat';
 import { lazyPage } from '@/lib/lazyPage';
+import { cn } from '@/lib/utils';
 
 const StreamCard = lazyPage(() => import('@/components/map/StreamCard').then((m) => m.StreamCard));
+const MAP_HEIGHT = 320;
+
+/** The map library is the largest file of the page, so it waits until the map is nearly on screen. */
+function StreamLocations(props: Omit<ComponentProps<typeof StreamCard>, 'height'>) {
+  const { ref, inView } = useInView({
+    rootMargin: '200px',
+    triggerOnce: true,
+    fallbackInView: true,
+  });
+  const placeholder = (
+    <div className="bg-muted/30 w-full animate-pulse" style={{ height: MAP_HEIGHT }} />
+  );
+  return (
+    <div ref={ref}>
+      {inView ? (
+        <Suspense fallback={placeholder}>
+          <StreamCard {...props} height={MAP_HEIGHT} />
+        </Suspense>
+      ) : (
+        placeholder
+      )}
+    </div>
+  );
+}
 
 function ServerDashboard({ actions }: { actions?: ReactNode }) {
   const { t } = useTranslation(['pages', 'common']);
@@ -62,6 +88,9 @@ function ServerDashboard({ actions }: { actions?: ReactNode }) {
   }, [sessions, selectedServers]);
 
   const hasActiveStreams = (sessions?.length ?? 0) > 0;
+  // Stays set when another choice of servers loads, as the page is in use then
+  const [isStreamCountKnown, setIsStreamCountKnown] = useState(false);
+  if (sessions && !isStreamCountKnown) setIsStreamCountKnown(true);
 
   if (statsError || sessionsError) {
     return (
@@ -127,24 +156,24 @@ function ServerDashboard({ actions }: { actions?: ReactNode }) {
 
       <NowPlayingSection sessions={sortedSessions} />
 
-      {/* Stream Map - only show when there are active streams */}
-      {hasActiveStreams && (
-        <section>
-          <SectionHeading icon={MapPin} title={t('dashboard.streamLocations')} />
-          <Card className="overflow-hidden py-0">
-            <Suspense fallback={<div className="bg-muted/30 h-[320px] w-full animate-pulse" />}>
-              <StreamCard
+      {/* How far down these stand depends on the streams above, so they wait unseen for those */}
+      <div className={cn('space-y-6 empty:hidden', !isStreamCountKnown && 'invisible')}>
+        {/* Stream Map - only show when there are active streams */}
+        {hasActiveStreams && (
+          <section>
+            <SectionHeading icon={MapPin} title={t('dashboard.streamLocations')} />
+            <Card className="overflow-hidden py-0">
+              <StreamLocations
                 sessions={sessions}
-                height={320}
                 isMultiServer={isMultiServer}
                 serverColorMap={serverColorMap}
               />
-            </Suspense>
-          </Card>
-        </section>
-      )}
+            </Card>
+          </section>
+        )}
 
-      <ServerResourcesSection />
+        <ServerResourcesSection />
+      </div>
     </div>
   );
 }

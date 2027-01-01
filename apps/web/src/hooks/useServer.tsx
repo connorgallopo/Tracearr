@@ -122,10 +122,12 @@ export function ServerProvider({ children }: { children: ReactNode }) {
     }
   }, [isSignedOut]);
 
-  const selectedServerIds = useMemo(
-    () => (user && servers ? serversOfChoice(choice, accessibleServers) : choice.lastIds),
-    [user, servers, choice, accessibleServers]
-  );
+  const selectedServerIds = useMemo(() => {
+    if (user && servers) return serversOfChoice(choice, accessibleServers);
+    // Without a stored choice the session still names every server the user can open, so a page
+    // does not ask for everything first and for the same servers by id once the list is there.
+    return choice.lastIds.length > 0 ? choice.lastIds : (user?.serverIds ?? []);
+  }, [user, servers, choice, accessibleServers]);
 
   const selectServers = useCallback(
     (serverIds: string[]) => {

@@ -11,7 +11,7 @@ import type {
   TriggerNode,
 } from './automations/index.js';
 import type { NotificationToast } from './destinations.js';
-import type { ListMeta } from './listQuery.js';
+import type { ListMeta } from './listPage.js';
 import type { UpgradeWarning } from './releaseNotes.js';
 import type { ResolutionBucket, ResolutionLabel } from './resolution.js';
 import type { ServerType } from './serverTypes.js';

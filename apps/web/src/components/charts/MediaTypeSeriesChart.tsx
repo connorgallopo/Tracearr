@@ -215,7 +215,8 @@ export function MediaTypeSeriesChart({
     <HighchartsReact
       highcharts={Highcharts}
       options={options}
-      containerProps={{ style: { width: '100%', height: '100%' } }}
+      // Empty for a moment until the library has drawn, and without this height the page jumps
+      containerProps={{ style: { width: '100%', height: '100%', minHeight: height } }}
     />
   );
 }

@@ -1,7 +1,8 @@
-import { Suspense, useEffect } from 'react';
+import { isValidElement, Suspense, useEffect, type ReactNode } from 'react';
 import {
   createBrowserRouter,
   createRoutesFromElements,
+  matchRoutes,
   Navigate,
   Outlet,
   Route,
@@ -13,12 +14,14 @@ import { RoleRoute } from '@/components/auth/RoleRoute';
 import { FullPageSpinner, NavigationBar, PageBoundary, WaitStatus } from '@/components/PageLoading';
 import { RedirectWithSearch } from '@/components/RedirectWithSearch';
 import { RouteError } from '@/components/RouteError';
+import { useAuth } from '@/hooks/useAuth';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useMaintenanceMode } from '@/hooks/useMaintenanceMode';
 import { BASE_URL } from '@/lib/basePath';
 import { dismissMissingFileNotice } from '@/lib/chunkErrors';
-import { lazyPage } from '@/lib/lazyPage';
-import { STAFF_ROLES } from '@tracearr/shared';
+import { lazyPage, type LazyPage } from '@/lib/lazyPage';
+import { readServerChoice } from '@/lib/serverChoice';
+import { STAFF_ROLES, type UserRole } from '@tracearr/shared';
 import { Maintenance } from '@/pages/Maintenance';
 import { NotFound } from '@/pages/NotFound';
 
@@ -202,10 +205,40 @@ export const appRoutes = (
   </Route>
 );
 
-const router = createBrowserRouter(createRoutesFromElements(appRoutes), { basename: BASE_URL });
+const routes = createRoutesFromElements(appRoutes);
+const router = createBrowserRouter(routes, { basename: BASE_URL });
+
+/** False at a role guard that `role` does not pass, or may not. */
+function preloadElement(element: ReactNode, role: UserRole | undefined): boolean {
+  if (!isValidElement<{ children?: ReactNode; roles?: UserRole[] }>(element)) return true;
+  const { type, props } = element;
+  if (type === RoleRoute && !(role && props.roles?.includes(role))) return false;
+  if (typeof type === 'function' && 'preload' in type) (type as LazyPage).preload();
+  return preloadElement(props.children, role);
+}
+
+/**
+ * Fetches the code of every page an address needs at once, where rendering would only find
+ * out about the next one when the one around it is there.
+ */
+export function preloadPages(pathname: string, role?: UserRole): void {
+  matchRoutes(routes, pathname, BASE_URL)?.every(({ route }) =>
+    preloadElement(route.element, role)
+  );
+}
 
 export function App() {
   const { isInMaintenance } = useMaintenanceMode();
+  const role = useAuth().user?.role;
+
+  // The session request goes out in an effect of its provider, which runs after this one. It
+  // has to be on its way first: every page waits for it, and a browser opens few connections.
+  // A browser without stored servers is most likely signed out, and gets the sign-in page alone.
+  useEffect(() => {
+    if (!role && readServerChoice().lastIds.length === 0) return;
+    const timer = setTimeout(() => preloadPages(window.location.pathname, role), 0);
+    return () => clearTimeout(timer);
+  }, [role]);
 
   if (isInMaintenance) {
     return <Maintenance />;

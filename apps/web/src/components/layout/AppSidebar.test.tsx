@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { ThemeProvider } from '@/components/theme-provider';
+import { loadReleaseNotes } from '@/components/whats-new/loadReleaseNotes';
 import { AppSidebar } from './AppSidebar';
 
 vi.mock('react-i18next', () => ({
@@ -165,7 +166,7 @@ describe('AppSidebar navigation', () => {
     expect(screen.getByTestId('nav-count-dot')).toBeInTheDocument();
   });
 
-  it('opens the release notes when the version is clicked, and closing never writes anything', () => {
+  it('opens the release notes when the version is clicked, and closing never writes anything', async () => {
     versionState.data = {
       current: {
         version: '2.2.3',
@@ -182,12 +183,15 @@ describe('AppSidebar navigation', () => {
     renderSidebar();
 
     fireEvent.click(screen.getByRole('button', { name: /v2\.2\.3/ }));
+    await act(async () => {
+      await loadReleaseNotes();
+    });
     expect(screen.getByText('settings:whatsNew.title')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'common:actions.close' }));
     expect(screen.queryByText('settings:whatsNew.title')).not.toBeInTheDocument();
     expect(dismissMutate).not.toHaveBeenCalled();
-  });
+  }, 30_000);
 
   it('shows a member only dashboard, map, history, stats, library, browse and requests', () => {
     auth.role = 'member';

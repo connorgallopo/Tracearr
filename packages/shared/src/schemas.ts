@@ -6,6 +6,14 @@ import { z } from 'zod';
 import { LOGIN_ACCESS, isValidTimezone } from './constants.js';
 import { listDateBoundSchema, listSortSchema } from './listQuery.js';
 import { PLAYBACK_DECISIONS } from './playbackDecision.js';
+import {
+  BANDWIDTH_PEAK_STREAMS,
+  LIBRARY_MEDIA_TYPES,
+  PEOPLE_RANKS,
+  splitListParam,
+  USER_SORT_FIELDS,
+  VIOLATION_SORT_FIELDS,
+} from './queryParams.js';
 import { SERVER_TYPES, assertNever } from './serverTypes.js';
 import { MEDIA_TYPES } from './types.js';
 
@@ -386,14 +394,6 @@ export const ownerLinkBodySchema = z.object({ serverUserId: uuidSchema });
 
 export const ownerLinkParamSchema = z.object({ serverUserId: uuidSchema });
 
-export const USER_SORT_FIELDS = [
-  'username',
-  'trustScore',
-  'joinedAt',
-  'lastActivityAt',
-  'role',
-  'pendingViolations',
-] as const;
 export const userSortFieldSchema = z.enum(USER_SORT_FIELDS);
 export type UserSortField = z.infer<typeof userSortFieldSchema>;
 
@@ -471,21 +471,6 @@ const commaSeparatedArray = <T extends z.ZodType>(
       schema.array().optional()
     )
     .transform((arr) => (arr && arr.length > 0 ? arr : undefined));
-
-/** Free text values as one comma separated param, their own commas escaped. */
-export function joinListParam(values: string[]): string {
-  return values
-    .map((value) => value.replace(/[%,]/g, (char) => encodeURIComponent(char)))
-    .join(',');
-}
-
-/** The values joinListParam joined. Text nobody escaped stays as it is. */
-export function splitListParam(param: string): string[] {
-  return param
-    .split(',')
-    .filter(Boolean)
-    .map((value) => value.replace(/%2C|%25/g, (escaped) => decodeURIComponent(escaped)));
-}
 
 export const historyQuerySchema = z.object({
   // Pagination - cursor-based for infinite scroll (more efficient than offset for large datasets)
@@ -737,7 +722,6 @@ export const bulkDeleteAutomationsSchema = z.object({
 // Violation Schemas
 // ============================================================================
 
-export const VIOLATION_SORT_FIELDS = ['createdAt', 'severity', 'user', 'rule'] as const;
 export const violationSortFieldSchema = z.enum(VIOLATION_SORT_FIELDS);
 export type ViolationSortField = z.infer<typeof violationSortFieldSchema>;
 
@@ -838,21 +822,12 @@ export const playsQuerySchema = playsBreakdownQuerySchema.safeExtend({
   buckets: z.literal('range').optional(),
 });
 
-export const BANDWIDTH_PEAK_STREAMS = ['remote', 'all'] as const;
 export type BandwidthPeakStreams = (typeof BANDWIDTH_PEAK_STREAMS)[number];
 
 export const bandwidthPeakQuerySchema = statsQuerySchema.safeExtend({
   streams: z.enum(BANDWIDTH_PEAK_STREAMS).default('remote'),
 });
 
-export const PEOPLE_RANKS = [
-  'plays',
-  'hours',
-  'data',
-  'transcodes',
-  'requests',
-  'lastSeen',
-] as const;
 export const peopleRankSchema = z.enum(PEOPLE_RANKS);
 export type PeopleRank = z.infer<typeof peopleRankSchema>;
 
@@ -1338,7 +1313,6 @@ export const libraryGrowthQuerySchema = z
     message: dateValidationRefinements.startNotAfterEnd.message,
   });
 
-export const LIBRARY_MEDIA_TYPES = ['movie', 'show', 'artist'] as const;
 export const libraryMediaTypeSchema = z.enum(LIBRARY_MEDIA_TYPES);
 export type LibraryMediaType = z.infer<typeof libraryMediaTypeSchema>;
 /** A media type picker value; 'all' is for pages that can also show every type at once. */

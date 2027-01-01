@@ -43,7 +43,7 @@ import { formatDate, formatDuration } from '@/lib/dateFormat';
 import { getAvatarUrl } from '@/components/users/utils';
 import { LocalBadge } from '@/components/sessions/LocalBadge';
 import { AvatarWithProfile } from '@/components/sessions/AvatarWithProfile';
-import { TIER_COLORS } from '@/components/charts/EngagementChart';
+import { TIER_COLORS } from '@/components/charts/tierColors';
 import {
   PLAYBACK_DECISION_LABEL_KEYS,
   getMediaDisplay,
