@@ -136,24 +136,6 @@ export {
 
 // Helper utilities
 export {
-  // Auth helpers
-  generateTestToken,
-  generateExpiredToken,
-  generateInvalidToken,
-  decodeToken,
-  verifyTestToken,
-  generateOwnerToken,
-  generateAdminToken,
-  generateMemberToken,
-  authHeaders,
-  ownerAuthHeaders,
-  adminAuthHeaders,
-  memberAuthHeaders,
-  getTestJwtSecret,
-  generateMobilePairingToken,
-  generateQRPairingPayload,
-  type TestTokenPayload,
-  type GenerateTokenOptions,
   // Time helpers
   relativeDate,
   time,

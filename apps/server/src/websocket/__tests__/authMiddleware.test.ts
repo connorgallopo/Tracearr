@@ -32,7 +32,7 @@ vi.mock('../../services/settings.js', () => ({ getSetting: vi.fn() }));
 
 import { resolveBetterAuthSession } from '../../lib/sessionResolver.js';
 import { db } from '../../db/client.js';
-import jwt from 'jsonwebtoken';
+import { createSigner } from 'fast-jwt';
 import { loadJwtRevokeSettings } from '../../plugins/auth.js';
 import { getSetting } from '../../services/settings.js';
 import { resolveSocketUser, checkMobileBlacklist } from '../index.js';
@@ -82,8 +82,8 @@ describe('resolveSocketUser', () => {
     vi.mocked(getSetting).mockResolvedValue(new Date(now * 1000).toISOString() as never);
     await loadJwtRevokeSettings();
     const owner = { userId: 'u1', username: 'owner', role: 'owner', serverIds: [] };
-    const sign = (iat: number) =>
-      jwt.sign({ ...owner, iat }, 'socket-test-secret-32-characters-long');
+    const signer = createSigner({ key: 'socket-test-secret-32-characters-long' });
+    const sign = (iat: number) => signer({ ...owner, iat });
     vi.mocked(resolveBetterAuthSession).mockResolvedValue(null);
 
     try {

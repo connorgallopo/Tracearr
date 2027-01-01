@@ -5,7 +5,7 @@
 import type { IncomingMessage, Server as HttpServer } from 'http';
 import { Server } from 'socket.io';
 import type { Socket } from 'socket.io';
-import jwt from 'jsonwebtoken';
+import { createVerifier } from 'fast-jwt';
 import { eq } from 'drizzle-orm';
 import type {
   ServerToClientEvents,
@@ -55,7 +55,7 @@ function verifyToken(token: string): AuthUser {
     throw new Error('JWT_SECRET not configured');
   }
 
-  const decoded = jwt.verify(token, secret) as AuthUser & { iat?: number };
+  const decoded = createVerifier({ key: secret })(token) as AuthUser & { iat?: number };
   if (isTokenRevoked(decoded.iat)) throw new Error('token revoked');
   return decoded;
 }
