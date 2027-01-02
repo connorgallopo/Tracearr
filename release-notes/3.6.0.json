@@ -1,9 +1,13 @@
 {
   "version": "3.6.0",
   "date": "2026-12-31",
-  "headline": "What makes your server transcode, when it was down, and more of your history",
+  "headline": "Faster pages and imports, less memory, and what makes your server transcode",
   "upgradeWarning": "All-in-one image: the first start moves your database to PostgreSQL 18. Back up first, and don't go back to an older image afterwards.",
   "highlights": [
+    {
+      "title": "Faster and lighter all around",
+      "body": "Importing history takes a third of the time. Long histories open up to 3x faster and take up to 8x less space. Pages need over a third less memory, and Tracearr uses about half the CPU while people are watching. First visits load up to 40% faster. Downloads are over 60% smaller than in 3.0."
+    },
     {
       "title": "What makes your server transcode",
       "body": "Stats → Devices shows which devices and formats transcode most, whose they are, and what changed, such as 4K sent as 1080p."
@@ -35,8 +39,16 @@
     },
     {
       "type": "improved",
-      "text": "the all-in-one image runs PostgreSQL 18 and is a third smaller to download",
+      "text": "the all-in-one image runs PostgreSQL 18 and is half the download of 3.5",
       "docs": "https://docs.tracearr.com/getting-started/installation/supervised#the-move-to-postgresql-18"
+    },
+    {
+      "type": "improved",
+      "text": "updates after this one download less, about 15 MB when only Tracearr itself changed"
+    },
+    {
+      "type": "improved",
+      "text": "reloading the Dashboard, History or Library shows its data about 3x faster"
     },
     {
       "type": "improved",
@@ -65,6 +77,10 @@
     {
       "type": "note",
       "text": "some totals shift a little, as more pages now count plays and watched titles the same way"
+    },
+    {
+      "type": "note",
+      "text": "after updating, your play history is made smaller in the background, usually within minutes"
     }
   ]
 }
