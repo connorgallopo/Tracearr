@@ -60,15 +60,16 @@ describe('stale sweep beyond seven days', () => {
     'leaves a compressed open row to the startup pass, which closes it under a low decompression cap',
     { timeout: 120_000 },
     async () => {
-      const { server, session, startedAt, lastSeenAt } = await openSession(120);
-      // A neighboring segment the stop must not decompress along with its own.
+      const { session, startedAt, lastSeenAt } = await openSession(120);
+      // Plays of another server, whose batch the stop must not decompress along with its own.
+      const neighbor = await createTestServer({ type: 'plex' });
       const other = await createTestServerUser({
-        serverId: server.id,
+        serverId: neighbor.id,
         userId: (await createTestUser()).id,
       });
       for (let i = 0; i < 40; i++) {
         await createTestSession({
-          serverId: server.id,
+          serverId: neighbor.id,
           serverUserId: other.id,
           state: 'stopped',
           startedAt: new Date(startedAt.getTime() + i * 60_000),

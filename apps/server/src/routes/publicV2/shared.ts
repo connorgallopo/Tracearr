@@ -339,7 +339,7 @@ async function findCandidateChainIds(
  * When the last segment of any of these chains that comes after `cursor` started, or the cursor
  * itself without one. A segment can start any time after the one before it, so this looks at
  * everything since. The segments of a chain other than its first name it in reference_id, and
- * compressed chunks are segmented by account, which is what keeps the look short.
+ * compressed chunks are sorted by account, which is what keeps the look short.
  */
 async function lastSegmentStart(
   conditions: SQL[],

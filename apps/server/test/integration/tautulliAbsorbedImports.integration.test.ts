@@ -17,10 +17,12 @@ import { db, recreatePool } from '../../src/db/client.js';
 import { MAX_POINT_UPDATES_PER_PASS } from '../../src/db/timescale.js';
 import { TautulliService } from '../../src/services/tautulli.js';
 import { compressSessionChunks } from '../../src/test/compressChunks.js';
+import { BATCH_ROWS, fillBatch, firstAccountId } from '../../src/test/packedPlays.js';
 
 const DAY_MS = 86_400_000;
 const MIN_MS = 60_000;
-const FILLER_SESSIONS = 40;
+/** The minutes the filler's plays and the groups are spread over */
+const SPAN = 40;
 
 /** Uncompressed heap rows across the compressed-age sessions chunks, and whether each is compressed */
 async function oldChunkHeaps() {
@@ -41,9 +43,9 @@ async function oldChunkHeaps() {
 }
 
 /**
- * FILLER_SESSIONS Tautulli imports of one account, one a minute, and between them `groups` stored
- * plays each with one later import Tautulli has merged into it: each group in its own account's
- * batch when `lone`, otherwise all in one. The first group's root points at its absorbed play.
+ * BATCH_ROWS imports of one account, which fill a compressed batch, and at the same time
+ * `groups` stored plays in the next, each with one later import Tautulli has merged into it: each
+ * group of its own account when `lone`, otherwise all of one. The first group's root points at its absorbed play.
  * The database's decompression cap is 10 while it runs, so a write that kept the cap fails.
  */
 async function removeThroughCompressedChunk(
@@ -51,8 +53,8 @@ async function removeThroughCompressedChunk(
   opts: { lone: boolean; match: boolean }
 ) {
   const server = await createTestServer({ type: 'plex' });
-  const newAccount = async () =>
-    createTestServerUser({ serverId: server.id, userId: (await createTestUser()).id });
+  const newAccount = async (id?: string) =>
+    createTestServerUser({ id, serverId: server.id, userId: (await createTestUser()).id });
   const base = new Date(Math.floor((Date.now() - 60 * DAY_MS) / DAY_MS) * DAY_MS + DAY_MS / 4);
   const tautulliImport = (serverUserId: string, ref: string, startedAt: Date) =>
     createTestSession({
@@ -64,16 +66,14 @@ async function removeThroughCompressedChunk(
       startedAt,
       durationMs: 10_000,
     });
-  const filler = await newAccount();
-  for (let i = 0; i < FILLER_SESSIONS; i++) {
-    await tautulliImport(filler.id, `filler-${i}`, new Date(base.getTime() + i * MIN_MS));
-  }
+  const filler = await newAccount(firstAccountId());
+  await fillBatch(server.id, filler.id, base, { imported: true, minutes: SPAN });
   const shared = await newAccount();
   const absorbing = [];
   for (let i = 0; i < groups; i++) {
     const account = opts.lone ? await newAccount() : shared;
     const started = new Date(
-      base.getTime() + MIN_MS / 2 + Math.floor((i * (FILLER_SESSIONS - 1)) / groups) * MIN_MS + i
+      base.getTime() + MIN_MS / 2 + Math.floor((i * (SPAN - 1)) / groups) * MIN_MS + i
     );
     const root = await tautulliImport(account.id, `root-${i}`, started);
     const absorbed = await tautulliImport(
@@ -173,6 +173,6 @@ describe('removing plays Tautulli merged into another play', { timeout: 120_000 
     });
     expect(deleted).toBe(groups);
     expect(left).toEqual({ absorbed: 0, roots: groups, references: 0 });
-    expect(after.heap).toBe(groups + FILLER_SESSIONS);
+    expect(after.heap).toBe(groups + BATCH_ROWS);
   });
 });

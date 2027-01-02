@@ -1150,8 +1150,8 @@ export async function importJellystatBackup(
     if (updateBatch.length > 0) {
       await db.transaction(async (tx) => {
         // Every UPDATE here shares one transaction, so the decompression cap
-        // accumulates across the whole batch, and the id plus started_at match no
-        // segmentby column - each row decompresses its segment. Imports ran
+        // accumulates across the whole batch: each row decompresses the batch
+        // that holds it. Imports ran
         // uncapped before the cap came back globally; keep that, scoped to
         // this transaction.
         await uncapDecompressionForTx(tx);

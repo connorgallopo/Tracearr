@@ -16,6 +16,7 @@ import {
   LIBRARY_AGGREGATES,
   getActiveAggregateNames,
   refreshLibraryAggregates,
+  uncapDecompressionForTx,
 } from '../db/timescale.js';
 import {
   clearStuckMaintenanceJobs,
@@ -503,7 +504,10 @@ export const debugRoutes: FastifyPluginAsync = async (app) => {
       await db.delete(terminationLogs).where(sql`server_user_id = ANY(${serverUserIdArray})`);
 
       // Delete sessions for these server users
-      await db.delete(sessions).where(sql`server_user_id = ANY(${serverUserIdArray})`);
+      await db.transaction(async (tx) => {
+        await uncapDecompressionForTx(tx);
+        await tx.delete(sessions).where(sql`server_user_id = ANY(${serverUserIdArray})`);
+      });
       await clearHistoryCursor(app.redis);
     }
 

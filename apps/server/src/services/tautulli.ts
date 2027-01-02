@@ -1661,8 +1661,8 @@ export class TautulliService {
     }>;
     if (rows.length === 0) return [];
     // The writes are bounded below by minStart only, so they reach every compressed batch of the
-    // server from there on; a point write on the row's constant key and segment reaches only the
-    // batch holding the row.
+    // server from there on; a point write on the row's constant key, server and account reaches only
+    // the batch holding the row.
     const pointWrites =
       rows.length <= MAX_POINT_UPDATES_PER_PASS &&
       rangeReachesChunk(compressed, { start: minStart });
@@ -1900,10 +1900,9 @@ export class TautulliService {
         if (pendingUpdates.length > 0) {
           await db.transaction(async (tx) => {
             // The cap on decompressed tuples is per transaction, so it adds up
-            // across every UPDATE below, and the id plus started_at match no
-            // segmentby column - each row decompresses its segment. Enrichment
-            // ran uncapped before the cap came back globally; keep that, scoped
-            // to this transaction.
+            // across every UPDATE below, each of which decompresses the batch
+            // that holds its row. Enrichment ran uncapped before the cap came
+            // back globally; keep that, scoped to this transaction.
             await uncapDecompressionForTx(tx);
             for (const update of pendingUpdates) {
               await tx.update(sessions).set(update.data).where(storedSessionRowById(update));

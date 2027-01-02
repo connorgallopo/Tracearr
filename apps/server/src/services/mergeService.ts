@@ -13,6 +13,7 @@ import {
   desc,
   eq,
   inArray,
+  isNotNull,
   isNull,
   like,
   lt,
@@ -25,7 +26,6 @@ import {
 import {
   rankMergeTarget,
   SERVER_PROFILES,
-  TIME_MS,
   type LoginAccess,
   type MergeRankInput,
   type UserRole,
@@ -38,7 +38,6 @@ import type {
   UserMergeResult,
 } from '@tracearr/shared';
 import { db } from '../db/client.js';
-import { floorToUtcDay } from '../db/sessions/rules.js';
 import {
   users,
   serverUsers,
@@ -46,30 +45,29 @@ import {
   serverUserExternalAliases,
   servers,
   sessions,
-  automationRuns,
   automations,
-  mediaRequests,
   plexAccounts,
   mobileSessions,
   mobileTokens,
   newsletters,
   newsletterSendRecipients,
   terminationLogs,
-  mediaDownloads,
   authAccounts,
   userMergeAudits,
   dismissals,
 } from '../db/schema.js';
-import {
-  getTimescaleStatus,
-  safeFullRefreshAggregate,
-  uncapDecompressionForTx,
-} from '../db/timescale.js';
 import { invalidateAutomationsCache } from '../jobs/poller/database.js';
 import { getAuth } from '../lib/auth.js';
 import { assertOwnerKeepsALoginAfter } from '../lib/authGuards.js';
 import { upsertTofaAccount } from '../lib/memberLogin.js';
 import { refreshUserSessionSnapshots, revokeSessionsForUsers } from '../lib/revoke.js';
+import { notFolding } from '../utils/representativeAccount.js';
+import {
+  moveAccountRows,
+  moveAtOnceFrom,
+  movePlaysLater,
+  refreshCombinedHistory,
+} from './accountFolding.js';
 import { forgetPolledProfiles, moveProfilesToAccount } from './profiles.js';
 import {
   recomputeIdentityAggregates,
@@ -340,7 +338,7 @@ async function combineServerUsers(
   tx: Tx,
   sourceServerUserId: string,
   targetServerUserId: string
-): Promise<string[]> {
+): Promise<{ droppedRuleNames: string[]; movedFrom: Date | null }> {
   const [sourceSu] = await tx
     .select()
     .from(serverUsers)
@@ -355,31 +353,13 @@ async function combineServerUsers(
     throw new MergeValidationError('server user disappeared during merge');
   }
 
-  // server_user_id is a compress_segmentby key, so repointing an account with
-  // real history rewrites whole compressed segments. The default per-DML cap
-  // aborts the merge partway through once that gets large enough.
-  await uncapDecompressionForTx(tx);
-
+  // First, as it waits for plays on their way to the source and keeps more from coming
   await tx
-    .update(sessions)
-    .set({ serverUserId: targetServerUserId })
-    .where(eq(sessions.serverUserId, sourceServerUserId));
-  await tx
-    .update(automationRuns)
-    .set({ serverUserId: targetServerUserId })
-    .where(eq(automationRuns.serverUserId, sourceServerUserId));
-  await tx
-    .update(terminationLogs)
-    .set({ serverUserId: targetServerUserId })
-    .where(eq(terminationLogs.serverUserId, sourceServerUserId));
-  await tx
-    .update(mediaRequests)
-    .set({ serverUserId: targetServerUserId })
-    .where(eq(mediaRequests.serverUserId, sourceServerUserId));
-  await tx
-    .update(mediaDownloads)
-    .set({ serverUserId: targetServerUserId })
-    .where(eq(mediaDownloads.serverUserId, sourceServerUserId));
+    .update(serverUsers)
+    .set({ foldingIntoId: targetServerUserId })
+    .where(eq(serverUsers.foldingIntoId, sourceServerUserId));
+  const movedFrom = await moveAtOnceFrom(tx, sourceSu);
+  await moveAccountRows(tx, sourceServerUserId, targetServerUserId, movedFrom);
   await moveProfilesToAccount(tx, sourceServerUserId, targetServerUserId);
 
   // Per-user rule overrides: primary wins on name conflicts, the rest move over.
@@ -450,9 +430,27 @@ async function combineServerUsers(
       set: { serverUserId: targetServerUserId },
     });
 
-  await tx.delete(serverUsers).where(eq(serverUsers.id, sourceServerUserId));
+  if (movedFrom) {
+    // Nothing may find it by an id or a login any more, and its trust no longer counts
+    await tx.delete(serverUserLinks).where(eq(serverUserLinks.serverUserId, sourceServerUserId));
+    await tx
+      .update(serverUsers)
+      .set({
+        foldingIntoId: targetServerUserId,
+        externalId: `folding:${sourceServerUserId}`,
+        plexAccountId: null,
+        cloudIdentityId: null,
+        email: null,
+        trustScore: targetSu.trustScore,
+        removedAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .where(eq(serverUsers.id, sourceServerUserId));
+  } else {
+    await tx.delete(serverUsers).where(eq(serverUsers.id, sourceServerUserId));
+  }
 
-  return droppedRuleNames;
+  return { droppedRuleNames, movedFrom };
 }
 
 export interface MergeUsersOptions {
@@ -475,6 +473,8 @@ export async function mergeUsers(
   }
 
   let combinedHistory: { oldest: Date | null; newest: Date | null } | undefined;
+  // Of each combined account, from when on its plays have moved, and null where all have
+  const movedFrom: (Date | null)[] = [];
   const result = await db.transaction(async (tx) => {
     const source = await loadIdentitySnapshot(tx, sourceUserId);
     const target = await loadIdentitySnapshot(tx, targetUserId);
@@ -488,11 +488,11 @@ export async function mergeUsers(
     const sourceSus = await tx
       .select({ id: serverUsers.id, serverId: serverUsers.serverId })
       .from(serverUsers)
-      .where(eq(serverUsers.userId, sourceUserId));
+      .where(and(eq(serverUsers.userId, sourceUserId), notFolding));
     const targetSus = await tx
       .select({ id: serverUsers.id, serverId: serverUsers.serverId })
       .from(serverUsers)
-      .where(eq(serverUsers.userId, targetUserId));
+      .where(and(eq(serverUsers.userId, targetUserId), notFolding));
 
     const plan = planServerUserMoves(sourceSus, targetSus);
 
@@ -528,13 +528,19 @@ export async function mergeUsers(
 
     const droppedRuleNames: string[] = [];
     for (const combine of plan.combines) {
-      const dropped = await combineServerUsers(
+      const combined = await combineServerUsers(
         tx,
         combine.sourceServerUserId,
         combine.targetServerUserId
       );
-      droppedRuleNames.push(...dropped);
+      droppedRuleNames.push(...combined.droppedRuleNames);
+      movedFrom.push(combined.movedFrom);
     }
+    // Whoever still has plays to move belongs to the same person as the account they go to
+    await tx
+      .update(serverUsers)
+      .set({ userId: targetUserId })
+      .where(and(eq(serverUsers.userId, sourceUserId), isNotNull(serverUsers.foldingIntoId)));
 
     if (plan.repointServerUserIds.length > 0) {
       await tx
@@ -669,36 +675,19 @@ export async function mergeUsers(
   await refreshUserSessionSnapshots(targetUserId);
   await revokeSessionsForUsers([sourceUserId, targetUserId]);
 
+  const started = movedFrom.filter((from) => from !== null);
+  if (started.length > 0) movePlaysLater();
   if (combinedHistory?.oldest && combinedHistory.newest) {
-    void refreshCombinedHistory(combinedHistory.oldest, combinedHistory.newest);
+    const oldest =
+      started.length === movedFrom.length
+        ? new Date(Math.min(...started.map((from) => from.getTime())))
+        : combinedHistory.oldest;
+    if (oldest <= combinedHistory.newest) {
+      void refreshCombinedHistory(oldest, combinedHistory.newest);
+    }
   }
 
   return result;
-}
-
-// The continuous aggregates group by server_user_id and their policies only revisit the last few
-// days, so older buckets keep the absorbed account's id until something refreshes them. Not awaited:
-// years of history take minutes in batches. A failed batch stays invalidated for the next refresh
-// that covers it.
-async function refreshCombinedHistory(oldest: Date, newest: Date): Promise<void> {
-  try {
-    const timescale = await getTimescaleStatus();
-    if (!timescale.extensionInstalled) return;
-    // Materializing today's bucket would hide every session recorded after it from real-time reads.
-    const end = new Date(
-      Math.min(newest.getTime() + TIME_MS.DAY, floorToUtcDay(new Date()).getTime())
-    );
-    for (const aggregate of timescale.continuousAggregates) {
-      const failures = await safeFullRefreshAggregate(aggregate, oldest, end);
-      if (failures.length > 0) {
-        console.warn(
-          `[Merge] ${failures.length} ${aggregate} refresh batch(es) failed for combined history`
-        );
-      }
-    }
-  } catch (err) {
-    console.error('[Merge] Aggregate refresh after a same-server combine failed:', err);
-  }
 }
 
 /**
@@ -740,7 +729,7 @@ export async function splitServerUser(
     const [serverUser] = await tx
       .select()
       .from(serverUsers)
-      .where(eq(serverUsers.id, serverUserId))
+      .where(and(eq(serverUsers.id, serverUserId), notFolding))
       .limit(1);
     if (!serverUser) {
       throw new ServerUserNotFoundError(serverUserId);
@@ -749,7 +738,7 @@ export async function splitServerUser(
     const siblings = await tx
       .select({ id: serverUsers.id })
       .from(serverUsers)
-      .where(eq(serverUsers.userId, serverUser.userId));
+      .where(and(eq(serverUsers.userId, serverUser.userId), notFolding));
     if (siblings.length < 2 && !options.allowLastAccount) {
       throw new MergeValidationError('cannot split the only server account of an identity');
     }
@@ -858,7 +847,7 @@ export async function splitServerUser(
     await tx
       .update(serverUsers)
       .set({ userId: newUser.id, updatedAt: new Date() })
-      .where(eq(serverUsers.id, serverUserId));
+      .where(or(eq(serverUsers.id, serverUserId), eq(serverUsers.foldingIntoId, serverUserId)));
 
     // The sign-in rows that name this account go with it, so blocking the old identity later can
     // never log out this person's Jellyfin or Emby token. A plex.tv or tofa cloud account the old
@@ -1149,7 +1138,7 @@ async function loadMergeIdentities(
       })
       .from(serverUsers)
       .innerJoin(servers, eq(serverUsers.serverId, servers.id))
-      .where(inArray(serverUsers.userId, userIds)),
+      .where(and(inArray(serverUsers.userId, userIds), notFolding)),
     db
       .select({ userId: plexAccounts.userId, count: sql<number>`count(*)::int` })
       .from(plexAccounts)

@@ -65,6 +65,7 @@ import {
 } from '../services/profiles.js';
 import { terminateSession } from '../services/termination.js';
 import { getCurrentVersion } from '../utils/buildInfo.js';
+import { notFolding } from '../utils/representativeAccount.js';
 import { serverOrderBy } from '../utils/serverOrder.js';
 import { countStreams } from '../utils/streamCounts.js';
 import { generateOpenAPIDocument } from './public.openapi.js';
@@ -439,7 +440,7 @@ export const publicRoutes: FastifyPluginAsync = async (app) => {
     const serverId = filter.success ? filter.data.serverId : undefined;
     const offset = (page - 1) * pageSize;
 
-    const whereClause = serverId ? eq(serverUsers.serverId, serverId) : undefined;
+    const whereClause = and(serverId ? eq(serverUsers.serverId, serverId) : undefined, notFolding);
 
     // Get total count - count all user-server pairs (not distinct users) to match pagination
     const [countResult] = await db

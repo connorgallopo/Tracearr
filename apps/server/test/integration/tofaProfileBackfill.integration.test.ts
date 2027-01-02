@@ -20,6 +20,7 @@ import {
 import { db, recreatePool } from '../../src/db/client.js';
 import { serverProfiles, sessions } from '../../src/db/schema.js';
 import { compressSessionChunks } from '../../src/test/compressChunks.js';
+import { BATCH_ROWS, fillBatch, firstAccountId } from '../../src/test/packedPlays.js';
 import tofa from '../../src/test/mediaServerResponses/tofa.json' with { type: 'json' };
 
 const { getWatchHistoryPage } = vi.hoisted(() => ({ getWatchHistoryPage: vi.fn() }));
@@ -281,9 +282,9 @@ describe('backfill_tofa_profiles writes only what it links', { timeout: 120_000 
   }
 
   /**
-   * FILLER_SESSIONS plays of one account linked to its profile, one a minute and all on tofa's
-   * history, and `unlinked` plays without a profile between them: each in its own account's batch
-   * when `lone`, otherwise all in one. Each account has one profile, Main. `by` says how the
+   * A batch full of plays of one account linked to its profile, FILLER_SESSIONS of them one a
+   * minute on tofa's history, and at the same time `unlinked` plays without a profile in the next
+   * batch: each of its own account when `lone`, otherwise all of one. Each account has one profile, Main. `by` says how the
    * unlinked plays can link: on the history, by their stored name Main alone, or not at all (named
    * Kids, which two of their account's profiles share). The database's decompression cap is 10
    * while it links, so a write that kept the cap fails.
@@ -293,9 +294,10 @@ describe('backfill_tofa_profiles writes only what it links', { timeout: 120_000 
     opts: { lone: boolean; by: 'history' | 'name' | 'nothing' }
   ) {
     const server = await createTestServer({ type: 'tofa' });
-    const newAccount = async () => {
+    const newAccount = async (id?: string) => {
       const externalId = `account-${crypto.randomUUID()}`;
       const account = await createTestServerUser({
+        id,
         userId: (await createTestUser()).id,
         serverId: server.id,
         externalId,
@@ -347,7 +349,12 @@ describe('backfill_tofa_profiles writes only what it links', { timeout: 120_000 
         });
       }
     };
-    const filler = await newAccount();
+    const filler = await newAccount(firstAccountId());
+    await fillBatch(server.id, filler.id, base, {
+      rows: BATCH_ROWS - FILLER_SESSIONS,
+      minutes: FILLER_SESSIONS,
+      profileId: filler.profile.id,
+    });
     for (let i = 0; i < FILLER_SESSIONS; i++) {
       await play(filler, `filler-${i}`, new Date(base.getTime() + i * MIN_MS), true);
     }
@@ -506,7 +513,7 @@ describe('backfill_tofa_profiles writes only what it links', { timeout: 120_000 
         { lone: false, by }
       );
       expect(linked).toBe(MAX_POINT_UPDATES_PER_PROFILE_PASS + 1);
-      expect(after.heap).toBe(MAX_POINT_UPDATES_PER_PROFILE_PASS + 1 + FILLER_SESSIONS);
+      expect(after.heap).toBe(MAX_POINT_UPDATES_PER_PROFILE_PASS + 1 + BATCH_ROWS);
     });
   }
 });

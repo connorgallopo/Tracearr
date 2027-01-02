@@ -180,6 +180,7 @@ import {
   enqueueLibraryHistoryTrimIfNeeded,
   seedSnapshotsNormalizedAt,
 } from './jobs/maintenanceQueue.js';
+import { startPlayHistoryPacking, stopPlayHistoryPacking } from './jobs/playHistoryPacking.js';
 import {
   initLibrarySyncQueue,
   startLibrarySyncWorker,
@@ -1001,6 +1002,8 @@ async function initializeServices(app: FastifyInstance) {
     // Don't throw - maintenance jobs are non-critical
   }
 
+  startPlayHistoryPacking();
+
   // Initialize library sync queue (uses Redis for job storage)
   try {
     startLibrarySyncWorker();
@@ -1176,6 +1179,7 @@ async function initializeServices(app: FastifyInstance) {
 }
 
 async function shutdownQueues(app: FastifyInstance): Promise<void> {
+  stopPlayHistoryPacking();
   await shutdownAllJobs(
     shutdownDeadline ? Math.max(shutdownDeadline - Date.now(), 0) : SHUTDOWN_GRACE_MS
   );

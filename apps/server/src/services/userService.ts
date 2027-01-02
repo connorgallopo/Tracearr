@@ -18,7 +18,11 @@ import { db } from '../db/client.js';
 import { users, serverUsers, serverUserExternalAliases, automationRuns } from '../db/schema.js';
 import { clearScope } from '../lib/scope.js';
 import { NotFoundError } from '../utils/errors.js';
-import { personNameColumn, representativeAccountOrderSql } from '../utils/representativeAccount.js';
+import {
+  notFolding,
+  personNameColumn,
+  representativeAccountOrderSql,
+} from '../utils/representativeAccount.js';
 import { violationAliasConditions } from './automations/aliasFilter.js';
 
 // Type for user identity table row
@@ -182,7 +186,8 @@ async function getUnlinkedServerUserByUsername(
         eq(serverUsers.serverId, serverId),
         eq(serverUsers.username, username),
         ne(serverUsers.externalId, PLEX_OWNER_EXTERNAL_ID),
-        isNull(serverUsers.plexAccountId)
+        isNull(serverUsers.plexAccountId),
+        notFolding
       )
     )
     .limit(1);
@@ -343,7 +348,10 @@ function indexAccount(accounts: ServerAccounts, row: ServerUser, replaced?: Serv
 }
 
 export async function loadServerAccounts(serverId: string): Promise<ServerAccounts> {
-  const rows = await db.select().from(serverUsers).where(eq(serverUsers.serverId, serverId));
+  const rows = await db
+    .select()
+    .from(serverUsers)
+    .where(and(eq(serverUsers.serverId, serverId), notFolding));
   const userIds = [...new Set(rows.map((row) => row.userId))];
   const identities =
     userIds.length > 0 ? await db.select().from(users).where(inArray(users.id, userIds)) : [];
@@ -608,7 +616,7 @@ export async function syncUserFromMediaServer(
           .from(users)
           .leftJoin(
             serverUsers,
-            and(eq(serverUsers.userId, users.id), eq(serverUsers.serverId, serverId))
+            and(eq(serverUsers.userId, users.id), eq(serverUsers.serverId, serverId), notFolding)
           )
           .where(eq(users.email, mediaUser.email))
           .limit(1);

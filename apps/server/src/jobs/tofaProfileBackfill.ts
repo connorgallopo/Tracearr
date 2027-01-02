@@ -42,8 +42,8 @@ const UNLINKED = {
  * A statement bounded by a time span decompresses every compressed batch of the server it
  * reaches, even with nothing to link. Where a span reaches a compressed chunk the plays are read
  * first and nothing is written when none links; up to MAX_POINT_UPDATES_PER_PROFILE_PASS plays
- * then each take a point update on the play's constant key and segment under the same predicate,
- * which decompresses only the batch holding the play.
+ * then each take a point update on the play's constant key, server and account under the same
+ * predicate, which decompresses only the batch holding the play.
  */
 export async function linkTofaPlayProfiles(
   serverId: string,

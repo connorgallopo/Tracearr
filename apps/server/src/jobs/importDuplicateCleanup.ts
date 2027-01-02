@@ -283,8 +283,8 @@ async function importsSharingChain(
  * guard on which rows may go. A root_id must never be a doomed row's own id.
  * Runs inside the caller's transaction, after uncapDecompressionForTx. One
  * DELETE decompresses every compressed batch its bounds reach; with
- * `pointDeletes` each row takes its own DELETE on its constant key and
- * segment, which decompresses only the batch holding the row.
+ * `pointDeletes` each row takes its own DELETE on its constant key, server
+ * and account, which decompresses only the batch holding the row.
  */
 export async function deleteSessionsRepointingChildren(
   tx: { execute: (query: SQL) => Promise<{ rows: unknown[] }> },

@@ -11,8 +11,15 @@
  * against a `users` row aliased `u` in the same statement.
  */
 
-import { sql, type SQL } from 'drizzle-orm';
-import { users } from '../db/schema.js';
+import { isNull, sql, type SQL } from 'drizzle-orm';
+import { serverUsers, users } from '../db/schema.js';
+
+/**
+ * Leaves out accounts that were combined into another one of the person and only stay until their
+ * last plays have moved (services/accountFolding.ts). For lists of accounts and for finding one by
+ * name or person; what counts a person's plays needs them.
+ */
+export const notFolding = isNull(serverUsers.foldingIntoId);
 
 export function representativeAccountOrderSql(alias: string): SQL {
   return sql.raw(

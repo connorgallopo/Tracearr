@@ -20,10 +20,12 @@ import { MAX_POINT_UPDATES_PER_PASS } from '../timescale.js';
 import { getServerLocations, replaceServerLocations } from '../../services/serverLocations.js';
 import { localSessionSql } from '../../db/sessions/rules.js';
 import { compressSessionChunks } from '../../test/compressChunks.js';
+import { BATCH_ROWS, fillBatch, firstAccountId } from '../../test/packedPlays.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 const MIN = 60 * 1000;
-const FILLER_SESSIONS = 40;
+/** The minutes the filler's plays and the changed ones are spread over */
+const SPAN = 40;
 const CHICAGO = { lat: 41.8781, lon: -87.6298, city: 'Chicago', region: 'Illinois', country: 'US' };
 const DENVER = { lat: 39.7392, lon: -104.9903, city: 'Denver', region: 'Colorado', country: 'US' };
 
@@ -274,25 +276,18 @@ describe('server location sync over a compressed chunk', { timeout: 120_000 }, (
   }
 
   /**
-   * FILLER_SESSIONS local plays of one account already placed in Chicago, one a minute, and
-   * `changed` local plays in the Local Network shape between them: each in its own account's
-   * batch when `lone`, otherwise all in one. The database's decompression cap is 10 while the
+   * A batch full of local plays of one account already placed in Chicago, and at the same time
+   * `changed` local plays in the Local Network shape in the next: each of its own account when
+   * `lone`, otherwise all of one. The database's decompression cap is 10 while the
    * walk runs, so a write that kept the cap fails.
    */
   async function syncThroughCompressedChunk(changed: number, lone: boolean) {
     const server = await createTestServer();
-    const newAccount = async () =>
-      createTestServerUser({ serverId: server.id, userId: (await createTestUser()).id });
+    const newAccount = async (id?: string) =>
+      createTestServerUser({ id, serverId: server.id, userId: (await createTestUser()).id });
     const base = new Date(Math.floor((Date.now() - 60 * DAY) / DAY) * DAY + DAY / 4);
-    const filler = await newAccount();
-    for (let i = 0; i < FILLER_SESSIONS; i++) {
-      await createTestSession({
-        serverId: server.id,
-        serverUserId: filler.id,
-        ipAddress: '192.168.1.20',
-        startedAt: new Date(base.getTime() + i * MIN),
-      });
-    }
+    const filler = await newAccount(firstAccountId());
+    await fillBatch(server.id, filler.id, base, { minutes: SPAN, ipAddress: '192.168.1.20' });
     const shared = await newAccount();
     for (let i = 0; i < changed; i++) {
       await createTestSession({
@@ -300,7 +295,7 @@ describe('server location sync over a compressed chunk', { timeout: 120_000 }, (
         serverUserId: lone ? (await newAccount()).id : shared.id,
         ipAddress: '192.168.1.21',
         startedAt: new Date(
-          base.getTime() + MIN / 2 + Math.floor((i * (FILLER_SESSIONS - 1)) / changed) * MIN + i
+          base.getTime() + MIN / 2 + Math.floor((i * (SPAN - 1)) / changed) * MIN + i
         ),
       });
     }
@@ -334,7 +329,7 @@ describe('server location sync over a compressed chunk', { timeout: 120_000 }, (
         SELECT count(*)::int AS n FROM sessions
         WHERE server_id = ${server.id}::uuid AND is_local AND geo_city = ${CHICAGO.city}
       `);
-      expect((placed.rows[0] as { n: number }).n).toBe(FILLER_SESSIONS + changed);
+      expect((placed.rows[0] as { n: number }).n).toBe(BATCH_ROWS + changed);
       return { total, after: await oldChunkHeaps() };
     } finally {
       await db.execute(
@@ -372,6 +367,6 @@ describe('server location sync over a compressed chunk', { timeout: 120_000 }, (
       false
     );
     expect(total).toBe(MAX_POINT_UPDATES_PER_PASS + 1);
-    expect(after.heap).toBe(MAX_POINT_UPDATES_PER_PASS + 1 + FILLER_SESSIONS);
+    expect(after.heap).toBe(MAX_POINT_UPDATES_PER_PASS + 1 + BATCH_ROWS);
   });
 });

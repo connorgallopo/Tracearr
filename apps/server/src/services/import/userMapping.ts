@@ -9,11 +9,12 @@
 
 import type { ServerType } from '@tracearr/shared';
 import { UnrecoverableError } from 'bullmq';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { db } from '../../db/client.js';
 import { serverUserExternalAliases, servers, serverUsers, users } from '../../db/schema.js';
 import { NotFoundError } from '../../utils/errors.js';
 import { isHttpStatus } from '../../utils/http.js';
+import { notFolding } from '../../utils/representativeAccount.js';
 import { sanitizeText } from '../../utils/sanitizeText.js';
 import { plexAccountIdOf } from '../mediaServer/byServerType.js';
 import { syncServer } from '../sync.js';
@@ -49,7 +50,7 @@ export async function createUserMapping(serverId: string): Promise<Map<string, s
   const tracearrUsers = await db
     .select()
     .from(serverUsers)
-    .where(eq(serverUsers.serverId, serverId));
+    .where(and(eq(serverUsers.serverId, serverId), notFolding));
 
   const userMap = new Map<string, string>();
   for (const serverUser of tracearrUsers) {
@@ -196,7 +197,7 @@ export async function accountsByUsername(serverId: string): Promise<Map<string, 
   const accounts = await db
     .select({ id: serverUsers.id, username: serverUsers.username })
     .from(serverUsers)
-    .where(eq(serverUsers.serverId, serverId));
+    .where(and(eq(serverUsers.serverId, serverId), notFolding));
   const byKey = Map.groupBy(accounts, (account) => usernameKey(account.username));
   return new Map(
     [...byKey].flatMap(([key, [account, ...others]]) =>

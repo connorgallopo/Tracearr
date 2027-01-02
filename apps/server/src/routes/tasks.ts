@@ -20,6 +20,7 @@ import {
 import { getAllActiveImagePrecacheJobs } from '../jobs/imagePrecacheQueue.js';
 import { getAllActiveLibrarySyncs } from '../jobs/librarySyncQueue.js';
 import { getMaintenanceProgress, getAllActiveMaintenanceJobs } from '../jobs/maintenanceQueue.js';
+import { playHistoryPackingTask } from '../jobs/playHistoryPacking.js';
 import { db } from '../db/client.js';
 import { servers } from '../db/schema.js';
 import { eq } from 'drizzle-orm';
@@ -66,6 +67,7 @@ export const tasksRoutes: FastifyPluginAsync = async (app) => {
    * - Library sync queue
    * - Import queue (Tautulli, Jellystat)
    * - Maintenance queue
+   * - Packing of the play history
    */
   app.get('/running', readTasks, async () => {
     const tasks: RunningTask[] = [];
@@ -254,6 +256,9 @@ export const tasksRoutes: FastifyPluginAsync = async (app) => {
         waitingFor,
       });
     }
+
+    const packing = playHistoryPackingTask();
+    if (packing) tasks.push(packing);
 
     return { tasks };
   });

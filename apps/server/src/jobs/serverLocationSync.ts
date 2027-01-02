@@ -51,7 +51,7 @@ function earlierOf(a: Date | null, b: Date | null): Date | null {
  * nothing to change opens no transaction. The rows are written by two statements bounded by the
  * batch's span, which decompress every compressed batch of the server that span reaches; up to
  * MAX_POINT_UPDATES_PER_PASS rows over a compressed chunk instead each take a point update on
- * the row's constant key and segment, which decompresses only the batch holding the row.
+ * the row's constant key, server and account, which decompresses only the batch holding the row.
  */
 export async function syncLocationBatch(
   serverId: string,

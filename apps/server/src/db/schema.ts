@@ -25,6 +25,7 @@ import {
   unique,
   check,
   primaryKey,
+  type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 import { relations, sql } from 'drizzle-orm';
 import {
@@ -384,13 +385,24 @@ export const serverUsers = pgTable(
     // Removal tracking - set when user no longer exists on media server
     removedAt: timestamp('removed_at', { withTimezone: true }),
 
+    // Combined into another account of the same person, and only here until the last of its old
+    // plays has moved there (services/accountFolding.ts)
+    foldingIntoId: uuid('folding_into_id').references((): AnyPgColumn => serverUsers.id, {
+      onDelete: 'cascade',
+    }),
+
     // Timestamps
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
     // One account per user per server
-    uniqueIndex('server_users_user_server_unique').on(table.userId, table.serverId),
+    uniqueIndex('server_users_user_server_unique')
+      .on(table.userId, table.serverId)
+      .where(sql`${table.foldingIntoId} IS NULL`),
+    index('server_users_folding_idx')
+      .on(table.foldingIntoId)
+      .where(sql`${table.foldingIntoId} IS NOT NULL`),
     // Atomic upsert during sync
     uniqueIndex('server_users_server_external_unique').on(table.serverId, table.externalId),
     // Query optimization

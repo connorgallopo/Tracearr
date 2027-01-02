@@ -19,6 +19,7 @@ import {
 } from '@tracearr/test-utils/factories';
 import { db, recreatePool } from '../../src/db/client.js';
 import { compressSessionChunks } from '../../src/test/compressChunks.js';
+import { BATCH_ROWS, fillBatch, firstAccountId } from '../../src/test/packedPlays.js';
 import { libraries, media } from '../../src/db/schema.js';
 import { getRedis } from '../../src/lib/redisShared.js';
 import {
@@ -516,9 +517,9 @@ describe('link_imported_history writes only what it links', { timeout: 120_000 }
   }
 
   /**
-   * FILLER_SESSIONS linked plays of one account in one compressed batch, then `orphans` imported
-   * movie plays carrying IMDB_ID after it: each in its own account's batch when `lone`, otherwise
-   * all in one. The library movie carries `libraryImdbId`. Runs the linker by provider id with the
+   * BATCH_ROWS linked plays of one account, which fill a compressed batch, then `orphans`
+   * imported movie plays carrying IMDB_ID in the next: each of its own account when `lone`,
+   * otherwise all of one. The library movie carries `libraryImdbId`. Runs the linker by provider id with the
    * database's decompression cap at 10 and returns the plays it linked and left unlinked, and the
    * old chunks' heaps. With `guidListed`, the plays carry no provider id and link through the
    * guid pass instead, Tautulli returning only the first `guidListed` of their reference ids.
@@ -528,8 +529,8 @@ describe('link_imported_history writes only what it links', { timeout: 120_000 }
     opts: { lone: boolean; libraryImdbId: string; guidListed?: number }
   ) {
     const server = await plexServerWithSyncedLibrary('lib-movies');
-    const newAccount = async () =>
-      createTestServerUser({ serverId: server.id, userId: (await createTestUser()).id });
+    const newAccount = async (id?: string) =>
+      createTestServerUser({ id, serverId: server.id, userId: (await createTestUser()).id });
     const [mediaRow] = await db
       .insert(media)
       .values({
@@ -555,18 +556,8 @@ describe('link_imported_history writes only what it links', { timeout: 120_000 }
     const base = new Date(
       Math.floor((Date.now() - CHUNK_AGE_DAYS * DAY_MS) / DAY_MS) * DAY_MS + DAY_MS / 4
     );
-    const filler = await newAccount();
-    for (let i = 0; i < FILLER_SESSIONS; i++) {
-      await createTestSession({
-        serverId: server.id,
-        serverUserId: filler.id,
-        state: 'stopped',
-        ratingKey: 'rk-new',
-        mediaId: mediaRow.id,
-        startedAt: new Date(base.getTime() + i * MIN_MS),
-        durationMs: MIN_MS,
-      });
-    }
+    const filler = await newAccount(firstAccountId());
+    await fillBatch(server.id, filler.id, base, { mediaId: mediaRow.id });
     const shared = await newAccount();
     for (let i = 0; i < orphans; i++) {
       const account = opts.lone ? await newAccount() : shared;
@@ -579,7 +570,7 @@ describe('link_imported_history writes only what it links', { timeout: 120_000 }
         ratingKey: 'rk-old',
         imdbId: opts.guidListed === undefined ? IMDB_ID : null,
         tvdbId: 42,
-        startedAt: new Date(base.getTime() + (FILLER_SESSIONS + 60 + i) * MIN_MS),
+        startedAt: new Date(base.getTime() + (120 + i) * MIN_MS),
         durationMs: MIN_MS,
       });
     }
@@ -672,7 +663,7 @@ describe('link_imported_history writes only what it links', { timeout: 120_000 }
     expect(after.heap).toBe(3);
   });
 
-  it('links through the guid pass inside a compressed chunk, decompressing only the listed rows', async () => {
+  it('links through the guid pass inside a compressed chunk, decompressing only their batch', async () => {
     const { linked, unlinked, after } = await linkThroughCompressedChunk(4, {
       lone: true,
       libraryImdbId: IMDB_ID,
@@ -680,7 +671,7 @@ describe('link_imported_history writes only what it links', { timeout: 120_000 }
     });
     expect(linked).toBe(3);
     expect(unlinked).toEqual(['3']);
-    expect(after.heap).toBe(3);
+    expect(after.heap).toBe(4);
   });
 
   it('links up to the point-update limit by point updates, decompressing only their batch', async () => {
@@ -700,6 +691,6 @@ describe('link_imported_history writes only what it links', { timeout: 120_000 }
       libraryImdbId: IMDB_ID,
     });
     expect(linked).toBe(MAX_POINT_UPDATES_PER_PASS + 1);
-    expect(after.heap).toBe(MAX_POINT_UPDATES_PER_PASS + 1 + FILLER_SESSIONS);
+    expect(after.heap).toBe(MAX_POINT_UPDATES_PER_PASS + 1 + BATCH_ROWS);
   });
 });

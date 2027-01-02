@@ -26,6 +26,7 @@ import { backfillSessionIdentityBatch } from '../../src/jobs/sessionIdentityBack
 const SESSIONS = 50;
 const CHUNK_AGE_DAYS = 120;
 const MINUTE_MS = 60_000;
+const DAY_MS = 86_400_000;
 
 async function insertMedia(values: typeof media.$inferInsert): Promise<string> {
   const [row] = await db.insert(media).values(values).returning({ id: media.id });
@@ -96,7 +97,10 @@ async function linkedHistory() {
     mediaType: 'episode',
     mediaId: episodeId,
   });
-  const startedAt = new Date(Date.now() - CHUNK_AGE_DAYS * 86_400_000);
+  // Early in a day, as chunks begin at midnight and everything here belongs in one
+  const startedAt = new Date(
+    Math.floor(Date.now() / DAY_MS - CHUNK_AGE_DAYS) * DAY_MS + DAY_MS / 4
+  );
   for (let i = 0; i < SESSIONS; i++) {
     await createTestSession({
       serverId: server.id,
@@ -236,15 +240,21 @@ describe('identity backfill on a compressed chunk', () => {
     { timeout: 120_000 },
     async () => {
       const history = await linkedHistory();
-      // Each changed row is its account's only play, so its compressed batch is that one row,
-      // and it starts after the linked batch ends, so the linked batch's range excludes it.
+      // On a server of their own, and with that in a batch of their own
+      const other = await createTestServer({ type: 'plex' });
+      await createTestLibraryItem({
+        serverId: other.id,
+        ratingKey: 'rk-episode',
+        mediaType: 'episode',
+        mediaId: history.episodeId,
+      });
       const loneRow = async (minutes: number, fields: Record<string, unknown>) => {
         const account = await createTestServerUser({
-          serverId: history.server.id,
+          serverId: other.id,
           userId: (await createTestUser()).id,
         });
         await createTestSession({
-          serverId: history.server.id,
+          serverId: other.id,
           serverUserId: account.id,
           externalSessionId: null,
           state: 'stopped',
@@ -277,7 +287,7 @@ describe('identity backfill on a compressed chunk', () => {
       expect(after.reduce((sum, chunk) => sum + chunk.heap, 0)).toBe(3);
       const { rows } = await db.execute(sql`
         SELECT rating_key, media_id, show_media_id FROM sessions
-        WHERE server_id = ${history.server.id}::uuid AND rating_key IN ('rk-repair', 'rk-season')
+        WHERE server_id = ${other.id}::uuid AND rating_key IN ('rk-repair', 'rk-season')
         ORDER BY rating_key
       `);
       expect(rows).toEqual([
@@ -286,7 +296,7 @@ describe('identity backfill on a compressed chunk', () => {
       ]);
       const stamped = await db.execute(sql`
         SELECT count(*)::int AS n FROM sessions
-        WHERE server_id = ${history.server.id}::uuid AND rating_key = 'rk-episode'
+        WHERE rating_key = 'rk-episode'
           AND media_id = ${history.episodeId}::uuid AND show_media_id = ${history.showId}::uuid
       `);
       expect((stamped.rows[0] as { n: number }).n).toBe(SESSIONS + 1);

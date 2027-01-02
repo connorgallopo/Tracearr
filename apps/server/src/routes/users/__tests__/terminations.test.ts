@@ -95,6 +95,7 @@ interface MockServerUser {
   id: string;
   serverId: string;
   username: string;
+  folding: string[];
 }
 
 function createTestServerUser(overrides: Partial<MockServerUser> = {}): MockServerUser {
@@ -102,6 +103,7 @@ function createTestServerUser(overrides: Partial<MockServerUser> = {}): MockServ
     id: overrides.id ?? randomUUID(),
     serverId: overrides.serverId ?? randomUUID(),
     username: overrides.username ?? 'testuser',
+    folding: overrides.folding ?? [],
   };
 }
 

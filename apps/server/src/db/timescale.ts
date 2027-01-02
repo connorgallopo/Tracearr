@@ -11,6 +11,7 @@ import { sql, type SQL } from 'drizzle-orm';
 import type pg from 'pg';
 import { PRIMARY_MEDIA_TYPES_SQL_LITERAL } from '../constants/mediaTypes.js';
 import { RESTORE_WINDOW_DAYS, writeBackStoredDays } from './librarySnapshots.js';
+import { newPlaysPackByServer, packNewPlaysByServer } from './sessionPacking.js';
 import { paceAfter } from '../utils/pacing.js';
 import {
   countedSession,
@@ -502,79 +503,6 @@ async function isCompressionEnabled(): Promise<boolean> {
 }
 
 /**
- * Check if compression orderby settings are correct
- * Returns true if orderby is explicitly set (not auto-detected)
-
- */
-async function isCompressionOrderbyCorrect(): Promise<boolean> {
-  try {
-    const result = await db.execute(sql`
-      SELECT attname, orderby_column_index
-      FROM timescaledb_information.compression_settings
-      WHERE hypertable_name = 'sessions'
-        AND orderby_column_index IS NOT NULL
-      ORDER BY orderby_column_index
-    `);
-
-    // If no rows have orderby set, TimescaleDB will auto-detect (causes 32-column error)
-    if (result.rows.length === 0) {
-      return false;
-    }
-
-    // Check that started_at is the first orderby column
-    const firstOrderby = (result.rows[0] as { attname: string })?.attname;
-    return firstOrderby === 'started_at';
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Update compression settings to fix orderby column limit issue
- * This is safe to run even if compression is already enabled
- */
-async function fixCompressionSettings(): Promise<void> {
-  console.log('[TimescaleDB] Fixing compression settings (orderby column limit issue)...');
-
-  // Check for existing compressed chunks that may have old settings
-  const compressedResult = await db.execute(sql`
-    SELECT COUNT(*)::int as count
-    FROM timescaledb_information.chunks
-    WHERE hypertable_name = 'sessions' AND is_compressed = true
-  `);
-  const compressedCount = (compressedResult.rows[0] as { count: number })?.count ?? 0;
-
-  if (compressedCount > 0) {
-    console.warn(
-      `[TimescaleDB] Warning: ${compressedCount} compressed chunks exist with old settings. ` +
-        'New chunks will use correct settings. If you see compression errors for old chunks, ' +
-        "run: SELECT decompress_chunk(c) FROM show_chunks('sessions') c WHERE is_compressed;"
-    );
-  }
-
-  // Remove existing policy first
-  await db.execute(sql`
-    SELECT remove_compression_policy('sessions', if_exists => true)
-  `);
-
-  // Update compression settings with explicit orderby
-  await db.execute(sql`
-    ALTER TABLE sessions SET (
-      timescaledb.compress,
-      timescaledb.compress_segmentby = 'server_user_id, server_id',
-      timescaledb.compress_orderby = 'started_at DESC, id'
-    )
-  `);
-
-  // Re-add compression policy
-  await db.execute(sql`
-    SELECT add_compression_policy('sessions', INTERVAL '7 days', if_not_exists => true)
-  `);
-
-  console.log('[TimescaleDB] Compression settings fixed successfully');
-}
-
-/**
  * Get chunk count for sessions hypertable
  */
 async function getChunkCount(): Promise<number> {
@@ -931,16 +859,7 @@ async function setupRefreshPolicies(): Promise<void> {
  * Enable compression on sessions hypertable
  */
 async function enableCompression(): Promise<void> {
-  // Enable compression settings
-  // Note: compress_orderby is explicitly set to avoid TimescaleDB auto-detecting
-  // too many columns (>32), which fails with "cannot use more than 32 columns in an index"
-  await db.execute(sql`
-    ALTER TABLE sessions SET (
-      timescaledb.compress,
-      timescaledb.compress_segmentby = 'server_user_id, server_id',
-      timescaledb.compress_orderby = 'started_at DESC, id'
-    )
-  `);
+  await packNewPlaysByServer();
 
   // Add compression policy (compress chunks older than 7 days)
   await db.execute(sql`
@@ -1145,7 +1064,7 @@ function toChunkTimeRanges(rows: unknown[]): ChunkTimeRange[] {
  */
 export const MAX_POINT_UPDATES_PER_PASS = 50;
 
-/** A sessions row as read for a point write: its key and its compression segment. */
+/** A sessions row as read for a point write: its key and what its batch is packed by. */
 export interface SessionRowPoint {
   id: string;
   /** Postgres text, microseconds intact */
@@ -1155,10 +1074,9 @@ export interface SessionRowPoint {
 }
 
 /**
- * Matches one sessions row (under `alias`) by constant values for its key and its compression
- * segment, so an UPDATE or DELETE on a compressed chunk decompresses only the batch holding the
- * row. Over a chunk split among 300 accounts, 50 point updates ran 15 to 25% faster with the
- * segment columns than on (id, started_at) alone, and no slower over 20 accounts.
+ * Matches one sessions row (under `alias`) by constant values for its key, its server and its
+ * account, so an UPDATE or DELETE on a compressed chunk decompresses only the batch holding the
+ * row: batches are packed by server and sorted by account (sessionPacking.ts).
  */
 export function sessionRowPoint(alias: string, row: SessionRowPoint): SQL {
   const column = (name: string) => sql.raw(`${alias}.${name}`);
@@ -2921,13 +2839,16 @@ export async function initTimescaleDB(): Promise<{
     await enableCompression();
     actions.push('Enabled compression on sessions');
   } else {
-    // Check if compression settings need to be fixed (orderby column limit issue)
-    const orderbyCorrect = await isCompressionOrderbyCorrect();
-    if (!orderbyCorrect) {
-      await fixCompressionSettings();
-      actions.push('Fixed compression settings (orderby column limit)');
-    } else {
-      actions.push('Compression already enabled with correct settings');
+    try {
+      if (await newPlaysPackByServer()) {
+        actions.push('Compression already enabled with correct settings');
+      } else {
+        await packNewPlaysByServer();
+        actions.push('Changed how sessions are compressed from now on');
+      }
+    } catch (err) {
+      console.warn('[TimescaleDB] Sessions stay compressed the way they were:', err);
+      actions.push('Compression settings: could not change (non-fatal)');
     }
     // withSessionsCompressionPaused removes the policy for the length of an import or walk
     // and only a clean finish puts it back. compression_enabled stays true without it, so a

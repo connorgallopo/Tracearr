@@ -144,6 +144,7 @@ export const fullRoutes: FastifyPluginAsync = async (app) => {
           thumbUrl: serverUsers.thumbUrl,
           trustScore: serverUsers.trustScore,
           removedAt: serverUsers.removedAt,
+          foldingIntoId: serverUsers.foldingIntoId,
           mergedIn: sql<boolean>`exists (
             select 1 from ${userMergeAudits}
             where ${userMergeAudits.targetUserId} = ${serverUsers.userId}
@@ -160,13 +161,19 @@ export const fullRoutes: FastifyPluginAsync = async (app) => {
 
       const window = userHistoryWindow();
       const sessionCounts = await userSessionCounts(tx, identityIds, window);
-      const sessionCountOf = (serverUserId: string) => sessionCounts.get(serverUserId) ?? 0;
+      // An account with the ones that are being folded into it
+      const withFolding = (serverUserId: string) =>
+        identityServerUserRows
+          .filter((su) => su.id === serverUserId || su.foldingIntoId === serverUserId)
+          .map((su) => su.id);
+      const sessionCountOf = (serverUserId: string) =>
+        withFolding(serverUserId).reduce((sum, su) => sum + (sessionCounts.get(su) ?? 0), 0);
 
       // scope=identity fans every scoped panel query out across the whole
       // accessible identity; otherwise they stay anchored on just this account.
       // identityIds always contains at least `id` itself (the anchor already
       // passed the access check above), so this can't come back empty.
-      const scopedIds = scope === 'identity' ? identityIds : [id];
+      const scopedIds = scope === 'identity' ? identityIds : withFolding(id);
 
       const identityStats =
         identityIds.length > 0 ? await userPlayTotals(tx, identityIds, window) : undefined;
@@ -285,10 +292,12 @@ export const fullRoutes: FastifyPluginAsync = async (app) => {
           aggregateTrustScore: identityAggregateTrustScore,
           totalViolations: identityTotalViolations,
           contactEmail: identityContactEmail,
-          serverUsers: identityServerUserRows.map((su) => ({
-            ...su,
-            sessionCount: sessionCountOf(su.id),
-          })),
+          serverUsers: identityServerUserRows
+            .filter((su) => !su.foldingIntoId)
+            .map(({ foldingIntoId: _, ...su }) => ({
+              ...su,
+              sessionCount: sessionCountOf(su.id),
+            })),
           stats: identityStats ?? { totalSessions: 0, totalWatchTime: 0 },
         },
         sessions: {

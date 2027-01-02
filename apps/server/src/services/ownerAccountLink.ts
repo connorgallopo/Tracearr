@@ -24,6 +24,7 @@ import { authAccounts, servers, serverUsers, users } from '../db/schema.js';
 import { liveServerAccount } from '../lib/authGuards.js';
 import { upsertTofaAccount } from '../lib/memberLogin.js';
 import { revokeOtherWebSessions } from '../lib/revoke.js';
+import { notFolding } from '../utils/representativeAccount.js';
 import {
   isLoginCapable,
   keepsOwnerTofaSignIn,
@@ -69,6 +70,7 @@ export async function getOwnerLinks(ownerId: string): Promise<OwnerLinkServer[]>
         // Drizzle leaves columns unqualified in a select list, so these subqueries name their own.
         accountCount: sql<number>`(
           select count(*)::int from server_users su where su.user_id = server_users.user_id
+            and su.folding_into_id is null
         )`,
         plexAccountCount: sql<number>`(
           select count(*)::int from plex_accounts pa where pa.user_id = server_users.user_id
@@ -95,7 +97,8 @@ export async function getOwnerLinks(ownerId: string): Promise<OwnerLinkServer[]>
         and(
           inArray(servers.type, LINKABLE_TYPES),
           // Only typed-username servers list someone else's accounts to pick from.
-          or(inArray(servers.type, TYPED_USERNAME_TYPES), eq(serverUsers.userId, ownerId))
+          or(inArray(servers.type, TYPED_USERNAME_TYPES), eq(serverUsers.userId, ownerId)),
+          notFolding
         )
       )
       .orderBy(sql`lower(${serverUsers.username})`),
@@ -174,7 +177,7 @@ async function assertFoldsIntoOwner(
       ownerAccountsHere: sql<number>`count(*) filter (where ${serverUsers.userId} = ${ownerId} and ${serverUsers.serverId} = ${account.serverId})::int`,
     })
     .from(serverUsers)
-    .where(inArray(serverUsers.userId, [account.userId, ownerId]));
+    .where(and(inArray(serverUsers.userId, [account.userId, ownerId]), notFolding));
   if ((counts?.ownerAccountsHere ?? 0) > 0) {
     throw new MergeValidationError('You already have an account linked on this server');
   }

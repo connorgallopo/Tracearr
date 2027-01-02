@@ -1,7 +1,7 @@
 /** Which server_users an identity-wide User page reads, under the caller's server access. */
 
 import type { AuthUser } from '@tracearr/shared';
-import { and, eq, inArray, type SQL } from 'drizzle-orm';
+import { and, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import type { db as defaultDb } from '../../../db/client.js';
 import { serverUsers } from '../../../db/schema.js';
 import { buildServerAccessCondition, hasServerAccess } from '../../../utils/serverFiltering.js';
@@ -38,9 +38,9 @@ export function identityAccountsWhere(authUser: AuthUser, identityUserIds: strin
 
 /**
  * Resolve the set of server_user ids a per-account endpoint (anchored on
- * `:id`) should query against: just `[id]` by default, or every accessible
- * sibling account under the same identity when `scope=identity` is set, and
- * the servers those accounts are on.
+ * `:id`) should query against: just that account by default, with any that is
+ * being folded into it, or every accessible sibling account under the same
+ * identity when `scope=identity` is set, and the servers those accounts are on.
  */
 export async function resolveIdentityScopedServerUserIds(
   dbOrTx: DbOrTx,
@@ -58,7 +58,14 @@ export async function resolveIdentityScopedServerUserIds(
     }
 > {
   const rows = await dbOrTx
-    .select({ id: serverUsers.id, serverId: serverUsers.serverId, userId: serverUsers.userId })
+    .select({
+      id: serverUsers.id,
+      serverId: serverUsers.serverId,
+      userId: serverUsers.userId,
+      folding: sql<string[]>`array(
+        select f.id from server_users f where f.folding_into_id = server_users.id
+      )`,
+    })
     .from(serverUsers)
     .where(eq(serverUsers.id, id))
     .limit(1);
@@ -71,7 +78,7 @@ export async function resolveIdentityScopedServerUserIds(
     return { error: 'forbidden' };
   }
   if (scope !== 'identity') {
-    return { serverUser, ids: [id], serverIds: [serverUser.serverId] };
+    return { serverUser, ids: [id, ...serverUser.folding], serverIds: [serverUser.serverId] };
   }
 
   const accounts = (

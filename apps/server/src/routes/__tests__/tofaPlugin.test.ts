@@ -11,7 +11,14 @@ import type { SQL } from 'drizzle-orm';
 import { REDIS_KEYS } from '@tracearr/shared';
 
 vi.mock('../../db/client.js', () => ({
-  db: { select: vi.fn(), insert: vi.fn(), update: vi.fn(), delete: vi.fn() },
+  db: {
+    select: vi.fn(),
+    insert: vi.fn(),
+    update: vi.fn(),
+    delete: vi.fn(),
+    transaction: vi.fn((run: (tx: unknown) => unknown) => run(db)),
+    execute: vi.fn(async () => ({ rows: [] })),
+  },
 }));
 
 vi.mock('../../services/mediaServer/tofa/cloud.js', async (importOriginal) => ({
@@ -128,7 +135,7 @@ vi.mock('better-auth/api', async (importOriginal) => ({
 
 import { getSessionFromCtx } from 'better-auth/api';
 import { db } from '../../db/client.js';
-import { servers, users } from '../../db/schema.js';
+import { servers, sessions, users } from '../../db/schema.js';
 import {
   getCloudProfile,
   listOwnedServers,
@@ -762,8 +769,12 @@ describe('tofa better auth plugin', () => {
         .mockImplementationOnce(() => failingWrite as never);
 
       await expect(connect()).rejects.toMatchObject({ statusCode: 500 });
-      expect(vi.mocked(db.delete).mock.calls.map(([table]) => table)).toEqual([servers, users]);
-      const removedServer = vi.mocked(db.delete).mock.results[0]?.value as {
+      expect(vi.mocked(db.delete).mock.calls.map(([table]) => table)).toEqual([
+        sessions,
+        servers,
+        users,
+      ]);
+      const removedServer = vi.mocked(db.delete).mock.results[1]?.value as {
         where: ReturnType<typeof vi.fn>;
       };
       expect(renderSql(removedServer.where.mock.calls[0]?.[0] as SQL).params).toEqual([

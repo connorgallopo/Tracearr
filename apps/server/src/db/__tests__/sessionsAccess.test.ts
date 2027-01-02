@@ -70,6 +70,7 @@ const ALLOWLIST: Record<string, string> = {
     'area query module: user locations, devices, termination window',
   'routes/users/queries/plays.ts': 'area query module: per-user play totals, counts, recent plays',
   'routes/violations/queries.ts': 'area query module: the sessions a violation page links to',
+  'services/accountFolding.ts': ADMIN,
   'services/automations/aliasFilter.ts': ACCESS_HELPER,
   'services/automations/systemEventsMigration.ts': IMPORTS,
   'services/automations/wakes/pauseWakes.ts': OPEN_ROWS,

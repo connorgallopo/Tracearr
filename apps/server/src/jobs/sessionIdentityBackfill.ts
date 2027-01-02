@@ -237,8 +237,8 @@ export async function hasConfirmedAbsentTrackedRows(
  * retries. Over a compressed chunk the select runs read-only first and nothing is written when it
  * finds nothing: the window statement's constant bounds decompress every batch they reach, even
  * with nothing to write. Up to MAX_POINT_UPDATES_PER_PASS rows then each take a point update on
- * the row's constant key and segment (sessionRowPoint), which decompresses only the batch holding
- * the row and skips a row the guard says changed since the read; a join-driven UPDATE on a
+ * the row's constant key, server and account (sessionRowPoint), which decompresses only the batch
+ * holding the row and skips a row the guard says changed since the read; a join-driven UPDATE on a
  * partially compressed chunk without constant bounds would reach only the rows already outside
  * its compressed batches. More rows take the window statement.
  */

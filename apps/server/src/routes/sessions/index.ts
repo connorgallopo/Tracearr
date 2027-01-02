@@ -25,12 +25,13 @@ import {
 } from '@tracearr/shared';
 import { db } from '../../db/client.js';
 import { sessions } from '../../db/schema.js';
+import { uncapDecompressionForTx } from '../../db/timescale.js';
 import {
   baseSessionConditions,
   historyMediaTypeDefault,
   readSessionRow,
   readSessionRows,
-  sessionRowsWhere,
+  storedSessionRowById,
 } from '../../db/sessions/index.js';
 import { hasServerAccess, resolveServerIds } from '../../utils/serverFiltering.js';
 import { terminateSession } from '../../services/termination.js';
@@ -530,7 +531,14 @@ export const sessionRoutes: FastifyPluginAsync = async (app) => {
       return { success: true, deleted: 0 };
     }
 
-    await db.delete(sessions).where(sessionRowsWhere(accessibleRows));
+    // One by one: with all of them in one statement, TimescaleDB unpacks every play between the
+    // oldest and the newest
+    await db.transaction(async (tx) => {
+      await uncapDecompressionForTx(tx);
+      for (const row of accessibleRows) {
+        await tx.delete(sessions).where(storedSessionRowById(row));
+      }
+    });
 
     return { success: true, deleted: accessibleRows.length };
   });

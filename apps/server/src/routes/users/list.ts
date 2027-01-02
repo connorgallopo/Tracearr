@@ -10,7 +10,7 @@
  */
 
 import type { FastifyPluginAsync } from 'fastify';
-import { eq, sql, inArray, type SQL } from 'drizzle-orm';
+import { and, eq, sql, inArray, type SQL } from 'drizzle-orm';
 import {
   updateUserSchema,
   updateUserAccessSchema,
@@ -63,6 +63,7 @@ import { parseDateString } from '../../utils/parsing.js';
 import {
   personNameSql,
   personPictureJoinSql,
+  notFolding,
   representativeAccountOrderSql,
 } from '../../utils/representativeAccount.js';
 import { VIOLATION_ALIAS_SQL } from '../../services/automations/aliasFilter.js';
@@ -438,7 +439,7 @@ export const listRoutes: FastifyPluginAsync = async (app) => {
         })
         .from(serverUsers)
         .innerJoin(servers, eq(serverUsers.serverId, servers.id))
-        .where(identityAccountsWhere(authUser, pageUserIds));
+        .where(and(identityAccountsWhere(authUser, pageUserIds), notFolding));
 
       identityServerRows.sort(
         (a, b) =>

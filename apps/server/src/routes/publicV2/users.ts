@@ -68,7 +68,7 @@ async function fetchAccountsByUserId(userIds: string[]): Promise<Map<string, Acc
       su.removed_at
     FROM server_users su
     JOIN servers sv ON sv.id = su.server_id
-    WHERE su.user_id IN (${idList(userIds)})
+    WHERE su.user_id IN (${idList(userIds)}) AND su.folding_into_id IS NULL
     ORDER BY su.user_id, su.id
   `);
 

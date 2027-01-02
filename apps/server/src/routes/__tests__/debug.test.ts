@@ -28,6 +28,7 @@ vi.mock('../../db/client.js', () => ({
     delete: vi.fn(),
     update: vi.fn(),
     execute: vi.fn(),
+    transaction: vi.fn((run: (tx: unknown) => unknown) => run(db)),
   },
 }));
 
@@ -55,6 +56,7 @@ vi.mock('../../services/import/siloHistory.js', () => ({
 vi.mock('../../db/timescale.js', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../db/timescale.js')>()),
   refreshLibraryAggregates: vi.fn(async () => []),
+  uncapDecompressionForTx: vi.fn(),
 }));
 
 vi.mock('../../services/databaseMove.js', () => ({

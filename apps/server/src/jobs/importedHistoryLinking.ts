@@ -134,7 +134,7 @@ interface PickedLink extends SessionRowPoint {
  * or more than MAX_POINT_UPDATES_PER_PASS rows, takes one statement over the
  * picked rows, which decompresses every compressed batch the window bounds
  * reach. Fewer rows over a compressed chunk each take a point update on
- * the row's constant key and segment, which decompresses only the batch holding the row.
+ * the row's constant key, server and account, which decompresses only the batch holding the row.
  */
 async function linkPicked(
   serverId: string,

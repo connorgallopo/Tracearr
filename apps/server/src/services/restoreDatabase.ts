@@ -356,18 +356,18 @@ export async function postgresVersion(): Promise<string> {
 }
 
 /** Free bytes on the disk that holds the database, or null when the server will not say. */
-async function freeBytesOnServer(client: pg.Client): Promise<number | null> {
+export async function freeBytesOnServer(client: pg.Client): Promise<number | null> {
   try {
-    await client.query('CREATE TEMP TABLE restore_disk (line text)');
-    await client.query(`COPY restore_disk FROM PROGRAM 'df -Pk .'`);
-    const { rows } = await client.query<{ line: string }>('SELECT line FROM restore_disk');
+    await client.query('CREATE TEMP TABLE free_space (line text)');
+    await client.query(`COPY free_space FROM PROGRAM 'df -Pk .'`);
+    const { rows } = await client.query<{ line: string }>('SELECT line FROM free_space');
     const free = rows
       .map((row) => /\s\d+\s+\d+\s+(\d+)\s+\d+%\s/.exec(row.line)?.[1])
       .find((match) => match !== undefined);
     if (free === undefined) throw new Error(`df answered: ${rows.map((r) => r.line).join(' | ')}`);
     return Number(free) * 1024;
   } catch (err) {
-    console.warn('[Restore] Could not read free space on the database server, carrying on:', err);
+    console.warn('[Database] Could not read free space on the database server, carrying on:', err);
     return null;
   }
 }
