@@ -4129,8 +4129,8 @@ packages:
   ecdsa-sig-formatter@1.0.11:
     resolution: {integrity: sha512-nagl3RYrbNv6kQkeJIpt6NJZy8twLB/2vtz6yN9Z4vRKHN4/QZJIEbqohALSgwKdnksuY3k5Addp5lg8sVoVcQ==}
 
-  electron-to-chromium@1.5.517:
-    resolution: {integrity: sha512-xLabu7/GolFWpERFLb/RNIVTAsOEmMfWHcCwFnv0I5yqs9O5FMpMxrmSiceqan+qmqLP9JxM9BLVB0TCzVGAqw==}
+  electron-to-chromium@1.5.518:
+    resolution: {integrity: sha512-cxFDu0L6zmUM+dcVmAk9AbxsRN6rMIoL93bldEG6dgoSWl1SCV/VfZP0eNT49pR0me3F5VsCMak6Ilwd33FlOg==}
 
   emoji-regex@10.6.0:
     resolution: {integrity: sha512-toUI84YS5YmxW219erniWD0CIVOo46xGKColeNQRgOzDorgBi1v4D71/OFzgD9GO2UGKIv1C3Sp8DAn0+j5w7A==}
@@ -5112,8 +5112,8 @@ packages:
   minimalistic-assert@1.0.1:
     resolution: {integrity: sha512-UtJcAD4yEaGtjPezWuO9wC4nwUnVH/8/Im3yEHQP4b67cXlD/Qr9hdITCU1xDbSEXg2XKNaP8jsReV7vQd00/A==}
 
-  minimatch@11.0.31:
-    resolution: {integrity: sha512-0VVQGntbs5RFfnaw6ANgBB/l2Vxwxah4TK+yhXnTkpSpnQiBksd+msHqiZj3qhn3iTwZpFWTXZPfnOQCMTtcfA==}
+  minimatch@11.0.33:
+    resolution: {integrity: sha512-c3tJtUdqWVMukGJK5Zuw5Ch4dWm3iUYV6+dnHEiAoXedMbXpXBJiP21ZOiUOlYQmsgvORlVZih5gVlDqGQ0ddw==}
     engines: {node: 20 || >=22}
 
   minimist@1.2.8:
@@ -9218,7 +9218,7 @@ snapshots:
 
   '@ts-morph/common@0.29.1':
     dependencies:
-      minimatch: 11.0.31
+      minimatch: 11.0.33
       path-browserify: 1.0.1
       tinyglobby: 0.2.17
 
@@ -9786,7 +9786,7 @@ snapshots:
     dependencies:
       baseline-browser-mapping: 2.11.46
       caniuse-lite: 1.0.30001835
-      electron-to-chromium: 1.5.517
+      electron-to-chromium: 1.5.518
       node-releases: 2.0.72
       update-browserslist-db: 1.4.1(browserslist@4.30.0)
 
@@ -10107,7 +10107,7 @@ snapshots:
     dependencies:
       safe-buffer: 5.2.1
 
-  electron-to-chromium@1.5.517: {}
+  electron-to-chromium@1.5.518: {}
 
   emoji-regex@10.6.0: {}
 
@@ -10433,7 +10433,7 @@ snapshots:
 
   glob@14.0.9:
     dependencies:
-      minimatch: 11.0.31
+      minimatch: 11.0.33
       minipass: 7.1.3
       path-scurry: 3.0.3
 
@@ -11329,7 +11329,7 @@ snapshots:
 
   minimalistic-assert@1.0.1: {}
 
-  minimatch@11.0.31:
+  minimatch@11.0.33:
     dependencies:
       '@isaacs/nonrecursive-glob-match': 1.1.15
       brace-expansion: 5.1.6
@@ -12005,7 +12005,7 @@ snapshots:
 
   readdir-glob@3.0.1:
     dependencies:
-      minimatch: 11.0.31
+      minimatch: 11.0.33
 
   readdirp@5.1.1: {}
 
