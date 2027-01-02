@@ -56,14 +56,14 @@ describe('pushEncryption', () => {
   const testDeviceSecret = 'test-device-secret-12345678901234567890';
 
   describe('encryptPushPayload', () => {
-    it('encrypts and decrypts payload correctly', () => {
+    it('encrypts and decrypts payload correctly', async () => {
       const payload = {
         type: 'session:started',
         title: 'Breaking Bad',
         username: 'walter',
       };
 
-      const encrypted = encryptPushPayload(payload, testDeviceSecret);
+      const encrypted = await encryptPushPayload(payload, testDeviceSecret);
 
       // Verify structure
       expect(encrypted.v).toBe(1);
@@ -77,9 +77,9 @@ describe('pushEncryption', () => {
       expect(decrypted).toEqual(payload);
     });
 
-    it('names the secret it used with a 16 hex char kid', () => {
+    it('names the secret it used with a 16 hex char kid', async () => {
       const secret = 'fixed-secret-for-kid-test-0123456789';
-      const encrypted = encryptPushPayload({ type: 'test' }, secret);
+      const encrypted = await encryptPushPayload({ type: 'test' }, secret);
 
       expect(encrypted.kid).toBe(pushSecretId(secret));
       expect(encrypted.kid).toMatch(/^[0-9a-f]{16}$/);
@@ -87,11 +87,11 @@ describe('pushEncryption', () => {
       expect(encrypted.kid).toBe('5e5b8805d3fa81cc');
     });
 
-    it('produces different ciphertext for same plaintext (random IV)', () => {
+    it('produces different ciphertext for same plaintext (random IV)', async () => {
       const payload = { message: 'test notification' };
 
-      const encrypted1 = encryptPushPayload(payload, testDeviceSecret);
-      const encrypted2 = encryptPushPayload(payload, testDeviceSecret);
+      const encrypted1 = await encryptPushPayload(payload, testDeviceSecret);
+      const encrypted2 = await encryptPushPayload(payload, testDeviceSecret);
 
       // IVs should be different (random)
       expect(encrypted1.iv).not.toBe(encrypted2.iv);
@@ -107,9 +107,9 @@ describe('pushEncryption', () => {
       expect(decryptPushPayload(encrypted2, testDeviceSecret)).toEqual(payload);
     });
 
-    it('fails decryption with wrong key', () => {
+    it('fails decryption with wrong key', async () => {
       const payload = { secret: 'sensitive data' };
-      const encrypted = encryptPushPayload(payload, testDeviceSecret);
+      const encrypted = await encryptPushPayload(payload, testDeviceSecret);
 
       // Attempt decryption with wrong secret
       expect(() => {
@@ -117,9 +117,9 @@ describe('pushEncryption', () => {
       }).toThrow(); // GCM auth will fail
     });
 
-    it('fails decryption with tampered ciphertext', () => {
+    it('fails decryption with tampered ciphertext', async () => {
       const payload = { important: 'data' };
-      const encrypted = encryptPushPayload(payload, testDeviceSecret);
+      const encrypted = await encryptPushPayload(payload, testDeviceSecret);
 
       // Tamper with ciphertext
       const ctBuffer = Buffer.from(encrypted.ct, 'base64');
@@ -135,9 +135,9 @@ describe('pushEncryption', () => {
       }).toThrow();
     });
 
-    it('fails decryption with tampered auth tag', () => {
+    it('fails decryption with tampered auth tag', async () => {
       const payload = { critical: 'information' };
-      const encrypted = encryptPushPayload(payload, testDeviceSecret);
+      const encrypted = await encryptPushPayload(payload, testDeviceSecret);
 
       // Tamper with auth tag
       const tagBuffer = Buffer.from(encrypted.tag, 'base64');
@@ -154,9 +154,9 @@ describe('pushEncryption', () => {
   });
 
   describe('key derivation', () => {
-    it('generates valid 256-bit keys (32 bytes)', () => {
+    it('generates valid 256-bit keys (32 bytes)', async () => {
       const payload = { test: true };
-      const encrypted = encryptPushPayload(payload, testDeviceSecret);
+      const encrypted = await encryptPushPayload(payload, testDeviceSecret);
 
       // Salt should be 16 bytes (128 bits)
       const salt = Buffer.from(encrypted.salt, 'base64');
@@ -171,7 +171,7 @@ describe('pushEncryption', () => {
       expect(tag.length).toBe(16);
     });
 
-    it('derives consistent key from device ID and salt', () => {
+    it('derives consistent key from device ID and salt', async () => {
       // Same secret + same salt = same key (deterministic PBKDF2)
       const salt = Buffer.from('0123456789abcdef'); // 16 bytes
       const key1 = pbkdf2Sync(testDeviceSecret, salt, PBKDF2_ITERATIONS, KEY_LENGTH, 'sha256');
@@ -180,7 +180,7 @@ describe('pushEncryption', () => {
       expect(key1.equals(key2)).toBe(true);
     });
 
-    it('derives different keys for different device secrets', () => {
+    it('derives different keys for different device secrets', async () => {
       const salt = Buffer.from('0123456789abcdef');
       const key1 = pbkdf2Sync('device-secret-1', salt, PBKDF2_ITERATIONS, KEY_LENGTH, 'sha256');
       const key2 = pbkdf2Sync('device-secret-2', salt, PBKDF2_ITERATIONS, KEY_LENGTH, 'sha256');
@@ -190,7 +190,7 @@ describe('pushEncryption', () => {
   });
 
   describe('payload handling', () => {
-    it('handles Unicode characters correctly', () => {
+    it('handles Unicode characters correctly', async () => {
       const payload = {
         title: '日本語タイトル',
         emoji: '🎬🍿',
@@ -199,13 +199,13 @@ describe('pushEncryption', () => {
         mixed: 'Hello 世界 🌍',
       };
 
-      const encrypted = encryptPushPayload(payload, testDeviceSecret);
+      const encrypted = await encryptPushPayload(payload, testDeviceSecret);
       const decrypted = decryptPushPayload(encrypted, testDeviceSecret);
 
       expect(decrypted).toEqual(payload);
     });
 
-    it('handles nested objects', () => {
+    it('handles nested objects', async () => {
       const payload = {
         session: {
           id: 'abc123',
@@ -221,48 +221,48 @@ describe('pushEncryption', () => {
         },
       };
 
-      const encrypted = encryptPushPayload(payload, testDeviceSecret);
+      const encrypted = await encryptPushPayload(payload, testDeviceSecret);
       const decrypted = decryptPushPayload(encrypted, testDeviceSecret);
 
       expect(decrypted).toEqual(payload);
     });
 
-    it('handles arrays in payload', () => {
+    it('handles arrays in payload', async () => {
       const payload = {
         users: ['alice', 'bob', 'charlie'],
         counts: [1, 2, 3, 4, 5],
         nested: [{ id: 1 }, { id: 2 }],
       };
 
-      const encrypted = encryptPushPayload(payload, testDeviceSecret);
+      const encrypted = await encryptPushPayload(payload, testDeviceSecret);
       const decrypted = decryptPushPayload(encrypted, testDeviceSecret);
 
       expect(decrypted).toEqual(payload);
     });
 
-    it('handles empty payload', () => {
+    it('handles empty payload', async () => {
       const payload = {};
 
-      const encrypted = encryptPushPayload(payload, testDeviceSecret);
+      const encrypted = await encryptPushPayload(payload, testDeviceSecret);
       const decrypted = decryptPushPayload(encrypted, testDeviceSecret);
 
       expect(decrypted).toEqual(payload);
     });
 
-    it('handles payload with null values', () => {
+    it('handles payload with null values', async () => {
       const payload = {
         title: 'Test',
         subtitle: null,
         metadata: null,
       };
 
-      const encrypted = encryptPushPayload(payload, testDeviceSecret);
+      const encrypted = await encryptPushPayload(payload, testDeviceSecret);
       const decrypted = decryptPushPayload(encrypted, testDeviceSecret);
 
       expect(decrypted).toEqual(payload);
     });
 
-    it('handles large payload within typical size limits', () => {
+    it('handles large payload within typical size limits', async () => {
       // Create a payload around 3KB (under typical 4KB push limit)
       const largeContent = 'x'.repeat(2500);
       const payload = {
@@ -271,7 +271,7 @@ describe('pushEncryption', () => {
         timestamp: Date.now(),
       };
 
-      const encrypted = encryptPushPayload(payload, testDeviceSecret);
+      const encrypted = await encryptPushPayload(payload, testDeviceSecret);
       const decrypted = decryptPushPayload(encrypted, testDeviceSecret);
 
       expect(decrypted).toEqual(payload);
@@ -280,27 +280,27 @@ describe('pushEncryption', () => {
   });
 
   describe('shouldEncryptPush', () => {
-    it('returns true for valid device secret', () => {
+    it('returns true for valid device secret', async () => {
       expect(shouldEncryptPush('valid-secret')).toBe(true);
       expect(shouldEncryptPush('a')).toBe(true);
       expect(shouldEncryptPush(testDeviceSecret)).toBe(true);
     });
 
-    it('returns false for null device secret', () => {
+    it('returns false for null device secret', async () => {
       expect(shouldEncryptPush(null)).toBe(false);
     });
 
-    it('returns false for empty string device secret', () => {
+    it('returns false for empty string device secret', async () => {
       expect(shouldEncryptPush('')).toBe(false);
     });
   });
 
   describe('PushEncryptionService', () => {
     describe('encryptIfEnabled', () => {
-      it('returns encrypted payload when device secret is provided', () => {
+      it('returns encrypted payload when device secret is provided', async () => {
         const payload = { type: 'test' };
 
-        const result = pushEncryptionService.encryptIfEnabled(payload, testDeviceSecret);
+        const result = await pushEncryptionService.encryptIfEnabled(payload, testDeviceSecret);
 
         // Should be encrypted
         expect(result).toHaveProperty('v', 1);
@@ -314,10 +314,10 @@ describe('pushEncryption', () => {
         expect(decrypted).toEqual(payload);
       });
 
-      it('returns unencrypted payload when device secret is null', () => {
+      it('returns unencrypted payload when device secret is null', async () => {
         const payload = { type: 'test', data: 'value' };
 
-        const result = pushEncryptionService.encryptIfEnabled(payload, null);
+        const result = await pushEncryptionService.encryptIfEnabled(payload, null);
 
         // Should be the original payload unchanged
         expect(result).toEqual(payload);
@@ -325,20 +325,20 @@ describe('pushEncryption', () => {
         expect(result).not.toHaveProperty('ct');
       });
 
-      it('returns unencrypted payload when device secret is empty string', () => {
+      it('returns unencrypted payload when device secret is empty string', async () => {
         const payload = { message: 'hello' };
 
-        const result = pushEncryptionService.encryptIfEnabled(payload, '');
+        const result = await pushEncryptionService.encryptIfEnabled(payload, '');
 
         expect(result).toEqual(payload);
       });
     });
 
     describe('encrypt', () => {
-      it('always encrypts the payload', () => {
+      it('always encrypts the payload', async () => {
         const payload = { type: 'notification' };
 
-        const result = pushEncryptionService.encrypt(payload, testDeviceSecret);
+        const result = await pushEncryptionService.encrypt(payload, testDeviceSecret);
 
         expect(result.v).toBe(1);
         expect(result.iv).toBeDefined();
@@ -347,14 +347,14 @@ describe('pushEncryption', () => {
         expect(result.tag).toBeDefined();
       });
 
-      it('produces decryptable output', () => {
+      it('produces decryptable output', async () => {
         const payload = {
           type: 'violation:new',
           severity: 'high',
           user: 'suspicious_user',
         };
 
-        const encrypted = pushEncryptionService.encrypt(payload, testDeviceSecret);
+        const encrypted = await pushEncryptionService.encrypt(payload, testDeviceSecret);
         const decrypted = decryptPushPayload(encrypted, testDeviceSecret);
 
         expect(decrypted).toEqual(payload);

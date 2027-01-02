@@ -128,7 +128,7 @@ interface SessionWithPrefs {
  * Encrypts the data payload if deviceSecret is provided
  * Supports rich notifications with subtitle and image
  */
-export function buildPushMessage(
+export async function buildPushMessage(
   device: PushDevice,
   notification: {
     title: string;
@@ -145,13 +145,13 @@ export function buildPushMessage(
     sound?: 'default' | null;
     imageUrl?: string | null; // Rich notification image URL (must be HTTPS)
   }
-): ExpoPushMessage {
+): Promise<ExpoPushMessage> {
   // Encrypt data payload if device has a secret
   const data = notification.data
-    ? (pushEncryptionService.encryptIfEnabled(notification.data, device.deviceSecret) as Record<
-        string,
-        unknown
-      >)
+    ? ((await pushEncryptionService.encryptIfEnabled(
+        notification.data,
+        device.deviceSecret
+      )) as Record<string, unknown>)
     : undefined;
 
   const message: ExpoPushMessage = {
@@ -607,33 +607,35 @@ export class PushNotificationService {
         ? violation.sessionId
         : null;
 
-    const messages = activeSessions.map((session) =>
-      buildPushMessage(session, {
-        title: override?.title ?? serverName,
-        subtitle: `${SEVERITY_LEVELS[severity].label} Violation`,
-        body:
-          override?.body ??
-          `${violation.user.identityName ?? violation.user.username}: ${violation.rule.name}`,
-        data: {
-          type: 'violation_detected',
-          violationId: violation.id,
-          // Legacy alias: historically the server account id, kept for older mobile clients.
-          userId: violation.serverUserId,
-          serverUserId: violation.serverUserId,
-          identityUserId,
-          ruleType: violation.rule.type,
-          severity: violation.severity,
-          serverId: violation.server?.id,
-          ...(activeSessionId && { sessionId: activeSessionId }),
-        },
-        channelId: 'violations',
-        categoryId: PUSH_CATEGORY.VIOLATION,
-        threadId: serverThreadId(serverId),
-        relevanceScore: RELEVANCE.violation[severity],
-        badge: 1,
-        sound: severity === 'high' ? 'default' : undefined,
-        imageUrl,
-      })
+    const messages = await Promise.all(
+      activeSessions.map((session) =>
+        buildPushMessage(session, {
+          title: override?.title ?? serverName,
+          subtitle: `${SEVERITY_LEVELS[severity].label} Violation`,
+          body:
+            override?.body ??
+            `${violation.user.identityName ?? violation.user.username}: ${violation.rule.name}`,
+          data: {
+            type: 'violation_detected',
+            violationId: violation.id,
+            // Legacy alias: historically the server account id, kept for older mobile clients.
+            userId: violation.serverUserId,
+            serverUserId: violation.serverUserId,
+            identityUserId,
+            ruleType: violation.rule.type,
+            severity: violation.severity,
+            serverId: violation.server?.id,
+            ...(activeSessionId && { sessionId: activeSessionId }),
+          },
+          channelId: 'violations',
+          categoryId: PUSH_CATEGORY.VIOLATION,
+          threadId: serverThreadId(serverId),
+          relevanceScore: RELEVANCE.violation[severity],
+          badge: 1,
+          sound: severity === 'high' ? 'default' : undefined,
+          imageUrl,
+        })
+      )
     );
 
     await sendPushNotifications(messages);
@@ -679,33 +681,35 @@ export class PushNotificationService {
     const imageUrl = buildPushPosterUrl(externalUrl, session.server?.id, session.thumbPath);
     const identityUserId = await getIdentityUserId(session.serverUserId);
 
-    const messages = activeSessions.map((s) =>
-      buildPushMessage(s, {
-        title: override?.title ?? serverName,
-        subtitle: 'Now Playing',
-        body:
-          override?.body ??
-          `${nameWithProfile(getUserDisplayName(session), session.nonMainProfile)}: ${mediaLine(session)}`,
-        data: {
-          type: 'stream_started',
-          sessionId: session.id,
-          // Legacy alias: historically the server account id, kept for older mobile clients.
-          userId: session.serverUserId,
-          serverUserId: session.serverUserId,
-          identityUserId,
-          mediaTitle: session.mediaTitle,
-          mediaType: session.mediaType,
-          serverId: session.server.id,
-          profile: session.nonMainProfile ?? null,
-        },
-        channelId: 'sessions',
-        categoryId: PUSH_CATEGORY.STREAM_STARTED,
-        threadId: serverThreadId(session.server.id),
-        collapseKey: collapseKey('stream', session.id),
-        expendable: true,
-        relevanceScore: RELEVANCE.stream,
-        imageUrl,
-      })
+    const messages = await Promise.all(
+      activeSessions.map((s) =>
+        buildPushMessage(s, {
+          title: override?.title ?? serverName,
+          subtitle: 'Now Playing',
+          body:
+            override?.body ??
+            `${nameWithProfile(getUserDisplayName(session), session.nonMainProfile)}: ${mediaLine(session)}`,
+          data: {
+            type: 'stream_started',
+            sessionId: session.id,
+            // Legacy alias: historically the server account id, kept for older mobile clients.
+            userId: session.serverUserId,
+            serverUserId: session.serverUserId,
+            identityUserId,
+            mediaTitle: session.mediaTitle,
+            mediaType: session.mediaType,
+            serverId: session.server.id,
+            profile: session.nonMainProfile ?? null,
+          },
+          channelId: 'sessions',
+          categoryId: PUSH_CATEGORY.STREAM_STARTED,
+          threadId: serverThreadId(session.server.id),
+          collapseKey: collapseKey('stream', session.id),
+          expendable: true,
+          relevanceScore: RELEVANCE.stream,
+          imageUrl,
+        })
+      )
     );
 
     await sendPushNotifications(messages);
@@ -751,32 +755,34 @@ export class PushNotificationService {
     const imageUrl = buildPushPosterUrl(externalUrl, session.server?.id, session.thumbPath);
     const identityUserId = await getIdentityUserId(session.serverUserId);
 
-    const messages = activeSessions.map((s) =>
-      buildPushMessage(s, {
-        title: override?.title ?? serverName,
-        subtitle: 'Stream Ended',
-        body:
-          override?.body ??
-          `${nameWithProfile(getUserDisplayName(session), session.nonMainProfile)}: ${mediaLine(session)}`,
-        data: {
-          type: 'stream_stopped',
-          sessionId: session.id,
-          // Legacy alias: historically the server account id, kept for older mobile clients.
-          userId: session.serverUserId,
-          serverUserId: session.serverUserId,
-          identityUserId,
-          mediaTitle: session.mediaTitle,
-          serverId: session.server.id,
-          profile: session.nonMainProfile ?? null,
-        },
-        channelId: 'sessions',
-        categoryId: PUSH_CATEGORY.STREAM_STOPPED,
-        threadId: serverThreadId(session.server.id),
-        collapseKey: collapseKey('stream', session.id),
-        expendable: true,
-        relevanceScore: RELEVANCE.stream,
-        imageUrl,
-      })
+    const messages = await Promise.all(
+      activeSessions.map((s) =>
+        buildPushMessage(s, {
+          title: override?.title ?? serverName,
+          subtitle: 'Stream Ended',
+          body:
+            override?.body ??
+            `${nameWithProfile(getUserDisplayName(session), session.nonMainProfile)}: ${mediaLine(session)}`,
+          data: {
+            type: 'stream_stopped',
+            sessionId: session.id,
+            // Legacy alias: historically the server account id, kept for older mobile clients.
+            userId: session.serverUserId,
+            serverUserId: session.serverUserId,
+            identityUserId,
+            mediaTitle: session.mediaTitle,
+            serverId: session.server.id,
+            profile: session.nonMainProfile ?? null,
+          },
+          channelId: 'sessions',
+          categoryId: PUSH_CATEGORY.STREAM_STOPPED,
+          threadId: serverThreadId(session.server.id),
+          collapseKey: collapseKey('stream', session.id),
+          expendable: true,
+          relevanceScore: RELEVANCE.stream,
+          imageUrl,
+        })
+      )
     );
 
     await sendPushNotifications(messages);
@@ -818,24 +824,26 @@ export class PushNotificationService {
     const { externalUrl } = await getNetworkSettings();
     const imageUrl = buildLogoUrl(externalUrl);
 
-    const messages = activeSessions.map((s) =>
-      buildPushMessage(s, {
-        title: override?.title ?? serverName,
-        subtitle: 'Server Alert',
-        body: override?.body ?? 'Connection lost',
-        data: {
-          type: 'server_down',
-          serverName,
-          serverId,
-        },
-        channelId: 'alerts',
-        categoryId: PUSH_CATEGORY.SERVER,
-        threadId: serverThreadId(serverId),
-        collapseKey: collapseKey('server', serverId),
-        relevanceScore: RELEVANCE.serverDown,
-        sound: 'default',
-        imageUrl,
-      })
+    const messages = await Promise.all(
+      activeSessions.map((s) =>
+        buildPushMessage(s, {
+          title: override?.title ?? serverName,
+          subtitle: 'Server Alert',
+          body: override?.body ?? 'Connection lost',
+          data: {
+            type: 'server_down',
+            serverName,
+            serverId,
+          },
+          channelId: 'alerts',
+          categoryId: PUSH_CATEGORY.SERVER,
+          threadId: serverThreadId(serverId),
+          collapseKey: collapseKey('server', serverId),
+          relevanceScore: RELEVANCE.serverDown,
+          sound: 'default',
+          imageUrl,
+        })
+      )
     );
 
     await sendPushNotifications(messages);
@@ -871,19 +879,21 @@ export class PushNotificationService {
     const imageUrl = buildLogoUrl(externalUrl);
     const where = payload.location ? ` from ${payload.location}` : '';
 
-    const messages = activeSessions.map((s) =>
-      buildPushMessage(s, {
-        title: override?.title ?? payload.userName,
-        subtitle: 'New Device',
-        body: override?.body ?? `${payload.deviceName}${where}`,
-        data: { ...payload, type: 'new_device' },
-        channelId: 'alerts',
-        categoryId: PUSH_CATEGORY.NEW_DEVICE,
-        threadId: userThreadId(payload.serverUserId),
-        relevanceScore: RELEVANCE.newDevice,
-        sound: 'default',
-        imageUrl,
-      })
+    const messages = await Promise.all(
+      activeSessions.map((s) =>
+        buildPushMessage(s, {
+          title: override?.title ?? payload.userName,
+          subtitle: 'New Device',
+          body: override?.body ?? `${payload.deviceName}${where}`,
+          data: { ...payload, type: 'new_device' },
+          channelId: 'alerts',
+          categoryId: PUSH_CATEGORY.NEW_DEVICE,
+          threadId: userThreadId(payload.serverUserId),
+          relevanceScore: RELEVANCE.newDevice,
+          sound: 'default',
+          imageUrl,
+        })
+      )
     );
 
     await sendPushNotifications(messages);
@@ -925,19 +935,21 @@ export class PushNotificationService {
     const why = payload.reason ? `: ${payload.reason}` : '';
     const move = `${dropped ? 'Dropped' : 'Rose'} from ${String(payload.previousScore)} to ${String(payload.newScore)}`;
 
-    const messages = activeSessions.map((s) =>
-      buildPushMessage(s, {
-        title: override?.title ?? payload.userName,
-        subtitle: 'Trust Score',
-        body: override?.body ?? `${move}${why}`,
-        data: { ...payload, type: 'trust_score_changed' },
-        channelId: 'alerts',
-        categoryId: PUSH_CATEGORY.TRUST_SCORE_CHANGED,
-        threadId: userThreadId(payload.serverUserId),
-        collapseKey: collapseKey('trust', payload.serverUserId),
-        relevanceScore: dropped ? RELEVANCE.trustDropped : RELEVANCE.trustRose,
-        imageUrl,
-      })
+    const messages = await Promise.all(
+      activeSessions.map((s) =>
+        buildPushMessage(s, {
+          title: override?.title ?? payload.userName,
+          subtitle: 'Trust Score',
+          body: override?.body ?? `${move}${why}`,
+          data: { ...payload, type: 'trust_score_changed' },
+          channelId: 'alerts',
+          categoryId: PUSH_CATEGORY.TRUST_SCORE_CHANGED,
+          threadId: userThreadId(payload.serverUserId),
+          collapseKey: collapseKey('trust', payload.serverUserId),
+          relevanceScore: dropped ? RELEVANCE.trustDropped : RELEVANCE.trustRose,
+          imageUrl,
+        })
+      )
     );
 
     await sendPushNotifications(messages);
@@ -963,12 +975,12 @@ export class PushNotificationService {
 
     if (eligibleSessions.length === 0) return;
 
-    const messages: ExpoPushMessage[] = eligibleSessions.map((session) => {
+    const encryptMessage = async (session: SessionWithPrefs): Promise<ExpoPushMessage> => {
       // Encrypt data payload if device has a secret
-      const encryptedData = pushEncryptionService.encryptIfEnabled(
+      const encryptedData = (await pushEncryptionService.encryptIfEnabled(
         { ...data, type: 'data_sync' },
         session.deviceSecret
-      ) as Record<string, unknown>;
+      )) as Record<string, unknown>;
 
       return {
         to: session.expoPushToken,
@@ -979,7 +991,8 @@ export class PushNotificationService {
         ttl: EXPENDABLE_TTL_SECONDS,
         // No sound, title, or body = silent
       };
-    });
+    };
+    const messages = await Promise.all(eligibleSessions.map(encryptMessage));
 
     await sendPushNotifications(messages);
     console.log(`[Push] Sent ${messages.length} silent data_sync notifications`);
@@ -1081,27 +1094,29 @@ export class PushNotificationService {
     const { externalUrl } = await getNetworkSettings();
     const imageUrl = buildLogoUrl(externalUrl);
 
-    const messages = activeSessions.map((s) =>
-      buildPushMessage(s, {
-        title: override?.title ?? serverName,
-        subtitle: 'Server Alert',
-        body:
-          override?.body ??
-          (downDurationMs == null
-            ? 'Back online'
-            : `Back online after ${formatDownFor(downDurationMs)}`),
-        data: {
-          type: 'server_up',
-          serverName,
-          serverId,
-        },
-        channelId: 'alerts',
-        categoryId: PUSH_CATEGORY.SERVER,
-        threadId: serverThreadId(serverId),
-        collapseKey: collapseKey('server', serverId),
-        relevanceScore: RELEVANCE.serverUp,
-        imageUrl,
-      })
+    const messages = await Promise.all(
+      activeSessions.map((s) =>
+        buildPushMessage(s, {
+          title: override?.title ?? serverName,
+          subtitle: 'Server Alert',
+          body:
+            override?.body ??
+            (downDurationMs == null
+              ? 'Back online'
+              : `Back online after ${formatDownFor(downDurationMs)}`),
+          data: {
+            type: 'server_up',
+            serverName,
+            serverId,
+          },
+          channelId: 'alerts',
+          categoryId: PUSH_CATEGORY.SERVER,
+          threadId: serverThreadId(serverId),
+          collapseKey: collapseKey('server', serverId),
+          relevanceScore: RELEVANCE.serverUp,
+          imageUrl,
+        })
+      )
     );
 
     await sendPushNotifications(messages);
@@ -1160,16 +1175,18 @@ export class PushNotificationService {
     const { externalUrl } = await getNetworkSettings();
     const imageUrl = buildLogoUrl(externalUrl);
 
-    const messages = activeSessions.map((s) =>
-      buildPushMessage(s, {
-        title,
-        subtitle,
-        body,
-        data,
-        channelId: 'alerts',
-        relevanceScore: RELEVANCE.text,
-        imageUrl,
-      })
+    const messages = await Promise.all(
+      activeSessions.map((s) =>
+        buildPushMessage(s, {
+          title,
+          subtitle,
+          body,
+          data,
+          channelId: 'alerts',
+          relevanceScore: RELEVANCE.text,
+          imageUrl,
+        })
+      )
     );
 
     await sendPushNotifications(messages);

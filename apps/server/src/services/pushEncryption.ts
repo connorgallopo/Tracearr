@@ -13,7 +13,8 @@
  * - Random IVs for each message prevent replay attacks
  */
 
-import { createCipheriv, createHash, randomBytes, pbkdf2Sync } from 'node:crypto';
+import { createCipheriv, createHash, pbkdf2, randomBytes } from 'node:crypto';
+import { promisify } from 'node:util';
 import type { EncryptedPushPayload } from '@tracearr/shared';
 
 // AES-256-GCM parameters (must match mobile client)
@@ -26,10 +27,11 @@ const PBKDF2_ITERATIONS = 100000;
 
 /**
  * Derive encryption key using PBKDF2
- * Uses the same parameters as the mobile client for compatibility
+ * Uses the same parameters as the mobile client for compatibility.
+ * On another thread: it takes 10 ms and more, for every device and push.
  */
-function deriveKey(deviceSecret: string, salt: Buffer): Buffer {
-  return pbkdf2Sync(deviceSecret, salt, PBKDF2_ITERATIONS, KEY_LENGTH, 'sha256');
+function deriveKey(deviceSecret: string, salt: Buffer): Promise<Buffer> {
+  return promisify(pbkdf2)(deviceSecret, salt, PBKDF2_ITERATIONS, KEY_LENGTH, 'sha256');
 }
 
 /**
@@ -48,16 +50,16 @@ export function pushSecretId(deviceSecret: string): string {
  * @param deviceSecret - The device's unique secret (stored in mobile_sessions)
  * @returns Encrypted payload in EncryptedPushPayload format
  */
-export function encryptPushPayload(
+export async function encryptPushPayload(
   payload: Record<string, unknown>,
   deviceSecret: string
-): EncryptedPushPayload {
+): Promise<EncryptedPushPayload> {
   // Generate random IV and salt separately (NIST: salt should be at least 128 bits)
   const iv = randomBytes(IV_LENGTH);
   const salt = randomBytes(SALT_LENGTH);
 
   // Derive key using proper random salt
-  const key = deriveKey(deviceSecret, salt);
+  const key = await deriveKey(deviceSecret, salt);
 
   // Create cipher
   const cipher = createCipheriv(ALGORITHM, key, iv);
@@ -102,10 +104,10 @@ export class PushEncryptionService {
    * @returns Encrypted payload or original payload
    * @throws Error if encryption is required but fails
    */
-  encryptIfEnabled(
+  async encryptIfEnabled(
     payload: Record<string, unknown>,
     deviceSecret: string | null
-  ): Record<string, unknown> | EncryptedPushPayload {
+  ): Promise<Record<string, unknown> | EncryptedPushPayload> {
     if (!shouldEncryptPush(deviceSecret)) {
       // No encryption configured - return unencrypted (expected for devices without secrets)
       return payload;
@@ -123,7 +125,7 @@ export class PushEncryptionService {
    * @returns Encrypted payload
    * @throws Error if encryption fails
    */
-  encrypt(payload: Record<string, unknown>, deviceSecret: string): EncryptedPushPayload {
+  encrypt(payload: Record<string, unknown>, deviceSecret: string): Promise<EncryptedPushPayload> {
     return encryptPushPayload(payload, deviceSecret);
   }
 }

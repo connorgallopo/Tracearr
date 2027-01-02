@@ -329,8 +329,8 @@ describe('replacing a shown push', () => {
 });
 
 describe('buildPushMessage image', () => {
-  it('lets the iOS extension attach an https image', () => {
-    const message = buildPushMessage(IOS, {
+  it('lets the iOS extension attach an https image', async () => {
+    const message = await buildPushMessage(IOS, {
       title: 'Title',
       body: 'Body',
       imageUrl: 'https://tracearr.example/api/v1/images/proxy?server=s',
@@ -341,8 +341,8 @@ describe('buildPushMessage image', () => {
     });
   });
 
-  it('sends neither for an http image', () => {
-    const message = buildPushMessage(IOS, {
+  it('sends neither for an http image', async () => {
+    const message = await buildPushMessage(IOS, {
       title: 'Title',
       body: 'Body',
       imageUrl: 'http://192.168.1.2:3000/api/v1/images/logo',
@@ -353,8 +353,8 @@ describe('buildPushMessage image', () => {
 });
 
 describe('buildPushMessage size', () => {
-  it('cuts the body so the whole message fits in 4096 bytes', () => {
-    const message = buildPushMessage(IOS, {
+  it('cuts the body so the whole message fits in 4096 bytes', async () => {
+    const message = await buildPushMessage(IOS, {
       title: 'Title',
       body: '😀'.repeat(1024),
       data: { type: 'test' },
