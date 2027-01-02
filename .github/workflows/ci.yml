@@ -58,6 +58,9 @@ jobs:
       - name: Check translations
         run: pnpm --filter @tracearr/translations check
 
+      - name: Run shared and email tests
+        run: pnpm turbo run test --filter=@tracearr/shared --filter=@tracearr/emails
+
   test:
     name: Test (${{ matrix.group }})
     runs-on: ubuntu-latest

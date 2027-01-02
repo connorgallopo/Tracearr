@@ -823,13 +823,16 @@ describe('public API v2 /history and /streams', () => {
   describe('/streams', () => {
     let cache: CacheService;
 
-    beforeEach(() => {
+    const endStreams = async () =>
+      cache.incrementalSyncActiveSessions([], await cache.getActiveSessionIds(), [], false);
+
+    // Other suites on this worker share its Redis and can leave streams behind
+    beforeEach(async () => {
       cache = createCacheService(getRedis());
+      await endStreams();
     });
 
-    afterEach(async () => {
-      await cache.incrementalSyncActiveSessions([], await cache.getActiveSessionIds(), [], false);
-    });
+    afterEach(endStreams);
 
     it('carries the identity block per stream, enriched from session rows, with empty rating keys as null', async () => {
       const server = await createTestServer({ type: 'plex' });
