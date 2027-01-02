@@ -2038,7 +2038,8 @@ class ApiClient {
   };
 
   map = {
-    getBasemapStatus: () => this.request<{ installed: boolean }>('/map/basemap/status'),
+    getBasemapStatus: () =>
+      this.request<{ installed: boolean; version: string | null }>('/map/basemap/status'),
   };
 
   // Notification destinations

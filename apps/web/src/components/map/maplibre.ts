@@ -1,11 +1,11 @@
 import { addProtocol, setWorkerUrl } from 'maplibre-gl';
 import type { ExpressionSpecification, LayerSpecification, StyleSpecification } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-import { EtagMismatch, FetchSource, PMTiles, Protocol, type RangeResponse } from 'pmtiles';
+import { EtagMismatch, PMTiles, Protocol, type RangeResponse, type Source } from 'pmtiles';
 import { type Flavor, layers as flavorLayers, namedFlavor } from '@protomaps/basemaps';
 import type { Feature, FeatureCollection } from 'geojson';
 import type { LocationStats } from '@tracearr/shared';
-import { API_BASE_URL } from '@/lib/api';
+import { api, API_BASE_URL } from '@/lib/api';
 import { type Area, circleRadius } from './areas';
 import { locationKey } from './locationKey';
 import { hasMapPosition, type PlacedLocation } from './mapPosition';
@@ -24,51 +24,31 @@ let switchedAt = -Infinity;
 let switching: ReturnType<typeof setTimeout> | null = null;
 
 /**
- * Reads the header past the browser cache and everything after it from an address with the
- * version the header came with. A browser adds to a request for a file it kept parts of which
- * version those are, and if the file has changed since, it is sent all of it.
+ * Reads every part of the file from an address of its own, with the version of the file in it.
+ * The library would ask for ranges of one address, and a proxy or a browser that kept an older
+ * file can answer those with all of it.
  */
-class BasemapSource extends FetchSource {
-  constructor(private readonly key: string) {
-    super(BASEMAP_URL);
-  }
+class BasemapSource implements Source {
+  private version: string | null = null;
 
-  override getKey() {
+  constructor(private readonly key: string) {}
+
+  getKey() {
     return this.key;
   }
 
-  override async getBytes(
-    offset: number,
-    length: number,
-    signal?: AbortSignal,
-    etag?: string
-  ): Promise<RangeResponse> {
-    const isHeader = offset === 0;
-    if (isHeader) {
-      this.url = BASEMAP_URL;
-      this.mustReload = true;
+  async getBytes(offset: number, length: number, signal?: AbortSignal): Promise<RangeResponse> {
+    // The header is the first thing the library reads, and again after a mismatch
+    if (offset === 0) this.version = (await api.map.getBasemapStatus()).version;
+    if (this.version === null) throw new Error('No basemap installed');
+    const part = `${offset}-${offset + length - 1}`;
+    const response = await fetch(`${BASEMAP_URL}/${this.version}/${part}`, { signal });
+    if (response.status === 404) {
+      if (this === archive.source) switchBasemap();
+      throw new EtagMismatch('The basemap is another file now');
     }
-    // The library leaves an answer it does not want running when the caller can cancel it
-    const request = new AbortController();
-    const cancel = () => request.abort(signal?.reason);
-    if (signal?.aborted) cancel();
-    signal?.addEventListener('abort', cancel, { once: true });
-    try {
-      const part = await super.getBytes(offset, length, request.signal, etag);
-      if (isHeader) {
-        this.mustReload = false;
-        if (part.etag) {
-          this.url = `${BASEMAP_URL}?v=${encodeURIComponent(part.etag.replace(/"/g, ''))}`;
-        }
-      }
-      return part;
-    } catch (err) {
-      request.abort();
-      if (err instanceof EtagMismatch && this === archive.source) switchBasemap();
-      throw err;
-    } finally {
-      signal?.removeEventListener('abort', cancel);
-    }
+    if (!response.ok) throw new Error(`Bad response code: ${response.status}`);
+    return { data: await response.arrayBuffer(), etag: this.version };
   }
 }
 

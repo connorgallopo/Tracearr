@@ -1,10 +1,9 @@
 /**
  * Map basemap routes
  *
- * Serves the self-hosted PMTiles vector basemap via HTTP range requests. The
- * browser fetches only the byte ranges for tiles in the current viewport, so
- * the archive is never read whole. Which file it is comes from
- * services/basemapDownload.ts.
+ * Serves the self-hosted PMTiles vector basemap in parts. The browser fetches
+ * only those for tiles in the current viewport, so the archive is never read
+ * whole. Which file it is comes from services/basemapDownload.ts.
  */
 
 import { open, type FileHandle } from 'node:fs/promises';
@@ -18,6 +17,7 @@ import {
 } from '../services/basemapDownload.js';
 
 const RANGE_RE = /^bytes=(\d+)-(\d*)$/;
+const PART_RE = /^(\d+)-(\d+)$/;
 const MAX_BUFFERED_BYTES = 4 * 1024 * 1024;
 const STAT_TTL_MS = 10_000;
 
@@ -90,6 +90,15 @@ async function openFile(path: string): Promise<OpenFile> {
   }
 }
 
+const versionOf = (file: OpenFile) => file.etag.replaceAll('"', '');
+
+async function readPart(file: OpenFile, start: number, end: number): Promise<Buffer> {
+  const length = end - start + 1;
+  const buffer = Buffer.allocUnsafe(length);
+  const { bytesRead } = await file.fh.read(buffer, 0, length, start);
+  return bytesRead === length ? buffer : buffer.subarray(0, bytesRead);
+}
+
 // Not awaited, so a slow read on the old file does not hold up the new one.
 function replaceArchive(next: Archive | null): void {
   const previous = archive;
@@ -129,9 +138,36 @@ export const mapRoutes: FastifyPluginAsync = async (app) => {
   // — almost always a volume mounted over the directory it lives in.
   app.get('/basemap/status', { preHandler: [requireSession] }, async () => {
     const current = await getArchive();
-    return { installed: current !== null && !(await isBuiltInBasemapMissing()) };
+    return {
+      installed: current !== null && !(await isBuiltInBasemapMissing()),
+      version: current && versionOf(current),
+    };
   });
 
+  // A part with an address of its own, and not a range of the whole file: a proxy may drop the
+  // range and fetch the file whole, which Cloudflare does for everything it is set to cache.
+  app.get<{ Params: { version: string; part: string } }>(
+    '/basemap/:version/:part',
+    { preHandler: [requireSession] },
+    async (request, reply) => {
+      const current = await getArchive();
+      if (!current || request.params.version !== versionOf(current)) {
+        reply.header('Cache-Control', 'no-store');
+        return reply.notFound('This version of the basemap is not installed');
+      }
+      const match = PART_RE.exec(request.params.part);
+      const start = Number(match?.[1] ?? NaN);
+      const end = Math.min(Number(match?.[2] ?? NaN), current.size - 1);
+      if (!(start <= end && end - start < MAX_BUFFERED_BYTES)) {
+        return reply.badRequest('Invalid part of the basemap');
+      }
+      reply.header('Cache-Control', 'private, max-age=31536000, immutable');
+      reply.type('application/octet-stream');
+      return reply.send(await readPart(current, start, end));
+    }
+  );
+
+  // For tabs that were opened before the parts had addresses
   app.get('/basemap', { preHandler: [requireSession] }, async (request, reply) => {
     const current = await getArchive();
     if (!current) {
@@ -147,15 +183,6 @@ export const mapRoutes: FastifyPluginAsync = async (app) => {
 
     if (request.headers['if-none-match'] === current.etag) {
       return reply.status(304).send();
-    }
-
-    // The web app puts the version it reads in the address. A part of another one is of no use
-    // to it, and a browser that kept parts of that one would be sent the whole file instead.
-    const { v } = request.query as { v?: unknown };
-    if (v !== undefined && request.headers.range && `"${String(v)}"` !== current.etag) {
-      reply.header('Cache-Control', 'no-store');
-      reply.header('Content-Range', `bytes */${current.size}`);
-      return reply.status(416).send();
     }
 
     // If-Range names the version the client has a part of; of another one it needs the whole
@@ -180,11 +207,9 @@ export const mapRoutes: FastifyPluginAsync = async (app) => {
 
     // What the map asks for. Anything longer is streamed, as it could be the whole file.
     if (part && part.end - part.start < MAX_BUFFERED_BYTES) {
-      const length = part.end - part.start + 1;
-      const buffer = Buffer.allocUnsafe(length);
-      const { bytesRead } = await current.fh.read(buffer, 0, length, part.start);
-      partHeaders(part, bytesRead);
-      return reply.send(bytesRead === length ? buffer : buffer.subarray(0, bytesRead));
+      const bytes = await readPart(current, part.start, part.end);
+      partHeaders(part, bytes.length);
+      return reply.send(bytes);
     }
 
     // A handle of its own: the shared one closes when the map is swapped, mid-stream too

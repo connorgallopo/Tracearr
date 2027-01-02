@@ -1,7 +1,8 @@
 /**
  * Map basemap route tests
  *
- * GET /map/basemap serves data/basemap.pmtiles with HTTP range support.
+ * GET /map/basemap/:version/:part serves parts of data/basemap.pmtiles, and GET /map/basemap the
+ * same with HTTP range support.
  */
 
 import { describe, it, expect, beforeAll, afterAll, afterEach, beforeEach, vi } from 'vitest';
@@ -106,14 +107,14 @@ describe('GET /map/basemap', () => {
     basemap.path = join(dir, 'basemap.pmtiles');
     const res = await app.inject({ method: 'GET', url: '/map/basemap/status' });
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ installed: true });
+    expect(res.json()).toEqual({ installed: true, version: expect.any(String) });
   });
 
   it('reports the archive as missing when a mount has hidden it', async () => {
     basemap.path = join(dir, 'nope.pmtiles');
     const res = await app.inject({ method: 'GET', url: '/map/basemap/status' });
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toMatchObject({ installed: false });
+    expect(res.json()).toEqual({ installed: false, version: null });
   });
 
   it('still reports a hidden built-in archive when the downloaded map covers for it', async () => {
@@ -121,7 +122,7 @@ describe('GET /map/basemap', () => {
     basemap.source = 'full';
     basemap.builtInMissing = true;
     const res = await app.inject({ method: 'GET', url: '/map/basemap/status' });
-    expect(res.json()).toEqual({ installed: false });
+    expect(res.json()).toMatchObject({ installed: false });
   });
 
   it('requires a session for status', async () => {
@@ -166,23 +167,54 @@ describe('GET /map/basemap', () => {
     expect(same.statusCode).toBe(206);
   });
 
-  it('refuses part of a version in the address that is gone, whatever else the browser kept', async () => {
-    basemap.path = join(dir, 'basemap.pmtiles');
-    const ask = (version: string, headers: Record<string, string> = {}) =>
-      app.inject({
-        method: 'GET',
-        url: `/map/basemap?v=${encodeURIComponent(version)}`,
-        headers: { range: 'bytes=4-7', ...headers },
-      });
-    const gone = await ask('another', { 'if-range': '"another"' });
-    expect(gone.statusCode).toBe(416);
-    expect(gone.rawPayload).toHaveLength(0);
-    expect(gone.headers['cache-control']).toBe('no-store');
+  describe('a part with an address of its own', () => {
+    const ask = async (part: string, version?: string) => {
+      basemap.path = join(dir, 'basemap.pmtiles');
+      const status = await app.inject({ method: 'GET', url: '/map/basemap/status' });
+      version ??= status.json<{ version: string }>().version;
+      return app.inject({ method: 'GET', url: `/map/basemap/${version}/${part}` });
+    };
 
-    const current = (gone.headers.etag as string).replaceAll('"', '');
-    const same = await ask(current);
-    expect(same.statusCode).toBe(206);
-    expect(same.rawPayload.toString()).toBe('4567');
+    it('is a whole answer that a browser can keep', async () => {
+      const res = await ask('4-7');
+      expect(res.statusCode).toBe(200);
+      expect(res.rawPayload.toString()).toBe('4567');
+      expect(res.headers['content-length']).toBe('4');
+      expect(res.headers['cache-control']).toBe('private, max-age=31536000, immutable');
+    });
+
+    it('ends where the file ends', async () => {
+      expect((await ask('12-16383')).rawPayload.toString()).toBe('cdef');
+    });
+
+    it.each(['16-20', '7-4', '4-', 'all'])('is refused for %s', async (part) => {
+      expect((await ask(part)).statusCode).toBe(400);
+    });
+
+    it('is refused when it is too long to hold in memory', async () => {
+      const path = join(dir, 'large.pmtiles');
+      await writeFile(path, Buffer.alloc(5 * 1024 * 1024));
+      basemap.path = path;
+      const status = await app.inject({ method: 'GET', url: '/map/basemap/status' });
+      const { version } = status.json<{ version: string }>();
+      const res = await app.inject({
+        method: 'GET',
+        url: `/map/basemap/${version}/0-${4 * 1024 * 1024}`,
+      });
+      expect(res.statusCode).toBe(400);
+    });
+
+    it('is gone with its version, and no browser keeps that', async () => {
+      const res = await ask('4-7', 'another');
+      expect(res.statusCode).toBe(404);
+      expect(res.headers['cache-control']).toBe('no-store');
+    });
+
+    it('needs a session', async () => {
+      getSession.mockResolvedValue(null);
+      const res = await app.inject({ method: 'GET', url: '/map/basemap/any/0-3' });
+      expect(res.statusCode).toBe(401);
+    });
   });
 
   it('clamps an open-ended range to the file end', async () => {

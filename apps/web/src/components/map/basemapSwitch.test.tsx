@@ -29,34 +29,18 @@ function archive(maxZoom: number): Uint8Array<ArrayBuffer> {
   return bytes;
 }
 
-let served = { bytes: archive(12), etag: '"full"' };
-let ignoresRanges = false;
-/** The version of the file whose parts the browser kept, by address. */
-let kept: Map<string, string>;
-let wholeAnswers: { address: string; signal: AbortSignal }[];
+let served = { bytes: archive(12), version: 'full' };
+let asked: string[];
 
-/** The server, and a browser that names the version it has parts of, as Chrome does. */
-async function fetchPart(
-  address: string,
-  init: { headers: Headers; cache?: string; signal: AbortSignal }
-) {
-  const ifRange = init.cache === 'reload' ? undefined : kept.get(address);
-  kept.set(address, served.etag);
-  const headers = { ETag: served.etag };
-  const version = new URL(address, 'http://tracearr').searchParams.get('v');
-  if (version !== null && `"${version}"` !== served.etag) {
-    return new Response(null, { status: 416, headers });
+/** The server: which version it has, and parts of that one. */
+async function fetchPart(address: string) {
+  asked.push(address);
+  if (address.endsWith('/map/basemap/status')) {
+    return Response.json({ installed: true, version: served.version });
   }
-  if (ignoresRanges || (ifRange && ifRange !== served.etag)) {
-    wholeAnswers.push({ address, signal: init.signal });
-    return new Response(served.bytes, { headers: { ...headers, 'Content-Length': '191232673' } });
-  }
-  const [, start, end] = /bytes=(\d+)-(\d+)/.exec(init.headers.get('range') ?? '') ?? [];
-  const body = served.bytes.slice(Number(start), Number(end) + 1);
-  return new Response(body, {
-    status: 206,
-    headers: { ...headers, 'Content-Length': String(body.length) },
-  });
+  const [, version, start, end] = /\/map\/basemap\/([^/]+)\/(\d+)-(\d+)$/.exec(address) ?? [];
+  if (version !== served.version) return new Response(null, { status: 404 });
+  return new Response(served.bytes.slice(Number(start), Number(end) + 1));
 }
 
 type LoadTile = (
@@ -73,31 +57,23 @@ async function loadTile(basemapUrl: string | false | null): Promise<string> {
 
 describe('a map file that changes under an open tab', () => {
   beforeEach(() => {
-    served = { bytes: archive(12), etag: '"full"' };
-    ignoresRanges = false;
-    kept = new Map();
-    wholeAnswers = [];
+    served = { bytes: archive(12), version: 'full' };
+    asked = [];
     vi.stubGlobal('fetch', fetchPart);
   });
 
   afterEach(() => vi.resetModules());
 
-  it('never gets the whole file in a browser that kept parts of an older one', async () => {
+  it('asks for parts by address, so that nothing in between can fetch the whole file', async () => {
     const { checkBasemap, getBasemapUrl } = await import('./maplibre');
-    kept.set('/api/v1/map/basemap', '"older"');
     await checkBasemap();
 
     expect(await loadTile(getBasemapUrl())).toBe(TILE);
-    expect(wholeAnswers).toEqual([]);
-  });
-
-  it('cancels an answer that turns out to be the whole file', async () => {
-    const { checkBasemap, getBasemapUrl } = await import('./maplibre');
-    await checkBasemap();
-    ignoresRanges = true;
-
-    await expect(loadTile(getBasemapUrl())).rejects.toThrow('Byte Serving');
-    expect(wholeAnswers.map(({ signal }) => signal.aborted)).toEqual([true]);
+    expect(asked).toEqual([
+      '/api/v1/map/basemap/status',
+      '/api/v1/map/basemap/full/0-16383',
+      expect.stringMatching(/^\/api\/v1\/map\/basemap\/full\/\d+-\d+$/),
+    ]);
   });
 
   it('moves the map to the new file and its zoom levels', async () => {
@@ -111,13 +87,12 @@ describe('a map file that changes under an open tab', () => {
     await loadTile(before);
     expect(result.current).toBe(before);
 
-    served = { bytes: archive(9), etag: '"standard"' };
+    served = { bytes: archive(9), version: 'standard' };
     await act(async () => {
       await loadTile(before).catch(() => undefined);
     });
     await waitFor(() => expect(result.current).not.toBe(before));
     expect(mapMaxZoom()).toBe(11);
     expect(await loadTile(result.current)).toBe(TILE);
-    expect(wholeAnswers).toEqual([]);
   });
 });
