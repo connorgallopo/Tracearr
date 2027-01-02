@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { Readable } from 'node:stream';
 import { brotliCompressSync, brotliDecompressSync, gunzipSync, gzipSync } from 'node:zlib';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import Fastify, { type FastifyInstance } from 'fastify';
@@ -11,7 +12,9 @@ import { registerWebApp } from '../webApp.js';
 
 const SCRIPT = Buffer.from(`export const words = "${randomBytes(3000).toString('hex')}";`);
 const STYLE = Buffer.from(`.a{color:red}/*${'x'.repeat(2000)}*/`);
-const INDEX = '<!doctype html><html><head><title>t</title></head><body></body></html>';
+/** Random, so that it is as long compressed */
+const LONG = randomBytes(200_000).toString('hex');
+const INDEX = `<!doctype html><html><head><title>t</title></head><body>${'x'.repeat(2000)}</body></html>`;
 const IMMUTABLE = 'public, max-age=31536000, immutable';
 const BROWSER = 'gzip, deflate, br, zstd';
 
@@ -53,6 +56,11 @@ async function build({ basePath = '', gzip = false } = {}) {
   if (gzip) registerGzip(built);
   await registerWebApp(built, { root, basePath });
   built.get('/api/v1/list', async () => ({ rows: 'x'.repeat(2000) }));
+  built.get('/api/v1/long-list', async () => ({ rows: LONG }));
+  built.get('/api/v1/broken', (_request, reply) => {
+    const file = new Readable({ read: () => file.destroy(new Error('disk gone')) });
+    return reply.type('text/plain').send(file);
+  });
   app = built;
   return built;
 }
@@ -224,7 +232,7 @@ describe('the base path without its slash', () => {
 });
 
 describe('gzip while answering', () => {
-  it('compresses files without a copy, pages and API answers, and keeps Vary: Origin', async () => {
+  it('compresses files without a copy and API answers, and keeps Vary: Origin', async () => {
     const server = await build({ gzip: true });
     for (const url of ['/assets/plain-abc123.css', '/api/v1/list']) {
       const res = await server.inject({ url, headers: { 'accept-encoding': 'gzip' } });
@@ -233,6 +241,37 @@ describe('gzip while answering', () => {
       expect(gunzipSync(res.rawPayload).toString(), url).toContain('x'.repeat(2000));
       expect(String(res.headers.vary).toLowerCase(), url).toBe('origin, accept-encoding');
     }
+  });
+
+  it('leaves the page readable for a proxy that adds to it', async () => {
+    const server = await build({ gzip: true });
+    const res = await server.inject({ url: '/', headers: { 'accept-encoding': 'gzip' } });
+
+    expect(res.headers['content-encoding']).toBeUndefined();
+    expect(res.body).toContain('</head>');
+  });
+
+  it('compresses a long answer whole', async () => {
+    const server = await build({ gzip: true });
+    const res = await server.inject({
+      url: '/api/v1/long-list',
+      headers: { 'accept-encoding': 'gzip' },
+    });
+
+    expect(res.headers['content-encoding']).toBe('gzip');
+    expect(JSON.parse(gunzipSync(res.rawPayload).toString())).toEqual({ rows: LONG });
+  });
+
+  it('answers a file that cannot be read with an error a browser can read', async () => {
+    const server = await build({ gzip: true });
+    const res = await server.inject({
+      url: '/api/v1/broken',
+      headers: { 'accept-encoding': 'gzip' },
+    });
+
+    expect(res.statusCode).toBe(500);
+    expect(res.headers['content-encoding']).toBeUndefined();
+    expect(res.json()).toMatchObject({ message: 'disk gone' });
   });
 
   it('leaves a 304 without a body or an encoding', async () => {

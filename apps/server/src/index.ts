@@ -428,9 +428,8 @@ async function buildApp() {
     keyGenerator: publicApiRateLimitKey,
   });
 
-  // Disabled by default: the web app's files come compressed from the build, and most reverse
-  // proxies can compress the rest. GZIP_ENABLED=true covers setups without one.
-  if (process.env.GZIP_ENABLED === 'true') registerGzip(app);
+  // For what the build did not compress, above all the answers of the API
+  if (process.env.GZIP_ENABLED !== 'false') registerGzip(app);
 
   // Utility plugins
   await app.register(sensible);

@@ -2209,7 +2209,7 @@ about 256 KB of unsent data builds up for it.
 
 Behind a reverse proxy, turn off response buffering for this path (the response already sends
 \`X-Accel-Buffering: no\` and \`Cache-Control: no-cache, no-transform\`) and leave compression off
-for \`text/event-stream\`; Tracearr's own gzip (\`GZIP_ENABLED=true\`) never applies to it. Set
+for \`text/event-stream\`; Tracearr's own gzip never applies to it. Set
 the proxy's idle or read timeout above 30 s, or it will cut the connection between pings.
       `.trim(),
       contact: {

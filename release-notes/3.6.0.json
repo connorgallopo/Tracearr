@@ -81,6 +81,10 @@
     {
       "type": "note",
       "text": "after updating, your play history is made smaller in the background, usually within minutes"
+    },
+    {
+      "type": "note",
+      "text": "Tracearr compresses its responses by default now, GZIP_ENABLED=false turns that off"
     }
   ]
 }
