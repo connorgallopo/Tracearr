@@ -563,7 +563,7 @@ importers:
         version: 19.3.1(react@19.3.1)
       react-i18next:
         specifier: ^18.0.5
-        version: 18.0.5(@types/react@19.3.4)(i18next@27.2.17(typescript@7.1.2))(react@19.3.1)(typescript@7.1.2)
+        version: 18.0.6(@types/react@19.3.4)(i18next@27.2.17(typescript@7.1.2))(react@19.3.1)(typescript@7.1.2)
       react-intersection-observer:
         specifier: ^11.0.1
         version: 11.0.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -714,7 +714,7 @@ importers:
         version: 19.3.1
       react-i18next:
         specifier: ^18.0.5
-        version: 18.0.5(@types/react@19.3.4)(i18next@27.2.17(typescript@7.1.2))(react@19.3.1)(typescript@7.1.2)
+        version: 18.0.6(@types/react@19.3.4)(i18next@27.2.17(typescript@7.1.2))(react@19.3.1)(typescript@7.1.2)
     devDependencies:
       tsx:
         specifier: ^4.23.18
@@ -4069,8 +4069,8 @@ packages:
     resolution: {integrity: sha512-KoGsH77uceU1N1dyTEYgHTsEk9aEpwraBlzGtgph/OiCX5v3S27h/uwqKi8K2QLxWNoHDKWE/jW0bWbQrwwSmQ==}
     engines: {node: '>=10.2.0'}
 
-  enhanced-resolve@5.27.3:
-    resolution: {integrity: sha512-2NjfiEb9rnQdwYRribMsOKy+XV7pCs4tMw3Irqmdfw6re4dHxGdTkrbdXH54kdkOy2SOPN191ORPDpWN4K9zQQ==}
+  enhanced-resolve@5.28.0:
+    resolution: {integrity: sha512-EgtAtmN3lRLQKxte2iXkH9Bfs/cvmd/t/gaCwwKEGVpJA9dBjeat0EjwmLmnVaVEamuCu69AZjah5ICmOxB6Ag==}
     engines: {node: '>=10.13.0'}
 
   enquirer@2.4.1:
@@ -4389,8 +4389,8 @@ packages:
   hast-util-whitespace@3.0.0:
     resolution: {integrity: sha512-88JUN06ipLwsnv+dVn+OIYOvAuvBMy/Qoi6O7mQHxdPXpjy+Cd6xRkWwux7DKO+4sYILtLBRIKgsdpS2gQc7qw==}
 
-  hastscript@9.0.3:
-    resolution: {integrity: sha512-1ALZXSmCGmW3h8AMz4R4+QKSKFi7sNgXLVwmwB8FYVtl1CwQ3WDkSAEY/d5tp1g/vbQgq2s1WlHgfO3jbw1TsA==}
+  hastscript@9.1.0:
+    resolution: {integrity: sha512-Ph1bH0+XGm23X7gGiUmMuXMu+koM87yPRJFs9o0PGgspDq3+8DZIfxP3I8dCkI9/oclX0VoWpQMS03l4sad+/w==}
 
   helmet@8.3.1:
     resolution: {integrity: sha512-lanF8Fty4Q28Mg8A6FVPhBTgtEb+grzFhwLyc2VzWqHUN7/i1BAeObw7ChDB4aN+hSQJmF+w+53wYpuEV851lg==}
@@ -5447,8 +5447,8 @@ packages:
     resolution: {integrity: sha512-NxNv/kLguCA7p3jE8oL2aEBsrJWgAakBpgmgK6lpPWV+WuOmY6r2/zbAVnP+T8bQlA0nzHXSJSJW0Hq7ylaD2Q==}
     engines: {node: '>= 6'}
 
-  property-information@7.2.0:
-    resolution: {integrity: sha512-IAtzIB6sUiWaJYrX9smp3V46pBGbBeLFRGdh25kg1334VcBlD8HzhPeNIWQH9zhGmo2itIe25EHt9dQP7G5hmg==}
+  property-information@7.3.0:
+    resolution: {integrity: sha512-FgqdWU/LaAnECmjJoPmT9wlQ1llKqFQzVFMh76GguyZogky9bVX3U0Fj3V3YKR7REr06MxAgtKBl9WMVLPu6rQ==}
 
   prosemirror-changeset@2.5.1:
     resolution: {integrity: sha512-QsFXLikkQypTLW06j62tH8Yzukw7CbSZJ17CnEuz/9zMDFlCB/riQcXXBHqS6P/ApQ9n91kNcbqd0zjAQFHEkg==}
@@ -5554,8 +5554,8 @@ packages:
       react: ^18.0 || ^19.0 || ^19.0.0-rc
       react-dom: ^18.0 || ^19.0 || ^19.0.0-rc
 
-  react-i18next@18.0.5:
-    resolution: {integrity: sha512-XS4NF9IjE5BbQuRrK5kmcr+p3INDvUhOJZTYnrDx6R36onK61f142x9e3b/OmnAaD8c99n61fKe7guovi8Tjmg==}
+  react-i18next@18.0.6:
+    resolution: {integrity: sha512-4iUsuMFBfgjwUsLmVg9cd/Oz4trkjrWSrPW1AWX0LZS2GJqtO/Dn8vU40QchUI9rpGL+ygBuNa5GSIijzoJdPQ==}
     engines: {node: '>=22'}
     peerDependencies:
       '@types/react': '*'
@@ -5972,8 +5972,8 @@ packages:
       '@vue/test-utils':
         optional: true
 
-  systeminformation@5.33.47:
-    resolution: {integrity: sha512-R+z397LyktrWevfplrKROit2DyX2UNcRf+C0+NiBL+8V9KsTB8089b5zmSOzts623GLPK/uqIRwTdYU71hQ07Q==}
+  systeminformation@5.33.48:
+    resolution: {integrity: sha512-7qZDXEC26iTgxbzE1S01LRlMWIpB2EyAzOTHnItP95tN8pdteVvqMssZuEpA+gEZIuTwkPInPeRURm5NNrP2QA==}
     engines: {node: '>=10.0.0'}
     os: [darwin, linux, win32, freebsd, openbsd, netbsd, sunos, android]
     hasBin: true
@@ -6903,7 +6903,7 @@ snapshots:
       object-treeify: 1.1.33
       open: 8.4.2
       picomatch: 4.0.7
-      systeminformation: 5.33.47
+      systeminformation: 5.33.48
       undici: 8.14.1
       which: 4.0.0
       yocto-spinner: 1.2.2
@@ -8816,7 +8816,7 @@ snapshots:
   '@tailwindcss/node@4.3.5':
     dependencies:
       '@jridgewell/remapping': 2.3.5
-      enhanced-resolve: 5.27.3
+      enhanced-resolve: 5.28.0
       jiti: 2.7.0
       lightningcss: 1.33.0
       magic-string: 1.5.4
@@ -9904,7 +9904,7 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  enhanced-resolve@5.27.3:
+  enhanced-resolve@5.28.0:
     dependencies:
       graceful-fs: 4.2.12
       tapable: 2.3.6
@@ -10229,8 +10229,8 @@ snapshots:
       '@types/hast': 3.0.5
       '@types/unist': 3.0.3
       devlop: 1.1.0
-      hastscript: 9.0.3
-      property-information: 7.2.0
+      hastscript: 9.1.0
+      property-information: 7.3.0
       vfile: 6.0.4
       vfile-location: 5.0.5
       web-namespaces: 2.0.1
@@ -10298,7 +10298,7 @@ snapshots:
       hast-util-whitespace: 3.0.0
       html-void-elements: 3.0.0
       mdast-util-to-hast: 13.2.2
-      property-information: 7.2.0
+      property-information: 7.3.0
       space-separated-tokens: 2.0.2
       stringify-entities: 4.0.5
       zwitch: 2.0.4
@@ -10326,7 +10326,7 @@ snapshots:
       '@types/hast': 3.0.5
       comma-separated-tokens: 2.0.3
       devlop: 1.1.0
-      property-information: 7.2.0
+      property-information: 7.3.0
       space-separated-tokens: 2.0.2
       web-namespaces: 2.0.1
       zwitch: 2.0.4
@@ -10339,12 +10339,12 @@ snapshots:
     dependencies:
       '@types/hast': 3.0.5
 
-  hastscript@9.0.3:
+  hastscript@9.1.0:
     dependencies:
       '@types/hast': 3.0.5
       comma-separated-tokens: 2.0.3
       hast-util-parse-selector: 4.0.0
-      property-information: 7.2.0
+      property-information: 7.3.0
       space-separated-tokens: 2.0.2
 
   helmet@8.3.1: {}
@@ -11442,7 +11442,7 @@ snapshots:
       kleur: 3.0.3
       sisteransi: 1.0.5
 
-  property-information@7.2.0: {}
+  property-information@7.3.0: {}
 
   prosemirror-changeset@2.5.1:
     dependencies:
@@ -11641,7 +11641,7 @@ snapshots:
       react-dom: 19.3.1(react@19.3.1)
       tailwindcss: 4.3.5
 
-  react-i18next@18.0.5(@types/react@19.3.4)(i18next@27.2.17(typescript@7.1.2))(react@19.3.1)(typescript@7.1.2):
+  react-i18next@18.0.6(@types/react@19.3.4)(i18next@27.2.17(typescript@7.1.2))(react@19.3.1)(typescript@7.1.2):
     dependencies:
       html-parse-stringify: 4.0.1
       i18next: 27.2.17(typescript@7.1.2)
@@ -12149,7 +12149,7 @@ snapshots:
     dependencies:
       vue: 3.5.49(typescript@7.1.2)
 
-  systeminformation@5.33.47: {}
+  systeminformation@5.33.48: {}
 
   tagged-tag@1.0.0: {}
 
