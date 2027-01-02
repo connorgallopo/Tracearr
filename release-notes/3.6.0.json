@@ -1,6 +1,6 @@
 {
   "version": "3.6.0",
-  "date": "2026-12-31",
+  "date": "2027-01-01",
   "headline": "Faster pages and imports, less memory, and what makes your server transcode",
   "upgradeWarning": "All-in-one image: the first start moves your database to PostgreSQL 18. Back up first, and don't go back to an older image afterwards.",
   "highlights": [
